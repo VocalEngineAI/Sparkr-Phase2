@@ -1,4 +1,4 @@
-const { colors } = require("@sparkr/ui/theme");
+const { colors, radii } = require("@sparkr/ui/theme");
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
@@ -7,6 +7,12 @@ module.exports = {
   theme: {
     extend: {
       colors,
+      borderRadius: {
+        card: `${radii.card}px`,
+        band: `${radii.band}px`,
+        tile: `${radii.tile}px`,
+        "4xl": "32px",
+      },
       // DM Sans ships as separate static files per weight, so these map Tailwind's
       // existing font-weight utilities (font-normal, font-bold, …) onto the right
       // file instead of a numeric font-weight, which React Native ignores for

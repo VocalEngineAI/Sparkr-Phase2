@@ -1,105 +1,168 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import { mockAnalyticsKpis, mockInfluencerPerformance, mockOfferPerformance } from "@sparkr/shared";
+import { mockAnalyticsKpis, mockInfluencerPerformance, mockOfferPerformance, type OfferPerformance } from "@sparkr/shared";
 import {
-  Badge,
+  BarChart,
   Button,
   Card,
-  InfoBanner,
+  ColorTile,
   ListCard,
   ListRow,
   money,
   notYet,
-  ProgressBar,
   Screen,
   Section,
   Segmented,
   StatGrid,
   Text,
+  type IconName,
+  type Tone,
 } from "../../../components/business/kit";
 
 // Feature 2: influencer ROI (unique codes → visits, redemptions, members), offer and deal
-// results in one dashboard, plus downloadable reports. Advanced analytics is a paid feature.
+// results in one dashboard, plus downloadable reports. Laid out like the sample's
+// "Statistic" screen: a toggle in the band, a period with its total, a three-colour bar
+// chart, three colour tiles, then the detail lists.
 
-const OFFER_KIND = { deal: "Deal", voucher: "Voucher", influencer_offer: "Influencer offer" } as const;
+type Metric = "revenue" | "redemptions";
+type Period = "7d" | "30d" | "90d";
+
+const KIND: Record<OfferPerformance["kind"], { label: string; tone: Tone; icon: IconName }> = {
+  deal: { label: "Deals", tone: "primary", icon: "pricetag" },
+  voucher: { label: "Vouchers", tone: "accent", icon: "gift" },
+  influencer_offer: { label: "Influencer offers", tone: "warning", icon: "megaphone" },
+};
+const KINDS: OfferPerformance["kind"][] = ["deal", "voucher", "influencer_offer"];
+const SERIES = [colors.blue, colors.peach, colors.coral];
+
+// Spread each kind's total over the period with a fixed weekly rhythm (busier towards the
+// weekend), so the chart is stable across renders. Real daily data replaces this later.
+const RHYTHM = [0.1, 0.09, 0.11, 0.13, 0.17, 0.22, 0.18];
+
+function series(metric: Metric, period: Period) {
+  const days = period === "7d" ? 7 : period === "30d" ? 6 : 12; // 7 days, 6 weeks or 12 weeks
+  const totals = KINDS.map((k) => mockOfferPerformance.filter((o) => o.kind === k).reduce((n, o) => n + o[metric], 0));
+  const scale = period === "7d" ? 0.25 : period === "30d" ? 1 : 2.6;
+  const data = Array.from({ length: days }, (_, i) => totals.map((t, j) => Math.round(t * scale * RHYTHM[(i + j) % 7] * (period === "7d" ? 1 : 7 / days))));
+  const today = new Date();
+  const labels = Array.from({ length: days }, (_, i) => {
+    const d = new Date(today);
+    if (period === "7d") d.setDate(today.getDate() - (days - 1 - i));
+    else d.setDate(today.getDate() - (days - 1 - i) * 7);
+    return period === "7d" ? String(d.getDate()) : d.toLocaleDateString("en-US", { month: "short", day: "numeric" }).replace(" ", "\n");
+  });
+  return { data, labels, totals };
+}
 
 export default function AnalyticsScreen() {
-  const [period, setPeriod] = useState<"7d" | "30d" | "90d">("30d");
-  const topRevenue = Math.max(...mockOfferPerformance.map((o) => o.revenue));
+  const [metric, setMetric] = useState<Metric>("revenue");
+  const [period, setPeriod] = useState<Period>("30d");
+  const { data, labels, totals } = useMemo(() => series(metric, period), [metric, period]);
+  const total = totals.reduce((a, b) => a + b, 0);
+  const fmt = (n: number) => (metric === "revenue" ? money(n) : n.toLocaleString("en-US"));
+  const periodLabel = period === "7d" ? "Last 7 days" : period === "30d" ? "Last 30 days" : "Last 90 days";
 
   return (
-    <Screen>
-      <View className="gap-3">
-        <View className="flex-row items-center justify-between">
-          <Badge label="Advanced analytics · paid feature" tone="accent" icon="sparkles-outline" />
-        </View>
+    <Screen
+      bandContent={
         <Segmented
+          onBand
           options={[
-            ["7d", "7 days"],
-            ["30d", "30 days"],
-            ["90d", "90 days"],
+            ["revenue", "Revenue"],
+            ["redemptions", "Redemptions"],
           ]}
-          value={period}
-          onChange={setPeriod}
+          value={metric}
+          onChange={setMetric}
         />
-      </View>
-
-      <StatGrid items={mockAnalyticsKpis.map((k) => ({ label: k.label, value: k.value, changePct: k.changePct }))} />
-
-      <Section title="Influencer results" subtitle="by unique code">
-        <ListCard>
-          {mockInfluencerPerformance.map((p, i) => (
-            <ListRow
-              key={p.id}
-              title={p.handle}
-              subtitle={`Code ${p.code} · ${p.visits} visits · ${p.redemptions} redemptions · ${p.newMembers} new members`}
-              right={<Text className="font-bold">{money(p.offerSales)}</Text>}
-              chevron={false}
-              last={i === mockInfluencerPerformance.length - 1}
-            />
-          ))}
-        </ListCard>
-        <Text className="text-xs text-textMuted mt-2">
-          Visits are tracked for Sparkr members only. Sales outside Sparkr aren't tracked.
-        </Text>
-      </Section>
-
-      <Section title="Offers, deals & vouchers">
+      }
+    >
         <Card>
-          <View className="gap-4">
-            {mockOfferPerformance.map((o) => (
-              <View key={o.id}>
-                <View className="flex-row items-center justify-between gap-3">
-                  <Text className="font-semibold flex-1" numberOfLines={1}>
-                    {o.title}
-                  </Text>
-                  <Text className="font-bold">{money(o.revenue)}</Text>
-                </View>
-                <ProgressBar pct={(o.revenue / topRevenue) * 100} className="mt-2" />
-                <Text className="text-xs text-textMuted mt-1">
-                  {OFFER_KIND[o.kind]} · {o.redemptions} redemptions
-                </Text>
+          <View className="flex-row items-center justify-between">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 px-2 -ml-2 gap-1"
+              onPress={() => setPeriod((p) => (p === "7d" ? "30d" : p === "30d" ? "90d" : "7d"))}
+              accessibilityLabel={`Period: ${periodLabel}. Tap to change.`}
+            >
+              <Text className="text-sm font-semibold">{periodLabel}</Text>
+              <Ionicons name="chevron-down" size={14} color={colors.textMuted} />
+            </Button>
+            <Text className={`text-lg font-extrabold ${metric === "revenue" ? "text-coral" : "text-primary"}`}>{fmt(total)}</Text>
+          </View>
+          <View className="mt-4">
+            <BarChart data={data} labels={labels} series={SERIES} highlight={data.length - 1} />
+          </View>
+          <View className="flex-row justify-center gap-4 mt-3">
+            {KINDS.map((k, i) => (
+              <View key={k} className="flex-row items-center gap-1.5">
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: SERIES[i] }} />
+                <Text className="text-[11px] text-textMuted">{KIND[k].label}</Text>
               </View>
             ))}
           </View>
         </Card>
-      </Section>
 
-      <Section title="Reports">
-        <InfoBanner text="Download or share a report of influencer results, offer sales, deals and vouchers for the selected period." />
-        <View className="flex-row gap-3 mt-3">
+        <View className="flex-row gap-3">
+          {KINDS.map((k, i) => (
+            <ColorTile key={k} className="flex-1" label={KIND[k].label} value={fmt(totals[i])} tone={KIND[k].tone} icon={KIND[k].icon} />
+          ))}
+        </View>
+
+        <Section title="Offers, deals & vouchers">
+          <ListCard>
+            {mockOfferPerformance.map((o, i) => (
+              <ListRow
+                key={o.id}
+                icon={KIND[o.kind].icon}
+                iconTone={KIND[o.kind].tone}
+                title={o.title}
+                subtitle={`${KIND[o.kind].label} · ${o.redemptions} redemptions`}
+                right={<Text className="font-bold">{money(o.revenue)}</Text>}
+                chevron={false}
+                last={i === mockOfferPerformance.length - 1}
+              />
+            ))}
+          </ListCard>
+        </Section>
+
+        <Section title="Key numbers" subtitle={periodLabel}>
+          <StatGrid items={mockAnalyticsKpis.map((k) => ({ label: k.label, value: k.value, changePct: k.changePct }))} />
+        </Section>
+
+        <Section title="Influencer results" subtitle="by unique code">
+          <ListCard>
+            {mockInfluencerPerformance.map((p, i) => (
+              <ListRow
+                key={p.id}
+                tile={
+                  <View className="w-[42px] h-[42px] rounded-2xl bg-primaryTint items-center justify-center">
+                    <Text className="text-xs font-bold text-primary">{p.code.slice(0, 4)}</Text>
+                  </View>
+                }
+                title={p.handle}
+                subtitle={`${p.visits} visits · ${p.redemptions} redemptions · ${p.newMembers} new members`}
+                right={<Text className="font-bold text-green">+{money(p.offerSales)}</Text>}
+                chevron={false}
+                last={i === mockInfluencerPerformance.length - 1}
+              />
+            ))}
+          </ListCard>
+          <Text className="text-xs text-textMuted mt-2">Visits are tracked for Sparkr members only. Sales outside Sparkr aren't tracked.</Text>
+        </Section>
+
+        <View className="flex-row gap-3">
           <Button variant="outline" className="flex-1" onPress={() => notYet("Download report")}>
             <Ionicons name="download-outline" size={16} color={colors.text} />
             <Text>Download PDF</Text>
           </Button>
           <Button className="flex-1" onPress={() => notYet("Share report")}>
-            <Ionicons name="share-outline" size={16} color={colors.background} />
+            <Ionicons name="share-outline" size={16} color={colors.white} />
             <Text>Share</Text>
           </Button>
         </View>
-      </Section>
     </Screen>
   );
 }

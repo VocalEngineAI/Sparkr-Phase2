@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, View } from "react-native";
 import { Text } from "../ui/text";
 
-// "Don't have an account? Sign up" — prompt in muted text, action as a bold link.
+// "Already have an account? Sign in" — muted prompt, blue bold action.
 type Props = { prompt: string; action: string; onPress: () => void };
 
 export default function FooterLink({ prompt, action, onPress }: Props) {

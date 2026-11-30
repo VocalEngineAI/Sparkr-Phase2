@@ -19,12 +19,12 @@ export default function Checkbox({ checked, onChange, label }: Props) {
       <View
         className={cn(
           "w-5 h-5 rounded-md border-2 items-center justify-center mr-3",
-          checked ? "bg-accent border-accent" : "border-primary/40"
+          checked ? "bg-primary border-primary" : "border-border bg-surface"
         )}
       >
-        {checked ? <Ionicons name="checkmark" size={14} color={colors.navy} /> : null}
+        {checked ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
       </View>
-      <Text className="text-sm font-medium">{label}</Text>
+      <Text className="text-sm text-textMuted">{label}</Text>
     </Pressable>
   );
 }

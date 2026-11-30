@@ -34,7 +34,7 @@ function Stepper({
   format?: (v: number) => string;
 }) {
   return (
-    <View className="flex-row items-center px-4 py-3 border-b border-border bg-background">
+    <View className="flex-row items-center px-4 py-3 border-b border-border bg-surface">
       <Text className="font-semibold flex-1">{label}</Text>
       <Button variant="secondary" size="icon" className="w-9 h-9 rounded-full" onPress={() => onChange(Math.max(min, value - step))} accessibilityLabel={`Decrease ${label}`}>
         <Text className="text-lg">−</Text>

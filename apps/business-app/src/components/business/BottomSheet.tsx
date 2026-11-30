@@ -37,7 +37,7 @@ export function BottomSheet({
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} className="flex-1 justify-end">
         {/* Backdrop: a plain Pressable on purpose — it's a scrim, not a button. */}
         <Pressable onPress={onClose} accessibilityLabel="Close" accessibilityRole="button" className="absolute inset-0 bg-text/40" />
-        <View className="bg-background rounded-t-[28px] max-h-[92%]" style={{ paddingBottom: insets.bottom + 12 }}>
+        <View className="bg-surface rounded-t-[28px] max-h-[92%]" style={{ paddingBottom: insets.bottom + 12 }}>
           <View className="self-center w-9 h-1 rounded-full bg-border mt-2.5" />
           {header ?? (
             <View className="flex-row items-center pl-5 pr-2.5 pt-3 pb-1">

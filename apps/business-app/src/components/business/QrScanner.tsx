@@ -43,17 +43,17 @@ export default function QrScanner({ title, subtitle, onClose, onScan, paused, re
   const header = (
     <View className="flex-row items-center px-5" style={{ paddingTop: insets.top + 8 }}>
       <View className="flex-1">
-        <Text className="text-xl font-bold text-background">{title}</Text>
+        <Text className="text-xl font-bold text-white">{title}</Text>
         {subtitle ? <Text className="text-sm text-primaryLight">{subtitle}</Text> : null}
       </View>
       <Button
         variant="secondary"
         size="icon"
-        className="rounded-full bg-background/15 active:bg-background/25"
+        className="rounded-full bg-white/15 active:bg-white/25"
         onPress={onClose}
         accessibilityLabel="Close scanner"
       >
-        <Ionicons name="close" size={22} color={colors.background} />
+        <Ionicons name="close" size={22} color={colors.onPrimary} />
       </Button>
     </View>
   );
@@ -66,8 +66,8 @@ export default function QrScanner({ title, subtitle, onClose, onScan, paused, re
         <StatusBar style="light" />
         {header}
         <View className="flex-1 justify-center px-6">
-          <Ionicons name="qr-code-outline" size={48} color={colors.linen} />
-          <Text className="text-2xl font-extrabold text-background mt-6 mb-2">Camera access</Text>
+          <Ionicons name="qr-code-outline" size={48} color={colors.white} />
+          <Text className="text-2xl font-extrabold text-white mt-6 mb-2">Camera access</Text>
           <Text className="text-base text-primaryLight mb-8">Sparkr uses the camera to scan QR codes.</Text>
           <Button
             variant="secondary"
@@ -90,21 +90,21 @@ export default function QrScanner({ title, subtitle, onClose, onScan, paused, re
         barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
         onBarcodeScanned={paused ? undefined : ({ data }) => handleScan(data)}
       />
-      <View style={StyleSheet.absoluteFill} className="bg-primary/40" pointerEvents="none" />
+      <View style={StyleSheet.absoluteFill} className="bg-ink/45" pointerEvents="none" />
 
       {header}
 
       {/* Framing guide */}
       <View className="flex-1 items-center justify-center" pointerEvents="none">
-        <View className="w-64 h-64 rounded-3xl border-4 border-accent" />
-        <Text className="text-sm text-background mt-4">Point at the QR code</Text>
+        <View className="w-64 h-64 rounded-card border-4 border-white" />
+        <Text className="text-sm text-white mt-4">Point at the QR code</Text>
       </View>
 
       <View className="px-5" style={{ paddingBottom: insets.bottom + 16 }}>
         {result ? (
           result
         ) : manual ? (
-          <View className="bg-background rounded-3xl p-4">
+          <View className="bg-surface rounded-card p-4">
             <Text className="font-semibold mb-2">Enter code</Text>
             <Input
               value={code}

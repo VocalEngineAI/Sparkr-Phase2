@@ -51,7 +51,7 @@ export default function ImportCustomersScreen() {
             ))}
           </View>
           <Button variant={file ? "outline" : "default"} className="mt-4" onPress={() => setFile("tang_rewards_export.csv")}>
-            <Ionicons name="document-attach-outline" size={16} color={file ? colors.text : colors.background} />
+            <Ionicons name="document-attach-outline" size={16} color={file ? colors.text : colors.onPrimary} />
             <Text>{file ? "Choose a different file" : "Choose CSV file"}</Text>
           </Button>
         </Card>

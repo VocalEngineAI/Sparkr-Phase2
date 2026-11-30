@@ -6,20 +6,20 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useEventListener } from "expo";
 import { StatusBar } from "expo-status-bar";
-import { LinearGradient } from "expo-linear-gradient";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { colors } from "@sparkr/ui";
+import { colors, shadows } from "@sparkr/ui";
 import type { AuthStackParamList } from "../../navigation/AuthNavigator";
 import { useSplashDone } from "../../context/SplashContext";
-import Text from "../../components/Text";
+import { Doodles, Dots, Text } from "../../components/business/kit";
+import PrimaryButton from "../../components/auth/PrimaryButton";
+import FooterLink from "../../components/auth/FooterLink";
 
-// assets/welcome/welcome-reel.mp4 is the four source videos in videos/ cut to 4s each and
-// joined into one silent 16s 720p loop (~1.1 MB). One player for one file keeps
-// playback smooth; each 4s segment gets its own caption and progress bar below.
+// Onboarding in the sample's layout: cream page with pastel shapes, an illustration area
+// (here the welcome reel in a rounded frame), a headline + one line of copy, page dots and
+// the blue call to action. assets/welcome/welcome-reel.mp4 is four 4s clips joined into one
+// silent 16s loop; each clip gets its own caption and dot.
 const REEL = require("../../../assets/welcome/welcome-reel.mp4");
 const SEGMENT_SECONDS = 4;
-// Scrim height as a multiple of the caption block, so it reaches above the text.
-const SCRIM_REACH = 1.9;
 
 const SEGMENTS = [
   {
@@ -40,7 +40,7 @@ const SEGMENTS = [
   {
     label: "One app",
     title: "Campaigns, posts and payouts in one place",
-    body: "Launch, track and pay for influencer marketing — all from Sparkr.",
+    body: "Launch, track and pay for influencer marketing, all from Sparkr.",
   },
 ];
 
@@ -48,11 +48,10 @@ type Props = NativeStackScreenProps<AuthStackParamList, "Welcome">;
 
 export default function WelcomeScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const isFocused = useIsFocused();
   const splashDone = useSplashDone();
   const [time, setTime] = useState(0);
-  const [panelHeight, setPanelHeight] = useState(0); // caption block height sizes the scrim
   const active = isFocused && splashDone;
   const startedOnce = useRef(false);
 
@@ -80,114 +79,81 @@ export default function WelcomeScreen({ navigation }: Props) {
   const segment = Math.min(SEGMENTS.length - 1, Math.floor(time / SEGMENT_SECONDS));
   const copy = SEGMENTS[segment];
 
-  // Story-style tap zones: left third goes back a clip, the rest skips ahead.
+  // Story-style tap zones on the frame: left third goes back a clip, the rest skips ahead.
+  const frameWidth = width - 72;
   const onTapVideo = (x: number) => {
-    const next = x < width / 3 ? Math.max(0, segment - 1) : (segment + 1) % SEGMENTS.length;
+    const next = x < frameWidth / 3 ? Math.max(0, segment - 1) : (segment + 1) % SEGMENTS.length;
     player.currentTime = next * SEGMENT_SECONDS;
     setTime(next * SEGMENT_SECONDS);
   };
 
+  const frameHeight = Math.min(frameWidth * 1.1, height * 0.42);
+
   return (
     <View className="flex-1 bg-background">
-      <StatusBar style={isFocused ? "light" : "dark"} />
+      <StatusBar style="dark" />
+      <Doodles variant="page" width={width} height={height} />
 
-      {/* Edge to edge on any screen shape: the view is exactly the screen and the player's
-          own aspect-fill crops the reel to it (sides on tall phones, top/bottom on wide). */}
-      <VideoView
-        player={player}
-        style={StyleSheet.absoluteFill}
-        contentFit="cover"
-        nativeControls={false}
-        allowsPictureInPicture={false}
-      />
-      {/* Scrim behind the caption: solid navy at the bottom edge, easing off to clear well
-          above the text. Its height follows the measured caption block, so it scales with
-          however the copy wraps. */}
-      {panelHeight > 0 ? (
-        <LinearGradient
-          colors={[
-            "rgba(20,33,61,0)",
-            "rgba(20,33,61,0.3)",
-            "rgba(20,33,61,0.62)",
-            "rgba(20,33,61,0.85)",
-            "rgba(20,33,61,0.96)",
-            "rgba(20,33,61,1)",
-          ]}
-          locations={[0, 0.22, 0.45, 0.66, 0.85, 1]}
-          style={{
-            position: "absolute",
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: panelHeight * SCRIM_REACH,
-          }}
-          pointerEvents="none"
-        />
-      ) : null}
-
-      {/* Progress bars + brand */}
-      <View style={{ paddingTop: insets.top + 8 }} className="px-5">
-        <View className="flex-row gap-1.5">
-          {SEGMENTS.map((_, i) => {
-            const fill =
-              i < segment ? 1 : i > segment ? 0 : (time - i * SEGMENT_SECONDS) / SEGMENT_SECONDS;
-            return (
-              <View key={i} className="flex-1 h-[3px] rounded-full bg-linen/30 overflow-hidden">
-                <View
-                  className="h-full bg-linen rounded-full"
-                  style={{ width: `${Math.max(0, Math.min(1, fill)) * 100}%` }}
-                />
-              </View>
-            );
-          })}
+      {/* Brand */}
+      <View style={{ paddingTop: insets.top + 14 }} className="px-6 flex-row items-center">
+        <View className="w-9 h-9 rounded-xl bg-primary items-center justify-center">
+          <Image source={require("../../../assets/splash-s.png")} style={{ width: 20, height: 18, tintColor: colors.white }} />
         </View>
-        <View className="flex-row items-center mt-4">
-          <Image
-            source={require("../../../assets/splash-s.png")}
-            style={{ width: 30, height: 27, tintColor: colors.linen }}
-          />
-          <Text className="text-linen text-base font-extrabold tracking-[2px] ml-2">SPARKR</Text>
-          <Text className="text-linen/70 text-[10px] font-medium tracking-[3px] ml-1.5 mt-0.5">
-            MEDIA
-          </Text>
-        </View>
+        <Text className="text-base font-extrabold tracking-[2px] ml-2.5">SPARKR</Text>
+        <Text className="text-textMuted text-[10px] font-medium tracking-[3px] ml-1.5 mt-0.5">MEDIA</Text>
+        <View className="flex-1" />
+        <Text className="text-xs font-semibold text-primary">
+          {segment + 1} / {SEGMENTS.length}
+        </Text>
       </View>
 
-      {/* Tap zones for skipping clips (everything between header and the copy/buttons) */}
-      <Pressable className="flex-1" onPress={(e) => onTapVideo(e.nativeEvent.locationX)} />
+      {/* Illustration: the reel in a rounded frame */}
+      <View className="flex-1 items-center justify-center px-9">
+        <Pressable
+          onPress={(e) => onTapVideo(e.nativeEvent.locationX)}
+          style={[{ width: frameWidth, height: frameHeight, borderRadius: 40, overflow: "hidden", backgroundColor: colors.blueTint }, shadows.raised]}
+          accessibilityLabel="Welcome reel. Tap right to skip ahead, left to go back."
+        >
+          <VideoView
+            player={player}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            nativeControls={false}
+            allowsPictureInPicture={false}
+          />
+          {/* Clip progress along the bottom of the frame */}
+          <View className="absolute left-4 right-4 bottom-4 flex-row gap-1.5">
+            {SEGMENTS.map((_, i) => {
+              const fill = i < segment ? 1 : i > segment ? 0 : (time - i * SEGMENT_SECONDS) / SEGMENT_SECONDS;
+              return (
+                <View key={i} className="flex-1 h-[3px] rounded-full bg-white/40 overflow-hidden">
+                  <View className="h-full bg-white rounded-full" style={{ width: `${Math.max(0, Math.min(1, fill)) * 100}%` }} />
+                </View>
+              );
+            })}
+          </View>
+        </Pressable>
+      </View>
 
       {/* Caption + actions */}
-      <View
-        style={{ paddingBottom: insets.bottom + 16 }}
-        className="px-6"
-        onLayout={(e) => setPanelHeight(e.nativeEvent.layout.height)}
-      >
+      <View style={{ paddingBottom: insets.bottom + 16 }} className="px-6">
         {/* marginBottom as a style, not a class: NativeWind doesn't map className onto
             reanimated's Animated.View, so a mb-* class here is silently dropped. */}
-        <Animated.View
-          key={segment}
-          entering={FadeInDown.duration(450)}
-          style={{ marginBottom: 32 }}
-        >
-          <Text className="text-amber text-xs font-bold tracking-[2px] uppercase mb-2">
-            {copy.label}
-          </Text>
-          <Text className="text-linen text-[32px] leading-[38px] font-extrabold mb-3">
-            {copy.title}
-          </Text>
-          <Text className="text-linen/80 text-base leading-6">{copy.body}</Text>
+        <Animated.View key={segment} entering={FadeInDown.duration(450)} style={{ marginBottom: 20, alignItems: "center" }}>
+          <Text className="text-primary text-xs font-bold tracking-[2px] uppercase mb-2">{copy.label}</Text>
+          <Text className="text-[26px] leading-[34px] font-extrabold text-center mb-2">{copy.title}</Text>
+          <Text className="text-textMuted text-[15px] leading-[22px] text-center px-2">{copy.body}</Text>
         </Animated.View>
 
-        <Pressable
-          onPress={() => navigation.navigate("ChooseRole")}
-          className="bg-linen rounded-2xl py-4 items-center active:opacity-80"
-        >
-          <Text className="text-navy text-base font-bold">Get started</Text>
-        </Pressable>
+        <View className="mb-6">
+          <Dots count={SEGMENTS.length} index={segment} />
+        </View>
 
-        <Text className="text-linen/60 text-xs text-center mt-4">
-          For businesses and influencers
-        </Text>
+        <PrimaryButton label="Get started" onPress={() => navigation.navigate("ChooseRole")} />
+
+        <View className="mt-4">
+          <FooterLink prompt="Already have an account?" action="Sign in" onPress={() => navigation.navigate("Login", { role: "business" })} />
+        </View>
       </View>
     </View>
   );

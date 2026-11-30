@@ -11,6 +11,7 @@ import {
   ListRow,
   Screen,
   Section,
+  shadows,
   Text,
   type IconName,
 } from "../../../components/business/kit";
@@ -55,12 +56,13 @@ export default function SegmentsScreen({ navigation }: CustomersScreenProps<"Seg
             <Button
               key={s.id}
               variant="outline"
-              className={cn("h-auto justify-start gap-0 rounded-2xl p-4", on && "border-primary border-2")}
+              className={cn("h-auto justify-start gap-0 rounded-card p-4 border-2", on ? "border-primary" : "border-transparent")}
+              style={shadows.card}
               onPress={() => setSelected(s.id)}
               accessibilityState={{ selected: on }}
             >
               <View className="mr-3">
-                <IconCircle icon={ICONS[s.id] ?? "people-outline"} tone={on ? "primary" : "neutral"} size={40} />
+                <IconCircle icon={ICONS[s.id] ?? "people-outline"} tone="primary" filled={on} size={40} />
               </View>
               <View className="flex-1">
                 <Text className="font-semibold text-base">{s.name}</Text>
@@ -96,7 +98,7 @@ export default function SegmentsScreen({ navigation }: CustomersScreenProps<"Seg
             className="mt-3"
             onPress={() => navigation.getParent()?.navigate("Marketing", { screen: "Messaging", initial: false })}
           >
-            <Ionicons name="paper-plane-outline" size={16} color={colors.background} />
+            <Ionicons name="paper-plane-outline" size={16} color={colors.onPrimary} />
             <Text>Message {segment.count} members</Text>
           </Button>
         </Card>

@@ -5,7 +5,7 @@ import { D } from "./common";
 // Little celebratory shapes, as in the dashboard reference: tilted rectangles and dots in
 // blue, amber, emerald and terracotta. Deterministic layout, so it never jitters on re-render.
 
-const COLORS = [D.blue, D.amber, D.green, D.red]; // theme navy, amber, success, warning
+const COLORS = [D.blue, D.amber, D.green, D.red]; // blue, peach, green, coral
 
 type Piece = { x: number; y: number; w: number; h: number; r: number; c: number; dot?: boolean };
 

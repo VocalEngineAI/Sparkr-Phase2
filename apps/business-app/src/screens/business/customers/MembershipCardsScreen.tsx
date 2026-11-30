@@ -27,13 +27,13 @@ export default function MembershipCardsScreen() {
   return (
     <Screen>
       <Section title="Card preview">
-        <View className="bg-primary rounded-3xl p-5 aspect-[1.6]">
+        <View className="bg-primary rounded-card p-5 aspect-[1.6]">
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-2">
-              <View className="w-9 h-9 rounded-full bg-background items-center justify-center">
+              <View className="w-9 h-9 rounded-full bg-surface items-center justify-center">
                 <Text className="font-extrabold text-sm">TS</Text>
               </View>
-              <Text className="font-bold text-background">{mockBusiness.name}</Text>
+              <Text className="font-bold text-white">{mockBusiness.name}</Text>
             </View>
             {fields.tier ? (
               <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: TIER_COLORS.gold }}>
@@ -46,14 +46,14 @@ export default function MembershipCardsScreen() {
 
           <View className="flex-row items-end justify-between">
             <View>
-              {fields.name ? <Text className="text-xl font-bold text-background">Maya Rodriguez</Text> : null}
+              {fields.name ? <Text className="text-xl font-bold text-white">Maya Rodriguez</Text> : null}
               {fields.birthday ? <Text className="text-xs text-primaryLight mt-0.5">Birthday · Dec 4</Text> : null}
               {fields.coins ? (
-                <Text className="text-sm font-semibold text-background mt-2">86 coins · $86</Text>
+                <Text className="text-sm font-semibold text-white mt-2">86 coins · $86</Text>
               ) : null}
             </View>
             {fields.qr ? (
-              <View className="bg-background rounded-xl p-2">
+              <View className="bg-surface rounded-xl p-2">
                 <Ionicons name="qr-code" size={44} color={colors.text} />
               </View>
             ) : null}

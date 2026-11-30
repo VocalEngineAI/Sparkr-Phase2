@@ -26,24 +26,23 @@ export default function CreatePinScreen({ navigation, route }: Props) {
 
   return (
     <>
-    <CongratsModal visible={done} onDone={() => signInAs(route.params.role)} />
-    <AuthShell
-      onBack={() => navigation.goBack()}
-      title="Create New PIN"
-      footer={
-        <>
-          <PrimaryButton label="Continue" onPress={submit} disabled={pin.length < PIN_LENGTH} />
-          <View className="mt-6">
-            <NumberPad onKey={(key) => setPin((p) => applyKey(p, key, PIN_LENGTH))} />
-          </View>
-        </>
-      }
-    >
-      <Text className="text-base text-textMuted text-center mt-6 mb-10 px-4">
-        Add a PIN number to make your account more secure
-      </Text>
-      <CodeBoxes length={PIN_LENGTH} value={pin} masked />
-    </AuthShell>
+      <CongratsModal visible={done} onDone={() => signInAs(route.params.role)} />
+      <AuthShell
+        onBack={() => navigation.goBack()}
+        title="Create a PIN"
+        subtitle="A quick unlock for your account and staff devices"
+        footer={
+          <>
+            <PrimaryButton label="Continue" onPress={submit} disabled={pin.length < PIN_LENGTH} />
+            <View className="mt-4">
+              <NumberPad onKey={(key) => setPin((p) => applyKey(p, key, PIN_LENGTH))} />
+            </View>
+          </>
+        }
+      >
+        <Text className="text-base font-bold text-center mb-5">Choose 4 digits</Text>
+        <CodeBoxes length={PIN_LENGTH} value={pin} masked />
+      </AuthShell>
     </>
   );
 }

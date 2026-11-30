@@ -72,7 +72,7 @@ export default function HelpScreen() {
             <Text>Email</Text>
           </Button>
           <Button className="flex-1" onPress={() => notYet("Live chat")}>
-            <Ionicons name="chatbubbles-outline" size={16} color={colors.background} />
+            <Ionicons name="chatbubbles-outline" size={16} color={colors.onPrimary} />
             <Text>Chat</Text>
           </Button>
         </View>

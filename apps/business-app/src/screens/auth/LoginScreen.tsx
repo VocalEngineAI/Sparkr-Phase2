@@ -34,59 +34,49 @@ export default function LoginScreen({ navigation, route }: Props) {
   return (
     <AuthShell
       onBack={() => navigation.goBack()}
-      footer={
-        <FooterLink
-          prompt="Don't have an account?"
-          action="Sign up"
-          onPress={() => navigation.navigate("CreateAccount", { role })}
-        />
+      below={
+        <>
+          <OrDivider label="or continue with" className="mb-5" />
+          <SocialRow />
+          <View className="mt-7">
+            <FooterLink prompt="Don't have an account?" action="Sign up" onPress={() => navigation.navigate("CreateAccount", { role })} />
+          </View>
+        </>
       }
     >
-      <Text className="text-[34px] leading-[40px] font-extrabold mb-1">Login to your{"\n"}Account</Text>
-      <Text className="text-base text-textMuted mb-6">
+      <Text className="text-[26px] leading-[34px] font-bold text-center">Sign in</Text>
+      <Text className="text-sm text-textMuted text-center mt-1 mb-4">
         {role === "business" ? "Business account" : "Influencer account"}
       </Text>
 
-      <View className="gap-4">
-        <IconField
-          icon="mail-outline"
-          value={email}
-          onChangeText={setEmail}
-          placeholder="Email"
-          autoCapitalize="none"
-          keyboardType="email-address"
-          textContentType="emailAddress"
-          autoComplete="email"
-        />
-        <IconField
-          icon="lock-closed-outline"
-          secure
-          value={password}
-          onChangeText={setPassword}
-          placeholder="Password"
-          textContentType="password"
-          autoComplete="current-password"
-        />
-      </View>
+      <IconField
+        value={email}
+        onChangeText={setEmail}
+        placeholder="Email"
+        autoCapitalize="none"
+        keyboardType="email-address"
+        textContentType="emailAddress"
+        autoComplete="email"
+      />
+      <IconField
+        secure
+        value={password}
+        onChangeText={setPassword}
+        placeholder="Password"
+        textContentType="password"
+        autoComplete="current-password"
+      />
 
-      <View className="items-center mt-5">
+      <View className="flex-row items-center justify-between mt-5">
         <Checkbox checked={remember} onChange={setRemember} label="Remember me" />
+        <Pressable onPress={() => navigation.navigate("ForgotPassword", { role })} hitSlop={8}>
+          <Text className="text-sm font-semibold text-primary">Forgot password?</Text>
+        </Pressable>
       </View>
 
-      {error ? <Text className="text-sm text-warning text-center mt-4">{error}</Text> : null}
+      {error ? <Text className="text-sm text-coral text-center mt-4">{error}</Text> : null}
 
-      <PrimaryButton label="Sign in" onPress={submit} className="mt-5" />
-
-      <Pressable
-        onPress={() => navigation.navigate("ForgotPassword", { role })}
-        hitSlop={8}
-        className="self-center mt-5"
-      >
-        <Text className="text-sm font-bold text-primary">Forgot the password?</Text>
-      </Pressable>
-
-      <OrDivider label="or continue with" className="my-7" />
-      <SocialRow />
+      <PrimaryButton label="Sign in" onPress={submit} className="mt-6" />
     </AuthShell>
   );
 }

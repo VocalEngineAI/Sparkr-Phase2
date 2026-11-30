@@ -41,27 +41,21 @@ export default function VerifyEmailScreen({ navigation, route }: Props) {
     <AuthShell
       onBack={() => navigation.goBack()}
       title={purpose === "reset" ? "Check your email" : "Verify your email"}
+      subtitle={`We sent a ${CODE_LENGTH}-digit code to ${email}`}
       footer={
         <>
           <PrimaryButton label="Continue" onPress={submit} disabled={code.length < CODE_LENGTH} />
-          <View className="mt-6">
+          <View className="mt-4">
             <NumberPad onKey={(key) => setCode((c) => applyKey(c, key, CODE_LENGTH))} />
           </View>
         </>
       }
     >
-      <Text className="text-base text-textMuted text-center mt-6 px-4">
-        Enter the {CODE_LENGTH}-digit code we sent to
-      </Text>
-      <Text className="text-base font-semibold text-center mb-10">{email}</Text>
-
+      <Text className="text-base font-bold text-center mb-5">Enter the code</Text>
       <CodeBoxes length={CODE_LENGTH} value={code} />
-
-      <View className="items-center mt-8">
+      <View className="items-center mt-6">
         {secondsLeft > 0 ? (
-          <Text className="text-sm text-textMuted">
-            Resend code in 0:{String(secondsLeft).padStart(2, "0")}
-          </Text>
+          <Text className="text-sm text-textMuted">Resend code in 0:{String(secondsLeft).padStart(2, "0")}</Text>
         ) : (
           <Pressable onPress={resend} hitSlop={8}>
             <Text className="text-sm font-bold text-primary">Resend code</Text>

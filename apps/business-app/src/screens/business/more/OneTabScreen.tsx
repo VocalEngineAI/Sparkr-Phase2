@@ -33,7 +33,7 @@ export default function OneTabScreen() {
     <Screen>
       <Card tone={live ? "primary" : "surface"}>
         <View className="flex-row items-center justify-between">
-          <Text className={cn("font-bold text-lg", live && "text-background")}>
+          <Text className={cn("font-bold text-lg", live && "text-white")}>
             {live ? "Your page is live" : "In review"}
           </Text>
           <Badge label={live ? "Live" : "Pending"} tone={live ? "accent" : "neutral"} />
@@ -55,10 +55,10 @@ export default function OneTabScreen() {
                 <View
                   className={cn(
                     "w-7 h-7 rounded-full items-center justify-center",
-                    s.done ? "bg-primary" : "bg-surface border border-border"
+                    s.done ? "bg-primary" : "bg-muted border border-border"
                   )}
                 >
-                  {s.done ? <Ionicons name="checkmark" size={15} color={colors.background} /> : <Text className="text-xs">{i + 1}</Text>}
+                  {s.done ? <Ionicons name="checkmark" size={15} color={colors.onPrimary} /> : <Text className="text-xs">{i + 1}</Text>}
                 </View>
                 {i < page.steps.length - 1 ? <View className="w-0.5 flex-1 bg-border my-1" /> : null}
               </View>

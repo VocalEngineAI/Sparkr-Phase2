@@ -1,36 +1,34 @@
 import React from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Alert } from "react-native";
 import { useAuth } from "../../context/AuthContext";
-import Text from "../../components/Text";
+import { ListCard, ListRow, notYet, Screen, tileTone, type IconName } from "../../components/business/kit";
 
-const items = [
-  "Linked social accounts (Instagram, TikTok, YouTube, RedNote)",
-  "Wallet & payout status",
-  "Events open for promotion",
-  "Profile settings",
+const ITEMS: { icon: IconName; title: string; subtitle: string }[] = [
+  { icon: "share-social", title: "Linked social accounts", subtitle: "Instagram, TikTok, YouTube, RedNote" },
+  { icon: "wallet", title: "Wallet & payouts", subtitle: "Balance and payout status" },
+  { icon: "ticket", title: "Events open for promotion", subtitle: "Earn commission on ticket sales" },
+  { icon: "person", title: "Profile settings", subtitle: "Name, photo, categories and location" },
 ];
 
 export default function InfluencerMoreScreen() {
   const { signOut } = useAuth();
 
+  const logout = () =>
+    Alert.alert("Log out?", undefined, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Log out", style: "destructive", onPress: signOut },
+    ]);
+
   return (
-    <ScrollView className="flex-1 bg-background">
-      <View className="px-6 pt-16 pb-10">
-        <Text className="text-2xl font-bold text-text mb-6">More</Text>
-
-        {items.map((item) => (
-          <View key={item} className="bg-surface rounded-xl p-4 mb-3">
-            <Text className="text-sm text-text">{item}</Text>
-          </View>
+    <Screen hub title="More" subtitle="Accounts, payouts and settings">
+      <ListCard>
+        {ITEMS.map((it, i) => (
+          <ListRow key={it.title} icon={it.icon} iconTone={tileTone(i)} title={it.title} subtitle={it.subtitle} onPress={() => notYet(it.title)} last={i === ITEMS.length - 1} />
         ))}
-
-        <Pressable
-          onPress={signOut}
-          className="mt-6 border border-border rounded-xl py-4 items-center active:opacity-80"
-        >
-          <Text className="text-warning font-semibold">Switch role / Sign out</Text>
-        </Pressable>
-      </View>
-    </ScrollView>
+      </ListCard>
+      <ListCard>
+        <ListRow icon="log-out" title="Switch role / Log out" destructive chevron={false} onPress={logout} last />
+      </ListCard>
+    </Screen>
   );
 }

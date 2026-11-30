@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import {
@@ -17,28 +16,37 @@ import {
   type Reservation,
 } from "@sparkr/shared";
 import {
-  Actions,
+  ActionCircle,
+  Avatar,
   Badge,
   Button,
+  Card,
+  GUTTER,
   IconCircle,
+  IconTile,
   LinkButton,
   ListCard,
   money,
   notYet,
   ProgressBar,
+  Screen,
   Section,
   Segmented,
   StatStrip,
   Text,
+  tileTone,
   type IconName,
+  type Tone,
 } from "../../components/business/kit";
 import { cn } from "../../lib/utils";
 import type { HomeScreenProps } from "../../navigation/businessTypes";
 
 type Nav = HomeScreenProps["navigation"];
 
-// Business home dashboard: overview → what needs attention → shortcuts → how it's going →
-// what's coming up → what just happened. Everything is mock data from @sparkr/shared.
+// Business home, laid out like the sample dashboard: blue band with the owner's avatar and
+// greeting, a white balance card floating over its edge, an overview card of coloured
+// circles, then what needs attention, shortcuts, performance, what's coming up and what
+// just happened. Everything is mock data from @sparkr/shared.
 
 function greeting() {
   const h = new Date().getHours();
@@ -60,7 +68,6 @@ const go = {
 };
 
 export default function HomeScreen({ navigation }: HomeScreenProps) {
-  const insets = useSafeAreaInsets();
   const [actions, setActions] = useState(mockActionRequired);
 
   const dismiss = (id: string) => setActions((list) => list.filter((a) => a.id !== id));
@@ -71,133 +78,126 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   };
 
   return (
-    <ScrollView
-      className="flex-1 bg-background"
-      contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 32 }}
-      showsVerticalScrollIndicator={false}
+    <Screen
+      hub
+      eyebrow={`${greeting()},`}
+      title={mockBusiness.ownerFirstName}
+      headerRight={<HeaderRight alertCount={actions.length} />}
+      hero={<BalanceCard onTopUp={() => go.wallet(navigation)} />}
     >
-      <Header alertCount={actions.length} />
+      <OverviewCard />
 
-      <View className="px-5 gap-8">
-        <OverviewCard onTopUp={() => go.wallet(navigation)} />
-
-        {actions.length > 0 ? (
-          <Section title="Needs your attention" count={actions.length}>
-            <View className="gap-3">
-              {actions.map((item) => (
-                <ActionCard key={item.id} item={item} onDone={() => dismiss(item.id)} onOpen={() => openAction(item)} />
-              ))}
-            </View>
-          </Section>
-        ) : null}
-
-        <Section title="Quick actions">
-          <QuickActions navigation={navigation} />
+      {actions.length > 0 ? (
+        <Section title="Needs your attention" count={actions.length}>
+          <View className="gap-3">
+            {actions.map((item) => (
+              <ActionCard key={item.id} item={item} onDone={() => dismiss(item.id)} onOpen={() => openAction(item)} />
+            ))}
+          </View>
         </Section>
+      ) : null}
 
-        <Section title="Performance" subtitle="Last 7 days">
-          <StatStrip items={mockPerformanceHighlights} />
-        </Section>
+      <Section title="Quick actions">
+        <QuickActions navigation={navigation} />
+      </Section>
 
-        <Upcoming navigation={navigation} />
+      <Section title="Performance" subtitle="Last 7 days">
+        <StatStrip items={mockPerformanceHighlights} />
+      </Section>
 
-        <Section title="Recent activity">
-          <RecentActivity />
-        </Section>
-      </View>
-    </ScrollView>
+      <Upcoming navigation={navigation} />
+
+      <Section title="Recent activity">
+        <RecentActivity />
+      </Section>
+    </Screen>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Header & overview
+// Band & overview
 // ---------------------------------------------------------------------------
 
-function Header({ alertCount }: { alertCount: number }) {
-  const initials = mockBusiness.name
-    .split(" ")
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2);
-
+function HeaderRight({ alertCount }: { alertCount: number }) {
   return (
-    <View className="flex-row items-center px-5 mb-6">
-      <View className="w-12 h-12 rounded-full bg-primary items-center justify-center mr-3">
-        <Text className="text-background font-bold text-base">{initials}</Text>
-      </View>
-      <View className="flex-1">
-        <Text className="text-sm text-textMuted">
-          {greeting()}, {mockBusiness.ownerFirstName}
-        </Text>
-        <Text className="text-xl font-bold">{mockBusiness.name}</Text>
-      </View>
+    <View className="flex-row items-center gap-3 mb-1">
       <View>
         <Button
-          variant="secondary"
+          variant="ghost"
           size="icon"
-          className="rounded-full w-11 h-11"
+          className="w-11 h-11 bg-white/15 active:bg-white/25"
           accessibilityLabel={`Notifications, ${alertCount} need attention`}
           onPress={() => notYet("Notifications")}
         >
-          <Ionicons name="notifications-outline" size={22} color={colors.text} />
+          <Ionicons name="notifications-outline" size={22} color={colors.white} />
         </Button>
         {alertCount > 0 ? (
           <View
             pointerEvents="none"
-            className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-warning items-center justify-center border-2 border-background"
+            className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-coral items-center justify-center border-2 border-primary"
           >
-            <Text className="text-[10px] font-bold text-background">{alertCount}</Text>
+            <Text className="text-[10px] font-bold text-white">{alertCount}</Text>
           </View>
         ) : null}
       </View>
+      <Avatar name={mockBusiness.ownerName} size={48} tone="accent" ring />
     </View>
   );
 }
 
-function OverviewCard({ onTopUp }: { onTopUp: () => void }) {
-  const stats: { label: string; value: string; icon: IconName }[] = [
-    { label: "Members", value: mockBusiness.memberCount.toLocaleString("en-US"), icon: "people-outline" },
-    { label: "Check-ins today", value: String(mockBusinessOverview.checkInsToday), icon: "enter-outline" },
-    { label: "Bookings today", value: String(mockBusinessOverview.reservationsToday), icon: "calendar-outline" },
-    {
-      label: `${mockBusiness.googleReviewCount} reviews`,
-      value: `${mockBusiness.googleRating.toFixed(1)}★`,
-      icon: "logo-google",
-    },
+function BalanceCard({ onTopUp }: { onTopUp: () => void }) {
+  return (
+    <Card className="flex-row items-center">
+      <View className="flex-1">
+        <Text className="text-xs text-textMuted">Wallet balance</Text>
+        <Text className="text-[28px] leading-9 font-extrabold mt-0.5">{money(mockBusiness.walletBalance, true)}</Text>
+        <Text className="text-xs text-textMuted mt-0.5">
+          {mockBusinessOverview.activeCampaigns} campaigns · {mockBusinessOverview.activeDeals} deals live
+        </Text>
+      </View>
+      <Button size="sm" onPress={onTopUp}>
+        <Ionicons name="add" size={16} color={colors.white} />
+        <Text>Top up</Text>
+      </Button>
+    </Card>
+  );
+}
+
+function OverviewCard() {
+  const stats: { label: string; value: string; icon: IconName; tone: Tone }[] = [
+    { label: "Members", value: mockBusiness.memberCount.toLocaleString("en-US"), icon: "people", tone: "primary" },
+    { label: "Check-ins", value: String(mockBusinessOverview.checkInsToday), icon: "location", tone: "accent" },
+    { label: "Bookings", value: String(mockBusinessOverview.reservationsToday), icon: "calendar", tone: "warning" },
+    { label: "Rating", value: mockBusiness.googleRating.toFixed(1), icon: "star", tone: "success" },
   ];
+  const top = mockPerformanceHighlights[0];
 
   return (
-    <View className="bg-primary rounded-3xl p-5">
+    <Card>
       <View className="flex-row items-start justify-between">
         <View>
-          <Text className="text-sm text-primaryLight">Wallet balance</Text>
-          <Text className="text-3xl font-extrabold text-background mt-1">{money(mockBusiness.walletBalance, true)}</Text>
-          <Text className="text-xs text-primaryLight mt-1">
-            {mockBusinessOverview.activeCampaigns} campaigns · {mockBusinessOverview.activeDeals} deals live
-          </Text>
+          <Text className="font-bold text-base">Today at {mockBusiness.name}</Text>
+          <Text className="text-xs text-textMuted mt-0.5">Live from your members and bookings</Text>
         </View>
-        <Button variant="secondary" size="sm" onPress={onTopUp}>
-          <Ionicons name="add" size={16} color={colors.text} />
-          <Text>Top up</Text>
-        </Button>
+        {top ? (
+          <Text className={cn("text-lg font-extrabold", (top.changePct ?? 0) >= 0 ? "text-green" : "text-coral")}>
+            {(top.changePct ?? 0) >= 0 ? "+" : ""}
+            {top.changePct}%
+          </Text>
+        ) : null}
       </View>
-
-      <View className="h-px bg-background/15 my-4" />
-
-      <View className="flex-row flex-wrap gap-y-4">
+      <View className="flex-row justify-between mt-5">
         {stats.map((s) => (
-          <View key={s.label} className="w-1/2 flex-row items-center">
-            <View className="w-9 h-9 rounded-full bg-background/10 items-center justify-center mr-3">
-              <Ionicons name={s.icon} size={17} color={colors.linen} />
-            </View>
-            <View>
-              <Text className="text-lg font-bold text-background">{s.value}</Text>
-              <Text className="text-xs text-primaryLight">{s.label}</Text>
-            </View>
+          <View key={s.label} className="items-center w-[23%]">
+            <IconCircle icon={s.icon} tone={s.tone} size={50} />
+            <Text className="text-base font-bold mt-2">{s.value}</Text>
+            <Text className="text-[11px] text-textMuted" numberOfLines={1}>
+              {s.label}
+            </Text>
           </View>
         ))}
       </View>
-    </View>
+    </Card>
   );
 }
 
@@ -215,15 +215,10 @@ const ACTION_ICONS: Record<ActionRequiredItem["kind"], IconName> = {
 
 function ActionCard({ item, onDone, onOpen }: { item: ActionRequiredItem; onDone: () => void; onOpen: () => void }) {
   return (
-    <View
-      className={cn(
-        "rounded-2xl border p-4",
-        item.urgent ? "border-warning/40 bg-warning/5" : "border-border bg-background"
-      )}
-    >
+    <Card>
       <View className="flex-row">
         <View className="mr-3">
-          <IconCircle icon={ACTION_ICONS[item.kind]} tone={item.urgent ? "warning" : "neutral"} />
+          <IconTile icon={ACTION_ICONS[item.kind]} tone={item.urgent ? "warning" : "primary"} size={44} />
         </View>
         <View className="flex-1">
           <View className="flex-row items-center justify-between gap-2">
@@ -231,16 +226,14 @@ function ActionCard({ item, onDone, onOpen }: { item: ActionRequiredItem; onDone
               {item.title}
             </Text>
             {item.deadline ? (
-              <Text className={cn("text-xs font-medium", item.urgent ? "text-warning" : "text-textMuted")}>
-                {item.deadline}
-              </Text>
+              <Text className={cn("text-xs font-semibold", item.urgent ? "text-coral" : "text-textMuted")}>{item.deadline}</Text>
             ) : null}
           </View>
-          <Text className="text-sm text-textMuted mt-0.5">{item.detail}</Text>
+          <Text className="text-[13px] text-textMuted mt-0.5 leading-[18px]">{item.detail}</Text>
         </View>
       </View>
 
-      <Actions>
+      <View className="flex-row justify-end gap-2 mt-3">
         {item.kind === "arrival_check" ? (
           // Feature 16 arrival check: answer it right here.
           <>
@@ -248,7 +241,6 @@ function ActionCard({ item, onDone, onOpen }: { item: ActionRequiredItem; onDone
               <Text>No-show</Text>
             </Button>
             <Button size="sm" onPress={onDone}>
-              <Ionicons name="checkmark" size={16} color={colors.background} />
               <Text>Arrived</Text>
             </Button>
           </>
@@ -257,8 +249,8 @@ function ActionCard({ item, onDone, onOpen }: { item: ActionRequiredItem; onDone
             <Text>{item.cta}</Text>
           </Button>
         )}
-      </Actions>
-    </View>
+      </View>
+    </Card>
   );
 }
 
@@ -268,28 +260,22 @@ function ActionCard({ item, onDone, onOpen }: { item: ActionRequiredItem; onDone
 
 function QuickActions({ navigation }: { navigation: Nav }) {
   const items: { label: string; icon: IconName; open: (n: Nav) => void }[] = [
-    { label: "New campaign", icon: "megaphone-outline", open: go.campaigns },
-    { label: "Create deal", icon: "pricetag-outline", open: go.deals },
-    { label: "Send SMS", icon: "chatbubble-ellipses-outline", open: go.sms },
-    { label: "Scan QR", icon: "qr-code-outline", open: go.scan },
-    { label: "Bookings", icon: "restaurant-outline", open: go.reservations },
-    { label: "Events", icon: "ticket-outline", open: go.events },
+    { label: "Campaign", icon: "megaphone", open: go.campaigns },
+    { label: "Deal", icon: "pricetag", open: go.deals },
+    { label: "SMS", icon: "chatbubble-ellipses", open: go.sms },
+    { label: "Scan QR", icon: "qr-code", open: go.scan },
+    { label: "Bookings", icon: "restaurant", open: go.reservations },
+    { label: "Events", icon: "ticket", open: go.events },
   ];
 
   return (
-    <View className="flex-row flex-wrap justify-between gap-y-3">
-      {items.map((a) => (
-        <Button
-          key={a.label}
-          variant="secondary"
-          className="w-[31.5%] h-auto flex-col gap-2 py-4 px-2"
-          onPress={() => a.open(navigation)}
-        >
-          <Ionicons name={a.icon} size={24} color={colors.text} />
-          <Text className="text-xs text-center">{a.label}</Text>
-        </Button>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: GUTTER - 4, gap: 6 }}>
+      {items.map((a, i) => (
+        <View key={a.label} style={{ width: 72 }}>
+          <ActionCircle icon={a.icon} label={a.label} tone={tileTone(i)} onPress={() => a.open(navigation)} />
+        </View>
       ))}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -303,12 +289,7 @@ function Upcoming({ navigation }: { navigation: Nav }) {
   return (
     <Section
       title="Coming up"
-      action={
-        <LinkButton
-          label="See all"
-          onPress={() => (tab === "reservations" ? go.reservations(navigation) : go.events(navigation))}
-        />
-      }
+      action={<LinkButton label="See all" onPress={() => (tab === "reservations" ? go.reservations(navigation) : go.events(navigation))} />}
     >
       <Segmented
         options={[
@@ -317,14 +298,12 @@ function Upcoming({ navigation }: { navigation: Nav }) {
         ]}
         value={tab}
         onChange={setTab}
-        className="mb-3"
+        className="mb-4"
       />
 
       <ListCard>
         {tab === "reservations"
-          ? mockUpcomingReservations.map((r, i) => (
-              <ReservationRow key={r.id} r={r} last={i === mockUpcomingReservations.length - 1} />
-            ))
+          ? mockUpcomingReservations.map((r, i) => <ReservationRow key={r.id} r={r} last={i === mockUpcomingReservations.length - 1} />)
           : mockUpcomingEvents.map((e, i) => <EventRow key={e.id} e={e} last={i === mockUpcomingEvents.length - 1} />)}
       </ListCard>
     </Section>
@@ -333,22 +312,22 @@ function Upcoming({ navigation }: { navigation: Nav }) {
 
 function ReservationRow({ r, last }: { r: Reservation; last: boolean }) {
   return (
-    <View className={cn("flex-row items-center p-4", !last && "border-b border-border")}>
-      <View className="w-16">
-        <Text className="font-bold">{r.time.replace(/ (AM|PM)$/, "")}</Text>
-        <Text className="text-xs text-textMuted">{r.time.match(/(AM|PM)$/)?.[0]}</Text>
+    <View className={cn("flex-row items-center px-4 py-3.5", !last && "border-b border-border")}>
+      <View className="w-14 h-14 rounded-2xl bg-primaryTint items-center justify-center mr-3">
+        <Text className="font-bold text-primary">{r.time.replace(/ (AM|PM)$/, "")}</Text>
+        <Text className="text-[10px] text-primary">{r.time.match(/(AM|PM)$/)?.[0]}</Text>
       </View>
       <View className="flex-1">
         <View className="flex-row items-center gap-1.5 flex-wrap">
           <Text className="font-semibold">{r.guestName}</Text>
           {r.vip ? <Badge label="VIP" tone="accent" /> : null}
-          {r.deposit ? <Badge label={`${money(r.deposit)} deposit`} /> : null}
         </View>
-        <Text className="text-sm text-textMuted mt-0.5">
+        <Text className="text-[13px] text-textMuted mt-0.5" numberOfLines={1}>
           Party of {r.partySize}
           {r.note ? ` · ${r.note}` : ""}
         </Text>
       </View>
+      {r.deposit ? <Text className="font-bold text-green ml-2">{money(r.deposit)}</Text> : null}
     </View>
   );
 }
@@ -356,15 +335,18 @@ function ReservationRow({ r, last }: { r: Reservation; last: boolean }) {
 function EventRow({ e, last }: { e: BusinessEvent; last: boolean }) {
   const pct = Math.round((e.ticketsSold / e.ticketsTotal) * 100);
   return (
-    <View className={cn("p-4", !last && "border-b border-border")}>
-      <View className="flex-row items-start justify-between gap-3">
+    <View className={cn("px-4 py-3.5", !last && "border-b border-border")}>
+      <View className="flex-row items-center">
+        <View className="mr-3">
+          <IconTile icon="ticket" tone="accent" size={44} />
+        </View>
         <View className="flex-1">
           <Text className="font-semibold">{e.title}</Text>
-          <Text className="text-sm text-textMuted mt-0.5">{e.when}</Text>
+          <Text className="text-[13px] text-textMuted mt-0.5">{e.when}</Text>
         </View>
         <Text className="font-bold">{money(e.ticketsSold * e.ticketPrice)}</Text>
       </View>
-      <ProgressBar pct={pct} className="mt-3" />
+      <ProgressBar pct={pct} tone="accent" className="mt-3" />
       <Text className="text-xs text-textMuted mt-1.5">
         {e.ticketsSold} of {e.ticketsTotal} tickets sold · {money(e.ticketPrice)} each
       </Text>
@@ -376,34 +358,38 @@ function EventRow({ e, last }: { e: BusinessEvent; last: boolean }) {
 // Recent activity
 // ---------------------------------------------------------------------------
 
-const ACTIVITY_ICONS: Record<ActivityKind, IconName> = {
-  check_in: "location-outline",
-  voucher_sold: "gift-outline",
-  review: "star-outline",
-  member_joined: "person-add-outline",
-  coins_redeemed: "cash-outline",
-  influencer_post: "camera-outline",
-  reservation: "calendar-outline",
+const ACTIVITY: Record<ActivityKind, { icon: IconName; tone: Tone }> = {
+  check_in: { icon: "location", tone: "primary" },
+  voucher_sold: { icon: "gift", tone: "accent" },
+  review: { icon: "star", tone: "accent" },
+  member_joined: { icon: "person-add", tone: "success" },
+  coins_redeemed: { icon: "cash", tone: "warning" },
+  influencer_post: { icon: "camera", tone: "primary" },
+  reservation: { icon: "calendar", tone: "success" },
 };
 
 function RecentActivity() {
   return (
-    <View className="gap-4">
-      {mockRecentActivity.map((a) => (
-        <View key={a.id} className="flex-row items-start">
-          <View className="mr-3">
-            <IconCircle icon={ACTIVITY_ICONS[a.kind]} />
-          </View>
-          <View className="flex-1">
-            <View className="flex-row items-center justify-between">
-              <Text className="font-semibold">{a.title}</Text>
-              <Text className="text-xs text-textMuted">{a.time}</Text>
+    <ListCard>
+      {mockRecentActivity.map((a, i) => {
+        const k = ACTIVITY[a.kind];
+        return (
+          <View key={a.id} className={cn("flex-row items-center px-4 py-3.5", i < mockRecentActivity.length - 1 && "border-b border-border")}>
+            <View className="mr-3">
+              <IconTile icon={k.icon} tone={k.tone} size={44} />
             </View>
-            <Text className="text-sm text-textMuted mt-0.5">{a.detail}</Text>
+            <View className="flex-1">
+              <Text className="font-semibold" numberOfLines={1}>
+                {a.title}
+              </Text>
+              <Text className="text-[13px] text-textMuted mt-0.5" numberOfLines={1}>
+                {a.detail}
+              </Text>
+            </View>
+            <Text className="text-xs text-textMuted ml-2">{a.time}</Text>
           </View>
-        </View>
-      ))}
-    </View>
+        );
+      })}
+    </ListCard>
   );
 }
-

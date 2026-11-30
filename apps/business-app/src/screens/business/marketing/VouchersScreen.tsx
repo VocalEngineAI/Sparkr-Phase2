@@ -96,7 +96,7 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
                 <Card key={g.id}>
                   <View className="flex-row items-center">
                     <View className="w-16 h-11 rounded-lg bg-primary items-center justify-center mr-3">
-                      <Text className="font-extrabold text-background">{money(g.amount)}</Text>
+                      <Text className="font-extrabold text-white">{money(g.amount)}</Text>
                     </View>
                     <View className="flex-1">
                       <Text className="font-semibold">{money(g.amount)} gift card</Text>

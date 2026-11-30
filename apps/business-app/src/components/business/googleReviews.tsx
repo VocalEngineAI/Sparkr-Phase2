@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import type { GoogleReplyTone, GoogleReview } from "@sparkr/shared";
+import { shadows } from "@sparkr/ui";
 import { Button } from "../ui/button";
 import { Expand, G, GAvatar, GButton, GChip, GStars, GText, GTextField, Reveal } from "./google";
 import { draftReply } from "../../lib/googleDrafts";
@@ -40,10 +41,10 @@ export function ReviewCard({
 
   return (
     <Reveal>
-      <View style={{ borderRadius: 12, borderWidth: 1, borderColor: expanded ? G.blue : G.border, backgroundColor: G.bg, overflow: "hidden" }}>
+      <View style={[{ borderRadius: 20, borderWidth: 2, borderColor: expanded ? G.blue : "transparent", backgroundColor: G.bg, overflow: "hidden" }, shadows.card]}>
         <Button
           variant="ghost"
-          className="h-auto flex-col items-stretch justify-start gap-0 rounded-none p-3.5 active:bg-[#F8F9FA]"
+          className="h-auto flex-col items-stretch justify-start gap-0 rounded-none p-3.5 active:bg-muted"
           onPress={onToggle}
           accessibilityState={{ expanded }}
           accessibilityLabel={`Review by ${r.author}, ${r.rating} stars`}
@@ -80,7 +81,7 @@ export function ReviewCard({
         {expanded ? (
           <Expand style={{ paddingHorizontal: 14, paddingBottom: 14 }}>
             {reply && !editing ? (
-              <View style={{ backgroundColor: G.surface, borderRadius: 10, padding: 12 }}>
+              <View style={{ backgroundColor: G.surface, borderRadius: 14, padding: 12 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 }}>
                   <MaterialIcons name={reply.by === "ai" ? "auto-awesome" : "store"} size={14} color={G.blueText} />
                   <GText variant="caption" weight="medium" color={G.text}>

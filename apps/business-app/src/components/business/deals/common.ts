@@ -1,41 +1,35 @@
 import type { Deal, DealDaily, DealKind, DealStatus } from "@sparkr/shared";
-import { colors } from "@sparkr/ui";
+import { colors, shadows } from "@sparkr/ui";
 import { compact, money, type IconName } from "../kit";
 
 // Shared vocabulary for the Happy Hours & Deals screen.
 //
-// Layout follows the "Happy Hours Deals Dashboard" reference; colours are the Sparkr theme
-// tokens only (packages/ui/theme.js) — navy for actions and text, amber as the accent,
-// success/warning for live/urgent states, linen surfaces on white. The keys below keep the
-// role names the components use.
-
-const tint = (hex: string, alpha: number) => {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
-};
+// Layout follows the "Happy Hours Deals Dashboard" reference; colours are the app's theme
+// tokens (packages/ui/theme.js): blue for actions, peach / coral as accents, green for live,
+// white cards floating on the cream page. The keys below keep the role names the components use.
 
 export const D = {
   blue: colors.primary,
-  blueDark: colors.primary,
-  blueTint: colors.surface,
-  green: colors.success,
-  greenBright: colors.success,
-  greenTint: tint(colors.success, 0.1),
-  red: colors.warning,
-  redTint: tint(colors.warning, 0.1),
-  purple: colors.textMuted,
-  purpleTint: colors.surface,
-  amber: colors.accent,
+  blueDark: colors.primaryDark,
+  blueTint: colors.primaryTint,
+  green: colors.green,
+  greenBright: colors.green,
+  greenTint: colors.greenTint,
+  red: colors.coral,
+  redTint: colors.coralTint,
+  purple: colors.peach,
+  purpleTint: colors.peachTint,
+  amber: colors.peach,
   ink: colors.text,
   muted: colors.textMuted,
   page: colors.background,
-  card: colors.background,
+  card: colors.surface,
   line: colors.border,
-  chip: colors.surface,
+  chip: colors.muted,
 } as const;
 
-/** Cards are bordered like the rest of the app, not shadowed. */
-export const CARD_SHADOW = { borderWidth: 1, borderColor: colors.border } as const;
+/** Cards float on the same soft shadow as the rest of the app. */
+export const CARD_SHADOW = shadows.card;
 
 export const KIND: Record<DealKind, { label: string; icon: IconName; description: string }> = {
   happy_hour: { label: "Happy hour", icon: "beer-outline", description: "Repeats on set days and hours, e.g. drinks 4–6 PM." },

@@ -38,77 +38,73 @@ export default function FillProfileScreen({ navigation, route }: Props) {
   };
 
   return (
-    <AuthShell onBack={() => navigation.goBack()} title="Fill Your Profile">
+    <AuthShell onBack={() => navigation.goBack()} title="Fill your profile" subtitle="Tell us a little about yourself" bandHeight={230}>
       {/* Avatar with an edit badge; tapping opens the camera. */}
       <Pressable
         onPress={() => navigation.navigate("CapturePhoto", { role, email: signupEmail })}
-        className="self-center mb-8"
+        className="self-center mb-4 -mt-16"
         accessibilityLabel={photoUri ? "Retake profile photo" : "Add profile photo"}
       >
-        <View className="w-32 h-32 rounded-full bg-surface border border-border items-center justify-center overflow-hidden">
+        <View className="w-28 h-28 rounded-full bg-primaryTint border-4 border-surface items-center justify-center overflow-hidden">
           {photoUri ? (
             <Image source={{ uri: photoUri }} className="w-full h-full" resizeMode="cover" />
           ) : (
-            <Ionicons name="person" size={64} color={colors.border} />
+            <Ionicons name="person" size={56} color={colors.primary} />
           )}
         </View>
-        <View className="absolute right-1 bottom-1 w-8 h-8 rounded-lg bg-accent items-center justify-center">
-          <Ionicons name="pencil" size={15} color={colors.navy} />
+        <View className="absolute right-0 bottom-1 w-9 h-9 rounded-full bg-peach border-2 border-surface items-center justify-center">
+          <Ionicons name="camera" size={16} color={colors.white} />
         </View>
       </Pressable>
 
-      <View className="gap-4">
-        <IconField
-          value={fullName}
-          onChangeText={setFullName}
-          placeholder={isBusiness ? "Business name" : "Full name"}
-          autoCapitalize="words"
-          textContentType={isBusiness ? "organizationName" : "name"}
-        />
-        <IconField value={nickname} onChangeText={setNickname} placeholder="Nickname" autoCapitalize="words" />
-        <IconField
-          value={dob}
-          onChangeText={setDob}
-          placeholder="Date of birth (MM/DD/YYYY)"
-          keyboardType="numbers-and-punctuation"
-          trailing={<Ionicons name="calendar-outline" size={18} color={colors.textMuted} />}
-        />
-        <IconField
-          value={email}
-          onChangeText={setEmail}
-          placeholder="Email"
-          autoCapitalize="none"
-          keyboardType="email-address"
-          textContentType="emailAddress"
-          trailing={<Ionicons name="mail-outline" size={18} color={colors.textMuted} />}
-        />
-        <IconField
-          value={phone}
-          onChangeText={setPhone}
-          placeholder="Phone number"
-          keyboardType="phone-pad"
-          textContentType="telephoneNumber"
-          prefix={
-            <>
-              <Text className="text-base">🇺🇸</Text>
-              <Ionicons name="chevron-down" size={14} color={colors.textMuted} style={{ marginHorizontal: 4 }} />
-              <Text className="text-base text-textMuted">+1</Text>
-            </>
-          }
-        />
-        <Pressable
-          onPress={pickGender}
-          className="h-14 rounded-2xl bg-background border border-border px-4 flex-row items-center justify-between"
-          accessibilityRole="button"
-        >
-          <Text className={gender ? "text-base" : "text-base text-textMuted/70"}>{gender || "Gender"}</Text>
+      <IconField
+        value={fullName}
+        onChangeText={setFullName}
+        placeholder={isBusiness ? "Business name" : "Full name"}
+        autoCapitalize="words"
+        textContentType={isBusiness ? "organizationName" : "name"}
+      />
+      <IconField value={nickname} onChangeText={setNickname} placeholder="Nickname" autoCapitalize="words" />
+      <IconField
+        value={dob}
+        onChangeText={setDob}
+        placeholder="Date of birth (MM/DD/YYYY)"
+        keyboardType="numbers-and-punctuation"
+        trailing={<Ionicons name="calendar-outline" size={18} color={colors.textMuted} />}
+      />
+      <IconField
+        value={email}
+        onChangeText={setEmail}
+        placeholder="Email"
+        autoCapitalize="none"
+        keyboardType="email-address"
+        textContentType="emailAddress"
+        trailing={<Ionicons name="mail-outline" size={18} color={colors.textMuted} />}
+      />
+      <IconField
+        value={phone}
+        onChangeText={setPhone}
+        placeholder="Phone number"
+        keyboardType="phone-pad"
+        textContentType="telephoneNumber"
+        prefix={
+          <>
+            <Text className="text-base">🇺🇸</Text>
+            <Ionicons name="chevron-down" size={14} color={colors.textMuted} style={{ marginHorizontal: 4 }} />
+            <Text className="text-[15px] text-textMuted">+1</Text>
+          </>
+        }
+      />
+      <Pressable onPress={pickGender} className="h-[60px] justify-end pb-2.5 border-b border-border" accessibilityRole="button">
+        <View className="flex-row items-center justify-between">
+          <Text className={gender ? "text-[15px]" : "text-[15px] text-textMuted"}>{gender || "Gender"}</Text>
           <Ionicons name="chevron-down" size={16} color={colors.textMuted} />
-        </Pressable>
-      </View>
+        </View>
+      </Pressable>
 
-      {error ? <Text className="text-sm text-warning text-center mt-4">{error}</Text> : null}
+      {error ? <Text className="text-sm text-coral text-center mt-4">{error}</Text> : null}
 
-      <PrimaryButton label="Continue" onPress={submit} className="mt-8" />
+      <PrimaryButton label="Continue" onPress={submit} className="mt-7" />
     </AuthShell>
   );
 }

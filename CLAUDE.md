@@ -72,11 +72,20 @@ first run — only do that if asked.
 - **Unbuilt screens** render `src/components/PlaceholderScreen.tsx` with an `upcoming`
   list taken from `docs/10-frontend-phase-plan.md`; replace it when building the feature.
 - **Styling** is NativeWind `className` using the token names from `packages/ui/theme.js`
-  (`bg-primary`, `text-textMuted`, `bg-surface`, …). Brand palette: linen `#F1ECE3` is the
-  base/background, navy `#14213D` is ink, buttons and the logo (`primary`), amber `#FFB020` is
-  hints only (`accent`; too light for text on linen). For non-className props (e.g. tab
-  tint colors) import `colors` from `@sparkr/ui`. `theme.js` is plain JS on purpose so
-  `tailwind.config.js` can `require()` it — keep it JS and update `theme.d.ts` alongside.
+  (`bg-primary`, `text-textMuted`, `bg-surface`, …). The visual language is the reference in
+  `sample.jpeg` (repo root): cream page (`background` `#FBF5EC`), periwinkle blue
+  (`primary` `#5D78E3`) for header bands, pill buttons and active states, white floating
+  cards (`surface` + `shadows.card`), soft fills inside cards (`muted`), and coral / peach /
+  green (`coral`, `peach`, `green`, each with a `*Tint`) as accents and status colours. Text is
+  ink (`text`), secondary text `textMuted`. `linen` / `navy` / `amber` are legacy aliases only.
+  For non-className props (tab tints, SVG, shadows) import `colors`, `shadows`, `radii` from
+  `@sparkr/ui`. `theme.js` is plain JS on purpose so `tailwind.config.js` can `require()` it —
+  keep it JS and update `theme.d.ts` alongside.
+- **Page anatomy:** every signed-in screen opens on a blue `HeaderBand` with rounded bottom
+  corners and `Doodles` (little shapes). Hub screens draw the big white title in it; stack
+  screens sit under the blue native header and get the band's tail. A `hero` card floats over
+  the band edge (the sample's balance card). Signed-out screens use `AuthShell`: blue band,
+  white card with underlined `IconField`s, social pills and footer link on the cream page.
 - **Monorepo wiring:** `metro.config.js` adds the repo root to `watchFolders`/`nodeModulesPaths`
   so Metro resolves the workspace packages; `@sparkr/shared` is consumed as raw TS (`main: index.ts`).
 - **Mock data:** lives in `packages/shared`, split by area — types in `types/*.ts`, data in
@@ -89,12 +98,21 @@ first run — only do that if asked.
   types live in `src/navigation/businessTypes.ts`; screens are in
   `src/screens/business/{marketing,customers,bookings,more}/`. Cross-tab links use
   `navigate("<Tab>", { screen, initial: false })` so the hub stays underneath.
-- **Business UI kit:** `src/components/business/kit.tsx` (Screen, Section, Card, ListRow,
-  SwitchRow, Segmented, Chips, StatGrid, Badge, PlatformIcon, `useHeaderButton`, `money`,
-  `notYet` for not-yet-built actions) — build business screens from it. `QrScanner.tsx` is
-  the shared camera scanner (ticket entry + cashier coins). Everything tappable is the ui
-  `Button` or a native RN control (`Switch`, `TextInput` via ui `Input`) — don't hand-style
-  `Pressable`s. Icons come from `@expo/vector-icons` (Ionicons).
+- **Business UI kit:** `src/components/business/kit.tsx` — build business screens from it:
+  shells `Screen` (props `hub`, `title`, `hero`, `bandContent`), `HeaderBand`, `Page`,
+  `Section`; surfaces `Card` (tones white / tint / primary / accent / warning), `ListCard`,
+  `Badge`, `IconCircle`, `IconTile`, `Avatar`, `InfoBanner`, `ProgressBar`, `Dots`,
+  `Doodles`; stats `StatTile`, `StatGrid`, `StatStrip`, `ColorTile`, `BarChart`, `Trend`;
+  rows & controls `ListRow`, `SwitchRow`, `Toggle`, `Segmented` (`onBand` for the blue band),
+  `Chips`, `FeatureCard`, `ActionCircle`, `EmptyState`, `LinkButton`, `Actions`,
+  `useHeaderButton`; helpers `money`, `compact`, `initialsOf`, `toneColors`, `tileTone`,
+  `notYet`. Tones are `primary | accent | warning | success | neutral` (blue / peach / coral /
+  green / grey). `QrScanner.tsx` is the shared camera scanner (ticket entry + cashier coins).
+  Everything tappable is the ui `Button` (pill; variants default / secondary / outline /
+  ghost / destructive) or a native RN control (`Switch`, `TextInput` via ui `Input`) — don't
+  hand-style `Pressable`s. Icons come from `@expo/vector-icons` (Ionicons).
+  The Deals (`deals/common.ts` `D`) and Google (`google.tsx` `G`) sub-kits are palettes
+  derived from the same theme tokens; don't put raw hex values in screens.
 - Create/edit wizards (campaign builder, new deal/voucher/event, etc.) are not built yet;
   their buttons call `notYet()` with a description of the flow.
 

@@ -2,7 +2,7 @@ import React from "react";
 import { Alert, View } from "react-native";
 import { mockBusiness, mockOneTab } from "@sparkr/shared";
 import { useAuth } from "../../../context/AuthContext";
-import { Card, ListCard, ListRow, money, Screen, Text } from "../../../components/business/kit";
+import { Avatar, Badge, Card, ListCard, ListRow, money, Screen, Text } from "../../../components/business/kit";
 import type { MoreScreenProps } from "../../../navigation/businessTypes";
 
 // Account-level and remaining business-management features.
@@ -17,47 +17,54 @@ export default function MoreHubScreen({ navigation }: MoreScreenProps<"MoreHub">
     ]);
 
   return (
-    <Screen hub title="More">
-      <Card tone="surface" className="flex-row items-center">
-        <View className="w-14 h-14 rounded-full bg-primary items-center justify-center mr-3">
-          <Text className="text-lg font-bold text-background">TS</Text>
-        </View>
-        <View className="flex-1">
-          <Text className="text-lg font-bold">{mockBusiness.name}</Text>
-          <Text className="text-sm text-textMuted">
-            {mockBusiness.ownerName} · Owner
-          </Text>
-        </View>
-      </Card>
-
+    <Screen
+      hub
+      title="More"
+      subtitle="Account, wallet and settings"
+      hero={
+        <Card className="flex-row items-center">
+          <Avatar name={mockBusiness.name} size={56} />
+          <View className="flex-1 ml-3">
+            <Text className="text-lg font-bold">{mockBusiness.name}</Text>
+            <Text className="text-[13px] text-textMuted">{mockBusiness.ownerName} · Owner</Text>
+          </View>
+          <Badge label={mockOneTab.status === "live" ? "One-Tab live" : "Setup"} tone={mockOneTab.status === "live" ? "success" : "neutral"} />
+        </Card>
+      }
+    >
       <ListCard>
         <ListRow
-          icon="wallet-outline"
+          icon="wallet"
+          iconTone="primary"
           title="Business Wallet"
           subtitle="Balance, top-ups, transactions and invoices"
           right={<Text className="font-bold">{money(mockBusiness.walletBalance, true)}</Text>}
           onPress={() => navigation.navigate("Wallet")}
         />
         <ListRow
-          icon="phone-portrait-outline"
+          icon="phone-portrait"
+          iconTone="accent"
           title="One-Tab Landing Page"
           subtitle={mockOneTab.status === "live" ? "Live · NFC tags active" : "Set up your landing page"}
           onPress={() => navigation.navigate("OneTab")}
         />
         <ListRow
-          icon="storefront-outline"
+          icon="storefront"
+          iconTone="warning"
           title="Business Profile"
           subtitle="Info, logo & photos, hours and branches"
           onPress={() => navigation.navigate("BusinessProfile")}
         />
         <ListRow
-          icon="settings-outline"
+          icon="settings"
+          iconTone="success"
           title="Settings"
           subtitle="Account, notifications, language and connections"
           onPress={() => navigation.navigate("Settings")}
         />
         <ListRow
-          icon="help-buoy-outline"
+          icon="help-buoy"
+          iconTone="primary"
           title="Help & Support"
           subtitle="User guide, FAQs, disputes and contact"
           onPress={() => navigation.navigate("Help")}
@@ -66,7 +73,7 @@ export default function MoreHubScreen({ navigation }: MoreScreenProps<"MoreHub">
       </ListCard>
 
       <ListCard>
-        <ListRow icon="log-out-outline" title="Log out" destructive chevron={false} onPress={logout} last />
+        <ListRow icon="log-out" title="Log out" destructive chevron={false} onPress={logout} last />
       </ListCard>
     </Screen>
   );

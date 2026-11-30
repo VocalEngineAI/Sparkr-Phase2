@@ -12,6 +12,7 @@ import {
   ProgressBar,
   Screen,
   Segmented,
+  shadows,
   Text,
   useHeaderButton,
 } from "../../../components/business/kit";
@@ -69,7 +70,7 @@ function EventCard({ e, onOpen }: { e: BusinessEvent; onOpen: () => void }) {
   const soldOut = e.ticketsSold >= e.ticketsTotal;
   const revenue = e.ticketsSold * e.ticketPrice;
   return (
-    <Button variant="outline" className="h-auto flex-col items-stretch gap-0 rounded-2xl p-4" onPress={onOpen}>
+    <Button variant="outline" className="h-auto flex-col items-stretch gap-0 rounded-card border-0 p-4" style={shadows.card} onPress={onOpen}>
       <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1">
           <Text className="font-bold text-base">{e.title}</Text>

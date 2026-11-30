@@ -3,31 +3,31 @@ import { cn } from "@/src/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Platform, Pressable } from "react-native";
 
+// Pill buttons, as in the sample: a blue pill with white text is the one call to action
+// on a screen; `secondary` is the light-blue tonal pill, `outline` a white pill with a
+// hairline, `ghost` text-only, `destructive` coral.
 const buttonVariants = cva(
   cn(
-    "group shrink-0 flex-row items-center justify-center gap-2 rounded-2xl shadow-none",
+    "group shrink-0 flex-row items-center justify-center gap-2 rounded-full shadow-none",
     Platform.select({
-      web: "focus-visible:border-accent focus-visible:ring-accent/50 aria-invalid:ring-warning/20 aria-invalid:border-warning whitespace-nowrap outline-none transition-all focus-visible:ring-[3px] disabled:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+      web: "focus-visible:border-primary focus-visible:ring-primary/40 aria-invalid:ring-warning/20 aria-invalid:border-warning whitespace-nowrap outline-none transition-all focus-visible:ring-[3px] disabled:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
     })
   ),
   {
     variants: {
       variant: {
-        default: cn("bg-primary active:bg-primary/90", Platform.select({ web: "hover:bg-primary/90" })),
+        default: cn("bg-primary active:bg-primaryDark", Platform.select({ web: "hover:bg-primaryDark" })),
         destructive: cn("bg-warning active:bg-warning/90", Platform.select({ web: "hover:bg-warning/90" })),
-        outline: cn(
-          "border-border bg-background active:bg-surface border",
-          Platform.select({ web: "hover:bg-surface" })
-        ),
-        secondary: cn("bg-surface active:bg-surface/80", Platform.select({ web: "hover:bg-surface/80" })),
-        ghost: cn("active:bg-surface", Platform.select({ web: "hover:bg-surface" })),
+        outline: cn("border-border bg-surface active:bg-muted border", Platform.select({ web: "hover:bg-muted" })),
+        secondary: cn("bg-primaryTint active:bg-primaryTint/70", Platform.select({ web: "hover:bg-primaryTint/70" })),
+        ghost: cn("active:bg-muted", Platform.select({ web: "hover:bg-muted" })),
         link: "",
       },
       size: {
-        default: cn("h-10 px-4 py-2 sm:h-9", Platform.select({ web: "has-[>svg]:px-3" })),
-        sm: cn("h-9 gap-1.5 rounded-xl px-3 sm:h-8", Platform.select({ web: "has-[>svg]:px-2.5" })),
-        lg: cn("h-11 rounded-2xl px-6 sm:h-10", Platform.select({ web: "has-[>svg]:px-4" })),
-        icon: "h-10 w-10 sm:h-9 sm:w-9",
+        default: cn("h-12 px-5", Platform.select({ web: "has-[>svg]:px-4" })),
+        sm: cn("h-9 gap-1.5 px-4", Platform.select({ web: "has-[>svg]:px-3" })),
+        lg: cn("h-14 px-7", Platform.select({ web: "has-[>svg]:px-5" })),
+        icon: "h-11 w-11",
       },
     },
     defaultVariants: {
@@ -38,15 +38,15 @@ const buttonVariants = cva(
 );
 
 const buttonTextVariants = cva(
-  cn("text-text text-sm font-medium", Platform.select({ web: "pointer-events-none transition-colors" })),
+  cn("text-text text-[15px] font-semibold", Platform.select({ web: "pointer-events-none transition-colors" })),
   {
     variants: {
       variant: {
-        default: "text-background",
-        destructive: "text-background",
-        outline: cn("group-active:text-text", Platform.select({ web: "group-hover:text-text" })),
-        secondary: "text-text",
-        ghost: "group-active:text-text",
+        default: "text-white",
+        destructive: "text-white",
+        outline: cn("text-text group-active:text-text", Platform.select({ web: "group-hover:text-text" })),
+        secondary: "text-primary",
+        ghost: "text-text group-active:text-text",
         link: cn(
           "text-primary group-active:underline",
           Platform.select({ web: "underline-offset-4 hover:underline group-hover:underline" })
@@ -54,8 +54,8 @@ const buttonTextVariants = cva(
       },
       size: {
         default: "",
-        sm: "",
-        lg: "",
+        sm: "text-sm",
+        lg: "text-base",
         icon: "",
       },
     },

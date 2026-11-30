@@ -44,7 +44,7 @@ export function Toast({ toast, onHide }: { toast: ToastState; onHide: () => void
         style={{ maxWidth: "92%" }}
         accessibilityLiveRegion="polite"
       >
-        <View className="flex-row items-center bg-background border border-border rounded-full pl-3 pr-1 py-1.5 gap-2.5">
+        <View className="flex-row items-center bg-surface border border-border rounded-full pl-3 pr-1 py-1.5 gap-2.5">
           <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: toast.tone === "success" ? colors.success : colors.textMuted, alignItems: "center", justifyContent: "center" }}>
             <Ionicons name={toast.tone === "success" ? "checkmark" : "pause"} size={16} color="#FFFFFF" />
           </View>

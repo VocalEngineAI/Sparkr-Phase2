@@ -53,7 +53,7 @@ export default function CustomerDetailScreen({ route, navigation }: CustomersScr
     <Screen>
       <View className="items-center">
         <View className="w-20 h-20 rounded-full bg-primary items-center justify-center">
-          <Text className="text-2xl font-bold text-background">{initials}</Text>
+          <Text className="text-2xl font-bold text-white">{initials}</Text>
         </View>
         <Text className="text-2xl font-extrabold mt-3">{c.name}</Text>
         <View className="flex-row items-center gap-2 mt-1.5">
@@ -100,7 +100,7 @@ export default function CustomerDetailScreen({ route, navigation }: CustomersScr
           <Text>Send SMS</Text>
         </Button>
         <Button className="flex-1" onPress={() => notYet("Adjust coins", "Add or remove coins with a reason; every change is logged.")}>
-          <Ionicons name="cash-outline" size={16} color={colors.background} />
+          <Ionicons name="cash-outline" size={16} color={colors.onPrimary} />
           <Text>Adjust coins</Text>
         </Button>
       </View>

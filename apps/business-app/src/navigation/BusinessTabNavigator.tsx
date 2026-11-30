@@ -1,8 +1,9 @@
 import React from "react";
+import { View } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@sparkr/ui";
+import { colors, shadows } from "@sparkr/ui";
 import type {
   BookingsStackParamList,
   BusinessTabParamList,
@@ -50,13 +51,15 @@ import HelpScreen from "../screens/business/more/HelpScreen";
 
 export type { BusinessTabParamList } from "./businessTypes";
 
-// Native header for feature screens (hub screens hide it and draw a large title).
-const stackOptions: NativeStackNavigationOptions = {
+// Feature screens sit under a blue native header with white type; the kit's `Screen` draws
+// the band's rounded tail beneath it so header and page read as one shape. Hub screens hide
+// the header and draw their own big-title band.
+export const stackOptions: NativeStackNavigationOptions = {
   headerShadowVisible: false,
-  headerTintColor: colors.text,
-  headerTitleStyle: { fontFamily: "DMSans_700Bold", fontSize: 17 },
+  headerTintColor: colors.onPrimary,
+  headerTitleStyle: { fontFamily: "DMSans_700Bold", fontSize: 17, color: colors.onPrimary },
   headerBackButtonDisplayMode: "minimal",
-  headerStyle: { backgroundColor: colors.background },
+  headerStyle: { backgroundColor: colors.primary },
   contentStyle: { backgroundColor: colors.background },
 };
 const hub = { headerShown: false } as const;
@@ -116,7 +119,7 @@ function MoreStack() {
   return (
     <More.Navigator screenOptions={stackOptions}>
       <More.Screen name="MoreHub" component={MoreHubScreen} options={hub} />
-      <More.Screen name="Wallet" component={WalletScreen} options={{ title: "Business Wallet" }} />
+      <More.Screen name="Wallet" component={WalletScreen} options={{ title: "Wallet" }} />
       <More.Screen name="OneTab" component={OneTabScreen} options={{ title: "One-Tab Landing Page" }} />
       <More.Screen name="BusinessProfile" component={BusinessProfileScreen} options={{ title: "Business Profile" }} />
       <More.Screen name="Settings" component={SettingsScreen} options={{ title: "Settings" }} />
@@ -127,14 +130,51 @@ function MoreStack() {
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
-// Filled glyph for the active tab, outline for the rest (iOS/Material convention).
+// Filled glyph for the active tab, outline for the rest.
 const TAB_ICONS: Record<keyof BusinessTabParamList, [IconName, IconName]> = {
   Home: ["home", "home-outline"],
   Marketing: ["megaphone", "megaphone-outline"],
   Customers: ["people", "people-outline"],
   Bookings: ["calendar", "calendar-outline"],
-  More: ["ellipsis-horizontal-circle", "ellipsis-horizontal-circle-outline"],
+  More: ["grid", "grid-outline"],
 };
+
+/** Icon-only tab item: the active one sits in a light-blue pill, like the sample's bottom bar. */
+export function TabIcon({ icon, focused }: { icon: IconName; focused: boolean }) {
+  return (
+    <View
+      style={{
+        width: 48,
+        height: 36,
+        borderRadius: 18,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: focused ? colors.primaryTint : "transparent",
+      }}
+    >
+      <Ionicons name={icon} size={22} color={focused ? colors.primary : colors.textMuted} />
+    </View>
+  );
+}
+
+/** Shared bottom-bar styling for both role navigators: white, rounded top, floating on a shadow. */
+export const tabBarOptions = {
+  headerShown: false,
+  tabBarShowLabel: false,
+  tabBarActiveTintColor: colors.primary,
+  tabBarInactiveTintColor: colors.textMuted,
+  // No explicit height: the navigator adds the home-indicator inset to its default height,
+  // and a fixed height would replace that.
+  tabBarStyle: {
+    backgroundColor: colors.surface,
+    borderTopWidth: 0,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    ...shadows.bar,
+  },
+  tabBarItemStyle: { paddingVertical: 4 },
+  sceneStyle: { backgroundColor: colors.background },
+} as const;
 
 const Tab = createBottomTabNavigator<BusinessTabParamList>();
 
@@ -142,13 +182,10 @@ export default function BusinessTabNavigator() {
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontFamily: "DMSans_500Medium", fontSize: 11 },
-        tabBarIcon: ({ focused, color, size }) => {
+        ...tabBarOptions,
+        tabBarIcon: ({ focused }) => {
           const [active, inactive] = TAB_ICONS[route.name];
-          return <Ionicons name={focused ? active : inactive} size={size} color={color} />;
+          return <TabIcon icon={focused ? active : inactive} focused={focused} />;
         },
       })}
     >

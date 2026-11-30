@@ -40,13 +40,13 @@ export default function CapturePhotoScreen({ navigation, route }: Props) {
     navigation.popTo("FillProfile", { role, email, photoUri }, { merge: true });
   };
 
-  if (!permission) return <View className="flex-1 bg-navy" />;
+  if (!permission) return <View className="flex-1 bg-ink" />;
 
   if (!permission.granted) {
     return (
       <View className="flex-1 bg-background px-6 justify-center" style={{ paddingTop: insets.top }}>
         <StatusBar style="dark" />
-        <Ionicons name="camera-outline" size={48} color={colors.navy} />
+        <Ionicons name="camera-outline" size={48} color={colors.ink} />
         <Text className="text-2xl font-extrabold mt-6 mb-2">Camera access</Text>
         <Text className="text-base text-textMuted mb-8">
           Sparkr uses the camera to take your profile photo.
@@ -64,7 +64,7 @@ export default function CapturePhotoScreen({ navigation, route }: Props) {
   }
 
   return (
-    <View className="flex-1 bg-navy">
+    <View className="flex-1 bg-ink">
       <StatusBar style="light" />
 
       {photoUri ? (
@@ -75,7 +75,7 @@ export default function CapturePhotoScreen({ navigation, route }: Props) {
 
       {/* Framing guide */}
       <View style={StyleSheet.absoluteFill} className="items-center justify-center" pointerEvents="none">
-        <View className="w-72 h-72 rounded-full border-2 border-linen/80" />
+        <View className="w-72 h-72 rounded-full border-2 border-white/80" />
       </View>
 
       {/* Top bar */}
@@ -83,12 +83,12 @@ export default function CapturePhotoScreen({ navigation, route }: Props) {
         <Pressable
           onPress={() => navigation.goBack()}
           hitSlop={12}
-          className="w-10 h-10 rounded-full bg-navy/60 items-center justify-center"
+          className="w-10 h-10 rounded-full bg-ink/60 items-center justify-center"
           accessibilityLabel="Close"
         >
-          <Ionicons name="close" size={22} color={colors.linen} />
+          <Ionicons name="close" size={22} color={colors.white} />
         </Pressable>
-        <Text className="text-linen text-base font-bold">Profile photo</Text>
+        <Text className="text-white text-base font-bold">Profile photo</Text>
         <View className="w-10" />
       </View>
 
@@ -100,15 +100,15 @@ export default function CapturePhotoScreen({ navigation, route }: Props) {
           <View className="flex-row gap-3">
             <Pressable
               onPress={() => setPhotoUri(null)}
-              className="flex-1 h-14 rounded-2xl border border-linen/60 items-center justify-center active:opacity-80"
+              className="flex-1 h-14 rounded-2xl border border-white/60 items-center justify-center active:opacity-80"
             >
-              <Text className="text-linen text-base font-semibold">Retake</Text>
+              <Text className="text-white text-base font-semibold">Retake</Text>
             </Pressable>
             <Pressable
               onPress={usePhoto}
-              className="flex-1 h-14 rounded-2xl bg-linen items-center justify-center active:opacity-80"
+              className="flex-1 h-14 rounded-2xl bg-white items-center justify-center active:opacity-80"
             >
-              <Text className="text-navy text-base font-bold">Use photo</Text>
+              <Text className="text-ink text-base font-bold">Use photo</Text>
             </Pressable>
           </View>
         ) : (
@@ -118,17 +118,17 @@ export default function CapturePhotoScreen({ navigation, route }: Props) {
               onPress={take}
               disabled={busy}
               accessibilityLabel="Take photo"
-              className="w-20 h-20 rounded-full border-4 border-linen items-center justify-center active:opacity-80"
+              className="w-20 h-20 rounded-full border-4 border-white items-center justify-center active:opacity-80"
             >
-              <View className="w-16 h-16 rounded-full bg-linen" />
+              <View className="w-16 h-16 rounded-full bg-white" />
             </Pressable>
             <Pressable
               onPress={() => setFacing((f) => (f === "front" ? "back" : "front"))}
               hitSlop={10}
               accessibilityLabel="Flip camera"
-              className="w-14 h-14 rounded-full bg-navy/60 items-center justify-center"
+              className="w-14 h-14 rounded-full bg-ink/60 items-center justify-center"
             >
-              <Ionicons name="camera-reverse-outline" size={26} color={colors.linen} />
+              <Ionicons name="camera-reverse-outline" size={26} color={colors.white} />
             </Pressable>
           </View>
         )}

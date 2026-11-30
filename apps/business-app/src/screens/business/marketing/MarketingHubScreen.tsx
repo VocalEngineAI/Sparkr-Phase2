@@ -10,7 +10,7 @@ import {
   mockSocialPosts,
   mockVouchers,
 } from "@sparkr/shared";
-import { FeatureCard, Screen, type IconName } from "../../../components/business/kit";
+import { Card, FeatureCard, Screen, Text, tileTone, type IconName } from "../../../components/business/kit";
 import type { MarketingScreenProps, MarketingStackParamList } from "../../../navigation/businessTypes";
 
 // Marketing: everything related to attracting and engaging customers (Features 1–8).
@@ -23,14 +23,14 @@ const FEATURES: {
 }[] = [
   {
     route: "Campaigns",
-    icon: "megaphone-outline",
+    icon: "megaphone",
     title: "Influencer Campaigns",
     description: "Create campaigns, review applications, hire influencers and track posts.",
     meta: `${mockCampaigns.filter((c) => c.status === "active").length} active · ${mockPostReviews.length} posts to review`,
   },
   {
     route: "Analytics",
-    icon: "analytics-outline",
+    icon: "stats-chart",
     title: "Analytics & ROI",
     description: "Influencer performance, redemptions, deal revenue and reports.",
   },
@@ -43,35 +43,35 @@ const FEATURES: {
   },
   {
     route: "Social",
-    icon: "share-social-outline",
+    icon: "share-social",
     title: "Social Media",
     description: "Instagram, Facebook, TikTok, YouTube and RedNote management.",
     meta: `${mockSocialPosts.filter((p) => p.status === "scheduled").length} scheduled`,
   },
   {
     route: "Messaging",
-    icon: "chatbubbles-outline",
+    icon: "chatbubbles",
     title: "SMS & Picture Messages",
     description: "SMS campaigns, AI messaging, MMS and automated triggers.",
     meta: `${mockSmsCredits.sms} SMS credits left`,
   },
   {
     route: "Vouchers",
-    icon: "gift-outline",
+    icon: "gift",
     title: "Vouchers & Gift Cards",
     description: "Create, sell and monitor vouchers and gift cards.",
     meta: `${mockVouchers.filter((v) => v.status === "active").length} on sale`,
   },
   {
     route: "Deals",
-    icon: "pricetag-outline",
+    icon: "pricetag",
     title: "Happy Hours & Deals",
     description: "Create, schedule and manage promotions.",
     meta: `${mockDeals.filter((d) => d.status === "live").length} live now`,
   },
   {
     route: "Posts",
-    icon: "images-outline",
+    icon: "images",
     title: "Business Posts",
     description: "Publish photos and videos to the customer discovery feed.",
     meta: mockBusinessPosts.some((p) => p.sponsoredDaysLeft) ? "1 sponsored" : undefined,
@@ -79,13 +79,32 @@ const FEATURES: {
 ];
 
 export default function MarketingHubScreen({ navigation }: MarketingScreenProps<"MarketingHub">) {
+  const live = mockCampaigns.filter((c) => c.status === "active").length + mockDeals.filter((d) => d.status === "live").length;
   return (
-    <Screen hub title="Marketing" subtitle="Attract and engage customers">
+    <Screen
+      hub
+      title="Marketing"
+      subtitle="Attract and engage customers"
+      hero={
+        <Card className="flex-row items-center">
+          <View className="flex-1">
+            <Text className="text-xs text-textMuted">Running right now</Text>
+            <Text className="text-[28px] leading-9 font-extrabold mt-0.5">{live}</Text>
+            <Text className="text-xs text-textMuted mt-0.5">campaigns and deals live across your channels</Text>
+          </View>
+          <View className="items-end">
+            <Text className="text-lg font-extrabold text-coral">{mockPostReviews.length}</Text>
+            <Text className="text-[11px] text-textMuted">posts to review</Text>
+          </View>
+        </Card>
+      }
+    >
       <View className="gap-3">
-        {FEATURES.map((f) => (
+        {FEATURES.map((f, i) => (
           <FeatureCard
             key={f.route}
             icon={f.icon}
+            tone={tileTone(i)}
             title={f.title}
             description={f.description}
             meta={f.meta}

@@ -7,16 +7,17 @@ import AuthNavigator from "./AuthNavigator";
 import BusinessTabNavigator from "./BusinessTabNavigator";
 import InfluencerTabNavigator from "./InfluencerTabNavigator";
 
-// Tab bar, headers and screen containers follow the Sparkr palette (linen base, navy ink).
+// Cream page, white cards/bars, blue accents (see packages/ui/theme.js).
 const navTheme: Theme = {
   ...DefaultTheme,
   colors: {
     ...DefaultTheme.colors,
     primary: colors.primary,
     background: colors.background,
-    card: colors.background,
+    card: colors.surface,
     text: colors.text,
     border: colors.border,
+    notification: colors.coral,
   },
 };
 
@@ -25,9 +26,9 @@ export default function RootNavigator() {
 
   return (
     <>
-      {/* Base status bar style. Screens that need another (the welcome video, the splash)
-          mount their own <StatusBar>, which takes precedence while mounted. */}
-      <StatusBar style="dark" />
+      {/* Signed in, every screen opens on a blue band, so the status bar is light. Signed-out
+          screens set their own where they differ (the welcome reel, the camera). */}
+      <StatusBar style={role ? "light" : "dark"} />
       <NavigationContainer theme={navTheme}>
         {role === "business" ? (
           <BusinessTabNavigator />

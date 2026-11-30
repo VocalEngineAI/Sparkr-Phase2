@@ -14,8 +14,9 @@ import {
   type GooglePost,
   type GoogleReplyTone,
 } from "@sparkr/shared";
+import { colors, shadows } from "@sparkr/ui";
 import { GoogleLogo } from "../../../components/GoogleLogo";
-import { Button, compact } from "../../../components/business/kit";
+import { Button, compact, HeaderBand, OVERSCROLL, Page } from "../../../components/business/kit";
 import {
   G,
   GAnimatedBar,
@@ -45,8 +46,8 @@ import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 // Feature 3: connect Google (OAuth), monitor reviews with AI auto-replies, post on Google,
 // and reputation insights. Needs Google API approval, so it runs on sample data for now.
 //
-// Styled after Google Business Profile (see components/business/google.tsx): white page,
-// whitespace instead of dividers, Google Blue actions, DM Sans type. Sections are flat and
+// Built on the Google-flavoured sub-kit (components/business/google.tsx) in the app's own
+// palette: cream page, white floating cards, blue actions, DM Sans type. Sections are flat and
 // collapsible; the chip row under the profile jumps to a section. Reviews expand in place.
 // Connect/disconnect, locations, posts, replies and the AI tone are all screen state until
 // the backend exists — the UI is complete, the wiring isn't.
@@ -228,7 +229,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
       headerTitle: () => (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <GoogleLogo size={22} />
-          <GText variant="headline" style={{ fontSize: 17, lineHeight: 24 }} numberOfLines={1}>
+          <GText variant="headline" color="#FFFFFF" style={{ fontSize: 17, lineHeight: 24 }} numberOfLines={1}>
             Google Business Profile
           </GText>
         </View>
@@ -238,13 +239,13 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
           <Button
             variant="ghost"
             size="icon"
-            className="rounded-full active:bg-[#F1F3F4]"
+            className="rounded-full active:bg-white/20"
             onPress={() => navigation.navigate("More", { screen: "BusinessProfile", initial: false })}
             accessibilityLabel={`${mockBusiness.name} profile`}
           >
-            <GAvatar name={mockBusiness.name} size={30} color={G.blue} />
+            <GAvatar name={mockBusiness.name} size={30} color={colors.peach} />
           </Button>
-          {connected ? <GIconButton icon="more-vert" label="More options" onPress={overflow} /> : null}
+          {connected ? <GIconButton icon="more-vert" label="More options" color="#FFFFFF" onPress={overflow} /> : null}
         </View>
       ),
     });
@@ -253,15 +254,18 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
   // ------------------------------------------------------------------ not connected
   if (!connected) {
     return (
-      <ScrollView style={{ flex: 1, backgroundColor: G.bg }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40 }}>
-        <Reveal>
-          <ConnectCard connecting={connecting} onConnect={connect} businessName={mockBusiness.name} />
-        </Reveal>
-        <Reveal delay={60}>
-          <GText variant="caption" style={{ textAlign: "center", paddingHorizontal: 12, marginTop: 28 }}>
-            Sparkr is not affiliated with Google. Google and the Google logo are trademarks of Google LLC.
-          </GText>
-        </Reveal>
+      <ScrollView style={{ flex: 1, backgroundColor: G.blue }} contentContainerStyle={{ flexGrow: 1 }}>
+        <Page style={{ paddingBottom: 40 + OVERSCROLL }}>
+          <HeaderBand compact />
+          <Reveal style={{ paddingHorizontal: 20, marginTop: -24 }}>
+            <ConnectCard connecting={connecting} onConnect={connect} businessName={mockBusiness.name} />
+          </Reveal>
+          <Reveal delay={60}>
+            <GText variant="caption" style={{ textAlign: "center", paddingHorizontal: 32, marginTop: 28 }}>
+              Sparkr is not affiliated with Google. Google and the Google logo are trademarks of Google LLC.
+            </GText>
+          </Reveal>
+        </Page>
       </ScrollView>
     );
   }
@@ -271,8 +275,8 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
     <>
       <ScrollView
         ref={scrollRef}
-        style={{ flex: 1, backgroundColor: G.bg }}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40, gap: 28 }}
+        style={{ flex: 1, backgroundColor: G.blue }}
+        contentContainerStyle={{ flexGrow: 1 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
@@ -280,6 +284,9 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={G.blue} colors={[G.blue, G.red, G.yellow, G.green]} />
         }
       >
+       <Page style={{ paddingBottom: 40 + OVERSCROLL }}>
+        <HeaderBand compact />
+        <View style={{ paddingHorizontal: 20, marginTop: -24, gap: 28 }}>
         {/* Profile overview */}
         <Reveal>
           <GCard>
@@ -325,21 +332,21 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
 
         {/* Section chips (jump links) */}
         <Reveal delay={40}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingVertical: 6 }}>
             {SECTIONS.map((s) => (
               <Button
                 key={s.key}
                 variant="ghost"
                 className={
                   activeSection === s.key
-                    ? "h-9 rounded-full px-4 py-0 gap-1.5 bg-[#E8F0FE] active:bg-[#D2E3FC]"
-                    : "h-9 rounded-full px-4 py-0 gap-1.5 bg-white border border-[#DADCE0] active:bg-[#F1F3F4]"
+                    ? "h-9 rounded-full px-4 py-0 gap-1.5 bg-primary active:bg-primaryDark"
+                    : "h-9 rounded-full px-4 py-0 gap-1.5 bg-surface active:bg-muted"
                 }
                 onPress={() => jumpTo(s.key)}
                 accessibilityState={{ selected: activeSection === s.key }}
               >
-                <MaterialIcons name={s.icon} size={18} color={activeSection === s.key ? G.blueText : G.textSecondary} />
-                <GText variant="label" color={activeSection === s.key ? G.blueText : G.text}>
+                <MaterialIcons name={s.icon} size={18} color={activeSection === s.key ? "#FFFFFF" : G.textSecondary} />
+                <GText variant="label" color={activeSection === s.key ? "#FFFFFF" : G.text}>
                   {s.label}
                 </GText>
               </Button>
@@ -504,7 +511,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
             {mockGoogleProfileStats.map((s) => {
               const up = (s.changePct ?? 0) >= 0;
               return (
-                <View key={s.id} style={{ width: "48.5%", backgroundColor: G.surface, borderRadius: 12, padding: 14 }}>
+                <View key={s.id} style={[{ width: "48.5%", backgroundColor: G.bg, borderRadius: 20, padding: 14 }, shadows.card]}>
                   <GText variant="caption" numberOfLines={1}>
                     {s.label}
                   </GText>
@@ -552,12 +559,12 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
                 <Reveal key={p.id}>
                   <Button
                     variant="ghost"
-                    className="h-auto -mx-2 flex-row items-center justify-start gap-0 rounded-xl px-2 py-2.5 active:bg-[#F8F9FA]"
+                    className="h-auto -mx-2 flex-row items-center justify-start gap-0 rounded-2xl px-2 py-2.5 active:bg-primaryTint"
                     onPress={() => postActions(p)}
                     accessibilityLabel={`${p.title}, ${kind.label}`}
                   >
-                    <View style={{ width: 40, height: 40, borderRadius: 8, backgroundColor: G.surface, alignItems: "center", justifyContent: "center" }}>
-                      <MaterialIcons name={kind.icon} size={20} color={G.textSecondary} />
+                    <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: G.blueTint, alignItems: "center", justifyContent: "center" }}>
+                      <MaterialIcons name={kind.icon} size={20} color={G.blue} />
                     </View>
                     <View style={{ flex: 1, marginLeft: 12 }}>
                       <GText variant="body" weight="medium" numberOfLines={1}>
@@ -598,7 +605,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
           />
           <Button
             variant="ghost"
-            className="h-auto -mx-2 flex-row items-center justify-start gap-0 rounded-xl px-2 py-3 active:bg-[#F8F9FA]"
+            className="h-auto -mx-2 flex-row items-center justify-start gap-0 rounded-2xl px-2 py-3 active:bg-primaryTint"
             onPress={() => setToneOpen(true)}
             accessibilityLabel={`AI reply tone, ${toneLabel}`}
           >
@@ -626,6 +633,8 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
             Sparkr is not affiliated with Google. Google and the Google logo are trademarks of Google LLC.
           </GText>
         </Reveal>
+        </View>
+       </Page>
       </ScrollView>
 
       <LocationsSheet

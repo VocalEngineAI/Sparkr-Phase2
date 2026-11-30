@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { AuthStackParamList } from "../../navigation/AuthNavigator";
 import AuthShell from "../../components/auth/AuthShell";
@@ -27,33 +26,29 @@ export default function ForgotPasswordScreen({ navigation, route }: Props) {
   return (
     <AuthShell
       onBack={() => navigation.goBack()}
-      footer={
-        <FooterLink prompt="Remembered it?" action="Sign in" onPress={() => navigation.goBack()} />
-      }
+      below={<FooterLink prompt="Remembered it?" action="Sign in" onPress={() => navigation.goBack()} />}
     >
-      <Text className="text-[34px] leading-[40px] font-extrabold mb-2">Forgot{"\n"}password?</Text>
-      <Text className="text-base text-textMuted mb-8">
+      <Text className="text-[26px] leading-[34px] font-bold text-center">Forgot password?</Text>
+      <Text className="text-sm text-textMuted text-center leading-5 mt-2 mb-4">
         Enter the email for your account and we'll send you a code to reset your password.
       </Text>
 
-      <View className="gap-4">
-        <IconField
-          icon="mail-outline"
-          value={email}
-          onChangeText={setEmail}
-          placeholder="Email"
-          autoCapitalize="none"
-          keyboardType="email-address"
-          textContentType="emailAddress"
-          autoComplete="email"
-          returnKeyType="send"
-          onSubmitEditing={submit}
-        />
-      </View>
+      <IconField
+        icon="mail-outline"
+        value={email}
+        onChangeText={setEmail}
+        placeholder="Email"
+        autoCapitalize="none"
+        keyboardType="email-address"
+        textContentType="emailAddress"
+        autoComplete="email"
+        returnKeyType="send"
+        onSubmitEditing={submit}
+      />
 
-      {error ? <Text className="text-sm text-warning text-center mt-4">{error}</Text> : null}
+      {error ? <Text className="text-sm text-coral text-center mt-4">{error}</Text> : null}
 
-      <PrimaryButton label="Send code" onPress={submit} className="mt-6" />
+      <PrimaryButton label="Send code" onPress={submit} className="mt-7" />
     </AuthShell>
   );
 }

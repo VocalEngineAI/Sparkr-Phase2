@@ -102,7 +102,7 @@ export function AnalyticsSheet({
         <LineChart data={values} labels={labels} selected={selected} onSelect={setSelected} color={color} format={(v) => fmtMetric(metric, v)} />
       </View>
 
-      <View className="bg-surface rounded-xl px-3 py-2.5 mt-2">
+      <View className="bg-muted rounded-xl px-3 py-2.5 mt-2">
         <Text className="text-sm">
           {selected !== null && rows[selected]
             ? `${shortDate(rows[selected].date)} · ${fmtMetric(metric, values[selected])} ${metricLabel(metric).toLowerCase()}`
@@ -134,7 +134,7 @@ export function AnalyticsSheet({
                 <Button
                   key={d.id}
                   variant="ghost"
-                  className={cn("h-auto flex-row items-center justify-start gap-0 rounded-none px-4 py-3", active && "bg-surface", i < breakdown.length - 1 && "border-b border-border")}
+                  className={cn("h-auto flex-row items-center justify-start gap-0 rounded-none px-4 py-3", active && "bg-muted", i < breakdown.length - 1 && "border-b border-border")}
                   onPress={() => {
                     setDealId(active ? null : d.id);
                     setSelected(null);
@@ -163,7 +163,7 @@ export function AnalyticsSheet({
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <View className="flex-1 bg-surface rounded-xl p-3">
+    <View className="flex-1 bg-muted rounded-xl p-3">
       <Text className="text-[11px] text-textMuted" numberOfLines={1}>
         {label}
       </Text>

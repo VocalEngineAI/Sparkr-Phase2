@@ -67,11 +67,10 @@ export function DealCard({
   return (
     <Reveal onLayout={onLayout}>
       <View
-        className="rounded-3xl overflow-hidden"
+        className="rounded-card overflow-hidden"
         style={[
-          { backgroundColor: D.card, opacity: ended ? 0.9 : 1 },
+          { backgroundColor: D.card, opacity: ended ? 0.9 : 1, borderWidth: 2, borderColor: flash ? D.green : expanded ? D.blue : "transparent" },
           CARD_SHADOW,
-          flash ? { borderColor: D.green } : expanded ? { borderColor: D.blue } : null,
         ]}
       >
         <Button
@@ -245,12 +244,12 @@ function Pill({ label, icon, onPress, filled }: { label: string; icon: React.Com
       variant="ghost"
       size="sm"
       className="h-10 rounded-full px-4 gap-1.5"
-      style={filled ? { backgroundColor: D.blue } : { backgroundColor: D.card, borderWidth: 1, borderColor: D.line }}
+      style={filled ? { backgroundColor: D.blue } : { backgroundColor: D.blueTint }}
       onPress={onPress}
       accessibilityLabel={label}
     >
-      <Ionicons name={icon} size={15} color={filled ? D.card : D.ink} />
-      <Text className="text-sm font-semibold" style={{ color: filled ? D.card : D.ink }}>
+      <Ionicons name={icon} size={15} color={filled ? D.card : D.blue} />
+      <Text className="text-sm font-semibold" style={{ color: filled ? D.card : D.blue }}>
         {label}
       </Text>
     </Button>

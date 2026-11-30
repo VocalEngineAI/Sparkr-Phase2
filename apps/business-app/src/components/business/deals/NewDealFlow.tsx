@@ -530,7 +530,7 @@ function Field({ label, hint, error, children }: { label: string; hint?: string;
     <View>
       <Text className="text-xs font-semibold text-textMuted mb-1.5">{label.toUpperCase()}</Text>
       {children}
-      {error ? <Text className="text-xs text-warning mt-1.5">{error}</Text> : hint ? <Text className="text-xs text-textMuted mt-1.5">{hint}</Text> : null}
+      {error ? <Text className="text-xs text-coral mt-1.5">{error}</Text> : hint ? <Text className="text-xs text-textMuted mt-1.5">{hint}</Text> : null}
     </View>
   );
 }

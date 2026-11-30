@@ -40,45 +40,45 @@ import Animated, {
   withDelay,
   withTiming,
 } from "react-native-reanimated";
+import { colors, shadows } from "@sparkr/ui";
 import { Button } from "../ui/button";
 import { cn } from "../../lib/utils";
 
 export type MaterialIconName = React.ComponentProps<typeof MaterialIcons>["name"];
 
 // ---------------------------------------------------------------------------
-// Palette (Google's Material palette as used across its own apps)
+// Palette: the app's theme tokens under the role names this kit uses
 // ---------------------------------------------------------------------------
 
 export const G = {
-  blue: "#4285F4",
-  /** Darker blue Google uses for text links and pressed fills (readable on white). */
-  blueText: "#1A73E8",
-  bluePressed: "#1967D2",
-  red: "#EA4335",
-  yellow: "#FBBC04",
-  green: "#34A853",
-  /** Google's darker green for text/icons on white (#34A853 is too light for text). */
-  greenText: "#188038",
-  /** Darker red for text on white. */
-  redText: "#C5221F",
-  text: "#202124",
-  textSecondary: "#5F6368",
-  bg: "#FFFFFF",
-  surface: "#F8F9FA",
-  surfacePressed: "#F1F3F4",
-  border: "#DADCE0",
-  track: "#E8EAED",
-  blueTint: "#E8F0FE",
-  blueTintPressed: "#D2E3FC",
-  greenTint: "#E6F4EA",
-  redTint: "#FCE8E6",
-  yellowTint: "#FEF7E0",
-  /** Dark amber for text on the yellow tint. */
-  amberText: "#B06000",
+  blue: colors.primary,
+  /** Blue for text links and pressed fills (readable on white). */
+  blueText: colors.primary,
+  bluePressed: colors.primaryDark,
+  red: colors.coral,
+  yellow: "#F4B942", // review stars stay gold
+  green: colors.green,
+  greenText: colors.green,
+  redText: colors.coral,
+  text: colors.text,
+  textSecondary: colors.textMuted,
+  bg: colors.surface,
+  page: colors.background,
+  surface: colors.muted,
+  surfacePressed: colors.primaryTint,
+  border: colors.border,
+  track: colors.muted,
+  blueTint: colors.primaryTint,
+  blueTintPressed: colors.blueMuted,
+  greenTint: colors.greenTint,
+  redTint: colors.coralTint,
+  yellowTint: colors.peachTint,
+  /** Peach text on the peach tint. */
+  amberText: "#C2651C",
 } as const;
 
 // Letter-avatar colours, in the same spirit as Google account avatars.
-const AVATAR_COLORS = [G.blue, G.red, "#F9AB00", G.green, "#A142F4", "#12B5CB", "#E52592"];
+const AVATAR_COLORS = [colors.blue, colors.coral, colors.peach, colors.green];
 
 // ---------------------------------------------------------------------------
 // Typography
@@ -131,12 +131,13 @@ export function GText({
 // Surfaces
 // ---------------------------------------------------------------------------
 
-/** White card with a hairline border and no shadow (Google Business Profile style). */
+/** White card floating on the app's soft shadow. */
 export function GCard({ children, style, padded = true }: { children: React.ReactNode; style?: ViewStyle; padded?: boolean }) {
   return (
     <View
       style={[
-        { backgroundColor: G.bg, borderRadius: 12, borderWidth: 1, borderColor: G.border, overflow: "hidden" },
+        { backgroundColor: G.bg, borderRadius: 24, overflow: "hidden" },
+        shadows.card,
         padded && { padding: 16 },
         style,
       ]}
@@ -214,7 +215,7 @@ export function GChip({ label, tone = "grey", icon, dot }: { label: string; tone
 /** Inline notice (blue tint, info icon). */
 export function GNotice({ text, icon = "info-outline" }: { text: string; icon?: MaterialIconName }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, backgroundColor: G.blueTint, borderRadius: 12, padding: 14 }}>
+    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, backgroundColor: G.blueTint, borderRadius: 18, padding: 14 }}>
       <MaterialIcons name={icon} size={20} color={G.blueText} />
       <GText style={{ flex: 1 }}>{text}</GText>
     </View>
@@ -228,10 +229,10 @@ export function GNotice({ text, icon = "info-outline" }: { text: string; icon?: 
 export type GButtonVariant = "filled" | "tonal" | "outlined" | "text";
 
 const BUTTON_CLASS: Record<GButtonVariant, string> = {
-  filled: "bg-[#4285F4] active:bg-[#1967D2]",
-  tonal: "bg-[#E8F0FE] active:bg-[#D2E3FC]",
-  outlined: "bg-white border border-[#DADCE0] active:bg-[#F1F3F4]",
-  text: "bg-transparent active:bg-[#E8F0FE]",
+  filled: "bg-primary active:bg-primaryDark",
+  tonal: "bg-primaryTint active:bg-primaryTint/70",
+  outlined: "bg-surface border border-border active:bg-muted",
+  text: "bg-transparent active:bg-primaryTint",
 };
 
 /** Material 3 pill button. `loading` shows a spinner and disables the press. */
@@ -292,7 +293,7 @@ export function GIconButton({
     <Button
       variant="ghost"
       size="icon"
-      className="rounded-full active:bg-[#F1F3F4]"
+      className="rounded-full active:bg-primaryTint"
       onPress={onPress}
       accessibilityLabel={label}
     >
@@ -307,14 +308,14 @@ export function GFilterChip({ label, selected, onPress }: { label: string; selec
     <Button
       variant="ghost"
       className={cn(
-        "h-8 rounded-lg px-3 py-0 gap-1",
-        selected ? "bg-[#E8F0FE] active:bg-[#D2E3FC]" : "bg-white border border-[#DADCE0] active:bg-[#F1F3F4]"
+        "h-9 rounded-full px-3.5 py-0 gap-1",
+        selected ? "bg-primary active:bg-primaryDark" : "bg-surface active:bg-muted"
       )}
       onPress={onPress}
       accessibilityState={{ selected }}
     >
-      {selected ? <MaterialIcons name="check" size={16} color={G.blueText} /> : null}
-      <GText variant="label" color={selected ? G.blueText : G.text}>
+      {selected ? <MaterialIcons name="check" size={16} color="#FFFFFF" /> : null}
+      <GText variant="label" color={selected ? "#FFFFFF" : G.textSecondary}>
         {label}
       </GText>
     </Button>
@@ -362,9 +363,9 @@ export function GSwitchRow({
       <Switch
         value={value}
         onValueChange={onValueChange}
-        trackColor={{ false: "#BDC1C6", true: G.blue }}
+        trackColor={{ false: G.border, true: G.blue }}
         thumbColor="#FFFFFF"
-        ios_backgroundColor="#BDC1C6"
+        ios_backgroundColor={G.border}
         accessibilityLabel={title}
       />
     </View>
@@ -491,7 +492,7 @@ export function GSection({
     <Reveal delay={delay} onLayout={onLayout}>
       <Button
         variant="ghost"
-        className="h-auto -mx-4 flex-row items-center justify-start gap-0 rounded-xl px-4 py-3 active:bg-[#F8F9FA]"
+        className="h-auto -mx-4 flex-row items-center justify-start gap-0 rounded-2xl px-4 py-3 active:bg-primaryTint"
         onPress={onToggle}
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`${title}, ${open ? "collapse" : "expand"}`}
@@ -557,7 +558,7 @@ export function GTextField({
             lineHeight: 20,
             color: G.text,
             backgroundColor: G.bg,
-            borderRadius: 8,
+            borderRadius: 16,
             borderWidth: focused ? 2 : 1,
             borderColor: focused ? G.blue : G.border,
             paddingHorizontal: inset,
@@ -576,7 +577,7 @@ export function GTextField({
 /** Rounded grey search pill, like the search bar in Google's apps. */
 export function GSearchField({ value, onChangeText, placeholder }: { value: string; onChangeText: (v: string) => void; placeholder: string }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: G.surfacePressed, borderRadius: 999, height: 44, paddingLeft: 14, paddingRight: 6, gap: 8 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: G.surface, borderRadius: 999, height: 44, paddingLeft: 14, paddingRight: 6, gap: 8 }}>
       <MaterialIcons name="search" size={20} color={G.textSecondary} />
       <TextInput
         value={value}
@@ -611,7 +612,7 @@ export function GChoiceRow({
   return (
     <Button
       variant="ghost"
-      className="h-auto -mx-2 flex-row items-center justify-start gap-0 rounded-xl px-2 py-3 active:bg-[#F8F9FA]"
+      className="h-auto -mx-2 flex-row items-center justify-start gap-0 rounded-2xl px-2 py-3 active:bg-primaryTint"
       onPress={onPress}
       accessibilityRole={kind}
       accessibilityState={{ checked: selected }}
@@ -630,7 +631,7 @@ export function GChoiceRow({
 /** Compact stat (icon, value, label) for a row of three. */
 export function GMiniStat({ value, label, icon }: { value: string; label: string; icon: MaterialIconName }) {
   return (
-    <View style={{ flex: 1, backgroundColor: G.surface, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 8, alignItems: "center", gap: 2 }}>
+    <View style={{ flex: 1, backgroundColor: G.surface, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 8, alignItems: "center", gap: 2 }}>
       <MaterialIcons name={icon} size={18} color={G.blueText} />
       <GText variant="headline" style={{ marginTop: 2 }}>
         {value}
@@ -674,7 +675,7 @@ export function GSheet({
           onPress={onClose}
           accessibilityLabel="Close"
           accessibilityRole="button"
-          style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(32,33,36,0.45)" }}
+          style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(31,42,72,0.45)" }}
         />
         <View style={{ backgroundColor: G.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingBottom: insets.bottom + 12, maxHeight: "92%" }}>
           <View style={{ alignSelf: "center", width: 32, height: 4, borderRadius: 2, backgroundColor: G.border, marginTop: 10 }} />

@@ -34,7 +34,7 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
     <Screen>
       <Card tone="primary">
         <Text className="text-sm text-primaryLight">Coins outstanding</Text>
-        <Text className="text-3xl font-extrabold text-background mt-1">
+        <Text className="text-3xl font-extrabold text-white mt-1">
           {mockBusiness.coinsOutstanding.toLocaleString("en-US")}
         </Text>
         <Text className="text-xs text-primaryLight mt-1">
@@ -106,7 +106,7 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
               <Card key={p.id} tone="surface" className="w-[48.5%]">
                 <Text className="text-xs text-textMuted">Pay {money(p.pay)}</Text>
                 <Text className="text-xl font-extrabold mt-1">Get {money(p.pay + p.bonus)}</Text>
-                <Text className="text-xs text-success font-semibold mt-1">+{money(p.bonus)} reward</Text>
+                <Text className="text-xs text-green font-semibold mt-1">+{money(p.bonus)} reward</Text>
               </Card>
             ))}
           </View>
@@ -123,7 +123,7 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
               title={l.customer}
               subtitle={`${l.kind === "earn" ? "Earned" : l.kind === "redeem" ? "Redeemed" : "Expired"}${l.bill ? ` on a ${money(l.bill)} bill` : ""} · ${l.time}`}
               right={
-                <Text className={`font-bold ${l.kind === "earn" ? "text-success" : ""}`}>
+                <Text className={`font-bold ${l.kind === "earn" ? "text-green" : ""}`}>
                   {l.kind === "earn" ? "+" : "−"}
                   {l.coins}
                 </Text>

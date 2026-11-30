@@ -62,7 +62,7 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
         </Button>
       ) : status === "published" ? (
         <Button size="lg" onPress={() => navigation.navigate("TicketScanner", { eventId: e.id })}>
-          <Ionicons name="qr-code-outline" size={18} color={colors.background} />
+          <Ionicons name="qr-code-outline" size={18} color={colors.onPrimary} />
           <Text>Scan tickets at the door</Text>
         </Button>
       ) : null}

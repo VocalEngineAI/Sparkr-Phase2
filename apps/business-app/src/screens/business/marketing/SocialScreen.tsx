@@ -108,7 +108,7 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
                 <Text className="text-[10px]">{d.label}</Text>
                 <Text className="text-base font-bold">{d.date}</Text>
                 <View
-                  className={cn("w-1.5 h-1.5 rounded-full", has ? (selected ? "bg-accent" : "bg-primary") : "bg-transparent")}
+                  className={cn("w-1.5 h-1.5 rounded-full", has ? (selected ? "bg-white" : "bg-primary") : "bg-transparent")}
                 />
               </Button>
             );
@@ -139,15 +139,15 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
             value={topic}
             onChangeText={setTopic}
             placeholder="e.g. the new winter roll"
-            className="bg-background"
+            className="bg-surface"
             returnKeyType="done"
           />
           <Button className="mt-3" onPress={() => setCaption(fakeCaption(topic))}>
-            <Ionicons name="sparkles" size={16} color={colors.background} />
+            <Ionicons name="sparkles" size={16} color={colors.onPrimary} />
             <Text>Generate caption</Text>
           </Button>
           {caption ? (
-            <View className="bg-background rounded-xl p-3 mt-3">
+            <View className="bg-surface rounded-xl p-3 mt-3">
               <Text className="text-sm">{caption}</Text>
               <Actions>
                 <Button variant="ghost" size="sm" onPress={() => setCaption(fakeCaption(topic))}>

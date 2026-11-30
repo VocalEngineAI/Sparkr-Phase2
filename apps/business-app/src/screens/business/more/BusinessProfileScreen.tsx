@@ -66,8 +66,8 @@ export default function BusinessProfileScreen() {
           </Button>
         </View>
         <View className="flex-row items-center -mt-8 ml-4">
-          <View className="w-20 h-20 rounded-full bg-background border-4 border-background items-center justify-center">
-            <View className="w-full h-full rounded-full bg-surface items-center justify-center">
+          <View className="w-20 h-20 rounded-full bg-surface border-4 border-surface items-center justify-center">
+            <View className="w-full h-full rounded-full bg-muted items-center justify-center">
               <Text className="text-xl font-extrabold">TS</Text>
             </View>
           </View>
@@ -114,7 +114,7 @@ export default function BusinessProfileScreen() {
           {hours.map((h, i) => (
             <View
               key={h.day}
-              className={cn("flex-row items-center px-4 py-3 bg-background", i < hours.length - 1 && "border-b border-border")}
+              className={cn("flex-row items-center px-4 py-3 bg-surface", i < hours.length - 1 && "border-b border-border")}
             >
               <Text className="font-semibold w-28">{h.day}</Text>
               <Text className={cn("flex-1 text-sm", h.closed ? "text-textMuted" : "")}>

@@ -1,58 +1,63 @@
 import React from "react";
-import { ScrollView, View } from "react-native";
-import Text from "../../components/Text";
+import { View } from "react-native";
+import { Avatar, Badge, Card, IconTile, ListCard, money, Screen, Section, Text } from "../../components/business/kit";
 
 // Mocked data — replace with real queries once the backend exists.
+const mockInfluencer = { name: "Sam Rivera", handle: "@sushiwithsam" };
 const mockBalance = 128.0;
 const mockPending = 60.0;
 const mockActions = ["Post due in 3 days — Fall Tasting Menu visit"];
 const mockCampaigns = [
-  { id: "1", title: "Fall Tasting Menu", business: "Bistro 22", status: "Scheduled" },
-  { id: "2", title: "Secret Menu Launch", business: "Noodle House", status: "Posted" },
+  { id: "1", title: "Fall Tasting Menu", business: "Bistro 22", status: "Scheduled", tone: "primary" as const },
+  { id: "2", title: "Secret Menu Launch", business: "Noodle House", status: "Posted", tone: "success" as const },
 ];
 
 export default function InfluencerHomeScreen() {
   return (
-    <ScrollView className="flex-1 bg-background">
-      <View className="px-6 pt-16 pb-10">
-        <Text className="text-2xl font-bold text-text mb-6">Home</Text>
-
-        <View className="flex-row gap-3 mb-6">
-          <View className="flex-1 bg-primary rounded-2xl p-5">
-            <Text className="text-primaryLight text-sm mb-1">Balance</Text>
-            <Text className="text-white text-2xl font-bold">
-              ${mockBalance.toFixed(2)}
-            </Text>
+    <Screen
+      hub
+      eyebrow="Welcome back,"
+      title={mockInfluencer.name.split(" ")[0]}
+      headerRight={<Avatar name={mockInfluencer.name} size={48} tone="accent" ring />}
+      hero={
+        <Card className="flex-row items-center">
+          <View className="flex-1">
+            <Text className="text-xs text-textMuted">Available balance</Text>
+            <Text className="text-[28px] leading-9 font-extrabold mt-0.5">{money(mockBalance, true)}</Text>
+            <Text className="text-xs text-textMuted mt-0.5">{mockInfluencer.handle}</Text>
           </View>
-          <View className="flex-1 bg-surface rounded-2xl p-5">
-            <Text className="text-textMuted text-sm mb-1">Pending</Text>
-            <Text className="text-text text-2xl font-bold">
-              ${mockPending.toFixed(2)}
-            </Text>
+          <View className="items-end">
+            <Text className="text-lg font-extrabold text-peach">{money(mockPending, true)}</Text>
+            <Text className="text-[11px] text-textMuted">pending</Text>
           </View>
+        </Card>
+      }
+    >
+      <Section title="Action required" count={mockActions.length}>
+        <View className="gap-3">
+          {mockActions.map((a) => (
+            <Card key={a} className="flex-row items-center">
+              <IconTile icon="time" tone="warning" />
+              <Text className="text-sm flex-1 ml-3 leading-5">{a}</Text>
+            </Card>
+          ))}
         </View>
+      </Section>
 
-        <Text className="text-lg font-semibold text-text mb-3">Action required</Text>
-        {mockActions.map((a) => (
-          <View key={a} className="bg-warning/10 border border-warning rounded-xl p-4 mb-3">
-            <Text className="text-sm text-warning">{a}</Text>
-          </View>
-        ))}
-
-        <Text className="text-lg font-semibold text-text mb-3 mt-4">My campaigns</Text>
-        {mockCampaigns.map((c) => (
-          <View
-            key={c.id}
-            className="bg-surface rounded-xl p-4 mb-3 flex-row items-center justify-between"
-          >
-            <View>
-              <Text className="text-base font-medium text-text">{c.title}</Text>
-              <Text className="text-sm text-textMuted">{c.business}</Text>
+      <Section title="My campaigns">
+        <ListCard>
+          {mockCampaigns.map((c, i) => (
+            <View key={c.id} className={`flex-row items-center px-4 py-3.5 ${i < mockCampaigns.length - 1 ? "border-b border-border" : ""}`}>
+              <IconTile icon="restaurant" tone={c.tone} />
+              <View className="flex-1 ml-3">
+                <Text className="font-semibold">{c.title}</Text>
+                <Text className="text-[13px] text-textMuted">{c.business}</Text>
+              </View>
+              <Badge label={c.status} tone={c.tone} />
             </View>
-            <Text className="text-sm font-medium text-primary">{c.status}</Text>
-          </View>
-        ))}
-      </View>
-    </ScrollView>
+          ))}
+        </ListCard>
+      </Section>
+    </Screen>
   );
 }

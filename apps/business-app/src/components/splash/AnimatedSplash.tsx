@@ -17,8 +17,8 @@ import FlipLetters, { LETTER_TAIL } from "./FlipLetters";
  * In-app half of the splash. The native splash (app.json → expo-splash-screen) is the plain
  * app background; this component takes over with the same blank frame, then plays:
  *
- *   a navy ball drops in from the top → lands at the centre, squashes and bounces once →
- *   swells until it floods the whole screen navy → the S mark fades in and "SPARKR MEDIA"
+ *   a blue ball drops in from the top → lands at the centre, squashes and bounces once →
+ *   swells until it floods the whole screen blue → the S mark fades in and "SPARKR MEDIA"
  *   flips letter by letter beneath it, around each letter's horizontal axis → fade into
  *   the app.
  *
@@ -27,12 +27,12 @@ import FlipLetters, { LETTER_TAIL } from "./FlipLetters";
 
 const BALL = 72; // diameter, px
 
-// assets/splash-s.png is a navy silhouette, so it tints linen to read on the navy fill.
+// assets/splash-s.png is a dark silhouette, so it tints white to read on the blue fill.
 const S_LOGO_WIDTH = 60;
 const S_LOGO_HEIGHT = Math.round((S_LOGO_WIDTH * 437) / 480);
 
 const TIMING = {
-  hold: 250, // plain white, exactly like the native splash
+  hold: 250, // plain cream, exactly like the native splash
   drop: 650,
   bounceUp: 280,
   bounceDown: 300,
@@ -71,7 +71,7 @@ export default function AnimatedSplash({ onFinish }: { onFinish: () => void }) {
     setTimeout(onFinish, TIMING.fadeOut);
   }, [onFinish]);
 
-  // First frame is plain white, identical to the native splash, so swap it in right away.
+  // First frame is plain cream, identical to the native splash, so swap it in right away.
   useEffect(() => {
     requestAnimationFrame(() => {
       SplashScreen.hide();
@@ -214,25 +214,25 @@ const styles = StyleSheet.create({
     width: BALL,
     height: BALL,
     borderRadius: BALL / 2,
-    backgroundColor: colors.navy,
+    backgroundColor: colors.primary,
   },
   logo: {
     width: S_LOGO_WIDTH,
     height: S_LOGO_HEIGHT,
-    tintColor: colors.linen,
+    tintColor: colors.white,
   },
   // "SPARKR MEDIA" reads as one line; the weight carries the hierarchy instead of size.
   wordRow: { flexDirection: "row", alignItems: "center", marginTop: 16 },
   wordSpacer: { width: 11 },
   // FlipLetters applies these to every letter, so spacing belongs on the row, not here.
   title: {
-    color: colors.linen,
+    color: colors.white,
     fontFamily: "DMSans_800ExtraBold",
     fontSize: 28,
     letterSpacing: 1.5,
   } as TextStyle,
   subtitle: {
-    color: colors.linen,
+    color: colors.white,
     fontFamily: "DMSans_500Medium",
     fontSize: 28,
     letterSpacing: 1.5,

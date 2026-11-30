@@ -114,7 +114,7 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
                 <Text className="text-xs text-textMuted mt-1">
                   {r.campaignTitle} · {r.submitted}
                 </Text>
-                <View className="bg-surface rounded-xl p-3 mt-3">
+                <View className="bg-muted rounded-xl p-3 mt-3">
                   <Text className="text-sm">{r.caption}</Text>
                 </View>
                 <Actions>
@@ -211,7 +211,7 @@ function CampaignCard({ c, onPublish }: { c: Campaign; onPublish: () => void }) 
         </Text>
       </View>
 
-      <View className="bg-surface rounded-xl p-3 mt-3 gap-1">
+      <View className="bg-muted rounded-xl p-3 mt-3 gap-1">
         <Text className="text-sm">
           {money(c.creditOffered)} dining credit
           {c.paymentPerInfluencer ? ` + ${money(c.paymentPerInfluencer)} per influencer` : ""}

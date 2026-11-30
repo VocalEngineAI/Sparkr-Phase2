@@ -43,11 +43,11 @@ export default function MessagingScreen() {
         <Text className="text-sm text-primaryLight">Message credits</Text>
         <View className="flex-row items-end gap-6 mt-1">
           <View>
-            <Text className="text-3xl font-extrabold text-background">{mockSmsCredits.sms}</Text>
+            <Text className="text-3xl font-extrabold text-white">{mockSmsCredits.sms}</Text>
             <Text className="text-xs text-primaryLight">SMS left</Text>
           </View>
           <View>
-            <Text className="text-3xl font-extrabold text-background">{mockSmsCredits.mms}</Text>
+            <Text className="text-3xl font-extrabold text-white">{mockSmsCredits.mms}</Text>
             <Text className="text-xs text-primaryLight">Picture messages left</Text>
           </View>
         </View>
@@ -211,7 +211,7 @@ function PictureMessages() {
         <Card tone="surface" className="items-center">
           <View className="w-full aspect-[4/3] rounded-xl bg-primary items-center justify-end pb-6 overflow-hidden">
             <Ionicons name="people" size={96} color={colors.primaryLight} style={{ position: "absolute", top: 36 }} />
-            <View className="bg-background rounded-lg px-6 py-3 border-2 border-border" style={{ transform: [{ rotate: "-3deg" }] }}>
+            <View className="bg-surface rounded-lg px-6 py-3 border-2 border-border" style={{ transform: [{ rotate: "-3deg" }] }}>
               <Text className="text-2xl font-extrabold">Hi {name || "…"}!</Text>
             </View>
           </View>
@@ -219,7 +219,7 @@ function PictureMessages() {
             Preview: AI finds the blank sign and adds each customer's first name. Nothing else in the photo changes.
           </Text>
           <View className="w-full mt-3">
-            <Input value={name} onChangeText={setName} placeholder="Preview a name" className="bg-background" />
+            <Input value={name} onChangeText={setName} placeholder="Preview a name" className="bg-surface" />
           </View>
           <Button variant="outline" className="mt-3 w-full" onPress={() => notYet("Replace photo", "Upload one real photo of your team, owner or chef holding a blank white sign.")}>
             <Ionicons name="camera-outline" size={16} color={colors.text} />

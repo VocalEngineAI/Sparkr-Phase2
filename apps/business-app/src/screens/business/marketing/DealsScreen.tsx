@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { Alert, ScrollView, View, type LayoutChangeEvent, type ScrollViewInstance } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { mockDeals, type Deal, type DealKind, type DealStatus } from "@sparkr/shared";
-import { Button, notYet, Text, useHeaderButton } from "../../../components/business/kit";
+import { Button, HeaderBand, notYet, OVERSCROLL, Page, Text, useHeaderButton } from "../../../components/business/kit";
 import { Reveal } from "../../../components/business/motion";
 import { Toast, useToast } from "../../../components/business/Toast";
 import { AnalyticsSheet } from "../../../components/business/deals/AnalyticsSheet";
@@ -44,7 +44,8 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
   const { toast, show, hide } = useToast();
   const now = useNow(30_000); // statuses re-derive as deals start/end
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const CONTENT_TOP = 16;
+  const CONTENT_TOP = 20;
+  const bandH = useRef(0);
   const blockY = useRef(0);
   const listY = useRef(0);
   const cardY = useRef<Record<string, number>>({});
@@ -85,7 +86,7 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
     setExpandedId(id);
     setTimeout(() => {
       const y = cardY.current[id];
-      if (y !== undefined) scrollRef.current?.scrollTo({ y: Math.max(0, CONTENT_TOP + blockY.current + listY.current + y - 12), animated: true });
+      if (y !== undefined) scrollRef.current?.scrollTo({ y: Math.max(0, bandH.current + CONTENT_TOP + blockY.current + listY.current + y - 12), animated: true });
     }, 80);
   };
 
@@ -104,12 +105,18 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
       <ScrollView
         ref={scrollRef}
         className="flex-1"
-        contentContainerStyle={{ paddingTop: CONTENT_TOP, paddingBottom: 40 }}
+        style={{ backgroundColor: D.blue }}
+        contentContainerStyle={{ flexGrow: 1 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View className="px-4 gap-4">
-          <PromoBanner />
+       <Page style={{ paddingBottom: 40 + OVERSCROLL }}>
+        <View onLayout={(e: LayoutChangeEvent) => (bandH.current = e.nativeEvent.layout.height)}>
+          <HeaderBand>
+            <PromoBanner />
+          </HeaderBand>
+        </View>
+        <View className="px-5 gap-4" style={{ paddingTop: CONTENT_TOP }}>
 
           <View onLayout={(e: LayoutChangeEvent) => (blockY.current = e.nativeEvent.layout.y)}>
             <Reveal delay={80}>
@@ -161,6 +168,7 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
             Posting deals is free. Sponsor one from its card for a top spot.
           </Text>
         </View>
+       </Page>
       </ScrollView>
 
       <Toast toast={toast} onHide={hide} />
