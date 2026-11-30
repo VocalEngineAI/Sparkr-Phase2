@@ -86,6 +86,12 @@ first run — only do that if asked.
   screens sit under the blue native header and get the band's tail. A `hero` card floats over
   the band edge (the sample's balance card). Signed-out screens use `AuthShell`: blue band,
   white card with underlined `IconField`s, social pills and footer link on the cream page.
+- **Cards = tappable or expandable; everything else flat.** Anything you can tap or expand is
+  its own white card (a `ListRow` with `onPress`, `FeatureCard`, FAQ items, review and deal
+  cards, hub entries), stacked with a 12px gap. Static rows, switch rows, forms, charts and
+  notes sit directly on the cream page with a hairline between rows. `Card` is also used for a
+  single highlight (hero balance, stat tiles, action items). Don't wrap a group in a card just
+  to group it; `ListCard` is a plain stack and does the right thing per row.
 - **Monorepo wiring:** `metro.config.js` adds the repo root to `watchFolders`/`nodeModulesPaths`
   so Metro resolves the workspace packages; `@sparkr/shared` is consumed as raw TS (`main: index.ts`).
 - **Mock data:** lives in `packages/shared`, split by area — types in `types/*.ts`, data in
@@ -100,7 +106,7 @@ first run — only do that if asked.
   `navigate("<Tab>", { screen, initial: false })` so the hub stays underneath.
 - **Business UI kit:** `src/components/business/kit.tsx` — build business screens from it:
   shells `Screen` (props `hub`, `title`, `hero`, `bandContent`), `HeaderBand`, `Page`,
-  `Section`; surfaces `Card` (tones white / tint / primary / accent / warning), `ListCard`,
+  `Section`; surfaces `Card` (tones white / tint / primary / accent / warning), `ListCard` (flat row group),
   `Badge`, `IconCircle`, `IconTile`, `Avatar`, `InfoBanner`, `ProgressBar`, `Dots`,
   `Doodles`; stats `StatTile`, `StatGrid`, `StatStrip`, `ColorTile`, `BarChart`, `Trend`;
   rows & controls `ListRow`, `SwitchRow`, `Toggle`, `Segmented` (`onBand` for the blue band),
@@ -113,6 +119,16 @@ first run — only do that if asked.
   hand-style `Pressable`s. Icons come from `@expo/vector-icons` (Ionicons).
   The Deals (`deals/common.ts` `D`) and Google (`google.tsx` `G`) sub-kits are palettes
   derived from the same theme tokens; don't put raw hex values in screens.
+- **Choosing one option:** `components/business/Picker.tsx` — `PickerSheet` (bottom sheet of
+  option cards; single-select with `value`/`onSelect`, multi with `values`/`onToggle`, or an
+  action menu with no `value` and `destructive` options) and `SelectField` (the field that
+  opens it; `underline` variant for auth cards). Use it instead of `Alert.alert` option lists.
+  `Chips` / `Segmented` remain right for 2–4 short options.
+- **Feedback:** `components/business/Toast.tsx` — `ToastProvider` is mounted in `App.tsx`;
+  call `useToast()` and `toast.success / error / info(message, detail?)` (or `show(msg,
+  "neutral")`) for non-blocking confirmations. Native `Alert.alert` is only for decisions
+  (log out, cancel a booking, disconnect) and for `notYet` placeholders. Form validation
+  errors stay inline under the field.
 - Create/edit wizards (campaign builder, new deal/voucher/event, etc.) are not built yet;
   their buttons call `notYet()` with a description of the flow.
 

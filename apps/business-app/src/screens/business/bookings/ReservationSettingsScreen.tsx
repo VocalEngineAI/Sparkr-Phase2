@@ -3,7 +3,6 @@ import { Alert, View } from "react-native";
 import { mockReservationSettings, type ReservationSettings } from "@sparkr/shared";
 import {
   Button,
-  Card,
   InfoBanner,
   ListCard,
   money,
@@ -13,6 +12,7 @@ import {
   SwitchRow,
   Text,
 } from "../../../components/business/kit";
+import { useToast } from "../../../components/business/Toast";
 
 // Feature 16 setup: capacity (tables, seats, slot length), waitlist on/off, deposits
 // (party-size threshold, fixed or per person), cancellation deadline/penalty, no-show
@@ -34,7 +34,7 @@ function Stepper({
   format?: (v: number) => string;
 }) {
   return (
-    <View className="flex-row items-center px-4 py-3 border-b border-border bg-surface">
+    <View className="flex-row items-center py-3 border-b border-border">
       <Text className="font-semibold flex-1">{label}</Text>
       <Button variant="secondary" size="icon" className="w-9 h-9 rounded-full" onPress={() => onChange(Math.max(min, value - step))} accessibilityLabel={`Decrease ${label}`}>
         <Text className="text-lg">−</Text>
@@ -49,6 +49,7 @@ function Stepper({
 
 export default function ReservationSettingsScreen() {
   const [s, setS] = useState<ReservationSettings>(mockReservationSettings);
+  const toast = useToast();
   const set = <K extends keyof ReservationSettings>(k: K) => (v: ReservationSettings[K]) => setS((p) => ({ ...p, [k]: v }));
 
   // Same warning as on each booking, shown when deposits are switched on (slide 33).
@@ -142,13 +143,11 @@ export default function ReservationSettingsScreen() {
         </ListCard>
       </Section>
 
-      <Card tone="surface">
-        <Text className="text-sm">
-          Not included: floor-plan designer, OpenTable sync, or automatic deposit refunds.
-        </Text>
-      </Card>
+      <Text className="text-xs text-textMuted leading-4">
+        Not included: floor-plan designer, OpenTable sync, or automatic deposit refunds.
+      </Text>
 
-      <Button size="lg" onPress={() => Alert.alert("Saved", "Booking settings updated.")}>
+      <Button size="lg" onPress={() => toast.success("Booking settings saved")}>
         <Text>Save settings</Text>
       </Button>
     </Screen>

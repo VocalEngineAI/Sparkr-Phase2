@@ -82,7 +82,7 @@ export default function SettingsScreen() {
       <Section title="Connected social accounts">
         <ListCard>
           {mockSocialAccounts.map((a, i) => (
-            <View key={a.platform} className={`flex-row items-center px-4 py-3 bg-surface ${i < mockSocialAccounts.length - 1 ? "border-b border-border" : ""}`}>
+            <View key={a.platform} className={`flex-row items-center py-3 ${i < mockSocialAccounts.length - 1 ? "border-b border-border" : ""}`}>
               <View className="w-9 items-center mr-3">
                 <PlatformIcon platform={a.platform} size={22} />
               </View>

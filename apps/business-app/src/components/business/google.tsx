@@ -497,8 +497,7 @@ export function GSection({
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`${title}, ${open ? "collapse" : "expand"}`}
       >
-        <GIconBox icon={icon} />
-        <View style={{ flex: 1, marginLeft: 12 }}>
+        <View style={{ flex: 1 }}>
           <GText variant="section">{title}</GText>
           {subtitle ? (
             <GText variant="caption" numberOfLines={1}>

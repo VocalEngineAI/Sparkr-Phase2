@@ -48,7 +48,7 @@ export default function OneTabScreen() {
       </Card>
 
       <Section title="Approval status">
-        <Card>
+        <View>
           {page.steps.map((s, i) => (
             <View key={s.label} className="flex-row">
               <View className="items-center mr-3">
@@ -71,7 +71,7 @@ export default function OneTabScreen() {
               </View>
             </View>
           ))}
-        </Card>
+        </View>
       </Section>
 
       <Section title="Edit landing page">

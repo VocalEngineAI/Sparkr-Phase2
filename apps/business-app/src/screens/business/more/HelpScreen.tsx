@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockFaqs } from "@sparkr/shared";
-import { Button, ListCard, ListRow, notYet, Screen, Section, Text } from "../../../components/business/kit";
+import { Button, ListCard, ListRow, notYet, Screen, Section, shadows, Text } from "../../../components/business/kit";
 import { cn } from "../../../lib/utils";
 
 // Business user guide (slide 27), FAQs, disputes (slide 43: either side can raise one if
@@ -31,25 +31,27 @@ export default function HelpScreen() {
       </Section>
 
       <Section title="FAQs">
-        <ListCard>
-          {mockFaqs.map((f, i) => {
+        <View className="gap-3">
+          {mockFaqs.map((f) => {
             const expanded = open === f.id;
             return (
-              <View key={f.id} className={cn(i < mockFaqs.length - 1 && "border-b border-border")}>
-                <Button
-                  variant="ghost"
-                  className="h-auto justify-between rounded-none px-4 py-3.5"
-                  onPress={() => setOpen(expanded ? null : f.id)}
-                  accessibilityState={{ expanded }}
-                >
-                  <Text className="text-base font-semibold flex-1 mr-3">{f.question}</Text>
+              <Button
+                key={f.id}
+                variant="ghost"
+                className={cn("h-auto flex-col items-stretch rounded-card bg-surface p-4 active:bg-surface active:opacity-80 border-2", expanded ? "border-primary" : "border-transparent")}
+                style={shadows.card}
+                onPress={() => setOpen(expanded ? null : f.id)}
+                accessibilityState={{ expanded }}
+              >
+                <View className="flex-row items-center">
+                  <Text className="text-[15px] font-semibold flex-1 mr-3">{f.question}</Text>
                   <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={18} color={colors.textMuted} />
-                </Button>
-                {expanded ? <Text className="text-sm text-textMuted px-4 pb-4">{f.answer}</Text> : null}
-              </View>
+                </View>
+                {expanded ? <Text className="text-sm text-textMuted leading-5 mt-2">{f.answer}</Text> : null}
+              </Button>
             );
           })}
-        </ListCard>
+        </View>
       </Section>
 
       <Section title="Something went wrong?">

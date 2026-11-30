@@ -1,12 +1,11 @@
 import React, { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockImportPreview, mockImports } from "@sparkr/shared";
 import {
   Badge,
   Button,
-  Card,
   InfoBanner,
   ListCard,
   ListRow,
@@ -16,6 +15,7 @@ import {
   Text,
 } from "../../../components/business/kit";
 import { Input } from "../../../components/ui/input";
+import { useToast } from "../../../components/business/Toast";
 
 // Feature 11: CSV from any rewards tool (name, phone, email, birthday, coin balance) →
 // automatic import, matched by email/phone, branded cards created, free welcome message by
@@ -27,15 +27,16 @@ const FREE_WELCOME_CAP = 500;
 export default function ImportCustomersScreen() {
   // Demo flow: "Choose CSV" loads the sample preview rows.
   const [file, setFile] = useState<string | null>(null);
+  const toast = useToast();
   const [channel, setChannel] = useState<"sms" | "email">("sms");
   const [message, setMessage] = useState(
     "Tang Sushie is now on Sparkr! Download the app to see your membership card and coins, and get member offers."
   );
 
   const importNow = () => {
-    Alert.alert(
+    toast.success(
       "Import started",
-      `${mockImportPreview.length} customers will get a branded membership card. Welcome ${channel === "sms" ? "SMS" : "email"} queued.`
+      `${mockImportPreview.length} customers get a membership card. Welcome ${channel === "sms" ? "SMS" : "email"} queued.`
     );
     setFile(null);
   };
@@ -43,8 +44,8 @@ export default function ImportCustomersScreen() {
   return (
     <Screen>
       <Section title="1. Upload CSV">
-        <Card tone="surface">
-          <Text className="text-sm">Export a CSV from your current rewards app with these columns:</Text>
+        <View>
+          <Text className="text-sm leading-5">Export a CSV from your current rewards app with these columns:</Text>
           <View className="flex-row flex-wrap gap-2 mt-3">
             {COLUMNS.map((c) => (
               <Badge key={c} label={c} />
@@ -54,7 +55,7 @@ export default function ImportCustomersScreen() {
             <Ionicons name="document-attach-outline" size={16} color={file ? colors.text : colors.onPrimary} />
             <Text>{file ? "Choose a different file" : "Choose CSV file"}</Text>
           </Button>
-        </Card>
+        </View>
       </Section>
 
       {file ? (

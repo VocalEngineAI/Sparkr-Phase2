@@ -25,7 +25,6 @@ import {
   GButton,
   GCard,
   GChip,
-  GDivider,
   GFilterChip,
   GIconBox,
   GIconButton,
@@ -40,6 +39,8 @@ import {
 } from "../../../components/business/google";
 import { ReviewCard, type Reply } from "../../../components/business/googleReviews";
 import { ConnectCard, LocationsSheet, PostComposerSheet, ToneSheet, type PostDraft } from "../../../components/business/googleSheets";
+import { PickerSheet } from "../../../components/business/Picker";
+import { useToast } from "../../../components/business/Toast";
 import { draftReply, TONES } from "../../../lib/googleDrafts";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 
@@ -90,6 +91,8 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
   const [connecting, setConnecting] = useState(false);
   const [linked, setLinked] = useState<string[]>(() => mockBranches.filter((b) => b.isMain).map((b) => b.id));
   const [locationsOpen, setLocationsOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // Settings
   const [autoReply, setAutoReply] = useState(true);
@@ -116,6 +119,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
 
   // Page
   const [refreshing, setRefreshing] = useState(false);
+  const toast = useToast();
   const [open, setOpen] = useState<Record<SectionKey, boolean>>({ reviews: true, performance: true, posts: true, settings: true });
   const [activeSection, setActiveSection] = useState<SectionKey | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -160,7 +164,14 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
   const disconnect = () =>
     Alert.alert("Disconnect Google?", "Reviews, posts and performance stop syncing until you connect again. Nothing is deleted on Google.", [
       { text: "Cancel", style: "cancel" },
-      { text: "Disconnect", style: "destructive", onPress: () => setConnected(false) },
+      {
+        text: "Disconnect",
+        style: "destructive",
+        onPress: () => {
+          setConnected(false);
+          toast.show("Google disconnected", "neutral");
+        },
+      },
     ]);
 
   const jumpTo = (key: SectionKey) => {
@@ -174,29 +185,20 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
     offsets.current[key] = e.nativeEvent.layout.y;
   };
 
-  const pickSort = () =>
-    Alert.alert("Sort reviews", undefined, [
-      ...(["newest", "lowest", "highest"] as Sort[]).map((s) => ({ text: SORT_LABEL[s], onPress: () => setSort(s) })),
-      { text: "Cancel", style: "cancel" as const },
-    ]);
-
-  const overflow = () =>
-    Alert.alert("Google Business Profile", undefined, [
-      {
-        text: "Refresh",
-        onPress: () => {
-          scrollRef.current?.scrollTo({ y: 0, animated: true });
-          refresh();
-        },
-      },
-      { text: "Manage locations", onPress: () => setLocationsOpen(true) },
-      { text: "Disconnect Google", style: "destructive", onPress: disconnect },
-      { text: "Cancel", style: "cancel" },
-    ]);
+  const pickSort = () => setSortOpen(true);
+  const overflow = () => setMenuOpen(true);
+  const onMenu = (key: "refresh" | "locations" | "disconnect") => {
+    if (key === "refresh") {
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+      refresh();
+    } else if (key === "locations") setLocationsOpen(true);
+    else disconnect();
+  };
 
   const postReply = async (id: string, text: string) => {
     await wait(900);
     setReplies((r) => ({ ...r, [id]: { text, by: "owner", status: "saved" } }));
+    toast.success("Reply saved", "Publishes to Google once the connection is live.");
   };
 
   const savePost = async (draft: PostDraft) => {
@@ -206,6 +208,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
       editing ? list.map((p) => (p.id === editing.id ? { ...p, ...draft } : p)) : [{ id: `gp_${Date.now()}`, ...draft, time: "Just now", views: 0 }, ...list]
     );
     setComposer({ open: false });
+    toast.success(editing ? "Post updated" : "Post published");
   };
 
   const postActions = (p: GooglePost) =>
@@ -217,7 +220,14 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
         onPress: () =>
           Alert.alert("Delete this post?", "It's removed from your Business Profile on Google.", [
             { text: "Cancel", style: "cancel" },
-            { text: "Delete", style: "destructive", onPress: () => setPosts((list) => list.filter((x) => x.id !== p.id)) },
+            {
+              text: "Delete",
+              style: "destructive",
+              onPress: () => {
+                setPosts((list) => list.filter((x) => x.id !== p.id));
+                toast.show("Post deleted", "neutral");
+              },
+            },
           ]),
       },
       { text: "Cancel", style: "cancel" },
@@ -556,10 +566,11 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
             posts.map((p, i) => {
               const kind = POST_KIND[p.kind];
               return (
-                <Reveal key={p.id}>
+                <Reveal key={p.id} style={{ marginBottom: i < posts.length - 1 ? 12 : 0 }}>
                   <Button
                     variant="ghost"
-                    className="h-auto -mx-2 flex-row items-center justify-start gap-0 rounded-2xl px-2 py-2.5 active:bg-primaryTint"
+                    className="h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-3.5 active:bg-surface active:opacity-80"
+                    style={shadows.card}
                     onPress={() => postActions(p)}
                     accessibilityLabel={`${p.title}, ${kind.label}`}
                   >
@@ -579,7 +590,6 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
                     </GText>
                     <MaterialIcons name="more-vert" size={20} color={G.textSecondary} style={{ marginLeft: 4 }} />
                   </Button>
-                  {i < posts.length - 1 ? <GDivider inset={52} /> : null}
                 </Reveal>
               );
             })
@@ -605,7 +615,8 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
           />
           <Button
             variant="ghost"
-            className="h-auto -mx-2 flex-row items-center justify-start gap-0 rounded-2xl px-2 py-3 active:bg-primaryTint"
+            className="h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-3.5 my-3 active:bg-surface active:opacity-80"
+            style={shadows.card}
             onPress={() => setToneOpen(true)}
             accessibilityLabel={`AI reply tone, ${toneLabel}`}
           >
@@ -621,7 +632,6 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
             </GText>
             <MaterialIcons name="chevron-right" size={22} color={G.textSecondary} />
           </Button>
-          <GDivider />
           <GSwitchRow icon="notifications-none" title="Review notifications" value={notify} onValueChange={setNotify} last />
           <View style={{ marginTop: 8 }}>
             <GButton label="Disconnect Google" icon="link-off" variant="text" compact onPress={disconnect} />
@@ -653,6 +663,25 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
         initial={composer.post}
         businessName={mockBusiness.name}
         onSave={savePost}
+      />
+      <PickerSheet
+        visible={sortOpen}
+        onClose={() => setSortOpen(false)}
+        title="Sort reviews"
+        options={(["newest", "lowest", "highest"] as Sort[]).map((s) => ({ key: s, label: SORT_LABEL[s] }))}
+        value={sort}
+        onSelect={setSort}
+      />
+      <PickerSheet
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title="Google Business Profile"
+        options={[
+          { key: "refresh", label: "Refresh", icon: "refresh-outline" },
+          { key: "locations", label: "Manage locations", description: `${linkedBranches.length} linked`, icon: "storefront-outline" },
+          { key: "disconnect", label: "Disconnect Google", icon: "unlink-outline", destructive: true },
+        ]}
+        onSelect={onMenu}
       />
       <ToneSheet
         visible={toneOpen}

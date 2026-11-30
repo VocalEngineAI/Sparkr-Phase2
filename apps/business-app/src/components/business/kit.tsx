@@ -349,9 +349,12 @@ export function LinkButton({ label, onPress }: { label: string; onPress: () => v
 // ---------------------------------------------------------------------------
 
 /**
- * Floating white card (soft shadow, 24px corners). `tone` picks a filled variant: `primary`
- * (blue, white text), `tint` (light blue), `accent` (peach), `warning` (coral); the old
- * `outline` / `surface` names still work and map to white / tint.
+ * Floating white card (soft shadow, 24px corners). Rule of thumb: anything tappable or
+ * expandable, and any single entity (a hero balance, one campaign, one voucher, one
+ * booking), is a card; static lists, forms and settings sit flat on the page (see
+ * ListCard). `tone` picks a filled variant:
+ * `primary` (blue, white text), `tint` (light blue), `accent` (peach), `warning` (coral);
+ * the old `outline` / `surface` names still work and map to white / tint.
  */
 export function Card({
   className,
@@ -385,13 +388,13 @@ export function Card({
   );
 }
 
-/** White container for a stack of ListRows / SwitchRows. */
+/**
+ * A stack of ListRows / SwitchRows. There is no container: tappable rows render as their own
+ * cards (stacked with a gap), static rows and switch rows sit flat with hairlines between
+ * them. The name is kept so screens don't change.
+ */
 export function ListCard({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <View className={cn("rounded-card bg-surface overflow-hidden", className)} style={shadows.card}>
-      {children}
-    </View>
-  );
+  return <View className={className}>{children}</View>;
 }
 
 export function Badge({ label, tone = "neutral", icon }: { label: string; tone?: Tone; icon?: IconName }) {
@@ -752,11 +755,15 @@ export function ListRow({
       {chevron ? <Ionicons name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: 8 }} /> : null}
     </>
   );
-  const rowClass = cn("flex-row items-center px-4 py-3.5 bg-surface", !last && "border-b border-border");
-
-  if (!onPress) return <View className={rowClass}>{body}</View>;
+  // Rule: anything you can tap is a card; static rows sit flat with a hairline between them.
+  if (!onPress) return <View className={cn("flex-row items-center py-3.5", !last && "border-b border-border")}>{body}</View>;
   return (
-    <Button variant="ghost" className={cn(rowClass, "h-auto justify-start rounded-none gap-0")} onPress={onPress}>
+    <Button
+      variant="ghost"
+      className={cn("h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-4 active:bg-surface active:opacity-80", !last && "mb-3")}
+      style={shadows.card}
+      onPress={onPress}
+    >
       {body}
     </Button>
   );
@@ -780,7 +787,7 @@ export function SwitchRow({
   iconTone?: Tone;
 }) {
   return (
-    <View className={cn("flex-row items-center px-4 py-3.5 bg-surface", !last && "border-b border-border")}>
+    <View className={cn("flex-row items-center py-3.5", !last && "border-b border-border")}>
       {icon ? (
         <View className="mr-3">
           <IconTile icon={icon} tone={iconTone ?? "primary"} size={42} />
@@ -887,7 +894,10 @@ export function Chips<K extends string>({
   );
 }
 
-/** Hub entry for one feature area: coloured icon tile, title, one-line description, live metric. */
+/**
+ * Hub entry for one feature area: coloured icon tile, title, one-line description, live
+ * metric. Tappable, so it's a card; pass `last` on the final one to drop the gap below it.
+ */
 export function FeatureCard({
   icon,
   tone = "primary",
@@ -895,6 +905,7 @@ export function FeatureCard({
   description,
   meta,
   onPress,
+  last,
 }: {
   icon: IconName;
   tone?: Tone;
@@ -902,11 +913,12 @@ export function FeatureCard({
   description: string;
   meta?: string;
   onPress: () => void;
+  last?: boolean;
 }) {
   return (
     <Button
       variant="ghost"
-      className="h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-4 active:bg-surface active:opacity-80"
+      className={cn("h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-4 active:bg-surface active:opacity-80", !last && "mb-3")}
       style={shadows.card}
       onPress={onPress}
     >

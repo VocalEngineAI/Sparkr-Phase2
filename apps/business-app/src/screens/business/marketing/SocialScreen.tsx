@@ -133,22 +133,16 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
       </Section>
 
       <Section title="AI captions & hashtags">
-        <Card tone="surface">
+        <View>
           <Text className="text-sm text-textMuted mb-2">What's the post about?</Text>
-          <Input
-            value={topic}
-            onChangeText={setTopic}
-            placeholder="e.g. the new winter roll"
-            className="bg-surface"
-            returnKeyType="done"
-          />
+          <Input value={topic} onChangeText={setTopic} placeholder="e.g. the new winter roll" returnKeyType="done" />
           <Button className="mt-3" onPress={() => setCaption(fakeCaption(topic))}>
             <Ionicons name="sparkles" size={16} color={colors.onPrimary} />
             <Text>Generate caption</Text>
           </Button>
           {caption ? (
-            <View className="bg-surface rounded-xl p-3 mt-3">
-              <Text className="text-sm">{caption}</Text>
+            <View className="bg-primaryTint rounded-2xl p-3.5 mt-3">
+              <Text className="text-sm leading-5">{caption}</Text>
               <Actions>
                 <Button variant="ghost" size="sm" onPress={() => setCaption(fakeCaption(topic))}>
                   <Text>Try again</Text>
@@ -159,7 +153,7 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
               </Actions>
             </View>
           ) : null}
-        </Card>
+        </View>
       </Section>
 
       <Section title="Posts">

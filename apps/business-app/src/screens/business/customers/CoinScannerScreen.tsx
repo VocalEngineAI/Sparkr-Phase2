@@ -7,6 +7,7 @@ import QrScanner from "../../../components/business/QrScanner";
 import TierBadge from "../../../components/business/TierBadge";
 import { Button, money, Segmented, Text } from "../../../components/business/kit";
 import { Input } from "../../../components/ui/input";
+import { useToast } from "../../../components/business/Toast";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
 
 // Cashier flow (Feature 14): scan the member's card QR → enter the bill → add coins at the
@@ -61,6 +62,7 @@ export default function CoinScannerScreen({ navigation }: CustomersScreenProps<"
 function CoinPanel({ member, onDone }: { member: Customer; onDone: () => void }) {
   const [mode, setMode] = useState<"earn" | "redeem">("earn");
   const [bill, setBill] = useState("");
+  const toast = useToast();
   const amount = Number(bill.replace(/[^0-9.]/g, "")) || 0;
   const earned = Math.floor((amount * mockCoinSettings.rewardRatePct) / 100);
   const redeemable = Math.min(member.coins, Math.floor(amount));
@@ -75,7 +77,7 @@ function CoinPanel({ member, onDone }: { member: Customer; onDone: () => void })
       {
         text: "Confirm",
         onPress: () => {
-          Alert.alert("Done", mode === "earn" ? `${earned} coins added.` : `${redeemable} coins redeemed.`);
+          toast.success(mode === "earn" ? `${earned} coins added` : `${redeemable} coins redeemed`, member.name);
           onDone();
         },
       },

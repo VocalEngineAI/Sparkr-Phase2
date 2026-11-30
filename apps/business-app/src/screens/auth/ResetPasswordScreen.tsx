@@ -1,11 +1,11 @@
 import React, { useState } from "react";
-import { Alert } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { AuthStackParamList } from "../../navigation/AuthNavigator";
 import AuthShell from "../../components/auth/AuthShell";
 import IconField from "../../components/auth/IconField";
 import PrimaryButton from "../../components/auth/PrimaryButton";
 import { Text } from "../../components/ui/text";
+import { useToast } from "../../components/business/Toast";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "ResetPassword">;
 
@@ -14,15 +14,15 @@ export default function ResetPasswordScreen({ navigation, route }: Props) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   // Frontend-only: validate, confirm, and return to login. No backend call yet.
   const submit = () => {
     if (password.length < 8) return setError("Password must be at least 8 characters.");
     if (confirm !== password) return setError("Passwords don't match.");
     setError(null);
-    Alert.alert("Password updated", "You can sign in with your new password.", [
-      { text: "Sign in", onPress: () => navigation.popTo("Login", { role }) },
-    ]);
+    toast.success("Password updated", "Sign in with your new password.");
+    navigation.popTo("Login", { role });
   };
 
   return (

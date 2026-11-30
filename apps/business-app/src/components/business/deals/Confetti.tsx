@@ -3,7 +3,7 @@ import Svg, { Circle, Rect } from "react-native-svg";
 import { D } from "./common";
 
 // Little celebratory shapes, as in the dashboard reference: tilted rectangles and dots in
-// blue, amber, emerald and terracotta. Deterministic layout, so it never jitters on re-render.
+// blue, peach, green and coral. Deterministic layout, so it never jitters on re-render.
 
 const COLORS = [D.blue, D.amber, D.green, D.red]; // blue, peach, green, coral
 

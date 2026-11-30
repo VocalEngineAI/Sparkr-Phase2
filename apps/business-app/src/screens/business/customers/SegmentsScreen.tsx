@@ -5,7 +5,6 @@ import { colors } from "@sparkr/ui";
 import { mockCustomers, mockSegments } from "@sparkr/shared";
 import {
   Button,
-  Card,
   IconCircle,
   ListCard,
   ListRow,
@@ -90,8 +89,8 @@ export default function SegmentsScreen({ navigation }: CustomersScreenProps<"Seg
             ))}
           </ListCard>
         )}
-        <Card tone="surface">
-          <Text className="text-sm">
+        <View className="mt-2">
+          <Text className="text-sm text-textMuted leading-5">
             Message this segment by SMS or picture message. Only opted-in members receive it.
           </Text>
           <Button
@@ -101,7 +100,7 @@ export default function SegmentsScreen({ navigation }: CustomersScreenProps<"Seg
             <Ionicons name="paper-plane-outline" size={16} color={colors.onPrimary} />
             <Text>Message {segment.count} members</Text>
           </Button>
-        </Card>
+        </View>
       </Section>
     </Screen>
   );

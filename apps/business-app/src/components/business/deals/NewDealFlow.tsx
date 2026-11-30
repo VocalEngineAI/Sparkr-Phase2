@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { Deal, DealDaily, DealKind, DealTiming } from "@sparkr/shared";
-import { Button, Text } from "../kit";
+import { Button, shadows, Text } from "../kit";
 import { Input } from "../../ui/input";
 import { BottomSheet } from "../BottomSheet";
 import { cn } from "../../../lib/utils";
@@ -336,12 +336,13 @@ export function DealEditorSheet({
       {step === 3 ? (
         <View className="gap-4 pb-2">
           {preview ? <DealCard deal={preview} status={preview.status} expanded readOnly /> : null}
-          <View className="rounded-2xl border border-border overflow-hidden">
+          <View>
             {STEPS.slice(0, 3).map((s, i) => (
               <Button
                 key={s}
                 variant="ghost"
-                className={cn("h-auto flex-row items-center justify-start gap-0 rounded-none px-4 py-3", i < 2 && "border-b border-border")}
+                className={cn("h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface px-4 py-3.5 active:bg-surface active:opacity-80", i < 2 && "mb-2")}
+                style={shadows.card}
                 onPress={() => setStep(i)}
                 accessibilityLabel={`Edit ${s.toLowerCase()}`}
               >

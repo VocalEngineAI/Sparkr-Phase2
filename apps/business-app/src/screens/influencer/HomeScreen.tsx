@@ -47,7 +47,7 @@ export default function InfluencerHomeScreen() {
       <Section title="My campaigns">
         <ListCard>
           {mockCampaigns.map((c, i) => (
-            <View key={c.id} className={`flex-row items-center px-4 py-3.5 ${i < mockCampaigns.length - 1 ? "border-b border-border" : ""}`}>
+            <View key={c.id} className={`flex-row items-center py-3.5 ${i < mockCampaigns.length - 1 ? "border-b border-border" : ""}`}>
               <IconTile icon="restaurant" tone={c.tone} />
               <View className="flex-1 ml-3">
                 <Text className="font-semibold">{c.title}</Text>

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockBusinessPosts, type BusinessPost } from "@sparkr/shared";
@@ -16,6 +16,7 @@ import {
   Text,
   useHeaderButton,
 } from "../../../components/business/kit";
+import { PickerSheet } from "../../../components/business/Picker";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 
 // Feature 8: photos/videos to the business profile and the customer discovery feed. A post
@@ -29,6 +30,7 @@ const SPONSOR_PRICES = [
 
 export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts">) {
   const [posts, setPosts] = useState(mockBusinessPosts);
+  const [sponsoring, setSponsoring] = useState<string | null>(null); // post id with the duration sheet open
 
   useHeaderButton(navigation, {
     label: "Post",
@@ -36,17 +38,9 @@ export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts"
     onPress: () => notYet("New post", "Add a photo or video, a caption, and optionally link a voucher."),
   });
 
-  const sponsor = (id: string) =>
-    Alert.alert(
-      "Sponsor this post",
-      "Rotate into the top spots of the discovery feed. Paid from your wallet. Tap outside to cancel.",
-      // Android alerts show at most three buttons, so the three durations are the buttons.
-      SPONSOR_PRICES.map((p) => ({
-        text: `${p.days}d · $${p.price}`,
-        onPress: () => setPosts((list) => list.map((x) => (x.id === id ? { ...x, sponsoredDaysLeft: p.days } : x))),
-      })),
-      { cancelable: true }
-    );
+  const sponsor = (id: string) => setSponsoring(id);
+  const applySponsor = (days: number) =>
+    setPosts((list) => list.map((x) => (x.id === sponsoring ? { ...x, sponsoredDaysLeft: days } : x)));
 
   const totals = posts.reduce(
     (t, p) => ({ views: t.views + p.views, likes: t.likes + p.likes, saves: t.saves + p.saves }),
@@ -73,6 +67,21 @@ export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts"
       </Section>
 
       <InfoBanner text="Customers can follow you, like and save posts, and share them outside the app by link. Only businesses post here." />
+
+      <PickerSheet
+        visible={!!sponsoring}
+        onClose={() => setSponsoring(null)}
+        title="Sponsor this post"
+        subtitle="Rotate into the top spots of the discovery feed. Paid from your wallet."
+        options={SPONSOR_PRICES.map((p) => ({
+          key: String(p.days),
+          label: `${p.days} ${p.days === 1 ? "day" : "days"} · $${p.price}`,
+          description: `About $${(p.price / p.days).toFixed(2)} per day`,
+          icon: "rocket-outline" as const,
+          tone: "accent" as const,
+        }))}
+        onSelect={(k) => applySponsor(Number(k))}
+      />
     </Screen>
   );
 }

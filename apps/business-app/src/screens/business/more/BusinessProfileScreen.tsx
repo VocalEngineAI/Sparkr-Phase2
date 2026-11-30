@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Alert, Switch, View } from "react-native";
+import { Switch, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockBranches, mockBusiness, mockOpeningHours } from "@sparkr/shared";
@@ -15,6 +15,7 @@ import {
   Text,
 } from "../../../components/business/kit";
 import { Input } from "../../../components/ui/input";
+import { useToast } from "../../../components/business/Toast";
 import { cn } from "../../../lib/utils";
 
 // Customer-facing business profile (slide 38): logo & photos, info, opening hours, and
@@ -34,6 +35,7 @@ export default function BusinessProfileScreen() {
   });
   const [price, setPrice] = useState(mockBusiness.priceRange);
   const [hours, setHours] = useState(mockOpeningHours);
+  const toast = useToast();
 
   const field = (k: keyof typeof info, label: string, opts: { multiline?: boolean; keyboard?: "email-address" | "phone-pad" | "url" } = {}) => (
     <View>
@@ -114,7 +116,7 @@ export default function BusinessProfileScreen() {
           {hours.map((h, i) => (
             <View
               key={h.day}
-              className={cn("flex-row items-center px-4 py-3 bg-surface", i < hours.length - 1 && "border-b border-border")}
+              className={cn("flex-row items-center py-3", i < hours.length - 1 && "border-b border-border")}
             >
               <Text className="font-semibold w-28">{h.day}</Text>
               <Text className={cn("flex-1 text-sm", h.closed ? "text-textMuted" : "")}>
@@ -156,7 +158,7 @@ export default function BusinessProfileScreen() {
         <Text className="text-xs text-textMuted mt-2">Campaigns and events are created per branch.</Text>
       </Section>
 
-      <Button size="lg" onPress={() => Alert.alert("Saved", "Your profile is updated in the customer app.")}>
+      <Button size="lg" onPress={() => toast.success("Profile saved", "Updated in the customer app.")}>
         <Text>Save changes</Text>
       </Button>
     </Screen>

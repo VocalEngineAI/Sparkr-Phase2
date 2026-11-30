@@ -54,7 +54,7 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
       />
 
       <Section title="Reward rate">
-        <Card>
+        <View>
           <View className="flex-row gap-2">
             {RATES.map((r) => (
               <Button
@@ -72,7 +72,7 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
           <Text className="text-sm text-textMuted mt-3">
             A $100 purchase earns {rate} coins (${rate}). Coins can pay part of a bill, e.g. $20 in coins + $30 in money on a $50 bill.
           </Text>
-        </Card>
+        </View>
       </Section>
 
       <Section title="Expiry">
@@ -103,7 +103,7 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
         {topUps ? (
           <View className="flex-row flex-wrap justify-between gap-y-3">
             {mockTopUpPackages.map((p) => (
-              <Card key={p.id} tone="surface" className="w-[48.5%]">
+              <Card key={p.id} tone="tint" className="w-[48.5%]">
                 <Text className="text-xs text-textMuted">Pay {money(p.pay)}</Text>
                 <Text className="text-xl font-extrabold mt-1">Get {money(p.pay + p.bonus)}</Text>
                 <Text className="text-xs text-green font-semibold mt-1">+{money(p.bonus)} reward</Text>

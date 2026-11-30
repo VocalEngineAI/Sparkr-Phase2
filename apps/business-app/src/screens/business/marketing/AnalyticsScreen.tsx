@@ -6,7 +6,6 @@ import { mockAnalyticsKpis, mockInfluencerPerformance, mockOfferPerformance, typ
 import {
   BarChart,
   Button,
-  Card,
   ColorTile,
   ListCard,
   ListRow,
@@ -20,6 +19,7 @@ import {
   type IconName,
   type Tone,
 } from "../../../components/business/kit";
+import { PickerSheet } from "../../../components/business/Picker";
 
 // Feature 2: influencer ROI (unique codes → visits, redemptions, members), offer and deal
 // results in one dashboard, plus downloadable reports. Laid out like the sample's
@@ -59,6 +59,7 @@ function series(metric: Metric, period: Period) {
 export default function AnalyticsScreen() {
   const [metric, setMetric] = useState<Metric>("revenue");
   const [period, setPeriod] = useState<Period>("30d");
+  const [periodOpen, setPeriodOpen] = useState(false);
   const { data, labels, totals } = useMemo(() => series(metric, period), [metric, period]);
   const total = totals.reduce((a, b) => a + b, 0);
   const fmt = (n: number) => (metric === "revenue" ? money(n) : n.toLocaleString("en-US"));
@@ -78,13 +79,13 @@ export default function AnalyticsScreen() {
         />
       }
     >
-        <Card>
+        <View>
           <View className="flex-row items-center justify-between">
             <Button
               variant="ghost"
               size="sm"
               className="h-8 px-2 -ml-2 gap-1"
-              onPress={() => setPeriod((p) => (p === "7d" ? "30d" : p === "30d" ? "90d" : "7d"))}
+              onPress={() => setPeriodOpen(true)}
               accessibilityLabel={`Period: ${periodLabel}. Tap to change.`}
             >
               <Text className="text-sm font-semibold">{periodLabel}</Text>
@@ -103,7 +104,7 @@ export default function AnalyticsScreen() {
               </View>
             ))}
           </View>
-        </Card>
+        </View>
 
         <View className="flex-row gap-3">
           {KINDS.map((k, i) => (
@@ -163,6 +164,19 @@ export default function AnalyticsScreen() {
             <Text>Share</Text>
           </Button>
         </View>
+
+      <PickerSheet
+        visible={periodOpen}
+        onClose={() => setPeriodOpen(false)}
+        title="Period"
+        options={[
+          { key: "7d", label: "Last 7 days", description: "Day by day" },
+          { key: "30d", label: "Last 30 days", description: "Week by week" },
+          { key: "90d", label: "Last 90 days", description: "Week by week" },
+        ]}
+        value={period}
+        onSelect={setPeriod}
+      />
     </Screen>
   );
 }

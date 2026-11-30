@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Alert, Image, Pressable, View } from "react-native";
+import { Image, Pressable, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
@@ -8,10 +8,23 @@ import AuthShell from "../../components/auth/AuthShell";
 import IconField from "../../components/auth/IconField";
 import PrimaryButton from "../../components/auth/PrimaryButton";
 import { Text } from "../../components/ui/text";
+import { PickerSheet, SelectField } from "../../components/business/Picker";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "FillProfile">;
 
-const GENDERS = ["Male", "Female", "Non-binary", "Prefer not to say"];
+const GENDERS = ["Male", "Female", "Non-binary", "Prefer not to say"] as const;
+type Gender = (typeof GENDERS)[number];
+
+const DIAL_CODES = [
+  { key: "US", flag: "🇺🇸", code: "+1", label: "United States" },
+  { key: "CA", flag: "🇨🇦", code: "+1", label: "Canada" },
+  { key: "GB", flag: "🇬🇧", code: "+44", label: "United Kingdom" },
+  { key: "AU", flag: "🇦🇺", code: "+61", label: "Australia" },
+  { key: "MX", flag: "🇲🇽", code: "+52", label: "Mexico" },
+  { key: "CN", flag: "🇨🇳", code: "+86", label: "China" },
+  { key: "KR", flag: "🇰🇷", code: "+82", label: "South Korea" },
+] as const;
+type Dial = (typeof DIAL_CODES)[number]["key"];
 
 export default function FillProfileScreen({ navigation, route }: Props) {
   const { role, email: signupEmail, photoUri } = route.params; // photoUri comes back from CapturePhoto
@@ -22,14 +35,11 @@ export default function FillProfileScreen({ navigation, route }: Props) {
   const [dob, setDob] = useState("");
   const [email, setEmail] = useState(signupEmail);
   const [phone, setPhone] = useState("");
-  const [gender, setGender] = useState("");
+  const [gender, setGender] = useState<Gender | null>(null);
+  const [dial, setDial] = useState<Dial>("US");
+  const [picker, setPicker] = useState<"gender" | "dial" | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const pickGender = () =>
-    Alert.alert("Gender", undefined, [
-      ...GENDERS.map((g) => ({ text: g, onPress: () => setGender(g) })),
-      { text: "Cancel", style: "cancel" as const },
-    ]);
+  const dialCode = DIAL_CODES.find((d) => d.key === dial)!;
 
   const submit = () => {
     if (!fullName.trim()) return setError(`Enter your ${isBusiness ? "business name" : "full name"}.`);
@@ -88,23 +98,35 @@ export default function FillProfileScreen({ navigation, route }: Props) {
         keyboardType="phone-pad"
         textContentType="telephoneNumber"
         prefix={
-          <>
-            <Text className="text-base">🇺🇸</Text>
+          <Pressable onPress={() => setPicker("dial")} className="flex-row items-center" hitSlop={8} accessibilityLabel={`Country code ${dialCode.code}`}>
+            <Text className="text-base">{dialCode.flag}</Text>
             <Ionicons name="chevron-down" size={14} color={colors.textMuted} style={{ marginHorizontal: 4 }} />
-            <Text className="text-[15px] text-textMuted">+1</Text>
-          </>
+            <Text className="text-[15px] text-textMuted">{dialCode.code}</Text>
+          </Pressable>
         }
       />
-      <Pressable onPress={pickGender} className="h-[60px] justify-end pb-2.5 border-b border-border" accessibilityRole="button">
-        <View className="flex-row items-center justify-between">
-          <Text className={gender ? "text-[15px]" : "text-[15px] text-textMuted"}>{gender || "Gender"}</Text>
-          <Ionicons name="chevron-down" size={16} color={colors.textMuted} />
-        </View>
-      </Pressable>
+      <SelectField underline label="Gender" value={gender ?? undefined} placeholder="Gender" onPress={() => setPicker("gender")} />
 
       {error ? <Text className="text-sm text-coral text-center mt-4">{error}</Text> : null}
 
       <PrimaryButton label="Continue" onPress={submit} className="mt-7" />
+
+      <PickerSheet
+        visible={picker === "gender"}
+        onClose={() => setPicker(null)}
+        title="Gender"
+        options={GENDERS.map((g) => ({ key: g, label: g }))}
+        value={gender}
+        onSelect={setGender}
+      />
+      <PickerSheet
+        visible={picker === "dial"}
+        onClose={() => setPicker(null)}
+        title="Country code"
+        options={DIAL_CODES.map((d) => ({ key: d.key, label: `${d.flag}  ${d.label}`, description: d.code }))}
+        value={dial}
+        onSelect={setDial}
+      />
     </AuthShell>
   );
 }

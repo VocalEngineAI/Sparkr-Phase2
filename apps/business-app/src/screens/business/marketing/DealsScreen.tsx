@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { mockDeals, type Deal, type DealKind, type DealStatus } from "@sparkr/shared";
 import { Button, HeaderBand, notYet, OVERSCROLL, Page, Text, useHeaderButton } from "../../../components/business/kit";
 import { Reveal } from "../../../components/business/motion";
-import { Toast, useToast } from "../../../components/business/Toast";
+import { useToast } from "../../../components/business/Toast";
 import { AnalyticsSheet } from "../../../components/business/deals/AnalyticsSheet";
 import { DealCard } from "../../../components/business/deals/DealCard";
 import { DealEditorSheet, DealTypeSheet } from "../../../components/business/deals/NewDealFlow";
@@ -41,7 +41,7 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
   const [editor, setEditor] = useState<{ open: boolean; kind: DealKind; initial?: Deal }>({ open: false, kind: "happy_hour" });
   const [analytics, setAnalytics] = useState<{ open: boolean; dealId: string | null; metric: MetricKey }>({ open: false, dealId: null, metric: "views" });
 
-  const { toast, show, hide } = useToast();
+  const { show } = useToast();
   const now = useNow(30_000); // statuses re-derive as deals start/end
   const scrollRef = useRef<ScrollViewInstance>(null);
   const CONTENT_TOP = 20;
@@ -170,8 +170,6 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
         </View>
        </Page>
       </ScrollView>
-
-      <Toast toast={toast} onHide={hide} />
 
       <DealTypeSheet
         visible={typeOpen}

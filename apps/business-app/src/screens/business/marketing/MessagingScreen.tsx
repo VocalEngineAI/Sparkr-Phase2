@@ -118,7 +118,7 @@ function Composer() {
 
   return (
     <Section title="New SMS campaign">
-      <Card>
+      <View>
         <Text className="text-sm text-textMuted mb-2">Send to</Text>
         <Chips
           options={mockSegments.map((s) => [s.id, `${s.name} (${s.count})`] as const)}
@@ -167,7 +167,7 @@ function Composer() {
             <Text>Send to {audience?.count ?? 0}</Text>
           </Button>
         </Actions>
-      </Card>
+      </View>
     </Section>
   );
 }
@@ -208,8 +208,8 @@ function PictureMessages() {
   return (
     <>
       <Section title="Team photo">
-        <Card tone="surface" className="items-center">
-          <View className="w-full aspect-[4/3] rounded-xl bg-primary items-center justify-end pb-6 overflow-hidden">
+        <View className="items-center">
+          <View className="w-full aspect-[4/3] rounded-card bg-primary items-center justify-end pb-6 overflow-hidden">
             <Ionicons name="people" size={96} color={colors.primaryLight} style={{ position: "absolute", top: 36 }} />
             <View className="bg-surface rounded-lg px-6 py-3 border-2 border-border" style={{ transform: [{ rotate: "-3deg" }] }}>
               <Text className="text-2xl font-extrabold">Hi {name || "…"}!</Text>
@@ -219,24 +219,22 @@ function PictureMessages() {
             Preview: AI finds the blank sign and adds each customer's first name. Nothing else in the photo changes.
           </Text>
           <View className="w-full mt-3">
-            <Input value={name} onChangeText={setName} placeholder="Preview a name" className="bg-surface" />
+            <Input value={name} onChangeText={setName} placeholder="Preview a name" />
           </View>
           <Button variant="outline" className="mt-3 w-full" onPress={() => notYet("Replace photo", "Upload one real photo of your team, owner or chef holding a blank white sign.")}>
             <Ionicons name="camera-outline" size={16} color={colors.text} />
             <Text>Replace photo</Text>
           </Button>
-        </Card>
+        </View>
       </Section>
 
       <Section title="Message">
-        <Card>
-          <Text className="text-sm">Hey {name || "there"}, we missed you! 10% off at Tang Sushie today.</Text>
-          <Actions>
-            <Button size="sm" onPress={() => notYet("Send picture message", "Pick a segment, then send.")}>
-              <Text>Choose audience</Text>
-            </Button>
-          </Actions>
-        </Card>
+        <Text className="text-sm leading-5">Hey {name || "there"}, we missed you! 10% off at Tang Sushie today.</Text>
+        <Actions>
+          <Button size="sm" onPress={() => notYet("Send picture message", "Pick a segment, then send.")}>
+            <Text>Choose audience</Text>
+          </Button>
+        </Actions>
       </Section>
 
       <InfoBanner text="Picture messages cost about 2¢ each versus 1¢ for SMS, so they use picture-message credits. Plain SMS is always available." />

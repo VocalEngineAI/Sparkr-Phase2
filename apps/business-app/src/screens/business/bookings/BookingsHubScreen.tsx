@@ -43,7 +43,7 @@ export default function BookingsHubScreen({ navigation }: BookingsScreenProps<"B
         </Card>
       }
     >
-      <View className="gap-3">
+      <View>
         <FeatureCard
           icon="restaurant"
           tone="primary"
@@ -66,6 +66,7 @@ export default function BookingsHubScreen({ navigation }: BookingsScreenProps<"B
           title="Ticket Scanner"
           description="Scan customer QR tickets at the event entrance and mark them as used."
           onPress={() => navigation.navigate("TicketScanner")}
+          last
         />
       </View>
     </Screen>

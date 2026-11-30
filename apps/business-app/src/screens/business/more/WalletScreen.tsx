@@ -6,7 +6,6 @@ import { colors, shadows } from "@sparkr/ui";
 import { mockBusiness, mockInvoices, mockWalletSpend, mockWalletTopUps, mockWalletTransactions, type WalletTransaction } from "@sparkr/shared";
 import {
   Button,
-  Card,
   ListCard,
   ListRow,
   money,
@@ -50,9 +49,8 @@ export default function WalletScreen() {
 
   return (
     <Screen hero={<BalanceCard spent={spendTotal} />}>
-      <Card>
-        <Text className="font-bold text-base">Top up</Text>
-        <View className="flex-row gap-2 mt-3">
+      <Section title="Top up">
+        <View className="flex-row gap-2">
           {mockWalletTopUps.map((a) => (
             <Button
               key={a}
@@ -72,10 +70,10 @@ export default function WalletScreen() {
         <Text className="text-xs text-textMuted mt-3 leading-4">
           Top-ups are non-refundable. Your balance pays for campaigns, add-ons, SMS bundles and AI features.
         </Text>
-      </Card>
+      </Section>
 
       <Section title="Spending" subtitle="This month">
-        <Card>
+        <View>
           <View className="gap-3.5">
             {mockWalletSpend.map((s, i) => (
               <View key={s.label}>
@@ -87,7 +85,7 @@ export default function WalletScreen() {
               </View>
             ))}
           </View>
-        </Card>
+        </View>
       </Section>
 
       <Section title="Transactions">

@@ -89,7 +89,7 @@ export default function MembershipTiersScreen() {
       >
         <ListCard>
           {promos.map((p, i) => (
-            <View key={p.id} className={`flex-row items-center px-4 py-3.5 ${i < promos.length - 1 ? "border-b border-border" : ""}`}>
+            <View key={p.id} className={`flex-row items-center py-3.5 ${i < promos.length - 1 ? "border-b border-border" : ""}`}>
               <View className="flex-1 mr-3">
                 <Text className="font-semibold">{p.title}</Text>
                 <View className="flex-row items-center gap-2 mt-1">

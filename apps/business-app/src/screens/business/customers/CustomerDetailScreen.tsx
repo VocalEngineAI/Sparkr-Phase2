@@ -6,7 +6,6 @@ import { mockCoinLedger, mockCustomerActivity, mockCustomers } from "@sparkr/sha
 import {
   Badge,
   Button,
-  Card,
   EmptyState,
   ListCard,
   ListRow,
@@ -83,9 +82,7 @@ export default function CustomerDetailScreen({ route, navigation }: CustomersScr
 
       {c.notes ? (
         <Section title="Notes">
-          <Card tone="surface">
-            <Text className="text-sm">{c.notes}</Text>
-          </Card>
+          <Text className="text-sm leading-5">{c.notes}</Text>
         </Section>
       ) : null}
 

@@ -14,6 +14,7 @@ import { AuthProvider } from "./src/context/AuthContext";
 import { SplashDoneContext } from "./src/context/SplashContext";
 import RootNavigator from "./src/navigation/RootNavigator";
 import AnimatedSplash from "./src/components/splash/AnimatedSplash";
+import { ToastProvider } from "./src/components/business/Toast";
 
 // Keep the native splash up until AnimatedSplash has drawn its identical first frame,
 // then hide it instantly (no fade) so the hand-off is invisible.
@@ -35,9 +36,11 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <SplashDoneContext.Provider value={splashDone}>
-          {fontsLoaded ? <RootNavigator /> : null}
-        </SplashDoneContext.Provider>
+        <ToastProvider>
+          <SplashDoneContext.Provider value={splashDone}>
+            {fontsLoaded ? <RootNavigator /> : null}
+          </SplashDoneContext.Provider>
+        </ToastProvider>
         {splashDone ? null : <AnimatedSplash onFinish={() => setSplashDone(true)} />}
       </AuthProvider>
     </SafeAreaProvider>

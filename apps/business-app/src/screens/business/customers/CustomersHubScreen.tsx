@@ -68,7 +68,7 @@ export default function CustomersHubScreen({ navigation }: CustomersScreenProps<
         </Card>
       }
     >
-      <View className="gap-3">
+      <View>
         {FEATURES.map((f, i) => (
           <FeatureCard
             key={f.route}
@@ -77,6 +77,7 @@ export default function CustomersHubScreen({ navigation }: CustomersScreenProps<
             title={f.title}
             description={f.description}
             onPress={() => navigation.navigate(f.route)}
+            last={i === FEATURES.length - 1}
           />
         ))}
       </View>

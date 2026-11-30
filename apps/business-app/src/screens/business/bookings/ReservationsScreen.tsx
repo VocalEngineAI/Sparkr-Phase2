@@ -84,15 +84,15 @@ export default function ReservationsScreen({ navigation }: BookingsScreenProps<"
       </View>
 
       <View className="flex-row gap-3">
-        <Card tone="surface" className="flex-1 p-3">
+        <Card tone="tint" className="flex-1 p-3">
           <Text className="text-xs text-textMuted">Bookings</Text>
           <Text className="text-xl font-extrabold">{shown.filter((r) => r.status !== "cancelled").length}</Text>
         </Card>
-        <Card tone="surface" className="flex-1 p-3">
+        <Card tone="tint" className="flex-1 p-3">
           <Text className="text-xs text-textMuted">Guests</Text>
           <Text className="text-xl font-extrabold">{guests}</Text>
         </Card>
-        <Card tone="surface" className="flex-1 p-3">
+        <Card tone="tint" className="flex-1 p-3">
           <Text className="text-xs text-textMuted">Seats free</Text>
           <Text className="text-xl font-extrabold">{Math.max(0, seatsLeft)}</Text>
         </Card>

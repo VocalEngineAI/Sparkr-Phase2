@@ -6,7 +6,6 @@ import { mockEventInfluencers, mockEvents, mockPromoCodes } from "@sparkr/shared
 import {
   Badge,
   Button,
-  Card,
   EmptyState,
   LinkButton,
   ListCard,
@@ -120,7 +119,7 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
           influencers.length === 0 ? (
             <Text className="text-sm text-textMuted">No influencers have joined yet.</Text>
           ) : (
-            <Card>
+            <View>
               <View className="gap-3">
                 {influencers.map((i) => (
                   <View key={i.id} className="flex-row items-center">
@@ -140,7 +139,7 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
               <Text className="text-xs text-textMuted mt-3">
                 You pay {money(commission)} commission from your share. Sparkr's 10% is taken from every sale.
               </Text>
-            </Card>
+            </View>
           )
         ) : null}
       </Section>

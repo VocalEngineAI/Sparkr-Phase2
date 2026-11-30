@@ -312,7 +312,7 @@ function Upcoming({ navigation }: { navigation: Nav }) {
 
 function ReservationRow({ r, last }: { r: Reservation; last: boolean }) {
   return (
-    <View className={cn("flex-row items-center px-4 py-3.5", !last && "border-b border-border")}>
+    <View className={cn("flex-row items-center py-3.5", !last && "border-b border-border")}>
       <View className="w-14 h-14 rounded-2xl bg-primaryTint items-center justify-center mr-3">
         <Text className="font-bold text-primary">{r.time.replace(/ (AM|PM)$/, "")}</Text>
         <Text className="text-[10px] text-primary">{r.time.match(/(AM|PM)$/)?.[0]}</Text>
@@ -335,7 +335,7 @@ function ReservationRow({ r, last }: { r: Reservation; last: boolean }) {
 function EventRow({ e, last }: { e: BusinessEvent; last: boolean }) {
   const pct = Math.round((e.ticketsSold / e.ticketsTotal) * 100);
   return (
-    <View className={cn("px-4 py-3.5", !last && "border-b border-border")}>
+    <View className={cn("py-3.5", !last && "border-b border-border")}>
       <View className="flex-row items-center">
         <View className="mr-3">
           <IconTile icon="ticket" tone="accent" size={44} />
@@ -374,7 +374,7 @@ function RecentActivity() {
       {mockRecentActivity.map((a, i) => {
         const k = ACTIVITY[a.kind];
         return (
-          <View key={a.id} className={cn("flex-row items-center px-4 py-3.5", i < mockRecentActivity.length - 1 && "border-b border-border")}>
+          <View key={a.id} className={cn("flex-row items-center py-3.5", i < mockRecentActivity.length - 1 && "border-b border-border")}>
             <View className="mr-3">
               <IconTile icon={k.icon} tone={k.tone} size={44} />
             </View>

@@ -1,6 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import { Card, Screen, Text } from "./business/kit";
+import { Screen, Text } from "./business/kit";
 
 type Props = {
   title: string;
@@ -17,7 +17,7 @@ export default function PlaceholderScreen({ title, description, upcoming }: Prop
   return (
     <Screen hub title={title} subtitle={description}>
       {upcoming && upcoming.length > 0 ? (
-        <Card>
+        <View>
           <Text className="text-sm font-semibold text-textMuted mb-3">Coming up on this screen</Text>
           <View className="gap-2.5">
             {upcoming.map((item) => (
@@ -27,7 +27,7 @@ export default function PlaceholderScreen({ title, description, upcoming }: Prop
               </View>
             ))}
           </View>
-        </Card>
+        </View>
       ) : null}
     </Screen>
   );

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import {
   mockApplicants,
   mockCampaigns,
@@ -30,6 +30,7 @@ import {
   Text,
   useHeaderButton,
 } from "../../../components/business/kit";
+import { useToast } from "../../../components/business/Toast";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 
 // Feature 1: create campaigns, review applications, hire influencers, review live posts.
@@ -46,6 +47,7 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
   const [status, setStatus] = useState<Campaign["status"]>("active");
   const [reviews, setReviews] = useState(mockPostReviews);
   const [applicants, setApplicants] = useState(mockApplicants);
+  const toast = useToast();
 
   useHeaderButton(navigation, {
     label: "New",
@@ -63,16 +65,17 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
   const publish = (id: string) => {
     setCampaigns((list) => list.map((c) => (c.id === id ? { ...c, status: "active" } : c)));
     setStatus("active");
+    toast.success("Campaign published", "Influencers can apply now.");
   };
 
   const approve = (id: string) => {
     setReviews((list) => list.filter((r) => r.id !== id));
-    Alert.alert("Post approved", "Paid campaigns are paid from your wallet within 72 hours.");
+    toast.success("Post approved", "Paid from your wallet within 72 hours.");
   };
 
   const hire = (id: string, handle: string) => {
     setApplicants((list) => list.filter((a) => a.id !== id));
-    Alert.alert("Hired", `${handle} gets a unique code to share with followers.`);
+    toast.success(`${handle} hired`, "They get a unique code to share with followers.");
   };
 
   return (
