@@ -3,6 +3,7 @@ import type {
   EventInfluencer,
   PromoCode,
   Reservation,
+  ReservationMessage,
   ReservationSettings,
   Ticket,
   WaitlistEntry,
@@ -96,6 +97,13 @@ export const mockReservations: Reservation[] = [
     table: "Counter 1–2",
     source: "phone",
   },
+];
+
+export const mockReservationMessages: ReservationMessage[] = [
+  { id: "rm_1", reservationId: "res_1", from: "guest", text: "Hi! Is it ok if we arrive about 10 minutes late?", at: "3:41 PM" },
+  { id: "rm_2", reservationId: "res_1", from: "business", text: "No problem, we'll hold table T4 for you until 6:15.", at: "3:44 PM" },
+  { id: "rm_3", reservationId: "res_1", from: "guest", text: "Perfect, thank you!", at: "3:45 PM" },
+  { id: "rm_4", reservationId: "res_2", from: "business", text: "Happy early birthday! We'll bring out the dessert plate after mains. 🎂", at: "11:02 AM" },
 ];
 
 export const mockWaitlist: WaitlistEntry[] = [

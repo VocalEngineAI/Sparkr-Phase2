@@ -2,11 +2,12 @@ import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import { mockEventInfluencers, mockEvents, mockPromoCodes } from "@sparkr/shared";
+import { mockEventInfluencers, mockPromoCodes } from "@sparkr/shared";
 import {
   Badge,
   Button,
   EmptyState,
+  InfoBanner,
   LinkButton,
   ListCard,
   ListRow,
@@ -21,14 +22,17 @@ import {
 } from "../../../components/business/kit";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 import { SPARKR_TICKET_FEE } from "./EventsScreen";
+import { useBookings } from "../../../context/BookingsContext";
 
 // One event's sales dashboard (sold/remaining, revenue, promo code use), promo codes, and
 // influencer promotion: commission per referred ticket, unique codes, referral tracking.
 // The business pays influencer commission from its share (after Sparkr's 10%).
+// A past event is a read-only record: sales, promo code use and influencer results, with
+// nothing to publish, scan, add or toggle.
 
 export default function EventDetailScreen({ route, navigation }: BookingsScreenProps<"EventDetail">) {
-  const e = mockEvents.find((x) => x.id === route.params.eventId);
-  const [status, setStatus] = useState(e?.status);
+  const { events, updateEvent } = useBookings();
+  const e = events.find((x) => x.id === route.params.eventId);
   const [promoteOpen, setPromoteOpen] = useState(mockEventInfluencers.some((i) => i.eventId === e?.id));
 
   if (!e) return <EmptyState icon="ticket-outline" title="Event not found" />;
@@ -38,11 +42,13 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
   const gross = e.ticketsSold * e.ticketPrice;
   const fee = gross * SPARKR_TICKET_FEE;
   const commission = influencers.reduce((n, i) => n + i.ticketsSold * i.commissionPerTicket, 0);
+  const status = e.status;
+  const past = status === "past";
 
   const publish = () =>
     Alert.alert("Publish event?", `Sparkr's 10% fee is ${money(e.ticketPrice * SPARKR_TICKET_FEE, true)} per ${money(e.ticketPrice)} ticket. The event appears in the customer app right away.`, [
       { text: "Cancel", style: "cancel" },
-      { text: "Publish", onPress: () => setStatus("published") },
+      { text: "Publish", onPress: () => updateEvent(e.id, { status: "published" }) },
     ]);
 
   return (
@@ -64,26 +70,30 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
           <Ionicons name="qr-code-outline" size={18} color={colors.onPrimary} />
           <Text>Scan tickets at the door</Text>
         </Button>
-      ) : null}
+      ) : (
+        <InfoBanner icon="lock-closed-outline" text="This event has ended. It's kept as a record of sales and check-ins and can't be edited." />
+      )}
 
       <Section title="Sales">
         <StatGrid
           items={[
-            { label: "Tickets sold", value: `${e.ticketsSold}`, hint: `${e.ticketsTotal - e.ticketsSold} remaining` },
+            { label: "Tickets sold", value: `${e.ticketsSold}`, hint: past ? `of ${e.ticketsTotal}` : `${e.ticketsTotal - e.ticketsSold} remaining` },
             { label: "Checked in", value: `${e.checkedIn}`, hint: `of ${e.ticketsSold}` },
             { label: "Gross revenue", value: money(gross) },
             { label: "Your share", value: money(gross - fee - commission), hint: "After 10% fee & commission" },
           ]}
         />
-        <ProgressBar pct={(e.ticketsSold / e.ticketsTotal) * 100} className="mt-3" />
-        <Text className="text-xs text-textMuted mt-1.5">
-          Sales stop automatically at {e.ticketsTotal} tickets and the event shows Sold Out.
-        </Text>
+        <ProgressBar pct={e.ticketsTotal ? (e.ticketsSold / e.ticketsTotal) * 100 : 0} className="mt-3" />
+        {past ? null : (
+          <Text className="text-xs text-textMuted mt-1.5">
+            Sales stop automatically at {e.ticketsTotal} tickets and the event shows Sold Out.
+          </Text>
+        )}
       </Section>
 
       <Section
         title="Promo codes"
-        action={<LinkButton label="Add" onPress={() => notYet("New promo code", "Percent or fixed amount off, a use limit and an expiry date.")} />}
+        action={past ? undefined : <LinkButton label="Add" onPress={() => notYet("New promo code", "Percent or fixed amount off, a use limit and an expiry date.")} />}
       >
         {codes.length === 0 ? (
           <Text className="text-sm text-textMuted">No promo codes yet.</Text>
@@ -105,17 +115,21 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
       </Section>
 
       <Section title="Influencer promotion">
-        <ListCard className="mb-3">
-          <SwitchRow
-            icon="megaphone-outline"
-            title="Open to influencers"
-            description="Influencers share a unique code or link and earn commission on each ticket sold."
-            value={promoteOpen}
-            onValueChange={setPromoteOpen}
-            last
-          />
-        </ListCard>
-        {promoteOpen ? (
+        {past ? null : (
+          <ListCard className="mb-3">
+            <SwitchRow
+              icon="megaphone-outline"
+              title="Open to influencers"
+              description="Influencers share a unique code or link and earn commission on each ticket sold."
+              value={promoteOpen}
+              onValueChange={setPromoteOpen}
+              last
+            />
+          </ListCard>
+        )}
+        {past && influencers.length === 0 ? (
+          <Text className="text-sm text-textMuted">No influencers promoted this event.</Text>
+        ) : promoteOpen || past ? (
           influencers.length === 0 ? (
             <Text className="text-sm text-textMuted">No influencers have joined yet.</Text>
           ) : (
