@@ -13,18 +13,14 @@ import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { colors } from "@sparkr/ui";
 import FlipLetters, { LETTER_TAIL } from "./FlipLetters";
-import { ScatterShapes, SHAPE_COUNT } from "./Shapes";
 
 /*
- * In-app half of the splash, after the first screen of sample.jpeg: a cream page with
- * playful shapes scattered around a centred logo. The native splash (app.json) is the plain
- * cream page; this component takes over with the same blank frame, then plays:
+ * In-app half of the splash: a cream page with a centred logo. The native splash (app.json)
+ * is the plain cream page; this component takes over with the same blank frame, then plays:
  *
  *   a blue ball drops in from the top → lands at the centre, squashes and bounces once →
- *   on landing it bursts: triangles, rings, a pie, quarter circles, dots and a wave spring
- *   out from the centre to their places on the page (the big ones bleed off the edges),
- *   while the ball itself rounds off into the blue logo tile with the S mark → "SPARKR"
- *   flips in letter by letter beneath it → fade into the app.
+ *   on landing it rounds off into the blue logo tile with the S mark → "SPARKR" flips in
+ *   letter by letter beneath it → fade into the app.
  *
  * Tap anywhere to skip.
  */
@@ -43,7 +39,6 @@ const TIMING = {
   drop: 650,
   bounceUp: 280,
   bounceDown: 300,
-  burstStagger: 55, // between shapes
   morph: 450, // ball → tile
   lettersIn: 800, // base per letter; each letter spins a bit faster or slower
   letterScatter: 900, // window the letters' start times are scattered over
@@ -54,9 +49,8 @@ const TIMING = {
 const TITLE = "SPARKR";
 
 export default function AnimatedSplash({ onFinishing, onFinish }: { onFinishing?: () => void; onFinish: () => void }) {
-  const { width: W, height: H } = useWindowDimensions();
+  const { height: H } = useWindowDimensions();
   const [ready, setReady] = useState(false);
-  const [burst, setBurst] = useState(false);
   const [showWord, setShowWord] = useState(false);
   const finished = useRef(false);
 
@@ -124,16 +118,13 @@ export default function AnimatedSplash({ onFinishing, onFinish }: { onFinishing?
       await wait(TIMING.drop + TIMING.bounceUp + TIMING.bounceDown);
       if (!alive()) return;
 
-      // Second landing: burst the shapes out and round the ball off into the logo tile.
-      setBurst(true);
+      // Second landing: round the ball off into the logo tile.
       morph.value = withDelay(120, withSpring(1, { damping: 14, stiffness: 140 }));
       await wait(TIMING.morph + 150);
       if (!alive()) return;
 
       setShowWord(true);
-      const burstTotal = SHAPE_COUNT * TIMING.burstStagger;
-      const lettersTotal = TIMING.letterScatter + TIMING.lettersIn * LETTER_TAIL;
-      await wait(Math.max(burstTotal, lettersTotal) + TIMING.holdEnd);
+      await wait(TIMING.letterScatter + TIMING.lettersIn * LETTER_TAIL + TIMING.holdEnd);
       if (alive()) finish();
     })();
 
@@ -161,9 +152,6 @@ export default function AnimatedSplash({ onFinishing, onFinish }: { onFinishing?
     <Animated.View style={[StyleSheet.absoluteFill, styles.root, screenStyle]}>
       <StatusBar style="dark" />
       <Pressable style={StyleSheet.absoluteFill} onPress={finish}>
-        {/* Shapes burst out from the centre once the ball has landed */}
-        <ScatterShapes width={W} height={H} burst={burst} stagger={TIMING.burstStagger} />
-
         {/* The ball / logo tile */}
         <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
           <Animated.View style={[styles.ball, ballStyle]}>

@@ -11,6 +11,7 @@ import type {
   MarketingStackParamList,
   MoreStackParamList,
 } from "./businessTypes";
+import { modalTransition, pushTransition, tabTransition } from "./transitions";
 
 import HomeScreen from "../screens/business/HomeScreen";
 
@@ -61,9 +62,10 @@ export const stackOptions: NativeStackNavigationOptions = {
   headerBackButtonDisplayMode: "minimal",
   headerStyle: { backgroundColor: colors.primary },
   contentStyle: { backgroundColor: colors.background },
+  ...pushTransition,
 };
 const hub = { headerShown: false } as const;
-const scanner = { headerShown: false, presentation: "fullScreenModal", animation: "slide_from_bottom" } as const;
+const scanner: NativeStackNavigationOptions = { headerShown: false, ...modalTransition };
 
 const Marketing = createNativeStackNavigator<MarketingStackParamList>();
 function MarketingStack() {
@@ -174,6 +176,7 @@ export const tabBarOptions = {
   },
   tabBarItemStyle: { paddingVertical: 4 },
   sceneStyle: { backgroundColor: colors.background },
+  ...tabTransition,
 } as const;
 
 const Tab = createBottomTabNavigator<BusinessTabParamList>();
