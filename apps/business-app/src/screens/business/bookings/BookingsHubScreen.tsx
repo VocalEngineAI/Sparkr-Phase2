@@ -1,8 +1,9 @@
 import React from "react";
 import { View } from "react-native";
-import { mockEvents, mockReservations, mockWaitlist } from "@sparkr/shared";
+import { mockReservations, mockWaitlist } from "@sparkr/shared";
 import { Card, FeatureCard, IconCircle, Screen, Text } from "../../../components/business/kit";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
+import { useBookings } from "../../../context/BookingsContext";
 
 // Bookings: reservations/waitlist and events/tickets together, since both manage customer
 // attendance at scheduled times.
@@ -10,7 +11,8 @@ import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 export default function BookingsHubScreen({ navigation }: BookingsScreenProps<"BookingsHub">) {
   const today = mockReservations.filter((r) => r.dayOffset === 0 && r.status !== "cancelled");
   const covers = today.reduce((n, r) => n + r.partySize, 0);
-  const published = mockEvents.filter((e) => e.status === "published");
+  const { events } = useBookings();
+  const published = events.filter((e) => e.status === "published");
   const ticketsLeft = published.reduce((n, e) => n + e.ticketsTotal - e.ticketsSold, 0);
 
   return (

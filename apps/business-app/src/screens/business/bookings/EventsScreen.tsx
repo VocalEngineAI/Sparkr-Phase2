@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View } from "react-native";
-import { mockEvents, type BusinessEvent } from "@sparkr/shared";
+import type { BusinessEvent } from "@sparkr/shared";
 import {
   Badge,
   Button,
@@ -8,7 +8,6 @@ import {
   EmptyState,
   InfoBanner,
   money,
-  notYet,
   ProgressBar,
   Screen,
   Segmented,
@@ -17,6 +16,7 @@ import {
   useHeaderButton,
 } from "../../../components/business/kit";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
+import { useBookings } from "../../../context/BookingsContext";
 
 // Events & tickets (slides 48–49): create and publish events with a price and max
 // quantity; sales stop at sell-out. Sparkr takes 10% of each ticket sale.
@@ -25,19 +25,16 @@ export const SPARKR_TICKET_FEE = 0.1;
 
 export default function EventsScreen({ navigation }: BookingsScreenProps<"Events">) {
   const [status, setStatus] = useState<BusinessEvent["status"]>("published");
+  const { events } = useBookings();
 
   useHeaderButton(navigation, {
     label: "New",
     icon: "add",
-    onPress: () =>
-      notYet(
-        "New event",
-        "Title, description, date, start/end time, venue and photos; ticket price and quantity; optional promo codes. Save as draft or publish."
-      ),
+    onPress: () => navigation.navigate("NewEvent"),
   });
 
-  const count = (s: BusinessEvent["status"]) => mockEvents.filter((e) => e.status === s).length;
-  const shown = mockEvents.filter((e) => e.status === status);
+  const count = (s: BusinessEvent["status"]) => events.filter((e) => e.status === s).length;
+  const shown = events.filter((e) => e.status === status);
 
   return (
     <Screen>
@@ -77,9 +74,9 @@ function EventCard({ e, onOpen }: { e: BusinessEvent; onOpen: () => void }) {
           <Text className="text-sm text-textMuted mt-0.5">{e.when}</Text>
           <Text className="text-xs text-textMuted mt-0.5">{e.venue}</Text>
         </View>
-        {soldOut ? <Badge label="Sold out" tone="success" /> : e.status === "draft" ? <Badge label="Draft" /> : null}
+        {e.status === "past" ? <Badge label="Ended" /> : soldOut ? <Badge label="Sold out" tone="success" /> : e.status === "draft" ? <Badge label="Draft" /> : null}
       </View>
-      <ProgressBar pct={(e.ticketsSold / e.ticketsTotal) * 100} className="mt-3" />
+      <ProgressBar pct={e.ticketsTotal ? (e.ticketsSold / e.ticketsTotal) * 100 : 0} className="mt-3" />
       <View className="flex-row justify-between mt-1.5">
         <Text className="text-xs text-textMuted">
           {e.ticketsSold}/{e.ticketsTotal} sold · {money(e.ticketPrice)} each

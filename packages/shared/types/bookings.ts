@@ -22,6 +22,19 @@ export type Reservation = {
   special?: boolean;
 };
 
+/**
+ * One message in the business ↔ guest chat on a reservation (e.g. running late, a table
+ * change, overbooking). App bookings chat in-app; phone bookings go out as SMS.
+ */
+export type ReservationMessage = {
+  id: string;
+  reservationId: string;
+  from: "business" | "guest";
+  text: string;
+  /** Display time, e.g. "4:12 PM". */
+  at: string;
+};
+
 export type WaitlistEntry = {
   id: string;
   name: string;

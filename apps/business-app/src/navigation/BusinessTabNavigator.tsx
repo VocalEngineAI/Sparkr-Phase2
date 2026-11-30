@@ -42,6 +42,9 @@ import ReservationSettingsScreen from "../screens/business/bookings/ReservationS
 import EventsScreen from "../screens/business/bookings/EventsScreen";
 import EventDetailScreen from "../screens/business/bookings/EventDetailScreen";
 import TicketScannerScreen from "../screens/business/bookings/TicketScannerScreen";
+import ReservationChatScreen from "../screens/business/bookings/ReservationChatScreen";
+import NewEventScreen from "../screens/business/bookings/NewEventScreen";
+import { BookingsProvider } from "../context/BookingsContext";
 
 import MoreHubScreen from "../screens/business/more/MoreHubScreen";
 import WalletScreen from "../screens/business/more/WalletScreen";
@@ -105,14 +108,18 @@ function CustomersStack() {
 const Bookings = createNativeStackNavigator<BookingsStackParamList>();
 function BookingsStack() {
   return (
-    <Bookings.Navigator screenOptions={stackOptions}>
-      <Bookings.Screen name="BookingsHub" component={BookingsHubScreen} options={hub} />
-      <Bookings.Screen name="Reservations" component={ReservationsScreen} options={{ title: "Reservations & Waitlist" }} />
-      <Bookings.Screen name="ReservationSettings" component={ReservationSettingsScreen} options={{ title: "Booking Settings" }} />
-      <Bookings.Screen name="Events" component={EventsScreen} options={{ title: "Events & Tickets" }} />
-      <Bookings.Screen name="EventDetail" component={EventDetailScreen} options={{ title: "Event" }} />
-      <Bookings.Screen name="TicketScanner" component={TicketScannerScreen} options={scanner} />
-    </Bookings.Navigator>
+    <BookingsProvider>
+      <Bookings.Navigator screenOptions={stackOptions}>
+        <Bookings.Screen name="BookingsHub" component={BookingsHubScreen} options={hub} />
+        <Bookings.Screen name="Reservations" component={ReservationsScreen} options={{ title: "Reservations & Waitlist" }} />
+        <Bookings.Screen name="ReservationChat" component={ReservationChatScreen} options={{ title: "Message guest" }} />
+        <Bookings.Screen name="ReservationSettings" component={ReservationSettingsScreen} options={{ title: "Booking Settings" }} />
+        <Bookings.Screen name="Events" component={EventsScreen} options={{ title: "Events & Tickets" }} />
+        <Bookings.Screen name="NewEvent" component={NewEventScreen} options={{ title: "New event" }} />
+        <Bookings.Screen name="EventDetail" component={EventDetailScreen} options={{ title: "Event" }} />
+        <Bookings.Screen name="TicketScanner" component={TicketScannerScreen} options={scanner} />
+      </Bookings.Navigator>
+    </BookingsProvider>
   );
 }
 

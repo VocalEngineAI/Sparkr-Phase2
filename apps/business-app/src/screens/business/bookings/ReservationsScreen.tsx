@@ -152,6 +152,7 @@ export default function ReservationsScreen({ navigation }: BookingsScreenProps<"
                 onSeat={() => setStatus(r.id, "seated")}
                 onNoShow={() => setStatus(r.id, "no_show")}
                 onCancel={() => cancel(r)}
+                onMessage={() => navigation.navigate("ReservationChat", { reservationId: r.id })}
               />
             ))
           )}
@@ -176,12 +177,14 @@ function ReservationCard({
   onSeat,
   onNoShow,
   onCancel,
+  onMessage,
 }: {
   r: Reservation;
   isToday: boolean;
   onSeat: () => void;
   onNoShow: () => void;
   onCancel: () => void;
+  onMessage: () => void;
 }) {
   const s = STATUS[r.status];
   const open = r.status === "confirmed";
@@ -220,7 +223,7 @@ function ReservationCard({
 
       {open ? (
         <Actions>
-          <Button variant="ghost" size="icon" onPress={() => notYet("Message guest", "Chat with the guest if something changes, e.g. overbooking.")} accessibilityLabel="Message guest">
+          <Button variant="ghost" size="icon" onPress={onMessage} accessibilityLabel={`Message ${r.guestName}`}>
             <Ionicons name="chatbubble-outline" size={18} color={colors.text} />
           </Button>
           <Button variant="ghost" size="sm" onPress={onCancel}>

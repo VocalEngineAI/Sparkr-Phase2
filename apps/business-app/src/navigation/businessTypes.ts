@@ -34,8 +34,10 @@ export type CustomersStackParamList = {
 export type BookingsStackParamList = {
   BookingsHub: undefined;
   Reservations: undefined;
+  ReservationChat: { reservationId: string };
   ReservationSettings: undefined;
   Events: undefined;
+  NewEvent: undefined;
   EventDetail: { eventId: string };
   TicketScanner: { eventId?: string } | undefined;
 };
