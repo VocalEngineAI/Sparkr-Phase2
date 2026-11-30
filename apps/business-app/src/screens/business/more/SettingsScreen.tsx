@@ -46,8 +46,7 @@ export default function SettingsScreen() {
           <ListRow icon="person-outline" title={mockBusiness.ownerName} subtitle="Owner" onPress={() => notYet("Edit name")} />
           <ListRow icon="mail-outline" title="kenny@tangsushie.com" subtitle="Login email" onPress={() => notYet("Change email")} />
           <ListRow icon="call-outline" title={mockBusiness.phone} subtitle="Phone" onPress={() => notYet("Change phone")} />
-          <ListRow icon="lock-closed-outline" title="Change password" onPress={() => notYet("Change password")} />
-          <ListRow icon="keypad-outline" title="Change PIN" subtitle="Quick unlock for staff devices" onPress={() => notYet("Change PIN")} last />
+          <ListRow icon="lock-closed-outline" title="Change password" onPress={() => notYet("Change password")} last />
         </ListCard>
       </Section>
 

@@ -8,17 +8,19 @@ import { useEventListener } from "expo";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, { FadeIn, FadeInDown, FadeInUp } from "react-native-reanimated";
-import { colors, shadows } from "@sparkr/ui";
+import { shadows } from "@sparkr/ui";
 import type { AuthStackParamList } from "../../navigation/AuthNavigator";
 import { useSplashDone } from "../../context/SplashContext";
 import { Dots, Text } from "../../components/business/kit";
 import PrimaryButton from "../../components/auth/PrimaryButton";
 
 // Welcome reel: the video fills the whole screen, the brand sits at the top, and each
-// clip's caption, the page dots, the blue "Get started" pill and a sign-in link sit at the
-// bottom over an ink scrim, all centred. assets/welcome/welcome-reel.mp4 is four 4s clips
-// joined into one silent 16s loop. Tap the right side to skip ahead, the left third to go back.
+// clip's caption, the page dots, the blue pill ("Next" through the clips, "Get started" on
+// the last) and a sign-in link sit at the bottom over an ink scrim, all centred.
+// assets/welcome/welcome-reel.mp4 is four 4s clips joined into one silent 16s loop. Tap the right side to skip ahead, the left third to go back.
 const REEL = require("../../../assets/welcome/welcome-reel.mp4");
+const LOGO = require("../../../assets/brand/sparkr-tile.png");
+const LOGO_SIZE = 48;
 const SEGMENT_SECONDS = 4;
 // Scrim height as a multiple of the caption block, so it reaches above the text.
 const SCRIM_REACH = 1.8;
@@ -82,11 +84,12 @@ export default function WelcomeScreen({ navigation }: Props) {
   // Story-style tap zones: left third goes back a clip, the rest skips ahead.
   const segment = Math.min(SEGMENTS.length - 1, Math.floor(time / SEGMENT_SECONDS));
   const copy = SEGMENTS[segment];
-  const onTapVideo = (x: number) => {
-    const next = x < width / 3 ? Math.max(0, segment - 1) : (segment + 1) % SEGMENTS.length;
-    player.currentTime = next * SEGMENT_SECONDS;
-    setTime(next * SEGMENT_SECONDS);
+  const goTo = (index: number) => {
+    player.currentTime = index * SEGMENT_SECONDS;
+    setTime(index * SEGMENT_SECONDS);
   };
+  const onTapVideo = (x: number) => goTo(x < width / 3 ? Math.max(0, segment - 1) : (segment + 1) % SEGMENTS.length);
+  const last = segment === SEGMENTS.length - 1;
 
   return (
     <View className="flex-1 bg-ink">
@@ -105,14 +108,12 @@ export default function WelcomeScreen({ navigation }: Props) {
         />
       ) : null}
 
-      {/* Brand, on a small white pill so it reads on any clip. Keyed on splashDone so it
-          animates in as the splash clears, not while hidden underneath it. */}
+      {/* Brand: the logo tile (the app icon), floating on a card shadow so it reads on any
+          clip. Keyed on splashDone so it animates in as the splash clears, not while hidden
+          underneath it. */}
       <Animated.View key={`brand-${splashDone}`} entering={FadeInDown.duration(500).delay(200)} style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, flexDirection: "row", alignItems: "center" }}>
-        <View className="flex-row items-center bg-surface rounded-full pl-1 pr-4 py-1" style={shadows.card}>
-          <View className="w-8 h-8 rounded-full bg-primary items-center justify-center">
-            <Image source={require("../../../assets/splash-s.png")} style={{ width: 17, height: 15, tintColor: colors.white }} />
-          </View>
-          <Text className="text-primary text-sm font-extrabold tracking-[2px] ml-2">SPARKR</Text>
+        <View className="bg-surface" style={[{ borderRadius: LOGO_SIZE * 0.24 }, shadows.card]}>
+          <Image source={LOGO} style={{ width: LOGO_SIZE, height: LOGO_SIZE, borderRadius: LOGO_SIZE * 0.24 }} />
         </View>
       </Animated.View>
 
@@ -134,7 +135,8 @@ export default function WelcomeScreen({ navigation }: Props) {
           <Dots count={SEGMENTS.length} index={segment} light />
         </View>
 
-        <PrimaryButton label="Get started" onPress={() => navigation.navigate("ChooseRole")} />
+        {/* Next, next, next, then Get started on the final clip. */}
+        <PrimaryButton label={last ? "Get started" : "Next"} onPress={() => (last ? navigation.navigate("ChooseRole") : goTo(segment + 1))} />
         <View className="flex-row justify-center items-center mt-4">
           <Text className="text-sm text-white/75">Already have an account? </Text>
           <Pressable onPress={() => navigation.navigate("Login", { role: "business" })} hitSlop={8}>

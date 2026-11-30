@@ -5,7 +5,7 @@ import { colors, shadows } from "@sparkr/ui";
 import { Text } from "../ui/text";
 import { cn } from "../../lib/utils";
 
-// Digit entry shared by the PIN and email-code screens: a row of white boxes showing what's
+// Digit entry for the email-code screen (and any future PIN entry): a row of white boxes showing what's
 // been typed (as dots or digits) and a custom number pad underneath.
 
 export function CodeBoxes({ length, value, masked }: { length: number; value: string; masked?: boolean }) {
