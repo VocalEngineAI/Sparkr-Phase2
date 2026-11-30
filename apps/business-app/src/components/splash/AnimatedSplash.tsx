@@ -18,7 +18,7 @@ import FlipLetters, { LETTER_TAIL } from "./FlipLetters";
  * app background; this component takes over with the same blank frame, then plays:
  *
  *   a blue ball drops in from the top → lands at the centre, squashes and bounces once →
- *   swells until it floods the whole screen blue → the S mark fades in and "SPARKR MEDIA"
+ *   swells until it floods the whole screen blue → the S mark fades in and "SPARKR"
  *   flips letter by letter beneath it, around each letter's horizontal axis → fade into
  *   the app.
  *
@@ -46,7 +46,6 @@ const TIMING = {
 };
 
 const TITLE = "SPARKR";
-const SUBTITLE = "MEDIA";
 
 export default function AnimatedSplash({ onFinish }: { onFinish: () => void }) {
   const { width: W, height: H } = useWindowDimensions();
@@ -166,14 +165,6 @@ export default function AnimatedSplash({ onFinish }: { onFinish: () => void }) {
                 scatter={TIMING.letterScatter}
                 duration={TIMING.lettersIn}
               />
-              <View style={styles.wordSpacer} />
-              <FlipLetters
-                text={SUBTITLE}
-                style={styles.subtitle}
-                scatter={TIMING.letterScatter}
-                duration={TIMING.lettersIn}
-                seed={37} // a different pattern from SPARKR's
-              />
             </View>
           </View>
         )}
@@ -221,19 +212,11 @@ const styles = StyleSheet.create({
     height: S_LOGO_HEIGHT,
     tintColor: colors.white,
   },
-  // "SPARKR MEDIA" reads as one line; the weight carries the hierarchy instead of size.
   wordRow: { flexDirection: "row", alignItems: "center", marginTop: 16 },
-  wordSpacer: { width: 11 },
   // FlipLetters applies these to every letter, so spacing belongs on the row, not here.
   title: {
     color: colors.white,
     fontFamily: "DMSans_800ExtraBold",
-    fontSize: 28,
-    letterSpacing: 1.5,
-  } as TextStyle,
-  subtitle: {
-    color: colors.white,
-    fontFamily: "DMSans_500Medium",
     fontSize: 28,
     letterSpacing: 1.5,
   } as TextStyle,
