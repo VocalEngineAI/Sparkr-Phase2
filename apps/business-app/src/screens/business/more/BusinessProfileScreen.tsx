@@ -14,7 +14,7 @@ import {
   Section,
   Text,
 } from "../../../components/business/kit";
-import { Input } from "../../../components/ui/input";
+import Field from "../../../components/business/Field";
 import { useToast } from "../../../components/business/Toast";
 import { cn } from "../../../lib/utils";
 
@@ -37,19 +37,25 @@ export default function BusinessProfileScreen() {
   const [hours, setHours] = useState(mockOpeningHours);
   const toast = useToast();
 
+  const HINTS: Record<keyof typeof info, string> = {
+    name: "e.g. Tang Sushie",
+    cuisine: "e.g. Japanese, sushi",
+    phone: "(212) 555-0199",
+    email: "hello@yourbusiness.com",
+    website: "https://",
+    address: "Street, city",
+    description: "A sentence or two customers see on your profile",
+  };
   const field = (k: keyof typeof info, label: string, opts: { multiline?: boolean; keyboard?: "email-address" | "phone-pad" | "url" } = {}) => (
-    <View>
-      <Text className="text-sm font-semibold mb-1.5">{label}</Text>
-      <Input
-        value={info[k]}
-        onChangeText={(v) => setInfo((p) => ({ ...p, [k]: v }))}
-        multiline={opts.multiline}
-        keyboardType={opts.keyboard}
-        autoCapitalize={opts.keyboard ? "none" : undefined}
-        className={opts.multiline ? "h-24 py-3" : undefined}
-        style={opts.multiline ? { textAlignVertical: "top" } : undefined}
-      />
-    </View>
+    <Field
+      label={label}
+      hint={HINTS[k]}
+      value={info[k]}
+      onChangeText={(v) => setInfo((p) => ({ ...p, [k]: v }))}
+      multiline={opts.multiline}
+      keyboardType={opts.keyboard}
+      autoCapitalize={opts.keyboard ? "none" : undefined}
+    />
   );
 
   return (

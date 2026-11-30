@@ -53,6 +53,7 @@ export default function LoginScreen({ navigation, route }: Props) {
         value={email}
         onChangeText={setEmail}
         placeholder="Email"
+        hint="name@example.com"
         autoCapitalize="none"
         keyboardType="email-address"
         textContentType="emailAddress"
@@ -63,6 +64,7 @@ export default function LoginScreen({ navigation, route }: Props) {
         value={password}
         onChangeText={setPassword}
         placeholder="Password"
+        hint="Your password"
         textContentType="password"
         autoComplete="current-password"
       />

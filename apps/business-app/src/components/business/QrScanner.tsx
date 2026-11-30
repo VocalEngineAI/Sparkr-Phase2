@@ -6,7 +6,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { Button } from "../ui/button";
-import { Input } from "../ui/input";
+import Field from "./Field";
 import { Text } from "../ui/text";
 
 // Full-screen QR scanner shared by the ticket scanner (event entry) and the cashier coin
@@ -105,11 +105,11 @@ export default function QrScanner({ title, subtitle, onClose, onScan, paused, re
           result
         ) : manual ? (
           <View className="bg-surface rounded-card p-4">
-            <Text className="font-semibold mb-2">Enter code</Text>
-            <Input
+            <Field
+              label="Code"
+              hint={manualPlaceholder}
               value={code}
               onChangeText={setCode}
-              placeholder={manualPlaceholder ?? "Code"}
               autoCapitalize="characters"
               autoCorrect={false}
               autoFocus

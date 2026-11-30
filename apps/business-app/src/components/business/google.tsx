@@ -42,6 +42,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { colors, shadows } from "@sparkr/ui";
 import { Button } from "../ui/button";
+import Field from "./Field";
 import { cn } from "../../lib/utils";
 
 export type MaterialIconName = React.ComponentProps<typeof MaterialIcons>["name"];
@@ -517,60 +518,17 @@ export function GSection({
 // Inputs
 // ---------------------------------------------------------------------------
 
-/** Material outlined text field: 1px grey border, 2px blue when focused. */
+/** The app's floating-label field (see components/business/Field.tsx), under the old name. */
 export function GTextField({
   label,
+  placeholder,
   multiline,
   minHeight,
-  style,
   editable = true,
+  style,
   ...props
 }: TextInputProps & { label?: string; minHeight?: number }) {
-  const [focused, setFocused] = React.useState(false);
-  const inset = focused ? 11 : 12;
-  return (
-    <View>
-      {label ? (
-        <GText variant="caption" weight="medium" color={focused ? G.blueText : G.textSecondary} style={{ marginBottom: 6 }}>
-          {label}
-        </GText>
-      ) : null}
-      <TextInput
-        {...props}
-        multiline={multiline}
-        editable={editable}
-        placeholderTextColor={G.textSecondary}
-        onFocus={(e) => {
-          setFocused(true);
-          props.onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setFocused(false);
-          props.onBlur?.(e);
-        }}
-        style={[
-          gFont("regular"),
-          {
-            minHeight: minHeight ?? (multiline ? 88 : 48),
-            maxHeight: multiline ? 200 : undefined,
-            fontSize: 14,
-            lineHeight: 20,
-            color: G.text,
-            backgroundColor: G.bg,
-            borderRadius: 16,
-            borderWidth: focused ? 2 : 1,
-            borderColor: focused ? G.blue : G.border,
-            paddingHorizontal: inset,
-            paddingTop: multiline ? inset : 0,
-            paddingBottom: multiline ? inset : 0,
-            textAlignVertical: multiline ? "top" : "center",
-            opacity: editable ? 1 : 0.6,
-          },
-          style,
-        ]}
-      />
-    </View>
-  );
+  return <Field label={label ?? placeholder} hint={label ? placeholder : undefined} multiline={multiline} minHeight={minHeight} editable={editable} {...props} />;
 }
 
 /** Rounded grey search pill, like the search bar in Google's apps. */

@@ -38,6 +38,7 @@ export default function ResetPasswordScreen({ navigation, route }: Props) {
         value={password}
         onChangeText={setPassword}
         placeholder="New password"
+        hint="At least 8 characters"
         textContentType="newPassword"
         autoComplete="new-password"
       />
@@ -47,6 +48,7 @@ export default function ResetPasswordScreen({ navigation, route }: Props) {
         value={confirm}
         onChangeText={setConfirm}
         placeholder="Confirm password"
+        hint="Type it again"
         textContentType="newPassword"
         autoComplete="new-password"
         returnKeyType="done"

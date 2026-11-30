@@ -71,14 +71,16 @@ export default function FillProfileScreen({ navigation, route }: Props) {
         value={fullName}
         onChangeText={setFullName}
         placeholder={isBusiness ? "Business name" : "Full name"}
+        hint={isBusiness ? "e.g. Tang Sushie" : "e.g. Kenny Moy"}
         autoCapitalize="words"
         textContentType={isBusiness ? "organizationName" : "name"}
       />
-      <IconField value={nickname} onChangeText={setNickname} placeholder="Nickname" autoCapitalize="words" />
+      <IconField value={nickname} onChangeText={setNickname} placeholder="Nickname" hint="What should we call you?" autoCapitalize="words" />
       <IconField
         value={dob}
         onChangeText={setDob}
-        placeholder="Date of birth (MM/DD/YYYY)"
+        placeholder="Date of birth"
+        hint="MM/DD/YYYY"
         keyboardType="numbers-and-punctuation"
         trailing={<Ionicons name="calendar-outline" size={18} color={colors.textMuted} />}
       />
@@ -86,6 +88,7 @@ export default function FillProfileScreen({ navigation, route }: Props) {
         value={email}
         onChangeText={setEmail}
         placeholder="Email"
+        hint="name@example.com"
         autoCapitalize="none"
         keyboardType="email-address"
         textContentType="emailAddress"
@@ -95,6 +98,7 @@ export default function FillProfileScreen({ navigation, route }: Props) {
         value={phone}
         onChangeText={setPhone}
         placeholder="Phone number"
+        hint="(212) 555-0199"
         keyboardType="phone-pad"
         textContentType="telephoneNumber"
         prefix={

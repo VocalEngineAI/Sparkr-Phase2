@@ -38,6 +38,7 @@ export default function ForgotPasswordScreen({ navigation, route }: Props) {
         value={email}
         onChangeText={setEmail}
         placeholder="Email"
+        hint="name@example.com"
         autoCapitalize="none"
         keyboardType="email-address"
         textContentType="emailAddress"

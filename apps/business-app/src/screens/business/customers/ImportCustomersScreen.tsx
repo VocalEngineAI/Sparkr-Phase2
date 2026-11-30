@@ -14,7 +14,7 @@ import {
   Segmented,
   Text,
 } from "../../../components/business/kit";
-import { Input } from "../../../components/ui/input";
+import Field from "../../../components/business/Field";
 import { useToast } from "../../../components/business/Toast";
 
 // Feature 11: CSV from any rewards tool (name, phone, email, birthday, coin balance) →
@@ -87,12 +87,12 @@ export default function ImportCustomersScreen() {
               onChange={setChannel}
               className="mb-3"
             />
-            <Input
+            <Field
+              label="Welcome message"
+              hint="What customers read when they get their card"
               value={message}
               onChangeText={setMessage}
               multiline
-              className="h-28 py-3"
-              style={{ textAlignVertical: "top" }}
             />
             <Text className="text-xs text-textMuted mt-2">
               The first send is free for up to {FREE_WELCOME_CAP} customers. Each customer gets one channel only.

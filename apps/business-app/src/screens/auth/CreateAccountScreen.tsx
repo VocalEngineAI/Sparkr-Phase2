@@ -51,6 +51,7 @@ export default function CreateAccountScreen({ navigation, route }: Props) {
         value={email}
         onChangeText={setEmail}
         placeholder="Email"
+        hint="name@example.com"
         autoCapitalize="none"
         keyboardType="email-address"
         textContentType="emailAddress"
@@ -61,6 +62,7 @@ export default function CreateAccountScreen({ navigation, route }: Props) {
         value={password}
         onChangeText={setPassword}
         placeholder="Password"
+        hint="At least 8 characters"
         textContentType="newPassword"
         autoComplete="new-password"
       />

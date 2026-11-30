@@ -15,7 +15,7 @@ import {
   Section,
   Text,
 } from "../../../components/business/kit";
-import { Input } from "../../../components/ui/input";
+import Field from "../../../components/business/Field";
 import { cn } from "../../../lib/utils";
 
 // Feature 9: paid One-Tab add-on. Setup form in the app → admin approves within 5 business
@@ -133,17 +133,15 @@ function SetupForm({ onSubmit }: { onSubmit: () => void }) {
     website: mockBusiness.website,
     description: mockBusiness.description,
   });
+  const HINTS: Record<keyof typeof form, string> = {
+    name: "e.g. Tang Sushie",
+    address: "Street, city",
+    phone: "(212) 555-0199",
+    website: "https://",
+    description: "What your landing page should say",
+  };
   const field = (k: keyof typeof form, label: string, multiline = false) => (
-    <View>
-      <Text className="text-sm font-semibold mb-1.5">{label}</Text>
-      <Input
-        value={form[k]}
-        onChangeText={(v) => setForm((f) => ({ ...f, [k]: v }))}
-        multiline={multiline}
-        className={multiline ? "h-24 py-3" : undefined}
-        style={multiline ? { textAlignVertical: "top" } : undefined}
-      />
-    </View>
+    <Field label={label} hint={HINTS[k]} value={form[k]} onChangeText={(v) => setForm((f) => ({ ...f, [k]: v }))} multiline={multiline} />
   );
 
   return (

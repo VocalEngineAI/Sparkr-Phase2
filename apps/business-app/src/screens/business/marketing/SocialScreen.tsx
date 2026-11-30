@@ -22,7 +22,7 @@ import {
   Text,
   useHeaderButton,
 } from "../../../components/business/kit";
-import { Input } from "../../../components/ui/input";
+import Field from "../../../components/business/Field";
 import { cn } from "../../../lib/utils";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 
@@ -134,8 +134,7 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
 
       <Section title="AI captions & hashtags">
         <View>
-          <Text className="text-sm text-textMuted mb-2">What's the post about?</Text>
-          <Input value={topic} onChangeText={setTopic} placeholder="e.g. the new winter roll" returnKeyType="done" />
+          <Field label="What's the post about?" hint="e.g. the new winter roll" value={topic} onChangeText={setTopic} returnKeyType="done" />
           <Button className="mt-3" onPress={() => setCaption(fakeCaption(topic))}>
             <Ionicons name="sparkles" size={16} color={colors.onPrimary} />
             <Text>Generate caption</Text>

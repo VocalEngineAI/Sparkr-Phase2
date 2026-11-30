@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { Deal, DealDaily, DealKind, DealTiming } from "@sparkr/shared";
 import { Button, shadows, Text } from "../kit";
-import { Input } from "../../ui/input";
+import Field from "../Field";
 import { BottomSheet } from "../BottomSheet";
 import { cn } from "../../../lib/utils";
 import { DAY, DAY_SHORT, dealStatus, describeTiming, HOUR, isValidHM, parseDateTime, toDateInput, toTimeInput } from "../../../lib/dealTime";
@@ -295,25 +295,10 @@ export function DealEditorSheet({
     <BottomSheet visible={visible} onClose={onClose} header={header} footer={footer}>
       {step === 0 ? (
         <View className="gap-4 pb-2">
-          <Field label="Title" error={titleError}>
-            <Input value={form.title} onChangeText={(v) => set("title", v)} placeholder={kind === "happy_hour" ? "e.g. Sushi Happy Hour" : "e.g. Half-price sake flight"} returnKeyType="next" />
-          </Field>
-          <Field label="Headline" hint="Short and bold, e.g. 20% OFF or $5 ROLLS.">
-            <Input value={form.highlight} onChangeText={(v) => set("highlight", v)} placeholder="20% OFF" autoCapitalize="characters" maxLength={14} />
-          </Field>
-          <Field label="Offer details" hint="What the customer gets.">
-            <Input value={form.offer} onChangeText={(v) => set("offer", v)} placeholder="e.g. Any hand roll for $5, up to 2 per visit" />
-          </Field>
-          <Field label="Description" hint="Optional. Shown under Quick Stats.">
-            <Input
-              value={form.description}
-              onChangeText={(v) => set("description", v)}
-              placeholder="A sentence or two about the offer"
-              multiline
-              className="h-auto min-h-[88px] py-3"
-              textAlignVertical="top"
-            />
-          </Field>
+          <Field label="Title" hint={kind === "happy_hour" ? "e.g. Sushi Happy Hour" : "e.g. Half-price sake flight"} error={titleError} value={form.title} onChangeText={(v) => set("title", v)} returnKeyType="next" />
+          <Field label="Headline" hint="e.g. 20% OFF or $5 ROLLS" helper="Short and bold; shown big on the card." value={form.highlight} onChangeText={(v) => set("highlight", v)} autoCapitalize="characters" maxLength={14} />
+          <Field label="Offer details" hint="e.g. Any hand roll for $5, up to 2 per visit" helper="What the customer gets." value={form.offer} onChangeText={(v) => set("offer", v)} />
+          <Field label="Description" hint="A sentence or two about the offer" helper="Optional. Shown under Quick Stats." value={form.description} onChangeText={(v) => set("description", v)} multiline />
         </View>
       ) : null}
 
@@ -321,15 +306,9 @@ export function DealEditorSheet({
 
       {step === 2 ? (
         <View className="gap-4 pb-2">
-          <Field label="Minimum spend" hint="Leave blank for none.">
-            <Input value={form.minSpend} onChangeText={(v) => set("minSpend", v.replace(/[^\d.]/g, ""))} placeholder="$0" keyboardType="decimal-pad" />
-          </Field>
-          <Field label={kind === "happy_hour" ? "Redemptions per visit" : "Total redemptions"} hint={kind === "happy_hour" ? "How many times one customer can redeem per visit." : "The deal closes when this many are used."}>
-            <Input value={form.limit} onChangeText={(v) => set("limit", v.replace(/\D/g, ""))} placeholder="No limit" keyboardType="number-pad" />
-          </Field>
-          <Field label="Expiry note" hint="Optional, shown in the rules (e.g. “Tonight”, “While stocks last”).">
-            <Input value={form.expires} onChangeText={(v) => set("expires", v)} placeholder="Optional" />
-          </Field>
+          <Field label="Minimum spend" hint="0" helper="Leave blank for none." prefix={<Text className="text-[15px] text-textMuted">$</Text>} value={form.minSpend} onChangeText={(v) => set("minSpend", v.replace(/[^\d.]/g, ""))} keyboardType="decimal-pad" />
+          <Field label={kind === "happy_hour" ? "Redemptions per visit" : "Total redemptions"} hint="No limit" helper={kind === "happy_hour" ? "How many times one customer can redeem per visit." : "The deal closes when this many are used."} value={form.limit} onChangeText={(v) => set("limit", v.replace(/\D/g, ""))} keyboardType="number-pad" />
+          <Field label="Expiry note" hint="e.g. Tonight, While stocks last" helper="Optional, shown in the rules." value={form.expires} onChangeText={(v) => set("expires", v)} />
         </View>
       ) : null}
 
@@ -423,7 +402,7 @@ function ScheduleStep({
 
       {form.mode === "recurring" ? (
         <>
-          <Field label="Days">
+          <FieldGroup label="Days">
             <View className="flex-row gap-1.5">
               {[1, 2, 3, 4, 5, 6, 0].map((d) => {
                 const on = form.days.includes(d);
@@ -448,12 +427,11 @@ function ScheduleStep({
               <Preset label="Weekends" onPress={() => set("days", [0, 6])} />
               <Preset label="Every day" onPress={() => set("days", [0, 1, 2, 3, 4, 5, 6])} />
             </View>
-          </Field>
-          <Field label="Hours" hint="24-hour time, e.g. 16:00.">
+          </FieldGroup>
+          <FieldGroup label="Hours" hint="24-hour time.">
             <View className="flex-row items-center gap-2">
-              <Input value={form.winStart} onChangeText={(v) => set("winStart", v)} placeholder="16:00" className="flex-1" keyboardType="numbers-and-punctuation" />
-              <Text className="text-textMuted">to</Text>
-              <Input value={form.winEnd} onChangeText={(v) => set("winEnd", v)} placeholder="18:00" className="flex-1" keyboardType="numbers-and-punctuation" />
+              <Field label="From" hint="16:00" className="flex-1" value={form.winStart} onChangeText={(v) => set("winStart", v)} keyboardType="numbers-and-punctuation" />
+              <Field label="To" hint="18:00" className="flex-1" value={form.winEnd} onChangeText={(v) => set("winEnd", v)} keyboardType="numbers-and-punctuation" />
             </View>
             <View className="flex-row gap-2 mt-2">
               <Preset
@@ -478,27 +456,27 @@ function ScheduleStep({
                 }}
               />
             </View>
-          </Field>
+          </FieldGroup>
         </>
       ) : (
-        <Field label="Starts" hint="YYYY-MM-DD and 24-hour time.">
+        <FieldGroup label="Starts">
           <View className="flex-row items-center gap-2">
-            <Input value={form.startDate} onChangeText={(v) => set("startDate", v)} placeholder="2026-12-15" className="flex-[1.4]" keyboardType="numbers-and-punctuation" />
-            <Input value={form.startTime} onChangeText={(v) => set("startTime", v)} placeholder="17:00" className="flex-1" keyboardType="numbers-and-punctuation" />
+            <Field label="Date" hint="2026-12-15" className="flex-[1.4]" value={form.startDate} onChangeText={(v) => set("startDate", v)} keyboardType="numbers-and-punctuation" />
+            <Field label="Time" hint="17:00" className="flex-1" value={form.startTime} onChangeText={(v) => set("startTime", v)} keyboardType="numbers-and-punctuation" />
           </View>
           <View className="flex-row gap-2 mt-2">
             <Preset label="Now" onPress={() => setStart(now)} />
             <Preset label="Tonight 5 PM" onPress={() => setStart(tonight.getTime())} />
             <Preset label="Tomorrow noon" onPress={() => setStart(tomorrowNoon.getTime())} />
           </View>
-        </Field>
+        </FieldGroup>
       )}
 
       {form.mode === "window" ? (
-        <Field label="Ends">
+        <FieldGroup label="Ends">
           <View className="flex-row items-center gap-2">
-            <Input value={form.endDate} onChangeText={(v) => set("endDate", v)} placeholder="2026-12-31" className="flex-[1.4]" keyboardType="numbers-and-punctuation" />
-            <Input value={form.endTime} onChangeText={(v) => set("endTime", v)} placeholder="23:59" className="flex-1" keyboardType="numbers-and-punctuation" />
+            <Field label="Date" hint="2026-12-31" className="flex-[1.4]" value={form.endDate} onChangeText={(v) => set("endDate", v)} keyboardType="numbers-and-punctuation" />
+            <Field label="Time" hint="23:59" className="flex-1" value={form.endTime} onChangeText={(v) => set("endTime", v)} keyboardType="numbers-and-punctuation" />
           </View>
           <View className="flex-row flex-wrap gap-2 mt-2">
             <Preset label="+2 hours" onPress={() => setEnd(startMs + 2 * HOUR)} />
@@ -506,7 +484,7 @@ function ScheduleStep({
             <Preset label="+1 week" onPress={() => setEnd(startMs + 7 * DAY)} />
             <Preset label="+2 weeks" onPress={() => setEnd(startMs + 14 * DAY)} />
           </View>
-        </Field>
+        </FieldGroup>
       ) : null}
 
       <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: error ? D.redTint : D.blueTint }}>
@@ -526,7 +504,7 @@ function Preset({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string | null; children: React.ReactNode }) {
+function FieldGroup({ label, hint, error, children }: { label: string; hint?: string; error?: string | null; children: React.ReactNode }) {
   return (
     <View>
       <Text className="text-xs font-semibold text-textMuted mb-1.5">{label.toUpperCase()}</Text>

@@ -103,18 +103,17 @@ export function PickerSheet<K extends string>({
 }
 
 /**
- * A field that opens a PickerSheet. `underline` matches the auth cards' IconField (floating
- * label, hairline beneath); the default box matches the business screens' Input.
+ * A field that opens a PickerSheet, drawn exactly like `Field`: the label sits on the line
+ * while empty and lifts above the value once one is chosen. (`underline` is accepted for
+ * older callers; it's the only look now.)
  */
 export function SelectField({
   label,
   value,
   placeholder,
   onPress,
-  underline,
   className,
 }: {
-  /** Field label (floats above the value in the underline variant, sits above the box otherwise). */
   label?: string;
   value?: string;
   placeholder?: string;
@@ -122,32 +121,14 @@ export function SelectField({
   underline?: boolean;
   className?: string;
 }) {
-  if (underline) {
-    const floated = !!value;
-    return (
-      <Pressable onPress={onPress} className={cn("h-[60px] justify-end pb-2.5 border-b border-border", className)} accessibilityRole="button" accessibilityLabel={label ?? placeholder}>
-        {floated && (label ?? placeholder) ? (
-          <Text className="absolute top-1 left-0 text-xs font-medium text-textMuted">{label ?? placeholder}</Text>
-        ) : null}
-        <View className="flex-row items-center justify-between">
-          <Text className={cn("text-[15px]", !value && "text-textMuted")}>{value || placeholder || label}</Text>
-          <Ionicons name="chevron-down" size={16} color={colors.textMuted} />
-        </View>
-      </Pressable>
-    );
-  }
+  const text = label ?? placeholder;
   return (
-    <View className={className}>
-      {label ? <Text className="text-sm font-semibold mb-1.5">{label}</Text> : null}
-      <Pressable
-        onPress={onPress}
-        className="h-12 rounded-2xl bg-surface border border-border px-4 flex-row items-center justify-between"
-        accessibilityRole="button"
-        accessibilityLabel={label ?? placeholder}
-      >
-        <Text className={cn("text-base", !value && "text-textMuted")}>{value || placeholder}</Text>
+    <Pressable onPress={onPress} className={cn("h-[60px] justify-end pb-2.5 border-b border-border", className)} accessibilityRole="button" accessibilityLabel={text}>
+      {value && text ? <Text className="absolute top-1 left-0 text-xs font-medium text-textMuted">{text}</Text> : null}
+      <View className="flex-row items-center justify-between">
+        <Text className={cn("text-[15px]", !value && "text-textMuted")}>{value || text}</Text>
         <Ionicons name="chevron-down" size={16} color={colors.textMuted} />
-      </Pressable>
-    </View>
+      </View>
+    </Pressable>
   );
 }

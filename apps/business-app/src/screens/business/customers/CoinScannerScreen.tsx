@@ -6,7 +6,7 @@ import { mockCoinSettings, mockCustomers, type Customer } from "@sparkr/shared";
 import QrScanner from "../../../components/business/QrScanner";
 import TierBadge from "../../../components/business/TierBadge";
 import { Button, money, Segmented, Text } from "../../../components/business/kit";
-import { Input } from "../../../components/ui/input";
+import Field from "../../../components/business/Field";
 import { useToast } from "../../../components/business/Toast";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
 
@@ -104,12 +104,14 @@ function CoinPanel({ member, onDone }: { member: Customer; onDone: () => void })
         className="mt-4"
       />
 
-      <Input
+      <Field
+        label="Bill amount"
+        hint="0.00"
         value={bill}
         onChangeText={setBill}
-        placeholder="Bill amount ($)"
         keyboardType="decimal-pad"
         className="mt-3"
+        prefix={<Text className="text-[15px] text-textMuted">$</Text>}
       />
       <Text className="text-sm text-textMuted mt-2">
         {amount === 0

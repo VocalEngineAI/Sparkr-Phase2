@@ -19,7 +19,7 @@ import {
   SwitchRow,
   Text,
 } from "../../../components/business/kit";
-import { Input } from "../../../components/ui/input";
+import Field from "../../../components/business/Field";
 
 // Features 4–5: mass SMS to opted-in customers by segment, AI copy assistant, automated
 // triggers, and personalised picture messages (AI writes each customer's first name on a
@@ -126,17 +126,14 @@ function Composer() {
           onChange={setSegment}
         />
 
-        <View className="flex-row items-center justify-between mt-4 mb-2">
-          <Text className="text-sm text-textMuted">Message</Text>
-          <Text className="text-xs text-textMuted">{message.length}/160</Text>
-        </View>
-        <Input
+        <Field
+          className="mt-4"
+          label="Message"
+          hint="Write a message, or let AI draft one below"
+          helper={`${message.length}/160 characters`}
           value={message}
           onChangeText={setMessage}
-          placeholder="Write a message, or let AI draft one"
           multiline
-          className="h-28 py-3"
-          style={{ textAlignVertical: "top" }}
         />
 
         <Text className="text-xs text-textMuted mt-3 mb-2">AI copy assistant</Text>
@@ -219,7 +216,7 @@ function PictureMessages() {
             Preview: AI finds the blank sign and adds each customer's first name. Nothing else in the photo changes.
           </Text>
           <View className="w-full mt-3">
-            <Input value={name} onChangeText={setName} placeholder="Preview a name" />
+            <Field label="Preview a name" hint="e.g. Kenny" value={name} onChangeText={setName} />
           </View>
           <Button variant="outline" className="mt-3 w-full" onPress={() => notYet("Replace photo", "Upload one real photo of your team, owner or chef holding a blank white sign.")}>
             <Ionicons name="camera-outline" size={16} color={colors.text} />

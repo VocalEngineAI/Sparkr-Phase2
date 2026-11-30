@@ -119,6 +119,12 @@ first run — only do that if asked.
   hand-style `Pressable`s. Icons come from `@expo/vector-icons` (Ionicons).
   The Deals (`deals/common.ts` `D`) and Google (`google.tsx` `G`) sub-kits are palettes
   derived from the same theme tokens; don't put raw hex values in screens.
+- **Text fields:** `components/business/Field.tsx` is the one text input. The `label` sits in
+  the field while empty and lifts on focus; pass a `hint` (example text, e.g.
+  "name@example.com") that appears once it lifts, and `helper` / `error` for the line beneath.
+  It is the same underline look everywhere (auth cards, business forms, sheets): no box per
+  field. `auth/IconField.tsx` is a thin wrapper, and the Google kit's `GTextField` and the
+  picker's `SelectField` render the same shape. Plain ui `Input` is only for the search pill.
 - **Choosing one option:** `components/business/Picker.tsx` — `PickerSheet` (bottom sheet of
   option cards; single-select with `value`/`onSelect`, multi with `values`/`onToggle`, or an
   action menu with no `value` and `destructive` options) and `SelectField` (the field that
