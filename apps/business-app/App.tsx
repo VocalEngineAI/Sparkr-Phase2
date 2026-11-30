@@ -22,7 +22,10 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ duration: 0, fade: false });
 
 export default function App() {
+  // splashDone flips when the splash starts its exit, so the welcome reel is already moving
+  // behind the fade; splashGone unmounts it once the exit has finished.
   const [splashDone, setSplashDone] = useState(false);
+  const [splashGone, setSplashGone] = useState(false);
   // The splash's wordmark is set in DM Sans. Its opening (white screen, falling ball) has
   // no text, so the splash shows from the first frame while the fonts finish loading.
   const [fontsLoaded] = useFonts({
@@ -41,7 +44,7 @@ export default function App() {
             {fontsLoaded ? <RootNavigator /> : null}
           </SplashDoneContext.Provider>
         </ToastProvider>
-        {splashDone ? null : <AnimatedSplash onFinish={() => setSplashDone(true)} />}
+        {splashGone ? null : <AnimatedSplash onFinishing={() => setSplashDone(true)} onFinish={() => setSplashGone(true)} />}
       </AuthProvider>
     </SafeAreaProvider>
   );

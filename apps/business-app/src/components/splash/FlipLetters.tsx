@@ -1,19 +1,13 @@
 import React, { useEffect } from "react";
 import { StyleSheet, Text, TextStyle, View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 
 // A word whose letters flip around their horizontal axis. The whole word is on screen
 // from the first frame — each letter starts a half turn over and spins upright, then
 // holds still. Every letter picks its own start time, speed and direction, so they flip
 // independently rather than sweeping across the word.
 const FLIP_FROM = 180; // degrees each letter travels
-const SLOWEST = 1.6; // a letter's spin lasts between MIN and SLOWEST x the base duration
+const SLOWEST = 1.6; // a letter's spin lasts between FASTEST and SLOWEST x the base duration
 const FASTEST = 0.65;
 
 // How long after `delay` the last letter can still be spinning.
@@ -34,14 +28,7 @@ type Props = {
   seed?: number; // separates words so they don't flip in the same pattern
 };
 
-export default function FlipLetters({
-  text,
-  style,
-  duration,
-  scatter,
-  delay = 0,
-  seed = 0,
-}: Props) {
+export default function FlipLetters({ text, style, duration, scatter, delay = 0, seed = 0 }: Props) {
   return (
     <View style={styles.row}>
       {Array.from(text).map((char, i) => {
@@ -61,33 +48,15 @@ export default function FlipLetters({
   );
 }
 
-function FlipLetter({
-  char,
-  style,
-  delay,
-  duration,
-  direction,
-}: {
-  char: string;
-  style: TextStyle;
-  delay: number;
-  duration: number;
-  direction: number;
-}) {
+function FlipLetter({ char, style, delay, duration, direction }: { char: string; style: TextStyle; delay: number; duration: number; direction: number }) {
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    progress.value = withDelay(
-      delay,
-      withTiming(1, { duration, easing: Easing.out(Easing.cubic) })
-    );
+    progress.value = withDelay(delay, withTiming(1, { duration, easing: Easing.out(Easing.cubic) }));
   }, [delay, duration]);
 
   const animated = useAnimatedStyle(() => ({
-    transform: [
-      { perspective: 600 },
-      { rotateX: `${(1 - progress.value) * direction * FLIP_FROM}deg` },
-    ],
+    transform: [{ perspective: 600 }, { rotateX: `${(1 - progress.value) * direction * FLIP_FROM}deg` }],
   }));
 
   return (
