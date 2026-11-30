@@ -29,8 +29,10 @@ reviewed independently. Full feature definitions are in [03](03-business-app-fea
 - [x] Role-select auth flow + business/influencer tab shells with placeholder screens
 - [x] Business side: Home dashboard + Marketing / Customers / Bookings / More tabs, each a hub
   with one management screen per feature (mock data for Tang Sushie), ticket & coin QR scanners
-- [ ] Business create/edit wizards (campaign builder, new deal/voucher/gift card/event/post, SMS
-  scheduling, phone booking entry)
+- [x] Marketing create/edit flows (campaign builder, new deal/voucher/gift card/post, social
+  composer & scheduling, SMS send/schedule/bundles, picture messages, report export)
+- [ ] Remaining business wizards (promo codes, phone booking entry, tier thresholds & promotions,
+  profile photos/gallery, account settings)
 - [ ] Influencer side screens
 
 ## Phase 1 — Business & Influencer App (mobile)

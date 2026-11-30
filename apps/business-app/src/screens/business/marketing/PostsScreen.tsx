@@ -1,26 +1,28 @@
 import React, { useState } from "react";
-import { View } from "react-native";
+import { Image, Share, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import { mockBusinessPosts, type BusinessPost } from "@sparkr/shared";
+import { mockBusiness, mockBusinessPosts, mockVouchers, type BusinessPost } from "@sparkr/shared";
 import {
   Badge,
   Button,
   Card,
   compact,
   InfoBanner,
-  notYet,
   Screen,
   Section,
   StatGrid,
   Text,
   useHeaderButton,
 } from "../../../components/business/kit";
+import { PostComposerSheet } from "../../../components/business/marketing/PostComposerSheet";
 import { PickerSheet } from "../../../components/business/Picker";
+import { useToast } from "../../../components/business/Toast";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 
 // Feature 8: photos/videos to the business profile and the customer discovery feed. A post
 // can link to a voucher. Posting is free; sponsored top spots rotate for 1, 3 or 7 days.
+// Sharing uses the system share sheet with the post's deep link (viewers sign up to open it).
 
 const SPONSOR_PRICES = [
   { days: 1, price: 5 },
@@ -28,19 +30,37 @@ const SPONSOR_PRICES = [
   { days: 7, price: 25 },
 ];
 
+/** Deep link a viewer opens in the customer app (or the store if they don't have it yet). */
+const postLink = (p: BusinessPost) => `https://sparkr.app/p/${mockBusiness.id}/${p.id}`;
+
 export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts">) {
   const [posts, setPosts] = useState(mockBusinessPosts);
   const [sponsoring, setSponsoring] = useState<string | null>(null); // post id with the duration sheet open
+  const [composing, setComposing] = useState(false);
+  const toast = useToast();
 
-  useHeaderButton(navigation, {
-    label: "Post",
-    icon: "add",
-    onPress: () => notYet("New post", "Add a photo or video, a caption, and optionally link a voucher."),
-  });
+  useHeaderButton(navigation, { label: "Post", icon: "add", onPress: () => setComposing(true) });
 
-  const sponsor = (id: string) => setSponsoring(id);
-  const applySponsor = (days: number) =>
+  const applySponsor = (days: number) => {
+    const price = SPONSOR_PRICES.find((p) => p.days === days)?.price ?? 0;
     setPosts((list) => list.map((x) => (x.id === sponsoring ? { ...x, sponsoredDaysLeft: days } : x)));
+    setSponsoring(null);
+    toast.success(`Sponsored for ${days} ${days === 1 ? "day" : "days"}`, `$${price} paid from your wallet. It rotates into the top spots now.`);
+  };
+
+  const publish = (post: BusinessPost) => {
+    setPosts((list) => [post, ...list]);
+    setComposing(false);
+    toast.success("Posted", "It's live on your profile and in the discovery feed.");
+  };
+
+  const share = async (p: BusinessPost) => {
+    try {
+      await Share.share({ message: `${p.caption}\n\n${postLink(p)}`, url: postLink(p), title: mockBusiness.name });
+    } catch {
+      toast.error("Couldn't open sharing");
+    }
+  };
 
   const totals = posts.reduce(
     (t, p) => ({ views: t.views + p.views, likes: t.likes + p.likes, saves: t.saves + p.saves }),
@@ -61,12 +81,19 @@ export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts"
       <Section title="Your posts">
         <View className="gap-3">
           {posts.map((p) => (
-            <PostCard key={p.id} p={p} onSponsor={() => sponsor(p.id)} />
+            <PostCard key={p.id} p={p} onSponsor={() => setSponsoring(p.id)} onShare={() => share(p)} />
           ))}
         </View>
       </Section>
 
       <InfoBanner text="Customers can follow you, like and save posts, and share them outside the app by link. Only businesses post here." />
+
+      <PostComposerSheet
+        visible={composing}
+        vouchers={mockVouchers.filter((v) => v.status === "active")}
+        onClose={() => setComposing(false)}
+        onPost={publish}
+      />
 
       <PickerSheet
         visible={!!sponsoring}
@@ -86,11 +113,16 @@ export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts"
   );
 }
 
-function PostCard({ p, onSponsor }: { p: BusinessPost; onSponsor: () => void }) {
+function PostCard({ p, onSponsor, onShare }: { p: BusinessPost; onSponsor: () => void; onShare: () => void }) {
   return (
     <Card className="p-0 overflow-hidden">
       <View className="h-40 bg-primary items-center justify-center">
-        <Ionicons name={p.kind === "video" ? "play-circle" : "image"} size={48} color={colors.primaryLight} />
+        {p.mediaUri ? (
+          <Image source={{ uri: p.mediaUri }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} resizeMode="cover" />
+        ) : null}
+        {!p.mediaUri || p.kind === "video" ? (
+          <Ionicons name={p.kind === "video" ? "play-circle" : "image"} size={48} color={p.mediaUri ? colors.white : colors.primaryLight} />
+        ) : null}
         <View className="absolute top-3 left-3 flex-row gap-2">
           {p.kind === "video" ? <Badge label="Video" icon="videocam" /> : null}
           {p.sponsoredDaysLeft ? (
@@ -111,7 +143,7 @@ function PostCard({ p, onSponsor }: { p: BusinessPost; onSponsor: () => void }) 
           </Text>
         </View>
         <View className="flex-row justify-end gap-2 mt-3">
-          <Button variant="ghost" size="sm" onPress={() => notYet("Share link", "Shares a deep link to Instagram, TikTok and more.")}>
+          <Button variant="ghost" size="sm" onPress={onShare}>
             <Ionicons name="share-outline" size={15} color={colors.text} />
             <Text>Share</Text>
           </Button>

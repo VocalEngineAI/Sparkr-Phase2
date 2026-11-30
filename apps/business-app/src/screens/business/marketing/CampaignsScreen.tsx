@@ -2,11 +2,12 @@ import React, { useMemo, useState } from "react";
 import { View } from "react-native";
 import {
   mockApplicants,
-  mockCampaigns,
   mockInfluencerDirectory,
   mockPostReviews,
   type Campaign,
+  type CampaignApplicant,
   type InfluencerPlatform,
+  type InfluencerProfile,
 } from "@sparkr/shared";
 import {
   Actions,
@@ -20,7 +21,6 @@ import {
   ListCard,
   ListRow,
   money,
-  notYet,
   PlatformIcon,
   PlatformRow,
   ProgressBar,
@@ -31,39 +31,43 @@ import {
   useHeaderButton,
 } from "../../../components/business/kit";
 import { useToast } from "../../../components/business/Toast";
+import { InfluencerSheet, type InfluencerSummary } from "../../../components/business/marketing/InfluencerSheet";
+import { MessageSheet } from "../../../components/business/marketing/MessageSheet";
+import { PickerSheet } from "../../../components/business/Picker";
+import { useMarketing } from "../../../context/MarketingContext";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
+import { sparkrFeePct } from "./NewCampaignScreen";
 
 // Feature 1: create campaigns, review applications, hire influencers, review live posts.
+// Campaigns live in MarketingContext so the builder screen can add and edit them; posts to
+// review, applicants and the directory are screen state on sample data.
 
-/** Sparkr's cut of a paid campaign, by size (slide 47). Barter is free. */
-function sparkrFeePct(c: Campaign) {
-  if (c.type === "barter" || !c.paymentPerInfluencer) return 0;
-  const p = c.paymentPerInfluencer;
-  return p < 100 ? 10 : p <= 300 ? 15 : 20;
-}
+const CHANGE_PRESETS = [
+  "Please add #tangsushie and tag @tangsushie in the caption.",
+  "Could you mention the follower offer and your code in the caption?",
+  "Please remove the competitor mention from the caption.",
+];
+
+type Profile = { kind: "applicant"; a: CampaignApplicant } | { kind: "directory"; i: InfluencerProfile };
 
 export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Campaigns">) {
-  const [campaigns, setCampaigns] = useState(mockCampaigns);
+  const { campaigns, updateCampaign } = useMarketing();
   const [status, setStatus] = useState<Campaign["status"]>("active");
   const [reviews, setReviews] = useState(mockPostReviews);
   const [applicants, setApplicants] = useState(mockApplicants);
+  const [changesFor, setChangesFor] = useState<string | null>(null); // review id with the message sheet open
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [inviting, setInviting] = useState<InfluencerProfile | null>(null); // directory influencer picking a campaign
   const toast = useToast();
 
-  useHeaderButton(navigation, {
-    label: "New",
-    icon: "add",
-    onPress: () =>
-      notYet(
-        "New campaign",
-        "The campaign builder (paid/barter, platforms, slots & budget, visit hours, follower offer, minimum followers) is the next build."
-      ),
-  });
+  useHeaderButton(navigation, { label: "New", icon: "add", onPress: () => navigation.navigate("NewCampaign") });
 
   const count = (s: Campaign["status"]) => campaigns.filter((c) => c.status === s).length;
   const shown = campaigns.filter((c) => c.status === status);
+  const openCampaigns = campaigns.filter((c) => c.status === "active" && c.slotsFilled < c.slotsTotal);
 
   const publish = (id: string) => {
-    setCampaigns((list) => list.map((c) => (c.id === id ? { ...c, status: "active" } : c)));
+    updateCampaign(id, { status: "active" });
     setStatus("active");
     toast.success("Campaign published", "Influencers can apply now.");
   };
@@ -73,10 +77,45 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
     toast.success("Post approved", "Paid from your wallet within 72 hours.");
   };
 
-  const hire = (id: string, handle: string) => {
-    setApplicants((list) => list.filter((a) => a.id !== id));
-    toast.success(`${handle} hired`, "They get a unique code to share with followers.");
+  const requestChanges = () => {
+    const r = reviews.find((x) => x.id === changesFor);
+    setChangesFor(null);
+    if (r) toast.success(`Sent to ${r.handle}`, "The 7-day approval window pauses until they reply.");
   };
+
+  const hire = (a: CampaignApplicant) => {
+    setApplicants((list) => list.filter((x) => x.id !== a.id));
+    setProfile(null);
+    const c = campaigns.find((x) => x.title === a.campaignTitle);
+    if (c) updateCampaign(c.id, { slotsFilled: Math.min(c.slotsTotal, c.slotsFilled + 1), applicants: Math.max(0, c.applicants - 1) });
+    toast.success(`${a.handle} hired`, "They get a unique code to share with followers.");
+  };
+
+  const decline = (a: CampaignApplicant) => {
+    setApplicants((list) => list.filter((x) => x.id !== a.id));
+    setProfile(null);
+    const c = campaigns.find((x) => x.title === a.campaignTitle);
+    if (c) updateCampaign(c.id, { applicants: Math.max(0, c.applicants - 1) });
+  };
+
+  const invite = (i: InfluencerProfile, campaignId: string) => {
+    const c = campaigns.find((x) => x.id === campaignId);
+    setInviting(null);
+    toast.success(`${i.handle} invited`, c ? `They'll see ${c.title} in their invitations.` : undefined);
+  };
+
+  const summaryOf = (p: Profile): InfluencerSummary =>
+    p.kind === "applicant"
+      ? {
+          handle: p.a.handle,
+          name: p.a.name,
+          location: p.a.location,
+          pastCollabs: p.a.pastCollabs,
+          accounts: [{ platform: p.a.platform, followers: p.a.followers }],
+          partySize: p.a.partySize,
+          campaignTitle: p.a.campaignTitle,
+        }
+      : { handle: p.i.handle, name: p.i.name, location: p.i.location, category: p.i.category, pastCollabs: p.i.pastCollabs, accounts: p.i.accounts };
 
   return (
     <Screen>
@@ -97,7 +136,9 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
           {shown.length === 0 ? (
             <EmptyState icon="megaphone-outline" title="Nothing here yet" />
           ) : (
-            shown.map((c) => <CampaignCard key={c.id} c={c} onPublish={() => publish(c.id)} />)
+            shown.map((c) => (
+              <CampaignCard key={c.id} c={c} onPublish={() => publish(c.id)} onEdit={() => navigation.navigate("NewCampaign", { campaignId: c.id })} />
+            ))
           )}
         </View>
       </View>
@@ -121,13 +162,7 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
                   <Text className="text-sm">{r.caption}</Text>
                 </View>
                 <Actions>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onPress={() =>
-                      notYet("Request changes", "Opens in-app messaging. You can ask for caption or hashtag changes only.")
-                    }
-                  >
+                  <Button variant="outline" size="sm" onPress={() => setChangesFor(r.id)}>
                     <Text>Request changes</Text>
                   </Button>
                   <Button size="sm" onPress={() => approve(r.id)}>
@@ -157,17 +192,13 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
                 </Text>
                 <Text className="text-xs text-textMuted mt-1">Applied to {a.campaignTitle}</Text>
                 <Actions>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => setApplicants((l) => l.filter((x) => x.id !== a.id))}
-                  >
+                  <Button variant="ghost" size="sm" onPress={() => decline(a)}>
                     <Text>Decline</Text>
                   </Button>
-                  <Button variant="outline" size="sm" onPress={() => notYet("Influencer profile")}>
+                  <Button variant="outline" size="sm" onPress={() => setProfile({ kind: "applicant", a })}>
                     <Text>Profile</Text>
                   </Button>
-                  <Button size="sm" onPress={() => hire(a.id, a.handle)}>
+                  <Button size="sm" onPress={() => hire(a)}>
                     <Text>Hire</Text>
                   </Button>
                 </Actions>
@@ -177,13 +208,53 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
         )}
       </Section>
 
-      <FindInfluencers />
+      <FindInfluencers onOpen={(i) => setProfile({ kind: "directory", i })} />
+
+      <MessageSheet
+        visible={!!changesFor}
+        onClose={() => setChangesFor(null)}
+        title="Request changes"
+        subtitle="Caption and hashtag changes only. Sent through in-app messaging."
+        quote={reviews.find((r) => r.id === changesFor)?.caption}
+        presets={CHANGE_PRESETS}
+        onSend={requestChanges}
+      />
+
+      <InfluencerSheet
+        influencer={profile ? summaryOf(profile) : null}
+        onClose={() => setProfile(null)}
+        action={profile?.kind === "applicant" ? "hire" : "invite"}
+        onAction={() => {
+          if (!profile) return;
+          if (profile.kind === "applicant") hire(profile.a);
+          else {
+            const i = profile.i;
+            setProfile(null);
+            setTimeout(() => setInviting(i), 250);
+          }
+        }}
+        onDecline={profile?.kind === "applicant" ? () => decline(profile.a) : undefined}
+      />
+
+      <PickerSheet
+        visible={!!inviting}
+        onClose={() => setInviting(null)}
+        title={inviting ? `Invite ${inviting.handle}` : "Invite"}
+        subtitle={openCampaigns.length ? "Which campaign should they apply to?" : "Publish a campaign with open slots first."}
+        options={openCampaigns.map((c) => ({
+          key: c.id,
+          label: c.title,
+          description: `${c.slotsTotal - c.slotsFilled} open slot${c.slotsTotal - c.slotsFilled === 1 ? "" : "s"} · ${c.type === "paid" ? "Paid" : "Barter"} · ${c.startDate} – ${c.endDate}`,
+          icon: "megaphone-outline" as const,
+        }))}
+        onSelect={(id) => inviting && invite(inviting, id)}
+      />
     </Screen>
   );
 }
 
-function CampaignCard({ c, onPublish }: { c: Campaign; onPublish: () => void }) {
-  const fee = sparkrFeePct(c);
+function CampaignCard({ c, onPublish, onEdit }: { c: Campaign; onPublish: () => void; onEdit: () => void }) {
+  const fee = sparkrFeePct(c.type, c.paymentPerInfluencer);
   const open = c.slotsTotal - c.slotsFilled;
   return (
     <Card>
@@ -228,11 +299,17 @@ function CampaignCard({ c, onPublish }: { c: Campaign; onPublish: () => void }) 
 
       {c.status === "draft" ? (
         <Actions>
-          <Button variant="outline" size="sm" onPress={() => notYet("Edit campaign")}>
+          <Button variant="outline" size="sm" onPress={onEdit}>
             <Text>Edit</Text>
           </Button>
           <Button size="sm" onPress={onPublish}>
             <Text>Publish</Text>
+          </Button>
+        </Actions>
+      ) : c.status === "active" ? (
+        <Actions>
+          <Button variant="outline" size="sm" onPress={onEdit}>
+            <Text>Edit</Text>
           </Button>
         </Actions>
       ) : null}
@@ -241,7 +318,7 @@ function CampaignCard({ c, onPublish }: { c: Campaign; onPublish: () => void }) 
 }
 
 // Slide 41: filter influencers by platform, followers and location.
-function FindInfluencers() {
+function FindInfluencers({ onOpen }: { onOpen: (i: InfluencerProfile) => void }) {
   const [platform, setPlatform] = useState<"all" | InfluencerPlatform>("all");
   const [minFollowers, setMinFollowers] = useState<"0" | "10000" | "50000">("0");
 
@@ -291,7 +368,7 @@ function FindInfluencers() {
                 .map((a) => `${compact(a.followers)}`)
                 .join(" / ")} followers`}
               right={<PlatformRow platforms={i.accounts.map((a) => a.platform)} />}
-              onPress={() => notYet(i.name, `${i.pastCollabs} past collaborations. Profile & invite come with the campaign builder.`)}
+              onPress={() => onOpen(i)}
               last={idx === results.length - 1}
             />
           ))}

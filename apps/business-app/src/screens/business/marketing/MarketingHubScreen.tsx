@@ -2,7 +2,6 @@ import React from "react";
 import { View } from "react-native";
 import {
   mockBusinessPosts,
-  mockCampaigns,
   mockDeals,
   mockGoogleReviews,
   mockPostReviews,
@@ -11,11 +10,12 @@ import {
   mockVouchers,
 } from "@sparkr/shared";
 import { Card, FeatureCard, Screen, Text, tileTone, type IconName } from "../../../components/business/kit";
+import { useMarketing } from "../../../context/MarketingContext";
 import type { MarketingScreenProps, MarketingStackParamList } from "../../../navigation/businessTypes";
 
 // Marketing: everything related to attracting and engaging customers (Features 1–8).
 const FEATURES: {
-  route: Exclude<keyof MarketingStackParamList, "MarketingHub">;
+  route: Exclude<keyof MarketingStackParamList, "MarketingHub" | "NewCampaign">;
   icon: IconName;
   title: string;
   description: string;
@@ -26,7 +26,6 @@ const FEATURES: {
     icon: "megaphone",
     title: "Influencer Campaigns",
     description: "Create campaigns, review applications, hire influencers and track posts.",
-    meta: `${mockCampaigns.filter((c) => c.status === "active").length} active · ${mockPostReviews.length} posts to review`,
   },
   {
     route: "Analytics",
@@ -79,7 +78,9 @@ const FEATURES: {
 ];
 
 export default function MarketingHubScreen({ navigation }: MarketingScreenProps<"MarketingHub">) {
-  const live = mockCampaigns.filter((c) => c.status === "active").length + mockDeals.filter((d) => d.status === "live").length;
+  const { campaigns } = useMarketing();
+  const activeCampaigns = campaigns.filter((c) => c.status === "active").length;
+  const live = activeCampaigns + mockDeals.filter((d) => d.status === "live").length;
   return (
     <Screen
       hub
@@ -107,7 +108,7 @@ export default function MarketingHubScreen({ navigation }: MarketingScreenProps<
             tone={tileTone(i)}
             title={f.title}
             description={f.description}
-            meta={f.meta}
+            meta={f.route === "Campaigns" ? `${activeCampaigns} active · ${mockPostReviews.length} posts to review` : f.meta}
             onPress={() => navigation.navigate(f.route)}
             last={i === FEATURES.length - 1}
           />

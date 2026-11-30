@@ -135,8 +135,14 @@ first run — only do that if asked.
   "neutral")`) for non-blocking confirmations. Native `Alert.alert` is only for decisions
   (log out, cancel a booking, disconnect) and for `notYet` placeholders. Form validation
   errors stay inline under the field.
-- Create/edit wizards (campaign builder, new deal/voucher/event, etc.) are not built yet;
-  their buttons call `notYet()` with a description of the flow.
+- **Marketing create/edit flows are built**: the campaign builder is a stack screen
+  (`NewCampaignScreen`, route `NewCampaign { campaignId? }`, campaigns live in
+  `context/MarketingContext.tsx`); vouchers / gift cards, posts, social posts, SMS scheduling,
+  influencer profiles and change requests are sheets in `components/business/marketing/`.
+  Media picking goes through `lib/media.ts` (expo-image-picker); the Analytics report PDF
+  and text share through `lib/report.ts` (expo-print + expo-sharing). Wizards elsewhere
+  (promo codes, phone bookings, tier thresholds, profile photos, settings) still call
+  `notYet()` with a description of the flow.
 
 ## Docs index
 

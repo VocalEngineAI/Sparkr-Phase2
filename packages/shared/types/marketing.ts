@@ -237,6 +237,8 @@ export type BusinessPost = {
   linkedVoucher?: string;
   /** Days left on a sponsored top spot (1, 3 or 7-day buys). */
   sponsoredDaysLeft?: number;
+  /** Local photo/video URI for posts made on the device; uploads come with the backend. */
+  mediaUri?: string;
 };
 
 /** An influencer in the business's "Find influencers" search (slide 41). */

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import { mockAnalyticsKpis, mockInfluencerPerformance, mockOfferPerformance, type OfferPerformance } from "@sparkr/shared";
+import { mockAnalyticsKpis, mockBusiness, mockInfluencerPerformance, mockOfferPerformance, type OfferPerformance } from "@sparkr/shared";
 import {
   BarChart,
   Button,
@@ -10,7 +10,6 @@ import {
   ListCard,
   ListRow,
   money,
-  notYet,
   Screen,
   Section,
   Segmented,
@@ -20,6 +19,8 @@ import {
   type Tone,
 } from "../../../components/business/kit";
 import { PickerSheet } from "../../../components/business/Picker";
+import { useToast } from "../../../components/business/Toast";
+import { downloadReportPdf, shareReportText, type Report } from "../../../lib/report";
 
 // Feature 2: influencer ROI (unique codes → visits, redemptions, members), offer and deal
 // results in one dashboard, plus downloadable reports. Laid out like the sample's
@@ -64,6 +65,46 @@ export default function AnalyticsScreen() {
   const total = totals.reduce((a, b) => a + b, 0);
   const fmt = (n: number) => (metric === "revenue" ? money(n) : n.toLocaleString("en-US"));
   const periodLabel = period === "7d" ? "Last 7 days" : period === "30d" ? "Last 30 days" : "Last 90 days";
+  const toast = useToast();
+  const [exporting, setExporting] = useState(false);
+
+  // The same numbers the screen shows, as a report (slide 42: downloadable / shareable).
+  const report = (): Report => ({
+    business: mockBusiness.name,
+    title: "Analytics & ROI",
+    period: periodLabel,
+    sections: [
+      {
+        title: metric === "revenue" ? "Revenue by source" : "Redemptions by source",
+        rows: [...KINDS.map((k, i) => [KIND[k].label, fmt(totals[i])] as [string, string]), ["Total", fmt(total)]],
+      },
+      { title: "Key numbers", rows: mockAnalyticsKpis.map((k) => [k.label, `${k.value} (${k.changePct >= 0 ? "+" : ""}${k.changePct}%)`]) },
+      { title: "Offers, deals & vouchers", rows: mockOfferPerformance.map((o) => [o.title, `${o.redemptions} redemptions · ${money(o.revenue)}`]) },
+      {
+        title: "Influencer results (by unique code)",
+        rows: mockInfluencerPerformance.map((p) => [p.handle, `${p.visits} visits · ${p.redemptions} redemptions · ${p.newMembers} new members · ${money(p.offerSales)}`]),
+      },
+    ],
+  });
+
+  const exportPdf = async () => {
+    setExporting(true);
+    try {
+      await downloadReportPdf(report());
+    } catch {
+      toast.error("Couldn't create the PDF", "Try again in a moment.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const share = async () => {
+    try {
+      await shareReportText(report());
+    } catch {
+      toast.error("Couldn't open sharing");
+    }
+  };
 
   return (
     <Screen
@@ -155,11 +196,11 @@ export default function AnalyticsScreen() {
         </Section>
 
         <View className="flex-row gap-3">
-          <Button variant="outline" className="flex-1" onPress={() => notYet("Download report")}>
+          <Button variant="outline" className="flex-1" onPress={exportPdf} disabled={exporting}>
             <Ionicons name="download-outline" size={16} color={colors.text} />
-            <Text>Download PDF</Text>
+            <Text>{exporting ? "Preparing…" : "Download PDF"}</Text>
           </Button>
-          <Button className="flex-1" onPress={() => notYet("Share report")}>
+          <Button className="flex-1" onPress={share}>
             <Ionicons name="share-outline" size={16} color={colors.white} />
             <Text>Share</Text>
           </Button>

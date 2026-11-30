@@ -2,7 +2,8 @@ import React, { useMemo, useRef, useState } from "react";
 import { Alert, ScrollView, View, type LayoutChangeEvent, type ScrollViewInstance } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { mockDeals, type Deal, type DealKind, type DealStatus } from "@sparkr/shared";
-import { Button, HeaderBand, notYet, OVERSCROLL, Page, Text, useHeaderButton } from "../../../components/business/kit";
+import { Button, HeaderBand, OVERSCROLL, Page, Text, useHeaderButton } from "../../../components/business/kit";
+import { PickerSheet } from "../../../components/business/Picker";
 import { Reveal } from "../../../components/business/motion";
 import { useToast } from "../../../components/business/Toast";
 import { AnalyticsSheet } from "../../../components/business/deals/AnalyticsSheet";
@@ -25,6 +26,12 @@ import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 // switches/edits/new deals update local state, analytics come from the deals' daily history.
 // Backend wiring replaces the `setDeals` calls when the API exists.
 
+const SPONSOR_PRICES = [
+  { days: 1, price: 5 },
+  { days: 3, price: 12 },
+  { days: 7, price: 25 },
+];
+
 const EMPTY: Record<DealStatus, { title: string; detail: string }> = {
   live: { title: "No live deals yet", detail: "Create an offer to get started." },
   scheduled: { title: "Nothing scheduled", detail: "Plan a deal for a future date and it shows up here." },
@@ -40,6 +47,7 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
   const [typeOpen, setTypeOpen] = useState(false);
   const [editor, setEditor] = useState<{ open: boolean; kind: DealKind; initial?: Deal }>({ open: false, kind: "happy_hour" });
   const [analytics, setAnalytics] = useState<{ open: boolean; dealId: string | null; metric: MetricKey }>({ open: false, dealId: null, metric: "views" });
+  const [sponsoring, setSponsoring] = useState<Deal | null>(null); // deal with the top-spot sheet open
 
   const { show } = useToast();
   const now = useNow(30_000); // statuses re-derive as deals start/end
@@ -98,7 +106,15 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
     setTimeout(() => revealDeal(saved.id), 350);
   };
 
-  const sponsor = () => notYet("Sponsor this deal", "Rotate into the top spots for 1, 3 or 7 days. Pricing and checkout come with the wallet integration.");
+  // Sponsored top spots (slide 46): rotate among paying businesses for 1, 3 or 7 days, paid
+  // from the wallet. Same prices as sponsored posts.
+  const applySponsor = (days: number) => {
+    const d = sponsoring;
+    setSponsoring(null);
+    if (!d) return;
+    const price = SPONSOR_PRICES.find((p) => p.days === days)?.price ?? 0;
+    show(`${d.title} sponsored for ${days} ${days === 1 ? "day" : "days"}`, "success", `$${price} paid from your wallet. It rotates into the top spots now.`);
+  };
 
   return (
     <View className="flex-1" style={{ backgroundColor: D.page }}>
@@ -157,7 +173,7 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
                     onToggleActive={(v) => toggleActive(d, v)}
                     onAnalytics={() => setAnalytics({ open: true, dealId: d.id, metric: "views" })}
                     onEdit={() => setEditor({ open: true, kind: d.kind, initial: d })}
-                    onSponsor={sponsor}
+                    onSponsor={() => setSponsoring(d)}
                   />
                 ))
               )}
@@ -180,6 +196,20 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
         }}
       />
       <DealEditorSheet visible={editor.open} kind={editor.kind} initial={editor.initial} onClose={() => setEditor((e) => ({ ...e, open: false }))} onSave={saveDeal} />
+      <PickerSheet
+        visible={!!sponsoring}
+        onClose={() => setSponsoring(null)}
+        title="Sponsor this deal"
+        subtitle="Rotate into the top spots on discovery and the map. Paid from your wallet."
+        options={SPONSOR_PRICES.map((p) => ({
+          key: String(p.days),
+          label: `${p.days} ${p.days === 1 ? "day" : "days"} · $${p.price}`,
+          description: `About $${(p.price / p.days).toFixed(2)} per day`,
+          icon: "rocket-outline" as const,
+          tone: "accent" as const,
+        }))}
+        onSelect={(k) => applySponsor(Number(k))}
+      />
       <AnalyticsSheet
         visible={analytics.open}
         onClose={() => setAnalytics((a) => ({ ...a, open: false }))}

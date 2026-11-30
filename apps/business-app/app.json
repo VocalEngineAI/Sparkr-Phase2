@@ -36,7 +36,14 @@
           "cameraPermission": "Sparkr uses the camera to take your profile photo."
         }
       ],
-      "expo-video"
+      "expo-video",
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Sparkr uses your photos for business posts and picture messages."
+        }
+      ]
     ]
   }
 }

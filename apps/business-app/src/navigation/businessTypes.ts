@@ -9,6 +9,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 export type MarketingStackParamList = {
   MarketingHub: undefined;
   Campaigns: undefined;
+  NewCampaign: { campaignId?: string } | undefined;
   Analytics: undefined;
   Google: undefined;
   Social: undefined;

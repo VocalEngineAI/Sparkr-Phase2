@@ -17,6 +17,7 @@ import HomeScreen from "../screens/business/HomeScreen";
 
 import MarketingHubScreen from "../screens/business/marketing/MarketingHubScreen";
 import CampaignsScreen from "../screens/business/marketing/CampaignsScreen";
+import NewCampaignScreen from "../screens/business/marketing/NewCampaignScreen";
 import AnalyticsScreen from "../screens/business/marketing/AnalyticsScreen";
 import GoogleScreen from "../screens/business/marketing/GoogleScreen";
 import SocialScreen from "../screens/business/marketing/SocialScreen";
@@ -45,6 +46,7 @@ import TicketScannerScreen from "../screens/business/bookings/TicketScannerScree
 import ReservationChatScreen from "../screens/business/bookings/ReservationChatScreen";
 import NewEventScreen from "../screens/business/bookings/NewEventScreen";
 import { BookingsProvider } from "../context/BookingsContext";
+import { MarketingProvider } from "../context/MarketingContext";
 
 import MoreHubScreen from "../screens/business/more/MoreHubScreen";
 import WalletScreen from "../screens/business/more/WalletScreen";
@@ -73,17 +75,24 @@ const scanner: NativeStackNavigationOptions = { headerShown: false, ...modalTran
 const Marketing = createNativeStackNavigator<MarketingStackParamList>();
 function MarketingStack() {
   return (
-    <Marketing.Navigator screenOptions={stackOptions}>
-      <Marketing.Screen name="MarketingHub" component={MarketingHubScreen} options={hub} />
-      <Marketing.Screen name="Campaigns" component={CampaignsScreen} options={{ title: "Influencer Campaigns" }} />
-      <Marketing.Screen name="Analytics" component={AnalyticsScreen} options={{ title: "Analytics & ROI" }} />
-      <Marketing.Screen name="Google" component={GoogleScreen} options={{ title: "Google Management" }} />
-      <Marketing.Screen name="Social" component={SocialScreen} options={{ title: "Social Media" }} />
-      <Marketing.Screen name="Messaging" component={MessagingScreen} options={{ title: "SMS & Picture Messages" }} />
-      <Marketing.Screen name="Vouchers" component={VouchersScreen} options={{ title: "Vouchers & Gift Cards" }} />
-      <Marketing.Screen name="Deals" component={DealsScreen} options={{ title: "Happy Hours & Deals" }} />
-      <Marketing.Screen name="Posts" component={PostsScreen} options={{ title: "Business Posts" }} />
-    </Marketing.Navigator>
+    <MarketingProvider>
+      <Marketing.Navigator screenOptions={stackOptions}>
+        <Marketing.Screen name="MarketingHub" component={MarketingHubScreen} options={hub} />
+        <Marketing.Screen name="Campaigns" component={CampaignsScreen} options={{ title: "Influencer Campaigns" }} />
+        <Marketing.Screen
+          name="NewCampaign"
+          component={NewCampaignScreen}
+          options={({ route }) => ({ title: route.params?.campaignId ? "Edit campaign" : "New campaign" })}
+        />
+        <Marketing.Screen name="Analytics" component={AnalyticsScreen} options={{ title: "Analytics & ROI" }} />
+        <Marketing.Screen name="Google" component={GoogleScreen} options={{ title: "Google Management" }} />
+        <Marketing.Screen name="Social" component={SocialScreen} options={{ title: "Social Media" }} />
+        <Marketing.Screen name="Messaging" component={MessagingScreen} options={{ title: "SMS & Picture Messages" }} />
+        <Marketing.Screen name="Vouchers" component={VouchersScreen} options={{ title: "Vouchers & Gift Cards" }} />
+        <Marketing.Screen name="Deals" component={DealsScreen} options={{ title: "Happy Hours & Deals" }} />
+        <Marketing.Screen name="Posts" component={PostsScreen} options={{ title: "Business Posts" }} />
+      </Marketing.Navigator>
+    </MarketingProvider>
   );
 }
 
