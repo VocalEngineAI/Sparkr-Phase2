@@ -1,19 +1,25 @@
 import React, { useState } from "react";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@sparkr/ui";
-import { mockBusiness } from "@sparkr/shared";
-import { InfoBanner, ListCard, Screen, Section, SwitchRow, Text } from "../../../components/business/kit";
-import { TIER_COLORS } from "../../../components/business/TierBadge";
+import { mockBusiness, mockCustomers, mockTiers, type MembershipTier } from "@sparkr/shared";
+import { InfoBanner, ListCard, money, Screen, Section, Segmented, SwitchRow, Text } from "../../../components/business/kit";
+import MembershipCard, { type CardFields } from "../../../components/business/MembershipCard";
+import { TIER_COLORS, TIER_LABEL } from "../../../components/business/TierBadge";
 
 // Feature 12: the business-branded virtual card (logo, colours; name, birthday, coin
 // balance, QR, tier). The design is fixed — info can only be added or removed. Joining is
-// free; each business chooses which details it asks for.
+// free; each business chooses which details it asks for. The card is coloured by the
+// member's tier (bronze / silver / gold metal); the selector previews each tier with a
+// demo member from it.
 
-type CardField = "name" | "birthday" | "coins" | "tier" | "qr";
+type CardField = keyof CardFields;
+const TIERS: MembershipTier[] = ["bronze", "silver", "gold"];
+const MEMBER_NO: Record<MembershipTier, string> = { bronze: "0042 7310", silver: "0042 2264", gold: "0042 0186" };
 
 export default function MembershipCardsScreen() {
-  const [fields, setFields] = useState<Record<CardField, boolean>>({
+  const [tier, setTier] = useState<MembershipTier>("gold");
+  const sample = mockCustomers.find((c) => c.tier === tier) ?? mockCustomers[0];
+  const config = mockTiers.find((t) => t.tier === tier);
+  const [fields, setFields] = useState<CardFields>({
     name: true,
     birthday: true,
     coins: true,
@@ -27,40 +33,33 @@ export default function MembershipCardsScreen() {
   return (
     <Screen>
       <Section title="Card preview">
-        <View className="bg-primary rounded-card p-5 aspect-[1.6]">
-          <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center gap-2">
-              <View className="w-9 h-9 rounded-full bg-surface items-center justify-center">
-                <Text className="font-extrabold text-sm">TS</Text>
-              </View>
-              <Text className="font-bold text-white">{mockBusiness.name}</Text>
-            </View>
-            {fields.tier ? (
-              <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: TIER_COLORS.gold }}>
-                <Text className="text-xs font-bold">Gold</Text>
-              </View>
-            ) : null}
+        <Segmented
+          options={TIERS.map((t) => [t, TIER_LABEL[t]] as const)}
+          value={tier}
+          onChange={setTier}
+          className="mb-4"
+        />
+        <MembershipCard
+          tier={tier}
+          businessName={mockBusiness.name}
+          memberName={sample.name}
+          birthday={sample.birthday}
+          coins={sample.coins}
+          memberSince={sample.joined}
+          memberNo={MEMBER_NO[tier]}
+          fields={fields}
+        />
+        {config ? (
+          <View className="flex-row items-center justify-center gap-2 mt-4">
+            <View className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: TIER_COLORS[tier] }} />
+            <Text className="text-xs text-textMuted">
+              {TIER_LABEL[tier]} · {config.rewardPct}% back in coins · {config.threshold ? `from ${money(config.threshold)} a year` : "every member starts here"} ·{" "}
+              {config.members.toLocaleString("en-US")} members
+            </Text>
           </View>
-
-          <View className="flex-1" />
-
-          <View className="flex-row items-end justify-between">
-            <View>
-              {fields.name ? <Text className="text-xl font-bold text-white">Maya Rodriguez</Text> : null}
-              {fields.birthday ? <Text className="text-xs text-primaryLight mt-0.5">Birthday · Dec 4</Text> : null}
-              {fields.coins ? (
-                <Text className="text-sm font-semibold text-white mt-2">86 coins · $86</Text>
-              ) : null}
-            </View>
-            {fields.qr ? (
-              <View className="bg-surface rounded-xl p-2">
-                <Ionicons name="qr-code" size={44} color={colors.text} />
-              </View>
-            ) : null}
-          </View>
-        </View>
-        <Text className="text-xs text-textMuted mt-2">
-          Uses your logo and brand colour. Updates in real time as coins and tier change.
+        ) : null}
+        <Text className="text-xs text-textMuted mt-2 text-center">
+          Each member's card takes their tier's colour and updates in real time as coins and tier change.
         </Text>
       </Section>
 

@@ -14,7 +14,7 @@ const FEATURES: {
   description: string;
 }[] = [
   { route: "CustomerDatabase", icon: "people", title: "Customer Database", description: "View all members and their information." },
-  { route: "Segments", icon: "funnel", title: "Customer Segments", description: "Filter by birthdays, check-ins, inactive customers and more." },
+  { route: "Segments", icon: "funnel", title: "Customer Segments", description: "Group members by birthday, check-ins or inactivity, and message them by SMS or picture message." },
   { route: "ImportCustomers", icon: "cloud-upload", title: "Import Customers", description: "Upload CSV files and send welcome messages." },
   { route: "MembershipCards", icon: "card", title: "Memberships & Cards", description: "Manage your business-branded membership card." },
   { route: "MembershipTiers", icon: "ribbon", title: "Membership Tiers", description: "Bronze, Silver and Gold, plus member promotions." },

@@ -64,6 +64,27 @@ export type CoinLedgerEntry = {
   time: string;
 };
 
+/**
+ * One movement in a member's coin balance, for their history on the customer page. Newest
+ * first; the running balance is worked out from the member's current `coins`.
+ */
+export type CustomerCoinEntry = {
+  id: string;
+  customerId: string;
+  /** earn = on a bill · redeem = paid part of a bill · expire = unused for 12 months · bonus = welcome / birthday / tier. */
+  kind: "earn" | "redeem" | "expire" | "bonus";
+  coins: number;
+  /** The bill the coins were earned on or paid towards. */
+  bill?: number;
+  /** Display date, e.g. "Nov 30". */
+  date: string;
+  /** Month group, e.g. "November 2026". */
+  month: string;
+  branch?: "Grand St" | "Williamsburg";
+  /** Short reason, used for bonuses and expiries. */
+  note?: string;
+};
+
 /** Customer wallet top-up package (opt-in per business, slide 36). */
 export type TopUpPackage = {
   id: string;
