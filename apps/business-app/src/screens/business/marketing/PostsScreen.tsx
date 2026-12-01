@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Image, Share, View } from "react-native";
+import { Share, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors } from "@sparkr/ui";
@@ -20,6 +20,7 @@ import {
   toneColors,
   useHeaderButton,
 } from "../../../components/business/kit";
+import { MediaFrame } from "../../../components/business/marketing/MediaFrame";
 import { PostComposerSheet } from "../../../components/business/marketing/PostComposerSheet";
 import { ReelViewer } from "../../../components/business/marketing/ReelViewer";
 import { PickerSheet } from "../../../components/business/Picker";
@@ -246,20 +247,26 @@ function FeedPost({
         onPress={onOpen}
         accessibilityLabel={reel ? "Play reel" : undefined}
       >
-      <LinearGradient colors={[from, to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ aspectRatio: reel ? 4 / 5 : 1, alignItems: "center", justifyContent: "center" }}>
-        {p.mediaUri ? <Image source={{ uri: p.mediaUri }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} resizeMode="cover" /> : null}
+      {/* Photos render through MediaFrame so the framing chosen in Adjust is what shows. Videos
+          (no thumbnail without the backend) sit on the tone gradient with a play button. */}
+      <MediaFrame uri={p.mediaUri} kind={p.kind} layout={p.layout}>
+        {!p.mediaUri || reel ? (
+          <LinearGradient colors={[from, to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+        ) : null}
+        <View className="absolute inset-0 items-center justify-center" pointerEvents="none">
         {reel ? (
           <Ionicons name="play-circle" size={64} color={colors.white} />
         ) : !p.mediaUri ? (
           <Ionicons name="image-outline" size={56} color="rgba(255,255,255,0.7)" />
         ) : null}
+        </View>
         {reel ? (
           <View className="absolute top-3 right-3 flex-row items-center gap-1 rounded-full px-2 py-1" style={{ backgroundColor: "rgba(31,42,72,0.45)" }}>
             <Ionicons name="videocam" size={12} color={colors.white} />
             <Text className="text-white text-[11px] font-bold">Reel</Text>
           </View>
         ) : null}
-      </LinearGradient>
+      </MediaFrame>
       </Button>
 
       {/* Stats row: views · likes · saves, share on the right */}

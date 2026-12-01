@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { mockBusiness, type BusinessPost } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import { Avatar, Button, compact, Text } from "../kit";
+import { layoutTransform } from "./MediaFrame";
 
 // Full-screen reel player, Instagram style: one reel per screen, swipe up or down to move
 // between them, and when a reel ends the next one slides up and starts on its own (the last
@@ -99,7 +100,10 @@ export function ReelViewer({
             <View key={r.id} style={{ width, height }}>
               {/* Only the active page carries the player; others show a still frame. */}
               {i === index ? (
-                <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} />
+                // The reel fills the screen with the framing chosen in Adjust applied.
+                <View style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}>
+                  <VideoView player={player} style={[StyleSheet.absoluteFill, layoutTransform(r.layout, width, height)]} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} />
+                </View>
               ) : (
                 <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.text, alignItems: "center", justifyContent: "center" }]}>
                   <Ionicons name="play-circle" size={64} color="rgba(255,255,255,0.5)" />

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Image, StyleSheet, View, type ViewStyle } from "react-native";
+import { Image, StyleSheet, View, type ImageStyle, type ViewStyle } from "react-native";
 import { VideoView, type VideoPlayer } from "expo-video";
 import type { MediaLayout } from "@sparkr/shared";
 
@@ -14,7 +14,7 @@ export const aspectFor = (kind: "photo" | "video") => (kind === "video" ? REEL_A
 export const DEFAULT_LAYOUT: MediaLayout = { scale: 1, x: 0, y: 0 };
 
 /** Transform for media that already covers a `w`×`h` frame. */
-export function layoutTransform(layout: MediaLayout | undefined, w: number, h: number): ViewStyle | undefined {
+export function layoutTransform(layout: MediaLayout | undefined, w: number, h: number): Pick<ViewStyle & ImageStyle, "transform"> | undefined {
   if (!layout) return undefined;
   return { transform: [{ translateX: layout.x * w }, { translateY: layout.y * h }, { scale: layout.scale }] };
 }
