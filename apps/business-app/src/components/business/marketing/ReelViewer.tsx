@@ -1,0 +1,164 @@
+import React, { useEffect, useRef, useState } from "react";
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
+import { useEventListener } from "expo";
+import { useVideoPlayer, VideoView } from "expo-video";
+import { Ionicons } from "@expo/vector-icons";
+import { mockBusiness, type BusinessPost } from "@sparkr/shared";
+import { colors } from "@sparkr/ui";
+import { Avatar, Button, compact, Text } from "../kit";
+
+// Full-screen reel player, Instagram style: one reel per screen, swipe up or down to move
+// between them, and when a reel ends the next one slides up and starts on its own (the last
+// one replays). Tap to pause and resume. One player is reused across pages; its
+// source is swapped as the active page changes.
+//
+// Sample reels have no video yet, so they play the welcome reel as a stand-in until uploads
+// come with the backend.
+
+const PLACEHOLDER = require("../../../../assets/welcome/welcome-reel.mp4");
+const sourceOf = (p: BusinessPost) => (p.mediaUri ? { uri: p.mediaUri } : PLACEHOLDER);
+
+export function ReelViewer({
+  reels,
+  startIndex,
+  visible,
+  onClose,
+}: {
+  reels: BusinessPost[];
+  startIndex: number;
+  visible: boolean;
+  onClose: () => void;
+}) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const [index, setIndex] = useState(startIndex);
+  const [paused, setPaused] = useState(false);
+  const current = reels[index];
+
+  const player = useVideoPlayer(current ? sourceOf(current) : null, (p) => {
+    p.loop = false;
+  });
+
+  // Opening: jump to the tapped reel and start it.
+  useEffect(() => {
+    if (!visible) {
+      player.pause();
+      return;
+    }
+    setIndex(startIndex);
+    setPaused(false);
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: startIndex * height, animated: false }));
+  }, [visible, startIndex]);
+
+  // Page change: swap the clip and play from the top.
+  useEffect(() => {
+    if (!visible || !current) return;
+    player.replace(sourceOf(current));
+    player.currentTime = 0;
+    player.play();
+    setPaused(false);
+  }, [visible, index]);
+
+  const goTo = (i: number) => {
+    scrollRef.current?.scrollTo({ y: i * height, animated: true });
+    setIndex(i);
+  };
+
+  // One after another: when a reel ends, the next slides up; the last one replays.
+  useEventListener(player, "playToEnd", () => {
+    if (index + 1 < reels.length) goTo(index + 1);
+    else player.replay();
+  });
+
+  const togglePause = () => {
+    if (paused) player.play();
+    else player.pause();
+    setPaused(!paused);
+  };
+
+  if (!current) return null;
+
+  return (
+    <Modal visible={visible} animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+      <StatusBar style="light" />
+      <View style={{ flex: 1, backgroundColor: colors.text }}>
+        <ScrollView
+          ref={scrollRef}
+          pagingEnabled
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+          onMomentumScrollEnd={(e) => {
+            const i = Math.round(e.nativeEvent.contentOffset.y / height);
+            if (i !== index) setIndex(i);
+          }}
+        >
+          {reels.map((r, i) => (
+            <View key={r.id} style={{ width, height }}>
+              {/* Only the active page carries the player; others show a still frame. */}
+              {i === index ? (
+                <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} />
+              ) : (
+                <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.text, alignItems: "center", justifyContent: "center" }]}>
+                  <Ionicons name="play-circle" size={64} color="rgba(255,255,255,0.5)" />
+                </View>
+              )}
+
+              {/* Tap zone: a plain Pressable on purpose — it is the video surface, not a button. */}
+              <Pressable style={StyleSheet.absoluteFill} onPress={togglePause} accessibilityRole="button" accessibilityLabel={paused ? "Play" : "Pause"} />
+              {i === index && paused ? (
+                <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}>
+                  <Ionicons name="play" size={72} color="rgba(255,255,255,0.85)" />
+                </View>
+              ) : null}
+
+              {/* Caption, bottom-left */}
+              <View pointerEvents="none" style={{ position: "absolute", left: 16, right: 84, bottom: insets.bottom + 24 }}>
+                <View className="flex-row items-center gap-2.5 mb-3">
+                  <Avatar name={mockBusiness.name} size={34} />
+                  <Text className="text-white font-bold text-[14px]">{mockBusiness.name}</Text>
+                  {r.sponsoredDaysLeft ? <Text className="text-white/80 text-xs">· Sponsored</Text> : null}
+                </View>
+                <Text className="text-white text-sm leading-5">{r.caption}</Text>
+                {r.linkedVoucher ? (
+                  <View className="flex-row items-center gap-1.5 mt-2 self-start rounded-full px-2.5 py-1" style={{ backgroundColor: "rgba(255,255,255,0.18)" }}>
+                    <Ionicons name="gift-outline" size={13} color={colors.white} />
+                    <Text className="text-white text-xs font-semibold">{r.linkedVoucher}</Text>
+                  </View>
+                ) : null}
+              </View>
+
+              {/* Stats rail, bottom-right */}
+              <View pointerEvents="none" style={{ position: "absolute", right: 14, bottom: insets.bottom + 28, alignItems: "center", gap: 18 }}>
+                <Rail icon="eye-outline" value={r.views} />
+                <Rail icon="heart-outline" value={r.likes} />
+                <Rail icon="bookmark-outline" value={r.saves} />
+              </View>
+            </View>
+          ))}
+        </ScrollView>
+
+        {/* Close and position, over everything */}
+        <View style={{ position: "absolute", top: insets.top + 8, left: 8, right: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <Button variant="ghost" size="icon" className="w-11 h-11 active:bg-white/15" onPress={onClose} accessibilityLabel="Close">
+            <Ionicons name="close" size={28} color={colors.white} />
+          </Button>
+          <Text className="text-white/85 text-xs font-semibold">
+            {index + 1} / {reels.length}
+          </Text>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+function Rail({ icon, value }: { icon: React.ComponentProps<typeof Ionicons>["name"]; value: number }) {
+  return (
+    <View style={{ alignItems: "center", gap: 3 }}>
+      <Ionicons name={icon} size={28} color={colors.white} />
+      <Text className="text-white text-xs font-semibold">{compact(value)}</Text>
+    </View>
+  );
+}

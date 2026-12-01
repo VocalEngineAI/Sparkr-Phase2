@@ -709,4 +709,14 @@ export const mockBusinessPosts: BusinessPost[] = [
     saves: 58,
     views: 1990,
   },
+  {
+    id: "bp_5",
+    caption: "Friday at the counter: twelve seats, one chef, sake on tap.",
+    kind: "video",
+    time: "2 weeks ago",
+    likes: 298,
+    saves: 74,
+    views: 4410,
+    linkedVoucher: "Omakase for two",
+  },
 ];

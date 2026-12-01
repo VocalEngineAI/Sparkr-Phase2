@@ -226,6 +226,12 @@ export type Deal = {
 
 // --- Feature 8: Business posts ----------------------------------------------
 
+/**
+ * How a post's media is framed for display: zoom and offset inside the frame it is shown in
+ * (square for photos, 4:5 for reels). `x` / `y` are fractions of the frame size, 0 = centred.
+ */
+export type MediaLayout = { scale: number; x: number; y: number };
+
 export type BusinessPost = {
   id: string;
   caption: string;
@@ -239,6 +245,8 @@ export type BusinessPost = {
   sponsoredDaysLeft?: number;
   /** Local photo/video URI for posts made on the device; uploads come with the backend. */
   mediaUri?: string;
+  /** Framing chosen in the composer's Adjust step; omitted = centred, no zoom. */
+  layout?: MediaLayout;
 };
 
 /** An influencer in the business's "Find influencers" search (slide 41). */
