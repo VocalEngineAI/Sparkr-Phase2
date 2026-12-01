@@ -9,11 +9,11 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@sparkr/ui";
+import { colors, shadows } from "@sparkr/ui";
 import { Text } from "../ui/text";
 
-// "Congratulations!" card over a dimmed screen: amber badge with confetti, message, a
-// dotted spinner, then `onDone` fires after `delayMs` (the redirect the copy promises).
+// "Congratulations!" card over a dimmed screen: blue badge with blue / peach / coral
+// confetti, message, a dotted spinner, then `onDone` fires after `delayMs`.
 type Props = {
   visible: boolean;
   title?: string;
@@ -23,20 +23,20 @@ type Props = {
 };
 
 const BADGE_BOX = 184; // area the badge and its confetti share
-const BADGE = 96; // the amber circle
+const BADGE = 96; // the blue circle
 
 // Confetti around the badge: angle clockwise from 12 o'clock, distance from the centre
-// (the badge's edge is at 48), dot size. Spread unevenly on purpose so it reads as
+// (the badge's edge is at 48), dot size, colour. Spread unevenly on purpose so it reads as
 // scattered, not as a ring.
-const CONFETTI: [angle: number, radius: number, size: number][] = [
-  [18, 80, 9],
-  [62, 72, 5],
-  [112, 84, 7],
-  [158, 70, 4],
-  [206, 78, 10],
-  [252, 86, 6],
-  [296, 69, 5],
-  [338, 88, 7],
+const CONFETTI: [angle: number, radius: number, size: number, color: string][] = [
+  [18, 80, 9, colors.peach],
+  [62, 72, 5, colors.coral],
+  [112, 84, 7, colors.blue],
+  [158, 70, 4, colors.peach],
+  [206, 78, 10, colors.coral],
+  [252, 86, 6, colors.blue],
+  [296, 69, 5, colors.peach],
+  [338, 88, 7, colors.coral],
 ];
 
 function onRing(angleDeg: number, radius: number, size: number, box: number) {
@@ -64,21 +64,18 @@ export default function CongratsModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={() => {}}>
-      <View className="flex-1 items-center justify-center px-8" style={{ backgroundColor: "rgba(20,33,61,0.6)" }}>
-        <View className="w-full max-w-[340px] bg-background rounded-[28px] px-8 pt-9 pb-9 items-center">
+      <View className="flex-1 items-center justify-center px-8" style={{ backgroundColor: "rgba(31,42,72,0.55)" }}>
+        <View className="w-full max-w-[340px] bg-surface rounded-[28px] px-8 pt-9 pb-9 items-center" style={shadows.raised}>
           <View style={{ width: BADGE_BOX, height: BADGE_BOX }} className="items-center justify-center mb-6">
-            {CONFETTI.map(([angle, radius, size], i) => (
+            {CONFETTI.map(([angle, radius, size, color], i) => (
               <View
                 key={i}
-                className="absolute bg-accent rounded-full"
-                style={[onRing(angle, radius, size, BADGE_BOX), { opacity: i % 3 === 1 ? 0.6 : 1 }]}
+                className="absolute rounded-full"
+                style={[onRing(angle, radius, size, BADGE_BOX), { backgroundColor: color, opacity: i % 3 === 1 ? 0.7 : 1 }]}
               />
             ))}
-            <View
-              style={{ width: BADGE, height: BADGE, borderRadius: BADGE / 2 }}
-              className="bg-accent items-center justify-center"
-            >
-              <Ionicons name="person" size={44} color={colors.navy} />
+            <View style={{ width: BADGE, height: BADGE, borderRadius: BADGE / 2 }} className="bg-primary items-center justify-center">
+              <Ionicons name="checkmark" size={48} color={colors.white} />
             </View>
           </View>
 
@@ -94,7 +91,7 @@ export default function CongratsModal({
 
 // Eight dots on a ring, turning clockwise, sized like a comet: going clockwise from
 // 12 o'clock the dots start smallest and grow steadily all the way round, so the head
-// arriving back at 12 is the biggest — and the whole trail rotates.
+// arriving back at 12 is the biggest, and the whole trail rotates.
 const SPINNER = 36;
 const SPINNER_DOTS = 8;
 const DOT = 8;
@@ -132,8 +129,7 @@ function SpinnerDot({ angle, rotation }: { angle: number; rotation: SharedValue<
 
   return (
     <Animated.View
-      className="absolute bg-accent rounded-full"
-      style={[onRing(angle, SPINNER / 2 - DOT / 2, DOT, SPINNER), style]}
+      style={[onRing(angle, SPINNER / 2 - DOT / 2, DOT, SPINNER), { position: "absolute", borderRadius: DOT / 2, backgroundColor: colors.primary }, style]}
     />
   );
 }

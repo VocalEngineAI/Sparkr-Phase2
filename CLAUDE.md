@@ -72,15 +72,77 @@ first run — only do that if asked.
 - **Unbuilt screens** render `src/components/PlaceholderScreen.tsx` with an `upcoming`
   list taken from `docs/10-frontend-phase-plan.md`; replace it when building the feature.
 - **Styling** is NativeWind `className` using the token names from `packages/ui/theme.js`
-  (`bg-primary`, `text-textMuted`, `bg-surface`, …). Brand palette: linen `#F1ECE3` is the
-  base/background, navy `#14213D` is ink, buttons and the logo (`primary`), amber `#FFB020` is
-  hints only (`accent`; too light for text on linen). For non-className props (e.g. tab
-  tint colors) import `colors` from `@sparkr/ui`. `theme.js` is plain JS on purpose so
-  `tailwind.config.js` can `require()` it — keep it JS and update `theme.d.ts` alongside.
+  (`bg-primary`, `text-textMuted`, `bg-surface`, …). The visual language is the reference in
+  `sample.jpeg` (repo root): cream page (`background` `#FBF5EC`), periwinkle blue
+  (`primary` `#5D78E3`) for header bands, pill buttons and active states, white floating
+  cards (`surface` + `shadows.card`), soft fills inside cards (`muted`), and coral / peach /
+  green (`coral`, `peach`, `green`, each with a `*Tint`) as accents and status colours. Text is
+  ink (`text`), secondary text `textMuted`. `linen` / `navy` / `amber` are legacy aliases only.
+  For non-className props (tab tints, SVG, shadows) import `colors`, `shadows`, `radii` from
+  `@sparkr/ui`. `theme.js` is plain JS on purpose so `tailwind.config.js` can `require()` it —
+  keep it JS and update `theme.d.ts` alongside.
+- **Page anatomy:** every signed-in screen opens on a blue `HeaderBand` with rounded bottom
+  corners and `Doodles` (little shapes). Hub screens draw the big white title in it; stack
+  screens sit under the blue native header and get the band's tail. A `hero` card floats over
+  the band edge (the sample's balance card). Signed-out screens use `AuthShell`: blue band,
+  white card with underlined `IconField`s, social pills and footer link on the cream page.
+- **Cards = tappable or expandable; everything else flat.** Anything you can tap or expand is
+  its own white card (a `ListRow` with `onPress`, `FeatureCard`, FAQ items, review and deal
+  cards, hub entries), stacked with a 12px gap. Static rows, switch rows, forms, charts and
+  notes sit directly on the cream page with a hairline between rows. `Card` is also used for a
+  single highlight (hero balance, stat tiles, action items). Don't wrap a group in a card just
+  to group it; `ListCard` is a plain stack and does the right thing per row.
 - **Monorepo wiring:** `metro.config.js` adds the repo root to `watchFolders`/`nodeModulesPaths`
   so Metro resolves the workspace packages; `@sparkr/shared` is consumed as raw TS (`main: index.ts`).
-- **Mock data:** new mocks belong in `packages/shared/mocks.ts` with types in `types.ts`.
-  `DashboardScreen.tsx` currently has inline mocks — move them to shared when touching it.
+- **Mock data:** lives in `packages/shared`, split by area — types in `types/*.ts`, data in
+  `mocks/*.ts` (business, home, marketing, customers, bookings, account), re-exported by the
+  `types.ts` / `mocks.ts` barrels. The demo business is **Tang Sushie** (NYC sushi
+  restaurant, owner Kenny Moy) — keep new business-side mocks consistent with it.
+- **Business tabs** are Home · Marketing · Customers · Bookings · More. Every tab except
+  Home is a native stack: a hub screen (`*HubScreen`, no header, large title, list of
+  `FeatureCard`s) → feature screens under the native header. Param lists and screen-prop
+  types live in `src/navigation/businessTypes.ts`; screens are in
+  `src/screens/business/{marketing,customers,bookings,more}/`. Cross-tab links use
+  `navigate("<Tab>", { screen, initial: false })` so the hub stays underneath.
+- **Business UI kit:** `src/components/business/kit.tsx` — build business screens from it:
+  shells `Screen` (props `hub`, `title`, `hero`, `bandContent`), `HeaderBand`, `Page`,
+  `Section`; surfaces `Card` (tones white / tint / primary / accent / warning), `ListCard` (flat row group),
+  `Badge`, `IconCircle`, `IconTile`, `Avatar`, `InfoBanner`, `ProgressBar`, `Dots`,
+  `Doodles`; stats `StatTile`, `StatGrid`, `StatStrip`, `ColorTile`, `BarChart`, `Trend`;
+  rows & controls `ListRow`, `SwitchRow`, `Toggle`, `Segmented` (`onBand` for the blue band),
+  `Chips`, `FeatureCard`, `ActionCircle`, `EmptyState`, `LinkButton`, `Actions`,
+  `useHeaderButton`; helpers `money`, `compact`, `initialsOf`, `toneColors`, `tileTone`,
+  `notYet`. Tones are `primary | accent | warning | success | neutral` (blue / peach / coral /
+  green / grey). `QrScanner.tsx` is the shared camera scanner (ticket entry + cashier coins).
+  Everything tappable is the ui `Button` (pill; variants default / secondary / outline /
+  ghost / destructive) or a native RN control (`Switch`, `TextInput` via ui `Input`) — don't
+  hand-style `Pressable`s. Icons come from `@expo/vector-icons` (Ionicons).
+  The Deals (`deals/common.ts` `D`) and Google (`google.tsx` `G`) sub-kits are palettes
+  derived from the same theme tokens; don't put raw hex values in screens.
+- **Text fields:** `components/business/Field.tsx` is the one text input. The `label` sits in
+  the field while empty and lifts on focus; pass a `hint` (example text, e.g.
+  "name@example.com") that appears once it lifts, and `helper` / `error` for the line beneath.
+  It is the same underline look everywhere (auth cards, business forms, sheets): no box per
+  field. `auth/IconField.tsx` is a thin wrapper, and the Google kit's `GTextField` and the
+  picker's `SelectField` render the same shape. Plain ui `Input` is only for the search pill.
+- **Choosing one option:** `components/business/Picker.tsx` — `PickerSheet` (bottom sheet of
+  option cards; single-select with `value`/`onSelect`, multi with `values`/`onToggle`, or an
+  action menu with no `value` and `destructive` options) and `SelectField` (the field that
+  opens it; `underline` variant for auth cards). Use it instead of `Alert.alert` option lists.
+  `Chips` / `Segmented` remain right for 2–4 short options.
+- **Feedback:** `components/business/Toast.tsx` — `ToastProvider` is mounted in `App.tsx`;
+  call `useToast()` and `toast.success / error / info(message, detail?)` (or `show(msg,
+  "neutral")`) for non-blocking confirmations. Native `Alert.alert` is only for decisions
+  (log out, cancel a booking, disconnect) and for `notYet` placeholders. Form validation
+  errors stay inline under the field.
+- **Marketing create/edit flows are built**: the campaign builder is a stack screen
+  (`NewCampaignScreen`, route `NewCampaign { campaignId? }`, campaigns live in
+  `context/MarketingContext.tsx`); vouchers / gift cards, posts, social posts, SMS scheduling,
+  influencer profiles and change requests are sheets in `components/business/marketing/`.
+  Media picking goes through `lib/media.ts` (expo-image-picker); the Analytics report PDF
+  and text share through `lib/report.ts` (expo-print + expo-sharing). Wizards elsewhere
+  (promo codes, phone bookings, tier thresholds, profile photos, settings) still call
+  `notYet()` with a description of the flow.
 
 ## Docs index
 

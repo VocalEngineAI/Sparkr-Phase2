@@ -14,6 +14,7 @@ import { AuthProvider } from "./src/context/AuthContext";
 import { SplashDoneContext } from "./src/context/SplashContext";
 import RootNavigator from "./src/navigation/RootNavigator";
 import AnimatedSplash from "./src/components/splash/AnimatedSplash";
+import { ToastProvider } from "./src/components/business/Toast";
 
 // Keep the native splash up until AnimatedSplash has drawn its identical first frame,
 // then hide it instantly (no fade) so the hand-off is invisible.
@@ -21,9 +22,12 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ duration: 0, fade: false });
 
 export default function App() {
+  // splashDone flips when the splash starts its exit, so the welcome reel is already moving
+  // behind the fade; splashGone unmounts it once the exit has finished.
   const [splashDone, setSplashDone] = useState(false);
-  // The splash's wordmark is set in DM Sans. Its opening (white screen, falling ball) has
-  // no text, so the splash shows from the first frame while the fonts finish loading.
+  const [splashGone, setSplashGone] = useState(false);
+  // The splash draws no text (cream page, falling ball, logo tile), so it shows from the
+  // first frame while DM Sans finishes loading for the screens beneath it.
   const [fontsLoaded] = useFonts({
     DMSans_400Regular,
     DMSans_500Medium,
@@ -35,10 +39,12 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <SplashDoneContext.Provider value={splashDone}>
-          {fontsLoaded ? <RootNavigator /> : null}
-        </SplashDoneContext.Provider>
-        {splashDone ? null : <AnimatedSplash onFinish={() => setSplashDone(true)} />}
+        <ToastProvider>
+          <SplashDoneContext.Provider value={splashDone}>
+            {fontsLoaded ? <RootNavigator /> : null}
+          </SplashDoneContext.Provider>
+        </ToastProvider>
+        {splashGone ? null : <AnimatedSplash onFinishing={() => setSplashDone(true)} onFinish={() => setSplashGone(true)} />}
       </AuthProvider>
     </SafeAreaProvider>
   );

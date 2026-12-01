@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Image, Pressable, StyleSheet, TextStyle, View, useWindowDimensions } from "react-native";
+import { Image, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -11,67 +11,67 @@ import Animated, {
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { colors } from "@sparkr/ui";
-import FlipLetters, { LETTER_TAIL } from "./FlipLetters";
 
 /*
- * In-app half of the splash. The native splash (app.json → expo-splash-screen) is the plain
- * app background; this component takes over with the same blank frame, then plays:
+ * In-app half of the splash. The native splash (app.json) is a plain periwinkle page; this
+ * component takes over with the same blank frame, then plays:
  *
- *   a navy ball drops in from the top → lands at the centre, squashes and bounces once →
- *   swells until it floods the whole screen navy → the S mark fades in and "SPARKR MEDIA"
- *   flips letter by letter beneath it, around each letter's horizontal axis → fade into
- *   the app.
+ *   a cream ball drops in from the top → lands at the centre, squashes and bounces once →
+ *   on landing it splashes: the ball swells until cream floods the whole screen → the
+ *   Sparkr logo tile (the app icon) pulses in at the centre → rests → fade into the app.
  *
  * Tap anywhere to skip.
  */
 
-const BALL = 72; // diameter, px
+const BALL = 80; // diameter, px
+const TILE = 112; // the logo tile
+const TILE_RADIUS = Math.round(TILE * 0.24); // the icon's own corner rounding
 
-// assets/splash-s.png is a navy silhouette, so it tints linen to read on the navy fill.
-const S_LOGO_WIDTH = 60;
-const S_LOGO_HEIGHT = Math.round((S_LOGO_WIDTH * 437) / 480);
+// The app icon itself (assets/icon.png at 512), so the splash and the home screen match.
+const LOGO = require("../../../assets/brand/sparkr-tile.png");
 
 const TIMING = {
-  hold: 250, // plain white, exactly like the native splash
+  hold: 250, // plain periwinkle, exactly like the native splash
   drop: 650,
   bounceUp: 280,
   bounceDown: 300,
-  settle: 120,
-  fill: 750,
-  logoIn: 450,
-  lettersIn: 900, // base per letter; each letter spins a bit faster or slower
-  letterScatter: 1100, // window the letters' start times are scattered over
-  holdEnd: 1000, // finished wordmark stays still before the fade into the welcome screen
-  fadeOut: 500,
+  flood: 620, // ball → full-screen cream
+  logoIn: 520, // the one-beat pulse that brings the tile in
+  holdEnd: 1000, // the logo rests before the fade into the welcome screen
+  fadeOut: 650,
 };
 
-const TITLE = "SPARKR";
-const SUBTITLE = "MEDIA";
-
-export default function AnimatedSplash({ onFinish }: { onFinish: () => void }) {
+export default function AnimatedSplash({ onFinishing, onFinish }: { onFinishing?: () => void; onFinish: () => void }) {
   const { width: W, height: H } = useWindowDimensions();
   const [ready, setReady] = useState(false);
-  const [filled, setFilled] = useState(false);
-  const [showLockup, setShowLockup] = useState(false);
+  const [flooded, setFlooded] = useState(false); // status bar flips to dark once the cream is up
   const finished = useRef(false);
 
   const ballY = useSharedValue(-(H / 2 + BALL)); // starts just above the top edge
   const ballScaleX = useSharedValue(1);
   const ballScaleY = useSharedValue(1);
-  const ballGrow = useSharedValue(1); // 1 = ball, FILL_SCALE = covers the screen
+  const flood = useSharedValue(1); // uniform scale of the ball; grows until it covers the corners
+  const logoOpacity = useSharedValue(0);
+  const logoScale = useSharedValue(0.7);
   const screenOpacity = useSharedValue(1);
+  const screenScale = useSharedValue(1);
 
-  // Scale that takes the ball's circle past every screen corner.
-  const fillScale = (Math.hypot(W, H) / BALL) * 1.05;
+  // The ball is centred, so it must reach the corners: the diagonal as a multiple of its
+  // diameter, with a little spare so no blue peeks out while it is still squashed.
+  const floodScale = (Math.hypot(W, H) / BALL) * 1.08;
 
+  // Exit: the whole page zooms gently towards the viewer while it fades, so the welcome
+  // reel (already playing underneath) appears as if the camera pushed through the splash.
   const finish = useCallback(() => {
     if (finished.current) return;
     finished.current = true;
-    screenOpacity.value = withTiming(0, { duration: TIMING.fadeOut });
+    onFinishing?.();
+    screenOpacity.value = withTiming(0, { duration: TIMING.fadeOut, easing: Easing.in(Easing.quad) });
+    screenScale.value = withTiming(1.08, { duration: TIMING.fadeOut, easing: Easing.out(Easing.cubic) });
     setTimeout(onFinish, TIMING.fadeOut);
-  }, [onFinish]);
+  }, [onFinish, onFinishing]);
 
-  // First frame is plain white, identical to the native splash, so swap it in right away.
+  // First frame is plain periwinkle, identical to the native splash, so swap it in right away.
   useEffect(() => {
     requestAnimationFrame(() => {
       SplashScreen.hide();
@@ -90,7 +90,7 @@ export default function AnimatedSplash({ onFinish }: { onFinish: () => void }) {
       if (!alive()) return;
 
       // Drop under gravity, squash on impact, one bounce, settle.
-      const bounceHeight = -H * 0.16;
+      const bounceHeight = -H * 0.14;
       ballY.value = withSequence(
         withTiming(0, { duration: TIMING.drop, easing: Easing.in(Easing.quad) }),
         withTiming(bounceHeight, { duration: TIMING.bounceUp, easing: Easing.out(Easing.quad) }),
@@ -114,23 +114,26 @@ export default function AnimatedSplash({ onFinish }: { onFinish: () => void }) {
       };
       squash(0.22, TIMING.drop);
       squash(0.1, TIMING.drop + TIMING.bounceUp + TIMING.bounceDown);
-      await wait(TIMING.drop + TIMING.bounceUp + TIMING.bounceDown + TIMING.settle);
+      await wait(TIMING.drop + TIMING.bounceUp + TIMING.bounceDown);
       if (!alive()) return;
 
-      // Swell until the circle covers the screen.
-      ballGrow.value = withTiming(fillScale, {
-        duration: TIMING.fill,
-        easing: Easing.inOut(Easing.cubic),
-      });
-      await wait(TIMING.fill * 0.55);
+      // Second landing: the splash. The ball swells fast then eases as the cream reaches
+      // the corners, like a drop spreading across the page.
+      flood.value = withDelay(60, withTiming(floodScale, { duration: TIMING.flood, easing: Easing.out(Easing.cubic) }));
+      await wait(60 + TIMING.flood * 0.45);
       if (!alive()) return;
-      setFilled(true); // light status bar once the blue is behind it
-      await wait(TIMING.fill * 0.45);
+      setFlooded(true);
+      await wait(TIMING.flood * 0.55);
       if (!alive()) return;
 
-      setShowLockup(true);
-      const lettersTotal = TIMING.letterScatter + TIMING.lettersIn * LETTER_TAIL;
-      await wait(lettersTotal + TIMING.holdEnd);
+      // The logo pulses in: one beat, swelling just past full size and easing back to rest.
+      // A single sequence on the UI thread, so nothing restarts it mid-motion.
+      logoOpacity.value = withTiming(1, { duration: 180, easing: Easing.out(Easing.quad) });
+      logoScale.value = withSequence(
+        withTiming(1.1, { duration: 260, easing: Easing.out(Easing.cubic) }),
+        withTiming(1, { duration: 260, easing: Easing.inOut(Easing.quad) })
+      );
+      await wait(TIMING.logoIn + TIMING.holdEnd);
       if (alive()) finish();
     })();
 
@@ -142,99 +145,58 @@ export default function AnimatedSplash({ onFinish }: { onFinish: () => void }) {
   const ballStyle = useAnimatedStyle(() => ({
     transform: [
       { translateY: ballY.value },
-      { scaleX: ballScaleX.value * ballGrow.value },
-      { scaleY: ballScaleY.value * ballGrow.value },
+      { scaleX: ballScaleX.value * flood.value },
+      { scaleY: ballScaleY.value * flood.value },
     ],
   }));
-  const screenStyle = useAnimatedStyle(() => ({ opacity: screenOpacity.value }));
+  const logoStyle = useAnimatedStyle(() => ({
+    opacity: logoOpacity.value,
+    transform: [{ scale: logoScale.value }],
+  }));
+  const screenStyle = useAnimatedStyle(() => ({ opacity: screenOpacity.value, transform: [{ scale: screenScale.value }] }));
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.root, screenStyle]}>
-      <StatusBar style={filled ? "light" : "dark"} />
+      <StatusBar style={flooded ? "dark" : "light"} />
       <Pressable style={StyleSheet.absoluteFill} onPress={finish}>
+        {/* The ball, which becomes the page */}
         <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
           <Animated.View style={[styles.ball, ballStyle]} />
         </View>
 
-        {showLockup && (
-          <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
-            <LogoMark />
-            <View style={styles.wordRow}>
-              <FlipLetters
-                text={TITLE}
-                style={styles.title}
-                scatter={TIMING.letterScatter}
-                duration={TIMING.lettersIn}
-              />
-              <View style={styles.wordSpacer} />
-              <FlipLetters
-                text={SUBTITLE}
-                style={styles.subtitle}
-                scatter={TIMING.letterScatter}
-                duration={TIMING.lettersIn}
-                seed={37} // a different pattern from SPARKR's
-              />
-            </View>
-          </View>
-        )}
+        {/* The logo tile */}
+        <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
+          <Animated.View style={[styles.tile, logoStyle]}>
+            <Image
+              source={LOGO}
+              // Explicit size: with only absoluteFill, RN sizes a bundled image to its own
+              // pixels (512) and the tile would clip to a plain gradient corner.
+              style={styles.logo}
+              resizeMode="cover"
+              fadeDuration={0} // Android fades images in over 300ms by default
+            />
+          </Animated.View>
+        </View>
       </Pressable>
     </Animated.View>
   );
 }
 
-// The S mark above the wordmark: fades up into place as the letters start flipping in.
-function LogoMark() {
-  const appear = useSharedValue(0);
-
-  useEffect(() => {
-    appear.value = withTiming(1, { duration: TIMING.logoIn, easing: Easing.out(Easing.cubic) });
-  }, []);
-
-  const style = useAnimatedStyle(() => ({
-    opacity: appear.value,
-    transform: [{ translateY: (1 - appear.value) * 12 }, { scale: 0.86 + appear.value * 0.14 }],
-  }));
-
-  return (
-    <Animated.View style={style}>
-      <Image
-        source={require("../../../assets/splash-s.png")}
-        style={styles.logo}
-        resizeMode="contain"
-        fadeDuration={0} // Android fades images in over 300ms by default
-      />
-    </Animated.View>
-  );
-}
-
 const styles = StyleSheet.create({
-  root: { backgroundColor: colors.background, zIndex: 100 },
+  root: { backgroundColor: colors.primary, zIndex: 100 },
   center: { alignItems: "center", justifyContent: "center" },
   ball: {
     width: BALL,
     height: BALL,
     borderRadius: BALL / 2,
-    backgroundColor: colors.navy,
+    backgroundColor: colors.background,
   },
-  logo: {
-    width: S_LOGO_WIDTH,
-    height: S_LOGO_HEIGHT,
-    tintColor: colors.linen,
+  tile: {
+    width: TILE,
+    height: TILE,
+    borderRadius: TILE_RADIUS,
+    overflow: "hidden",
+    backgroundColor: colors.background,
   },
-  // "SPARKR MEDIA" reads as one line; the weight carries the hierarchy instead of size.
-  wordRow: { flexDirection: "row", alignItems: "center", marginTop: 16 },
-  wordSpacer: { width: 11 },
-  // FlipLetters applies these to every letter, so spacing belongs on the row, not here.
-  title: {
-    color: colors.linen,
-    fontFamily: "DMSans_800ExtraBold",
-    fontSize: 28,
-    letterSpacing: 1.5,
-  } as TextStyle,
-  subtitle: {
-    color: colors.linen,
-    fontFamily: "DMSans_500Medium",
-    fontSize: 28,
-    letterSpacing: 1.5,
-  } as TextStyle,
+  logo: { width: TILE, height: TILE },
 });

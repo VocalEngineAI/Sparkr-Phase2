@@ -9,7 +9,7 @@ import ForgotPasswordScreen from "../screens/auth/ForgotPasswordScreen";
 import ResetPasswordScreen from "../screens/auth/ResetPasswordScreen";
 import FillProfileScreen from "../screens/auth/FillProfileScreen";
 import CapturePhotoScreen from "../screens/auth/CapturePhotoScreen";
-import CreatePinScreen from "../screens/auth/CreatePinScreen";
+import { modalTransition, pushTransition } from "./transitions";
 
 export type AuthRole = "business" | "influencer";
 
@@ -24,16 +24,15 @@ export type AuthStackParamList = {
   ResetPassword: { role: AuthRole; email: string };
   FillProfile: { role: AuthRole; email: string; photoUri?: string };
   CapturePhoto: { role: AuthRole; email: string }; // echoed back to FillProfile with the photo
-  CreatePin: { role: AuthRole };
 };
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();
 
 // Signed-out flow: welcome reel → pick account type → sign up → verify email → profile
-// (→ camera for the photo) → PIN. Login branches off from sign-up.
+// (→ camera for the photo) → signed in. Login branches off from sign-up.
 export default function AuthNavigator() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={{ headerShown: false, ...pushTransition }}>
       <Stack.Screen name="Welcome" component={WelcomeScreen} />
       <Stack.Screen name="ChooseRole" component={ChooseRoleScreen} />
       <Stack.Screen name="CreateAccount" component={CreateAccountScreen} />
@@ -45,9 +44,8 @@ export default function AuthNavigator() {
       <Stack.Screen
         name="CapturePhoto"
         component={CapturePhotoScreen}
-        options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }}
+        options={modalTransition}
       />
-      <Stack.Screen name="CreatePin" component={CreatePinScreen} />
     </Stack.Navigator>
   );
 }

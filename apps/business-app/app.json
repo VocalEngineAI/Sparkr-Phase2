@@ -11,7 +11,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FBF5EC",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -25,7 +25,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFFFFF"
+          "backgroundColor": "#5D78E3"
         }
       ],
       "expo-video",
@@ -34,6 +34,14 @@
         "expo-camera",
         {
           "cameraPermission": "Sparkr uses the camera to take your profile photo."
+        }
+      ],
+      "expo-video",
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Sparkr uses your photos for business posts and picture messages."
         }
       ]
     ]

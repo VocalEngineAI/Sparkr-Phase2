@@ -1,36 +1,218 @@
 import React from "react";
+import { View } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { Text } from "react-native";
-import DashboardScreen from "../screens/business/DashboardScreen";
-import CampaignsScreen from "../screens/business/CampaignsScreen";
-import MarketingScreen from "../screens/business/MarketingScreen";
-import CustomersScreen from "../screens/business/CustomersScreen";
-import ReservationsScreen from "../screens/business/ReservationsScreen";
-import EventsScreen from "../screens/business/EventsScreen";
-import MoreScreen from "../screens/business/MoreScreen";
-import { colors } from "@sparkr/ui";
+import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
+import { Ionicons } from "@expo/vector-icons";
+import { colors, shadows } from "@sparkr/ui";
+import type {
+  BookingsStackParamList,
+  BusinessTabParamList,
+  CustomersStackParamList,
+  MarketingStackParamList,
+  MoreStackParamList,
+} from "./businessTypes";
+import { modalTransition, pushTransition, tabTransition } from "./transitions";
 
-const Tab = createBottomTabNavigator();
+import HomeScreen from "../screens/business/HomeScreen";
 
-const icon = (emoji: string) =>
-  ({ color }: { color: string }) => <Text style={{ fontSize: 20 }}>{emoji}</Text>;
+import MarketingHubScreen from "../screens/business/marketing/MarketingHubScreen";
+import CampaignsScreen from "../screens/business/marketing/CampaignsScreen";
+import NewCampaignScreen from "../screens/business/marketing/NewCampaignScreen";
+import AnalyticsScreen from "../screens/business/marketing/AnalyticsScreen";
+import GoogleScreen from "../screens/business/marketing/GoogleScreen";
+import SocialScreen from "../screens/business/marketing/SocialScreen";
+import MessagingScreen from "../screens/business/marketing/MessagingScreen";
+import VouchersScreen from "../screens/business/marketing/VouchersScreen";
+import DealsScreen from "../screens/business/marketing/DealsScreen";
+import PostsScreen from "../screens/business/marketing/PostsScreen";
+
+import CustomersHubScreen from "../screens/business/customers/CustomersHubScreen";
+import CustomerDatabaseScreen from "../screens/business/customers/CustomerDatabaseScreen";
+import CustomerDetailScreen from "../screens/business/customers/CustomerDetailScreen";
+import SegmentsScreen from "../screens/business/customers/SegmentsScreen";
+import ImportCustomersScreen from "../screens/business/customers/ImportCustomersScreen";
+import MembershipCardsScreen from "../screens/business/customers/MembershipCardsScreen";
+import MembershipTiersScreen from "../screens/business/customers/MembershipTiersScreen";
+import CoinsScreen from "../screens/business/customers/CoinsScreen";
+import CoinScannerScreen from "../screens/business/customers/CoinScannerScreen";
+import CustomerActivityScreen from "../screens/business/customers/CustomerActivityScreen";
+
+import BookingsHubScreen from "../screens/business/bookings/BookingsHubScreen";
+import ReservationsScreen from "../screens/business/bookings/ReservationsScreen";
+import ReservationSettingsScreen from "../screens/business/bookings/ReservationSettingsScreen";
+import EventsScreen from "../screens/business/bookings/EventsScreen";
+import EventDetailScreen from "../screens/business/bookings/EventDetailScreen";
+import TicketScannerScreen from "../screens/business/bookings/TicketScannerScreen";
+import ReservationChatScreen from "../screens/business/bookings/ReservationChatScreen";
+import NewEventScreen from "../screens/business/bookings/NewEventScreen";
+import { BookingsProvider } from "../context/BookingsContext";
+import { MarketingProvider } from "../context/MarketingContext";
+
+import MoreHubScreen from "../screens/business/more/MoreHubScreen";
+import WalletScreen from "../screens/business/more/WalletScreen";
+import OneTabScreen from "../screens/business/more/OneTabScreen";
+import BusinessProfileScreen from "../screens/business/more/BusinessProfileScreen";
+import SettingsScreen from "../screens/business/more/SettingsScreen";
+import HelpScreen from "../screens/business/more/HelpScreen";
+
+export type { BusinessTabParamList } from "./businessTypes";
+
+// Feature screens sit under a blue native header with white type; the kit's `Screen` draws
+// the band's rounded tail beneath it so header and page read as one shape. Hub screens hide
+// the header and draw their own big-title band.
+export const stackOptions: NativeStackNavigationOptions = {
+  headerShadowVisible: false,
+  headerTintColor: colors.onPrimary,
+  headerTitleStyle: { fontFamily: "DMSans_700Bold", fontSize: 17, color: colors.onPrimary },
+  headerBackButtonDisplayMode: "minimal",
+  headerStyle: { backgroundColor: colors.primary },
+  contentStyle: { backgroundColor: colors.background },
+  ...pushTransition,
+};
+const hub = { headerShown: false } as const;
+const scanner: NativeStackNavigationOptions = { headerShown: false, ...modalTransition };
+
+const Marketing = createNativeStackNavigator<MarketingStackParamList>();
+function MarketingStack() {
+  return (
+    <MarketingProvider>
+      <Marketing.Navigator screenOptions={stackOptions}>
+        <Marketing.Screen name="MarketingHub" component={MarketingHubScreen} options={hub} />
+        <Marketing.Screen name="Campaigns" component={CampaignsScreen} options={{ title: "Influencer Campaigns" }} />
+        <Marketing.Screen
+          name="NewCampaign"
+          component={NewCampaignScreen}
+          options={({ route }) => ({ title: route.params?.campaignId ? "Edit campaign" : "New campaign" })}
+        />
+        <Marketing.Screen name="Analytics" component={AnalyticsScreen} options={{ title: "Analytics & ROI" }} />
+        <Marketing.Screen name="Google" component={GoogleScreen} options={{ title: "Google Management" }} />
+        <Marketing.Screen name="Social" component={SocialScreen} options={{ title: "Social Media" }} />
+        <Marketing.Screen name="Messaging" component={MessagingScreen} options={{ title: "SMS & Picture Messages" }} />
+        <Marketing.Screen name="Vouchers" component={VouchersScreen} options={{ title: "Vouchers & Gift Cards" }} />
+        <Marketing.Screen name="Deals" component={DealsScreen} options={{ title: "Happy Hours & Deals" }} />
+        <Marketing.Screen name="Posts" component={PostsScreen} options={{ title: "Business Posts" }} />
+      </Marketing.Navigator>
+    </MarketingProvider>
+  );
+}
+
+const Customers = createNativeStackNavigator<CustomersStackParamList>();
+function CustomersStack() {
+  return (
+    <Customers.Navigator screenOptions={stackOptions}>
+      <Customers.Screen name="CustomersHub" component={CustomersHubScreen} options={hub} />
+      <Customers.Screen name="CustomerDatabase" component={CustomerDatabaseScreen} options={{ title: "Customer Database" }} />
+      <Customers.Screen name="CustomerDetail" component={CustomerDetailScreen} options={{ title: "Member" }} />
+      <Customers.Screen name="Segments" component={SegmentsScreen} options={{ title: "Customer Segments" }} />
+      <Customers.Screen name="ImportCustomers" component={ImportCustomersScreen} options={{ title: "Import Customers" }} />
+      <Customers.Screen name="MembershipCards" component={MembershipCardsScreen} options={{ title: "Memberships & Cards" }} />
+      <Customers.Screen name="MembershipTiers" component={MembershipTiersScreen} options={{ title: "Membership Tiers" }} />
+      <Customers.Screen name="Coins" component={CoinsScreen} options={{ title: "Coins & Rewards" }} />
+      <Customers.Screen name="CoinScanner" component={CoinScannerScreen} options={scanner} />
+      <Customers.Screen name="CustomerActivity" component={CustomerActivityScreen} options={{ title: "Customer Activity" }} />
+    </Customers.Navigator>
+  );
+}
+
+const Bookings = createNativeStackNavigator<BookingsStackParamList>();
+function BookingsStack() {
+  return (
+    <BookingsProvider>
+      <Bookings.Navigator screenOptions={stackOptions}>
+        <Bookings.Screen name="BookingsHub" component={BookingsHubScreen} options={hub} />
+        <Bookings.Screen name="Reservations" component={ReservationsScreen} options={{ title: "Reservations & Waitlist" }} />
+        <Bookings.Screen name="ReservationChat" component={ReservationChatScreen} options={{ title: "Message guest" }} />
+        <Bookings.Screen name="ReservationSettings" component={ReservationSettingsScreen} options={{ title: "Booking Settings" }} />
+        <Bookings.Screen name="Events" component={EventsScreen} options={{ title: "Events & Tickets" }} />
+        <Bookings.Screen name="NewEvent" component={NewEventScreen} options={{ title: "New event" }} />
+        <Bookings.Screen name="EventDetail" component={EventDetailScreen} options={{ title: "Event" }} />
+        <Bookings.Screen name="TicketScanner" component={TicketScannerScreen} options={scanner} />
+      </Bookings.Navigator>
+    </BookingsProvider>
+  );
+}
+
+const More = createNativeStackNavigator<MoreStackParamList>();
+function MoreStack() {
+  return (
+    <More.Navigator screenOptions={stackOptions}>
+      <More.Screen name="MoreHub" component={MoreHubScreen} options={hub} />
+      <More.Screen name="Wallet" component={WalletScreen} options={{ title: "Wallet" }} />
+      <More.Screen name="OneTab" component={OneTabScreen} options={{ title: "One-Tab Landing Page" }} />
+      <More.Screen name="BusinessProfile" component={BusinessProfileScreen} options={{ title: "Business Profile" }} />
+      <More.Screen name="Settings" component={SettingsScreen} options={{ title: "Settings" }} />
+      <More.Screen name="Help" component={HelpScreen} options={{ title: "Help & Support" }} />
+    </More.Navigator>
+  );
+}
+
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+
+// Filled glyph for the active tab, outline for the rest.
+const TAB_ICONS: Record<keyof BusinessTabParamList, [IconName, IconName]> = {
+  Home: ["home", "home-outline"],
+  Marketing: ["megaphone", "megaphone-outline"],
+  Customers: ["people", "people-outline"],
+  Bookings: ["calendar", "calendar-outline"],
+  More: ["grid", "grid-outline"],
+};
+
+/** Icon-only tab item: the active one sits in a light-blue pill, like the sample's bottom bar. */
+export function TabIcon({ icon, focused }: { icon: IconName; focused: boolean }) {
+  return (
+    <View
+      style={{
+        width: 48,
+        height: 36,
+        borderRadius: 18,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: focused ? colors.primaryTint : "transparent",
+      }}
+    >
+      <Ionicons name={icon} size={22} color={focused ? colors.primary : colors.textMuted} />
+    </View>
+  );
+}
+
+/** Shared bottom-bar styling for both role navigators: white, rounded top, floating on a shadow. */
+export const tabBarOptions = {
+  headerShown: false,
+  tabBarShowLabel: false,
+  tabBarActiveTintColor: colors.primary,
+  tabBarInactiveTintColor: colors.textMuted,
+  // No explicit height: the navigator adds the home-indicator inset to its default height,
+  // and a fixed height would replace that.
+  tabBarStyle: {
+    backgroundColor: colors.surface,
+    borderTopWidth: 0,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    ...shadows.bar,
+  },
+  tabBarItemStyle: { paddingVertical: 4 },
+  sceneStyle: { backgroundColor: colors.background },
+  ...tabTransition,
+} as const;
+
+const Tab = createBottomTabNavigator<BusinessTabParamList>();
 
 export default function BusinessTabNavigator() {
   return (
     <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-      }}
+      screenOptions={({ route }) => ({
+        ...tabBarOptions,
+        tabBarIcon: ({ focused }) => {
+          const [active, inactive] = TAB_ICONS[route.name];
+          return <TabIcon icon={focused ? active : inactive} focused={focused} />;
+        },
+      })}
     >
-      <Tab.Screen name="Dashboard" component={DashboardScreen} options={{ tabBarIcon: icon("🏠") }} />
-      <Tab.Screen name="Campaigns" component={CampaignsScreen} options={{ tabBarIcon: icon("📣") }} />
-      <Tab.Screen name="Marketing" component={MarketingScreen} options={{ tabBarIcon: icon("🏷️") }} />
-      <Tab.Screen name="Customers" component={CustomersScreen} options={{ tabBarIcon: icon("👥") }} />
-      <Tab.Screen name="Reservations" component={ReservationsScreen} options={{ tabBarIcon: icon("📅") }} />
-      <Tab.Screen name="Events" component={EventsScreen} options={{ tabBarIcon: icon("🎫") }} />
-      <Tab.Screen name="More" component={MoreScreen} options={{ tabBarIcon: icon("⋯") }} />
+      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Marketing" component={MarketingStack} />
+      <Tab.Screen name="Customers" component={CustomersStack} />
+      <Tab.Screen name="Bookings" component={BookingsStack} />
+      <Tab.Screen name="More" component={MoreStack} />
     </Tab.Navigator>
   );
 }

@@ -1,5 +1,11 @@
 // Shared domain types used across business-app, customer-app, and admin-web.
-// Filled in incrementally as each screen/feature is built — see docs/03-07 for the
-// feature definitions these types should model (campaigns, vouchers, reservations, etc).
+// Split by area under ./types — see docs/03-07 for the feature definitions they model.
 
 export type UserRole = "business" | "influencer" | "customer" | "admin";
+
+export * from "./types/business";
+export * from "./types/home";
+export * from "./types/marketing";
+export * from "./types/customers";
+export * from "./types/bookings";
+export * from "./types/account";

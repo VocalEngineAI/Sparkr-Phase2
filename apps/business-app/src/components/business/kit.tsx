@@ -1,0 +1,1034 @@
+// Building blocks shared by the business-side screens, in the app's visual language
+// (see sample.jpeg): cream page, a periwinkle header band with a few playful shapes,
+// white cards floating on a soft shadow, pill buttons and pastel status colours.
+// Everything tappable is the ui `Button` (or a native RN control like `Switch`) so press
+// states, accessibility roles and text colours stay consistent.
+
+import React from "react";
+import { Alert, ScrollView, Switch, View, type ScrollViewProps, type ViewStyle } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import Svg, { Circle, Path, Polygon } from "react-native-svg";
+import { colors, shadows } from "@sparkr/ui";
+import type { PerformanceHighlight, SocialPlatform } from "@sparkr/shared";
+import { Button } from "../ui/button";
+import { Text } from "../ui/text";
+import { cn } from "../../lib/utils";
+
+export type IconName = React.ComponentProps<typeof Ionicons>["name"];
+
+// Gutter used by every screen; `-mx-5` pulls horizontal scrollers back to the edge.
+export const GUTTER = 20;
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+export function money(n: number, cents = false) {
+  const abs = Math.abs(n);
+  const fixed = abs.toFixed(cents ? 2 : abs % 1 === 0 ? 0 : 2);
+  return `${n < 0 ? "-" : ""}$${fixed.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
+}
+
+export function compact(n: number) {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
+  return String(n);
+}
+
+/** Placeholder for actions that need the backend or a flow that isn't built yet. */
+export function notYet(what: string, detail = "This isn't connected yet.") {
+  Alert.alert(what, detail);
+}
+
+export function initialsOf(name: string, max = 2) {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, max)
+    .toUpperCase();
+}
+
+// ---------------------------------------------------------------------------
+// Colour tones (status + decorative)
+// ---------------------------------------------------------------------------
+
+export type Tone = "neutral" | "accent" | "warning" | "success" | "primary";
+
+/** Foreground / tinted background pair for a tone. */
+export function toneColors(tone: Tone): { fg: string; bg: string } {
+  switch (tone) {
+    case "primary":
+      return { fg: colors.primary, bg: colors.primaryTint };
+    case "accent":
+      return { fg: colors.peach, bg: colors.peachTint };
+    case "warning":
+      return { fg: colors.coral, bg: colors.coralTint };
+    case "success":
+      return { fg: colors.green, bg: colors.greenTint };
+    default:
+      return { fg: colors.text, bg: colors.muted };
+  }
+}
+
+/** Rotating palette for lists of tiles, so icon tiles alternate blue / peach / coral / green. */
+export const TILE_TONES: Tone[] = ["primary", "accent", "warning", "success"];
+export const tileTone = (i: number): Tone => TILE_TONES[i % TILE_TONES.length];
+
+// ---------------------------------------------------------------------------
+// Decorative shapes
+// ---------------------------------------------------------------------------
+
+/**
+ * The little triangles, rings and dots scattered over the blue bands and the cream page
+ * in the sample. Absolutely positioned and non-interactive; `variant` picks a layout.
+ */
+export function Doodles({
+  variant = "band",
+  width,
+  height,
+  opacity = 1,
+}: {
+  variant?: "band" | "page" | "corner";
+  width: number;
+  height: number;
+  opacity?: number;
+}) {
+  if (width <= 0 || height <= 0) return null;
+  const w = width;
+  const h = height;
+  const white = "rgba(255,255,255,0.22)";
+  return (
+    <Svg width={w} height={h} pointerEvents="none" style={{ position: "absolute", left: 0, top: 0 }} opacity={opacity}>
+      {variant === "band" ? (
+        <>
+          {/* big translucent circle peeking in from the right edge */}
+          <Circle cx={w - 10} cy={h * 0.15} r={h * 0.55} fill={white} />
+          {/* peach ring */}
+          <Circle cx={w * 0.78} cy={h * 0.74} r={11} stroke={colors.peach} strokeWidth={5} fill="none" />
+          {/* coral triangle */}
+          <Polygon
+            points={`${w * 0.12},${h * 0.82} ${w * 0.12 + 16},${h * 0.82 + 10} ${w * 0.12 + 2},${h * 0.82 + 20}`}
+            fill={colors.coral}
+          />
+          {/* small dots */}
+          <Circle cx={w * 0.3} cy={h * 0.22} r={4} fill={colors.peach} />
+          <Circle cx={w * 0.62} cy={h * 0.3} r={3} fill="rgba(255,255,255,0.7)" />
+          <Circle cx={w * 0.9} cy={h * 0.48} r={5} fill={colors.coral} />
+        </>
+      ) : variant === "corner" ? (
+        <>
+          <Circle cx={w - 16} cy={16} r={46} fill={white} />
+          <Circle cx={w * 0.72} cy={h * 0.8} r={9} stroke={colors.peach} strokeWidth={4} fill="none" />
+          <Circle cx={w * 0.18} cy={h * 0.3} r={4} fill={colors.coral} />
+        </>
+      ) : (
+        <>
+          {/* page variant: large pastel shapes for cream screens (auth / onboarding) */}
+          <Circle cx={-30} cy={h * 0.18} r={110} fill={colors.blueTint} />
+          <Path d={`M ${w + 30} ${h * 0.08} a 90 90 0 0 1 -90 90 a 90 90 0 0 1 90 -90 z`} fill={colors.peachTint} />
+          <Circle cx={w * 0.84} cy={h * 0.62} r={34} fill={colors.peach} />
+          <Circle cx={w * 0.84} cy={h * 0.62} r={16} fill={colors.cream} />
+          <Polygon
+            points={`${w * 0.14},${h * 0.7} ${w * 0.14 + 54},${h * 0.7 + 30} ${w * 0.14 + 6},${h * 0.7 + 60}`}
+            fill={colors.coral}
+          />
+          <Circle cx={w * 0.4} cy={h * 0.92} r={6} fill={colors.blue} />
+          <Circle cx={w * 0.7} cy={h * 0.86} r={4} fill={colors.peach} />
+          <Circle cx={w * 0.24} cy={h * 0.5} r={5} fill={colors.blue} />
+          <Path d={`M ${w * 0.55} ${h * 0.3} q 18 -14 36 0 t 36 0`} stroke={colors.blue} strokeWidth={3} fill="none" strokeLinecap="round" />
+        </>
+      )}
+    </Svg>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Screen shells
+// ---------------------------------------------------------------------------
+
+/**
+ * The blue header band every business screen opens with: rounded bottom corners, a few
+ * shapes, and (on hub screens) the big white title. Stack screens sit under the blue native
+ * header, so their band is just the rounded tail of it; `hero` content (a balance card, a
+ * profile) sits inside the band and the page content starts overlapping its edge.
+ */
+export function HeaderBand({
+  hub,
+  title,
+  subtitle,
+  eyebrow,
+  headerRight,
+  hero,
+  children,
+  compact,
+  style,
+}: {
+  hub?: boolean;
+  title?: string;
+  subtitle?: string;
+  eyebrow?: string;
+  headerRight?: React.ReactNode;
+  hero?: React.ReactNode;
+  children?: React.ReactNode;
+  /** Short tail with no copy, for stack screens whose content starts right away. */
+  compact?: boolean;
+  style?: ViewStyle;
+}) {
+  const insets = useSafeAreaInsets();
+  const [size, setSize] = React.useState({ w: 0, h: 0 });
+  const hasCopy = !!(title || subtitle || eyebrow || headerRight);
+  return (
+    <View
+      className="bg-primary rounded-b-band overflow-hidden"
+      style={[
+        {
+          paddingTop: hub ? insets.top + 12 : hasCopy || children ? 8 : 0,
+          paddingBottom: hero ? 56 : compact ? 28 : hasCopy ? 28 : 24,
+          paddingHorizontal: GUTTER,
+          minHeight: compact ? 52 : undefined,
+        },
+        style,
+      ]}
+      onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+    >
+      <Doodles variant={compact ? "corner" : "band"} width={size.w} height={size.h} />
+      {hasCopy ? (
+        <View className="flex-row items-end" style={{ paddingTop: hub ? 8 : 12 }}>
+          <View className="flex-1">
+            {eyebrow ? <Text className="text-sm text-primaryLight">{eyebrow}</Text> : null}
+            {title ? (
+              <Text className={cn("font-bold text-white", hub ? "text-[30px] leading-[38px]" : "text-2xl leading-8")}>{title}</Text>
+            ) : null}
+            {subtitle ? <Text className="text-sm text-primaryLight mt-1">{subtitle}</Text> : null}
+          </View>
+          {headerRight}
+        </View>
+      ) : null}
+      {children}
+      {hero ? <View style={{ marginTop: hasCopy ? 20 : 12 }}>{hero}</View> : null}
+    </View>
+  );
+}
+
+/**
+ * Scrolling page body: cream page, header band on top, content in the gutter. Hub screens
+ * have no native header, so the band carries the big title; stack screens sit under the blue
+ * native header and get the band's rounded tail. Pass `hero` to float a card over the band
+ * edge (the sample's "Total balance" card), or `band={false}` for a plain cream page.
+ */
+export function Screen({
+  hub,
+  title,
+  subtitle,
+  eyebrow,
+  headerRight,
+  hero,
+  bandContent,
+  overlap,
+  band = true,
+  children,
+  contentClassName,
+  ...props
+}: ScrollViewProps & {
+  hub?: boolean;
+  title?: string;
+  subtitle?: string;
+  eyebrow?: string;
+  headerRight?: React.ReactNode;
+  /** Card rendered inside the band; the page content overlaps the band edge. */
+  hero?: React.ReactNode;
+  /** Anything else drawn on the band (a segmented control, a promo). */
+  bandContent?: React.ReactNode;
+  /** Pull the first content block up over the band edge (default on hub screens). */
+  overlap?: boolean;
+  band?: boolean;
+  contentClassName?: string;
+  children: React.ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  const lift = overlap ?? (!!hub || !!hero);
+  return (
+    // The scroll view itself is blue so an iOS pull-down shows the band continuing; the
+    // cream page is painted well past the bottom (padding/negative margin) for the same
+    // reason at the other end.
+    <ScrollView
+      className="flex-1"
+      style={{ backgroundColor: band ? colors.primary : colors.background }}
+      contentContainerStyle={{ flexGrow: 1 }}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      {...props}
+    >
+      <View
+        className="flex-1 bg-background"
+        style={{ paddingTop: band ? 0 : hub ? insets.top + 12 : 16, paddingBottom: 40 + OVERSCROLL, marginBottom: -OVERSCROLL }}
+      >
+        {band ? (
+          <HeaderBand
+            hub={hub}
+            title={title}
+            subtitle={subtitle}
+            eyebrow={eyebrow}
+            headerRight={headerRight}
+            hero={hero}
+            compact={!hub && !title && !hero && !bandContent}
+          >
+            {bandContent}
+          </HeaderBand>
+        ) : null}
+        <View className={cn("px-5 gap-7", contentClassName)} style={{ marginTop: band ? (lift ? -32 : 20) : 0 }}>
+          {children}
+        </View>
+      </View>
+    </ScrollView>
+  );
+}
+
+/** Extra cream painted below a page so bottom overscroll never shows the blue scroll view. */
+export const OVERSCROLL = 600;
+
+/** Page wrapper for screens that own their ScrollView; pairs with a blue `ScrollView`. */
+export function Page({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+  return (
+    <View className="flex-1 bg-background" style={[{ paddingBottom: OVERSCROLL, marginBottom: -OVERSCROLL }, style]}>
+      {children}
+    </View>
+  );
+}
+
+export function Section({
+  title,
+  subtitle,
+  count,
+  action,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  count?: number;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <View>
+      <View className="flex-row items-center justify-between mb-3 min-h-[28px]">
+        <View className="flex-row items-center gap-2 flex-1">
+          <Text className="text-lg font-bold">{title}</Text>
+          {count ? (
+            <View className="bg-primary rounded-full min-w-[22px] h-[22px] px-1.5 items-center justify-center">
+              <Text className="text-xs font-bold text-white">{count}</Text>
+            </View>
+          ) : null}
+          {subtitle ? (
+            <Text className="text-sm text-textMuted" numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+        {action}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** Text-style button for section headers ("See all", "Edit", …): small blue label. */
+export function LinkButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Button variant="link" size="sm" className="px-0 h-7" onPress={onPress}>
+      <Text className="text-primary font-semibold text-sm">{label}</Text>
+    </Button>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Surfaces
+// ---------------------------------------------------------------------------
+
+/**
+ * Floating white card (soft shadow, 24px corners). Rule of thumb: anything tappable or
+ * expandable, and any single entity (a hero balance, one campaign, one voucher, one
+ * booking), is a card; static lists, forms and settings sit flat on the page (see
+ * ListCard). `tone` picks a filled variant:
+ * `primary` (blue, white text), `tint` (light blue), `accent` (peach), `warning` (coral);
+ * the old `outline` / `surface` names still work and map to white / tint.
+ */
+export function Card({
+  className,
+  tone = "white",
+  style,
+  children,
+}: {
+  className?: string;
+  tone?: "white" | "outline" | "surface" | "tint" | "primary" | "accent" | "warning" | "success";
+  style?: ViewStyle;
+  children: React.ReactNode;
+}) {
+  const white = tone === "white" || tone === "outline";
+  const t = tone === "surface" ? "tint" : tone;
+  return (
+    <View
+      className={cn(
+        "rounded-card p-4",
+        white && "bg-surface",
+        t === "tint" && "bg-primaryTint",
+        t === "primary" && "bg-primary",
+        t === "accent" && "bg-peach",
+        t === "warning" && "bg-coral",
+        t === "success" && "bg-green",
+        className
+      )}
+      style={[white ? shadows.card : null, style]}
+    >
+      {children}
+    </View>
+  );
+}
+
+/**
+ * A stack of ListRows / SwitchRows. There is no container: tappable rows render as their own
+ * cards (stacked with a gap), static rows and switch rows sit flat with hairlines between
+ * them. The name is kept so screens don't change.
+ */
+export function ListCard({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <View className={className}>{children}</View>;
+}
+
+export function Badge({ label, tone = "neutral", icon }: { label: string; tone?: Tone; icon?: IconName }) {
+  const c = toneColors(tone);
+  return (
+    <View className="flex-row items-center self-start rounded-full px-2.5 py-1 gap-1" style={{ backgroundColor: c.bg }}>
+      {icon ? <Ionicons name={icon} size={11} color={c.fg} /> : null}
+      <Text className="text-[11px] font-bold" style={{ color: c.fg }}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/** Round tinted icon (the sample's coloured circles). */
+export function IconCircle({
+  icon,
+  tone = "primary",
+  size = 40,
+  filled,
+}: {
+  icon: IconName;
+  tone?: Tone;
+  size?: number;
+  /** Solid colour with a white glyph instead of a tint. */
+  filled?: boolean;
+}) {
+  const c = toneColors(tone);
+  const bg = filled ? (tone === "neutral" ? colors.text : c.fg) : c.bg;
+  const fg = filled ? colors.white : c.fg;
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg }} className="items-center justify-center">
+      <Ionicons name={icon} size={Math.round(size * 0.46)} color={fg} />
+    </View>
+  );
+}
+
+/** Rounded-square icon tile used at the start of list rows (the sample's logo tiles). */
+export function IconTile({ icon, tone = "primary", size = 44, label }: { icon?: IconName; tone?: Tone; size?: number; label?: string }) {
+  const c = toneColors(tone);
+  return (
+    <View
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.36), backgroundColor: c.bg }}
+      className="items-center justify-center"
+    >
+      {label ? (
+        <Text className="font-bold" style={{ color: c.fg, fontSize: Math.round(size * 0.34) }}>
+          {label}
+        </Text>
+      ) : icon ? (
+        <Ionicons name={icon} size={Math.round(size * 0.46)} color={c.fg} />
+      ) : null}
+    </View>
+  );
+}
+
+/** Initials avatar; blue by default, or any tone. `ring` adds the white ring from the sample header. */
+export function Avatar({ name, size = 44, tone = "primary", ring }: { name: string; size?: number; tone?: Tone; ring?: boolean }) {
+  const c = toneColors(tone);
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: c.bg,
+        borderWidth: ring ? 3 : 0,
+        borderColor: colors.white,
+      }}
+      className="items-center justify-center"
+      accessibilityLabel={name}
+    >
+      <Text className="font-bold" style={{ color: c.fg, fontSize: Math.round(size * 0.36) }}>
+        {initialsOf(name)}
+      </Text>
+    </View>
+  );
+}
+
+export function InfoBanner({
+  text,
+  tone = "info",
+  icon,
+}: {
+  text: string;
+  tone?: "info" | "warning";
+  icon?: IconName;
+}) {
+  const warn = tone === "warning";
+  return (
+    <View
+      className={cn("flex-row items-start rounded-card p-4 gap-3", warn ? "bg-coralTint" : "bg-primaryTint")}
+    >
+      <Ionicons
+        name={icon ?? (warn ? "warning-outline" : "information-circle-outline")}
+        size={18}
+        color={warn ? colors.coral : colors.primary}
+      />
+      <Text className={cn("text-sm flex-1 leading-5", warn ? "text-coral" : "text-text")}>{text}</Text>
+    </View>
+  );
+}
+
+export function ProgressBar({ pct, className, tone = "primary" }: { pct: number; className?: string; tone?: Tone }) {
+  const c = toneColors(tone);
+  return (
+    <View className={cn("h-2 rounded-full bg-muted overflow-hidden", className)}>
+      <View className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, pct))}%`, backgroundColor: tone === "neutral" ? colors.primary : c.fg }} />
+    </View>
+  );
+}
+
+/** Carousel indicator: one wide blue pill for the active page, small dots for the rest. */
+export function Dots({ count, index, light }: { count: number; index: number; light?: boolean }) {
+  return (
+    <View className="flex-row items-center justify-center gap-1.5">
+      {Array.from({ length: count }).map((_, i) => {
+        const on = i === index;
+        return (
+          <View
+            key={i}
+            style={{
+              width: on ? 18 : 6,
+              height: 6,
+              borderRadius: 3,
+              backgroundColor: on ? (light ? colors.white : colors.primary) : light ? "rgba(255,255,255,0.45)" : colors.blueTint,
+            }}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Stats
+// ---------------------------------------------------------------------------
+
+export function Trend({ changePct }: { changePct: number }) {
+  const up = changePct >= 0;
+  return (
+    <View className="flex-row items-center">
+      <Ionicons name={up ? "trending-up" : "trending-down"} size={14} color={up ? colors.green : colors.coral} />
+      <Text className={cn("text-xs font-semibold ml-1", up ? "text-green" : "text-coral")}>
+        {up ? "+" : ""}
+        {changePct}%
+      </Text>
+    </View>
+  );
+}
+
+export function StatTile({
+  label,
+  value,
+  changePct,
+  hint,
+  tone,
+  className,
+}: {
+  label: string;
+  value: string;
+  changePct?: number;
+  hint?: string;
+  /** Colour the value (e.g. coral for spend, green for income). */
+  tone?: Tone;
+  className?: string;
+}) {
+  return (
+    <View className={cn("bg-surface rounded-card p-4", className)} style={shadows.card}>
+      <Text className="text-xs text-textMuted" numberOfLines={1}>
+        {label}
+      </Text>
+      <Text className="text-2xl font-extrabold mt-1.5" style={tone ? { color: toneColors(tone).fg } : undefined}>
+        {value}
+      </Text>
+      {changePct !== undefined ? (
+        <View className="mt-1.5">
+          <Trend changePct={changePct} />
+        </View>
+      ) : hint ? (
+        <Text className="text-xs text-textMuted mt-1.5" numberOfLines={1}>
+          {hint}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** Two-column grid of stat tiles. */
+export function StatGrid({ items }: { items: { label: string; value: string; changePct?: number; hint?: string; tone?: Tone }[] }) {
+  return (
+    <View className="flex-row flex-wrap justify-between gap-y-3">
+      {items.map((s) => (
+        <StatTile key={s.label} {...s} className="w-[48.5%]" />
+      ))}
+    </View>
+  );
+}
+
+/** Edge-to-edge horizontal row of stat tiles. */
+export function StatStrip({ items }: { items: PerformanceHighlight[] }) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      className="-mx-5"
+      contentContainerStyle={{ paddingHorizontal: GUTTER, paddingVertical: 6, gap: 12 }}
+    >
+      {items.map((h) => (
+        <StatTile key={h.id} label={h.label} value={h.value} changePct={h.changePct} className="w-36" />
+      ))}
+    </ScrollView>
+  );
+}
+
+/**
+ * Solid colour tile with white type (the sample's blue / peach / coral row under the chart).
+ * Icon optional; the colour carries the meaning.
+ */
+export function ColorTile({
+  label,
+  value,
+  tone = "primary",
+  icon,
+  className,
+}: {
+  label: string;
+  value: string;
+  tone?: Tone;
+  icon?: IconName;
+  className?: string;
+}) {
+  const bg = tone === "neutral" ? colors.text : toneColors(tone).fg;
+  return (
+    <View className={cn("rounded-card p-3.5 min-h-[88px] justify-between", className)} style={{ backgroundColor: bg }}>
+      {icon ? (
+        <View className="w-7 h-7 rounded-full bg-white/25 items-center justify-center">
+          <Ionicons name={icon} size={15} color={colors.white} />
+        </View>
+      ) : null}
+      <View>
+        <Text className="text-[11px] text-white/80" numberOfLines={1}>
+          {label}
+        </Text>
+        <Text className="text-base font-extrabold text-white mt-0.5" numberOfLines={1}>
+          {value}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Grouped bar chart like the sample's "Statistic" screen: thin rounded bars in blue /
+ * coral / peach per label, a dotted baseline and small day labels. Pure Views, no SVG.
+ */
+export function BarChart({
+  data,
+  labels,
+  series = [colors.blue, colors.coral, colors.peach],
+  height = 150,
+  highlight,
+}: {
+  /** data[row][series] */
+  data: number[][];
+  labels: string[];
+  series?: string[];
+  height?: number;
+  /** Row index drawn at full opacity; the others are softened. */
+  highlight?: number;
+}) {
+  const max = Math.max(1, ...data.flat());
+  return (
+    <View>
+      <View className="flex-row items-end justify-between" style={{ height }}>
+        {data.map((row, i) => (
+          <View key={i} className="flex-1 items-center justify-end">
+            <View className="flex-row items-end gap-[3px]" style={{ height, opacity: highlight === undefined || highlight === i ? 1 : 0.45 }}>
+              {row.map((v, j) => (
+                <View
+                  key={j}
+                  style={{
+                    width: 6,
+                    height: Math.max(6, (v / max) * (height - 8)),
+                    borderRadius: 3,
+                    backgroundColor: series[j % series.length],
+                  }}
+                />
+              ))}
+            </View>
+          </View>
+        ))}
+      </View>
+      <View className="h-px bg-border mt-2" />
+      <View className="flex-row justify-between mt-2">
+        {labels.map((l, i) => (
+          <Text
+            key={`${l}-${i}`}
+            className={cn("flex-1 text-center text-[11px] leading-4", highlight === i ? "text-primary font-bold" : "text-textMuted")}
+            numberOfLines={2}
+          >
+            {l}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Rows & controls
+// ---------------------------------------------------------------------------
+
+export function ListRow({
+  icon,
+  iconTone,
+  tile,
+  title,
+  subtitle,
+  right,
+  onPress,
+  last,
+  chevron = !!onPress,
+  destructive,
+}: {
+  icon?: IconName;
+  iconTone?: Tone;
+  /** Custom leading element (an Avatar, a PlatformIcon tile, …) instead of `icon`. */
+  tile?: React.ReactNode;
+  title: string;
+  subtitle?: string;
+  right?: React.ReactNode;
+  onPress?: () => void;
+  last?: boolean;
+  chevron?: boolean;
+  destructive?: boolean;
+}) {
+  const body = (
+    <>
+      {tile ? (
+        <View className="mr-3">{tile}</View>
+      ) : icon ? (
+        <View className="mr-3">
+          <IconTile icon={icon} tone={iconTone ?? (destructive ? "warning" : "primary")} size={42} />
+        </View>
+      ) : null}
+      <View className="flex-1">
+        <Text className={cn("text-[15px] font-semibold", destructive && "text-coral")} numberOfLines={1}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text className="text-[13px] text-textMuted mt-0.5" numberOfLines={2}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {right ? <View className="ml-3 items-end">{right}</View> : null}
+      {chevron ? <Ionicons name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: 8 }} /> : null}
+    </>
+  );
+  // Rule: anything you can tap is a card; static rows sit flat with a hairline between them.
+  if (!onPress) return <View className={cn("flex-row items-center py-3.5", !last && "border-b border-border")}>{body}</View>;
+  return (
+    <Button
+      variant="ghost"
+      className={cn("h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-4 active:bg-surface active:opacity-80", !last && "mb-3")}
+      style={shadows.card}
+      onPress={onPress}
+    >
+      {body}
+    </Button>
+  );
+}
+
+export function SwitchRow({
+  title,
+  description,
+  value,
+  onValueChange,
+  last,
+  icon,
+  iconTone,
+}: {
+  title: string;
+  description?: string;
+  value: boolean;
+  onValueChange: (v: boolean) => void;
+  last?: boolean;
+  icon?: IconName;
+  iconTone?: Tone;
+}) {
+  return (
+    <View className={cn("flex-row items-center py-3.5", !last && "border-b border-border")}>
+      {icon ? (
+        <View className="mr-3">
+          <IconTile icon={icon} tone={iconTone ?? "primary"} size={42} />
+        </View>
+      ) : null}
+      <View className="flex-1 mr-3">
+        <Text className="text-[15px] font-semibold">{title}</Text>
+        {description ? <Text className="text-[13px] text-textMuted mt-0.5">{description}</Text> : null}
+      </View>
+      <Toggle value={value} onValueChange={onValueChange} label={title} />
+    </View>
+  );
+}
+
+/** Native switch in the app colours. */
+export function Toggle({ value, onValueChange, label }: { value: boolean; onValueChange: (v: boolean) => void; label?: string }) {
+  return (
+    <Switch
+      value={value}
+      onValueChange={onValueChange}
+      trackColor={{ false: colors.line, true: colors.primary }}
+      thumbColor="#FFFFFF"
+      ios_backgroundColor={colors.line}
+      accessibilityLabel={label}
+    />
+  );
+}
+
+/** Segmented control: a white pill track with one blue pill, like the sample's "Expense | Savings". */
+export function Segmented<K extends string>({
+  options,
+  value,
+  onChange,
+  className,
+  onBand,
+}: {
+  options: readonly (readonly [K, string])[];
+  value: K;
+  onChange: (k: K) => void;
+  className?: string;
+  /** Drawn on the blue band: translucent track, white selected pill with blue text. */
+  onBand?: boolean;
+}) {
+  return (
+    <View
+      className={cn("flex-row rounded-full p-1", onBand ? "bg-white/20" : "bg-surface", className)}
+      style={onBand ? undefined : shadows.card}
+    >
+      {options.map(([key, label]) => {
+        const on = value === key;
+        return (
+          <Button
+            key={key}
+            size="sm"
+            variant="ghost"
+            className={cn("flex-1 px-1 h-9 active:bg-transparent", on && (onBand ? "bg-white" : "bg-primary"))}
+            onPress={() => onChange(key)}
+            accessibilityState={{ selected: on }}
+          >
+            <Text numberOfLines={1} className={cn("text-[13px] font-semibold", on ? (onBand ? "text-primary" : "text-white") : onBand ? "text-white" : "text-textMuted")}>
+              {label}
+            </Text>
+          </Button>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Horizontally scrolling filter chips; single select. Blue pill when selected, white otherwise. */
+export function Chips<K extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly (readonly [K, string])[];
+  value: K;
+  onChange: (k: K) => void;
+}) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      className="-mx-5"
+      contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 8 }}
+    >
+      {options.map(([key, label]) => {
+        const on = value === key;
+        return (
+          <Button
+            key={key}
+            size="sm"
+            variant={on ? "default" : "outline"}
+            className={cn("h-9 px-4", !on && "border-0")}
+            style={on ? undefined : shadows.card}
+            onPress={() => onChange(key)}
+            accessibilityState={{ selected: on }}
+          >
+            <Text className={cn("text-[13px]", !on && "text-textMuted")}>{label}</Text>
+          </Button>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/**
+ * Hub entry for one feature area: coloured icon tile, title, one-line description, live
+ * metric. Tappable, so it's a card; pass `last` on the final one to drop the gap below it.
+ */
+export function FeatureCard({
+  icon,
+  tone = "primary",
+  title,
+  description,
+  meta,
+  onPress,
+  last,
+}: {
+  icon: IconName;
+  tone?: Tone;
+  title: string;
+  description: string;
+  meta?: string;
+  onPress: () => void;
+  last?: boolean;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      className={cn("h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-4 active:bg-surface active:opacity-80", !last && "mb-3")}
+      style={shadows.card}
+      onPress={onPress}
+    >
+      <View className="mr-4">
+        <IconTile icon={icon} tone={tone} size={48} />
+      </View>
+      <View className="flex-1">
+        <Text className="font-bold text-base">{title}</Text>
+        <Text className="text-[13px] text-textMuted mt-0.5 leading-[18px]">{description}</Text>
+        {meta ? (
+          <View className="mt-2">
+            <Badge label={meta} tone={tone} />
+          </View>
+        ) : null}
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: 8 }} />
+    </Button>
+  );
+}
+
+/** Round icon button with a label underneath (the sample's row of four coloured actions). */
+export function ActionCircle({
+  icon,
+  label,
+  tone = "primary",
+  onPress,
+  size = 54,
+}: {
+  icon: IconName;
+  label: string;
+  tone?: Tone;
+  onPress: () => void;
+  size?: number;
+}) {
+  return (
+    <Button variant="ghost" className="h-auto flex-col gap-2 px-1 py-1 active:bg-transparent active:opacity-70" onPress={onPress} accessibilityLabel={label}>
+      <IconCircle icon={icon} tone={tone} size={size} />
+      <Text className="text-[11px] text-textMuted text-center" numberOfLines={1}>
+        {label}
+      </Text>
+    </Button>
+  );
+}
+
+export function EmptyState({ icon, title, detail }: { icon: IconName; title: string; detail?: string }) {
+  return (
+    <View className="items-center py-10 px-6">
+      <IconCircle icon={icon} size={56} tone="primary" />
+      <Text className="font-bold mt-3">{title}</Text>
+      {detail ? <Text className="text-sm text-textMuted text-center mt-1">{detail}</Text> : null}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Social platforms
+// ---------------------------------------------------------------------------
+
+// Ionicons has brand glyphs for every platform except RedNote (Xiaohongshu), which uses a
+// generic "book" glyph in RedNote red.
+const PLATFORM: Record<SocialPlatform, { label: string; icon: IconName; color: string }> = {
+  instagram: { label: "Instagram", icon: "logo-instagram", color: "#E4405F" },
+  facebook: { label: "Facebook", icon: "logo-facebook", color: "#0866FF" },
+  tiktok: { label: "TikTok", icon: "logo-tiktok", color: "#000000" },
+  youtube: { label: "YouTube", icon: "logo-youtube", color: "#FF0000" },
+  rednote: { label: "RedNote", icon: "book", color: "#FF2442" },
+};
+
+export function platformLabel(p: SocialPlatform) {
+  return PLATFORM[p].label;
+}
+
+export function PlatformIcon({ platform, size = 16 }: { platform: SocialPlatform; size?: number }) {
+  const p = PLATFORM[platform];
+  return <Ionicons name={p.icon} size={size} color={p.color} accessibilityLabel={p.label} />;
+}
+
+export function PlatformRow({ platforms, size = 15 }: { platforms: SocialPlatform[]; size?: number }) {
+  return (
+    <View className="flex-row items-center gap-1.5">
+      {platforms.map((p) => (
+        <PlatformIcon key={p} platform={p} size={size} />
+      ))}
+    </View>
+  );
+}
+
+/** Adds a compact white pill to the blue native header's right side. */
+export function useHeaderButton(
+  navigation: { setOptions: (options: { headerRight?: () => React.ReactNode }) => void },
+  { label, icon, onPress }: { label: string; icon?: IconName; onPress: () => void }
+) {
+  // Latest handler via ref, so re-renders don't reset the header options every time.
+  const handler = React.useRef(onPress);
+  handler.current = onPress;
+  React.useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <Button size="sm" variant="ghost" className="h-9 px-3.5 bg-white active:bg-white/90" onPress={() => handler.current()} accessibilityLabel={label}>
+          {icon ? <Ionicons name={icon} size={16} color={colors.primary} /> : null}
+          <Text className="text-primary">{label}</Text>
+        </Button>
+      ),
+    });
+  }, [navigation, label, icon]);
+}
+
+/** Row of action buttons, right-aligned (card footers). */
+export function Actions({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <View className={cn("flex-row justify-end gap-2 mt-3", className)}>{children}</View>;
+}
+
+export { Button, Text, shadows };
