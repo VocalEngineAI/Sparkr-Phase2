@@ -66,6 +66,8 @@ export type BusinessEvent = {
   /** Display label, e.g. "Sat, Dec 6 · 8:00 PM". */
   when: string;
   venue: string;
+  /** Street address, optional; when set the event shows a map and directions. */
+  address?: string;
   status: "published" | "draft" | "past";
   ticketsSold: number;
   ticketsTotal: number;

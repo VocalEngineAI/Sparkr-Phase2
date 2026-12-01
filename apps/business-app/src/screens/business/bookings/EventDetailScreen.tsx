@@ -23,6 +23,7 @@ import {
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 import { SPARKR_TICKET_FEE } from "./EventsScreen";
 import { useBookings } from "../../../context/BookingsContext";
+import MapPreview from "../../../components/business/map/MapPreview";
 
 // One event's sales dashboard (sold/remaining, revenue, promo code use), promo codes, and
 // influencer promotion: commission per referred ticket, unique codes, referral tracking.
@@ -73,6 +74,12 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
       ) : (
         <InfoBanner icon="lock-closed-outline" text="This event has ended. It's kept as a record of sales and check-ins and can't be edited." />
       )}
+
+      {e.address ? (
+        <Section title="Location">
+          <MapPreview address={e.address} />
+        </Section>
+      ) : null}
 
       <Section title="Sales">
         <StatGrid

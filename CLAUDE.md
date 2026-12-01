@@ -142,7 +142,19 @@ first run — only do that if asked.
   Media picking goes through `lib/media.ts` (expo-image-picker); the Analytics report PDF
   and text share through `lib/report.ts` (expo-print + expo-sharing). Wizards elsewhere
   (promo codes, phone bookings, tier thresholds, profile photos, settings) still call
-  `notYet()` with a description of the flow.
+  `notYet()` with a description of the flow. `NewEventScreen` (Bookings) is the other built
+  create flow.
+- **Other shared business components** (in `src/components/business/`): `BottomSheet` (modal
+  sheet with a keyboard-safe `footer`; base for sheets/pickers), `DateTimeSheets` (date via
+  `react-native-calendars`, time via hour·minute·AM/PM columns, both opened from a
+  `SelectField`; dates are `"YYYY-MM-DD"` strings), `motion.tsx` (Reanimated `Reveal` etc.,
+  respect reduce-motion; they take `style` only, **never `className`**), `MembershipCard` /
+  `TierBadge` / `Coin` (loyalty visuals; tier metal colours are fixed, not tokens),
+  `map/MapPreview` (keyless Google Maps embed + "Open in Maps").
+- **Platform splits** use the `.web.tsx` suffix (e.g. `map/MapFrame.tsx` uses WebView,
+  `MapFrame.web.tsx` an iframe). Keep the web build working — `npm run web` is a supported target.
+- The influencer side is mostly placeholders (`screens/influencer/`) until Phase 1 business
+  screens are done.
 
 ## Docs index
 
