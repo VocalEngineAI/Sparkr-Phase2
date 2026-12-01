@@ -75,8 +75,11 @@ export function MediaLayoutEditor({
   };
   const pan = useRef(
     PanResponder.create({
+      // Capture at this view so the image / native video view underneath never takes the touch.
       onStartShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponderCapture: () => true,
       onMoveShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponderCapture: () => true,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: rebase,
       onPanResponderMove: (e) => {
@@ -118,8 +121,12 @@ export function MediaLayoutEditor({
 
         {/* The frame, as it will show in the feed */}
         <View style={{ flex: 1, justifyContent: "center" }}>
-          <View {...pan.panHandlers} style={{ width: frame.w, height: frame.h }}>
-            <MediaFrame uri={media.uri} kind={media.kind} layout={layout} player={media.kind === "video" ? player : undefined} aspect={aspect} style={{ width: frame.w }} />
+          {/* collapsable={false}: Android would otherwise flatten this layout-only view and it
+              would never receive the gesture. The media below ignores touches. */}
+          <View {...pan.panHandlers} collapsable={false} style={{ width: frame.w, height: frame.h }}>
+            <View pointerEvents="none">
+              <MediaFrame uri={media.uri} kind={media.kind} layout={layout} player={media.kind === "video" ? player : undefined} aspect={aspect} style={{ width: frame.w }} />
+            </View>
             {/* Rule-of-thirds grid */}
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
               {[1, 2].map((i) => (

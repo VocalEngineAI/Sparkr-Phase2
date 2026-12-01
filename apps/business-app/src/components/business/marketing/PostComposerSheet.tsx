@@ -150,20 +150,13 @@ export function PostComposerSheet({
             </MediaFrame>
           </View>
         ) : (
-          <Button
-            variant="ghost"
-            className="h-44 rounded-card bg-primaryTint active:bg-primaryTint active:opacity-80 p-0"
-            onPress={pick}
-            accessibilityLabel="Add a photo or video"
-          >
-            <View className="items-center">
-              <View className="w-12 h-12 rounded-full bg-surface items-center justify-center">
-                <Ionicons name="images-outline" size={22} color={colors.primary} />
-              </View>
-              <Text className="text-sm font-semibold mt-3 text-text">Add a photo or video</Text>
-              <Text className="text-xs text-textMuted mt-0.5">Photos post as a square, videos as a 4:5 reel</Text>
-            </View>
-          </Button>
+          // Nothing picked yet: just a + to add, no card.
+          <View className="items-center py-4">
+            <Button variant="secondary" size="icon" className="w-16 h-16 rounded-full" onPress={pick} accessibilityLabel="Add a photo or video">
+              <Ionicons name="add" size={34} color={colors.primary} />
+            </Button>
+            <Text className="text-xs text-textMuted mt-3">Add a photo or video</Text>
+          </View>
         )}
         {touched && !media ? <Text className="text-xs text-coral -mt-2">Pick a photo or video.</Text> : null}
 
