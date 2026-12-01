@@ -14,6 +14,8 @@ import { pickMedia, type PickedMedia } from "../../../lib/media";
 // Feature 8: a post to the business profile and the customer discovery feed. One photo or
 // video, framed in the Adjust step exactly as it will display (square post / 4:5 reel), a
 // caption (typed or drafted by AI), and optionally a voucher the post links to. Posting is free.
+// With `editing` set, the same sheet reopens an existing post with its fields filled in and
+// saves back to the same id.
 
 let nextId = 1;
 
@@ -42,13 +44,17 @@ function aiCaption(kind: "photo" | "video", n: number, voucher?: Voucher) {
 export function PostComposerSheet({
   visible,
   vouchers,
+  editing,
   onClose,
   onPost,
 }: {
   visible: boolean;
   /** Vouchers on sale the post can link to. */
   vouchers: Voucher[];
+  /** An existing post to edit; omitted = new post. */
+  editing?: BusinessPost | null;
   onClose: () => void;
+  /** The new post, or the edited post under its original id. */
   onPost: (post: BusinessPost) => void;
 }) {
   const [media, setMedia] = useState<PickedMedia | null>(null);
@@ -63,16 +69,22 @@ export function PostComposerSheet({
   useEffect(() => {
     if (!visible) return;
     setMedia(null);
-    setLayout(undefined);
+    setLayout(editing?.layout);
     setAdjusting(false);
-    setCaption("");
+    setCaption(editing?.caption ?? "");
     setDrafts(0);
-    setVoucherId(null);
+    setVoucherId(vouchers.find((v) => v.title === editing?.linkedVoucher)?.id ?? null);
     setTouched(false);
   }, [visible]);
 
   const voucher = vouchers.find((v) => v.id === voucherId);
-  const valid = !!media && !!caption.trim();
+  // What the post shows: newly picked media, else (when editing) what it already has.
+  const kind = media?.kind ?? editing?.kind;
+  const uri = media?.uri ?? (media ? undefined : editing?.mediaUri);
+  const hasMedia = !!media || !!editing;
+  // What Adjust reframes: the picked file, or the edited post's existing one.
+  const adjustMedia: PickedMedia | null = media ?? (editing?.mediaUri ? { uri: editing.mediaUri, kind: editing.kind, width: 0, height: 0 } : null);
+  const valid = hasMedia && !!caption.trim();
 
   // Pick, then straight into Adjust so the framing is set before anything else.
   const pick = async () => {
@@ -84,14 +96,19 @@ export function PostComposerSheet({
   };
 
   const draft = () => {
-    if (!media) return;
-    setCaption(aiCaption(media.kind, drafts, voucher));
+    if (!kind) return;
+    setCaption(aiCaption(kind, drafts, voucher));
     setDrafts((n) => n + 1);
   };
 
   const post = () => {
     setTouched(true);
-    if (!media || !caption.trim()) return;
+    if (!valid) return;
+    if (editing) {
+      onPost({ ...editing, caption: caption.trim(), kind: kind ?? editing.kind, linkedVoucher: voucher?.title, mediaUri: uri, layout });
+      return;
+    }
+    if (!media) return;
     onPost({
       id: `bp_new_${nextId++}`,
       caption: caption.trim(),
@@ -110,40 +127,43 @@ export function PostComposerSheet({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="New post"
-      subtitle="Shows on your profile and in the discovery feed."
+      title={editing ? "Edit post" : "New post"}
+      subtitle={editing ? "Changes show on your profile and in the discovery feed." : "Shows on your profile and in the discovery feed."}
       footer={
         <>
           <Button variant="ghost" onPress={onClose}>
             <Text>Cancel</Text>
           </Button>
           <Button className="px-6" onPress={post} disabled={touched && !valid}>
-            <Ionicons name="paper-plane-outline" size={16} color={colors.onPrimary} />
-            <Text>Post</Text>
+            <Ionicons name={editing ? "checkmark" : "paper-plane-outline"} size={16} color={colors.onPrimary} />
+            <Text>{editing ? "Save" : "Post"}</Text>
           </Button>
         </>
       }
     >
       <View className="gap-4 pb-2">
-        {media ? (
-          // Preview in the real display frame, with the chosen framing applied.
+        {kind ? (
+          // Preview in the real display frame, with the chosen framing applied. (Sample posts
+          // have no file yet, so an edited one shows the frame alone until uploads exist.)
           <View className="rounded-card overflow-hidden bg-text">
-            <MediaFrame uri={media.uri} kind={media.kind} layout={layout}>
-              {media.kind === "video" ? (
+            <MediaFrame uri={uri} kind={kind} layout={layout}>
+              {kind === "video" || !uri ? (
                 <View className="absolute inset-0 items-center justify-center">
-                  <Ionicons name="play-circle" size={56} color="rgba(255,255,255,0.9)" />
+                  <Ionicons name={kind === "video" ? "play-circle" : "image-outline"} size={56} color="rgba(255,255,255,0.9)" />
                 </View>
               ) : null}
               <View className="absolute top-3 left-3 rounded-full px-2.5 py-1" style={{ backgroundColor: "rgba(31,42,72,0.5)" }}>
-                <Text className="text-white text-[11px] font-bold">{media.kind === "video" ? "Reel · 4:5" : "Post · 1:1"}</Text>
+                <Text className="text-white text-[11px] font-bold">{kind === "video" ? "Reel · 4:5" : "Post · 1:1"}</Text>
               </View>
               <View className="absolute bottom-3 right-3 flex-row gap-2">
-                <Button variant="ghost" size="sm" className="h-8 px-3 bg-surface active:bg-surface active:opacity-80" onPress={() => setAdjusting(true)}>
-                  <Ionicons name="crop-outline" size={14} color={colors.text} />
-                  <Text className="text-xs font-semibold">Adjust</Text>
-                </Button>
+                {uri ? (
+                  <Button variant="ghost" size="sm" className="h-8 px-3 bg-surface active:bg-surface active:opacity-80" onPress={() => setAdjusting(true)}>
+                    <Ionicons name="crop-outline" size={14} color={colors.text} />
+                    <Text className="text-xs font-semibold">Adjust</Text>
+                  </Button>
+                ) : null}
                 <Button variant="ghost" size="sm" className="h-8 px-3 bg-surface active:bg-surface active:opacity-80" onPress={pick}>
-                  <Ionicons name={media.kind === "video" ? "videocam" : "camera"} size={14} color={colors.text} />
+                  <Ionicons name={kind === "video" ? "videocam" : "camera"} size={14} color={colors.text} />
                   <Text className="text-xs font-semibold">Change</Text>
                 </Button>
               </View>
@@ -158,7 +178,7 @@ export function PostComposerSheet({
             <Text className="text-xs text-textMuted mt-3">Add a photo or video</Text>
           </View>
         )}
-        {touched && !media ? <Text className="text-xs text-coral -mt-2">Pick a photo or video.</Text> : null}
+        {touched && !hasMedia ? <Text className="text-xs text-coral -mt-2">Pick a photo or video.</Text> : null}
 
         <View>
           <Field
@@ -172,11 +192,11 @@ export function PostComposerSheet({
             maxLength={300}
           />
           <View className="flex-row items-center justify-between mt-2">
-            <Button variant="secondary" size="sm" className="h-9 px-3.5" onPress={draft} disabled={!media}>
-              <Ionicons name="sparkles-outline" size={15} color={media ? colors.primary : colors.textMuted} />
-              <Text className={media ? undefined : "text-textMuted"}>{drafts ? "Try another" : "Write with AI"}</Text>
+            <Button variant="secondary" size="sm" className="h-9 px-3.5" onPress={draft} disabled={!kind}>
+              <Ionicons name="sparkles-outline" size={15} color={kind ? colors.primary : colors.textMuted} />
+              <Text className={kind ? undefined : "text-textMuted"}>{drafts ? "Try another" : "Write with AI"}</Text>
             </Button>
-            {!media ? <Text className="text-xs text-textMuted">Add media first so AI can describe it.</Text> : null}
+            {!kind ? <Text className="text-xs text-textMuted">Add media first so AI can describe it.</Text> : null}
           </View>
         </View>
 
@@ -206,7 +226,7 @@ export function PostComposerSheet({
       />
 
       <MediaLayoutEditor
-        media={media}
+        media={adjustMedia}
         initial={layout}
         visible={adjusting}
         onCancel={() => setAdjusting(false)}
