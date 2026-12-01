@@ -4,6 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import type { Voucher } from "@sparkr/shared";
 import { colors, radii, shadows } from "@sparkr/ui";
 import { BottomSheet } from "../BottomSheet";
+import { TextClassContext } from "../../ui/text";
 import { Button, mix, money, Text, TILE_TONES, toneColors } from "../kit";
 
 // A voucher drawn as a two-sided coupon ticket. The front shows only what matters at a
@@ -126,9 +127,13 @@ export function VoucherTicket({
       <Button
         variant="ghost"
         className="h-auto p-0 rounded-card flex-col items-stretch justify-start active:bg-transparent active:opacity-95"
+        // A short delay so a scroll that starts on the ticket never shows it as pressed.
+        unstable_pressDelay={120}
         onPress={flip}
         accessibilityLabel={`${v.title}, ${flipped ? "showing details" : "tap for details"}`}
       >
+        {/* The ghost button would turn its text to ink while pressed; the slip's text stays white. */}
+        <TextClassContext.Provider value="text-white group-active:text-white">
         <Animated.View style={{ height: h }}>
         {/* Front: the essentials */}
         <Animated.View style={[face, { transform: [{ perspective: 1000 }, { rotateY: frontRotate }] }]} onLayout={(e) => setFrontH(e.nativeEvent.layout.height)}>
@@ -168,6 +173,7 @@ export function VoucherTicket({
           </Slip>
         </Animated.View>
         </Animated.View>
+        </TextClassContext.Provider>
       </Button>
 
       {/* Notches punched in the edges, in the page colour */}
