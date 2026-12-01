@@ -143,6 +143,7 @@ export const mockSegments: CustomerSegment[] = [
   { id: "seg_5", name: "New but not returned", description: "One visit only, joined 30+ days ago", count: 126 },
   { id: "seg_6", name: "Claimed an offer", description: "Redeemed a deal or voucher in the last 90 days", count: 402 },
   { id: "seg_7", name: "SMS opted in", description: "Can receive SMS and picture messages", count: 986 },
+  { id: "seg_8", name: "Gold & Silver members", description: "Members in the top two tiers", count: 342 },
 ];
 
 export const mockImports: CustomerImport[] = [
