@@ -1,14 +1,13 @@
 import React, { useState } from "react";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { colors } from "@sparkr/ui";
 import { mockGiftCards, mockVouchers, type GiftCardProduct, type Voucher } from "@sparkr/shared";
 import {
-  Actions,
-  Badge,
   Button,
-  Card,
+  Chips,
   InfoBanner,
   money,
-  ProgressBar,
   Screen,
   Section,
   Segmented,
@@ -16,7 +15,10 @@ import {
   Text,
   useHeaderButton,
 } from "../../../components/business/kit";
-import { GiftCardSheet, VOUCHER_FEE, VoucherEditorSheet } from "../../../components/business/marketing/VoucherSheets";
+import Field from "../../../components/business/Field";
+import { GiftCardCarousel, GiftCardHelpSheet } from "../../../components/business/marketing/GiftCard";
+import { VOUCHER_FEE, VoucherEditorSheet } from "../../../components/business/marketing/VoucherSheets";
+import { VoucherTicket } from "../../../components/business/marketing/VoucherTicket";
 import { useToast } from "../../../components/business/Toast";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 
@@ -25,19 +27,24 @@ import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 // Connect; Sparkr takes a default 5% commission. Vouchers and gift card amounts are screen
 // state on sample data: new ones and edits update the lists here.
 
+// Preset gift card amounts offered in the picker, plus a custom entry.
+const AMOUNTS = [25, 50, 75, 100, 150, 200];
+const AMOUNT_OPTIONS = [...AMOUNTS.map((a) => [String(a), money(a)] as const), ["custom", "Custom"] as const];
+
 export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vouchers">) {
   const [tab, setTab] = useState<"vouchers" | "giftcards">("vouchers");
   const [vouchers, setVouchers] = useState(mockVouchers);
   const [giftCards, setGiftCards] = useState(mockGiftCards);
   const [editor, setEditor] = useState<{ open: boolean; initial?: Voucher }>({ open: false });
-  const [giftOpen, setGiftOpen] = useState(false);
+  const [pick, setPick] = useState<string>("50");
+  const [custom, setCustom] = useState("");
+  // A held gift card pauses page scrolling so pulling it down can't also scroll the screen.
+  const [holding, setHolding] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const toast = useToast();
 
-  useHeaderButton(navigation, {
-    label: "New",
-    icon: "add",
-    onPress: () => (tab === "vouchers" ? setEditor({ open: true }) : setGiftOpen(true)),
-  });
+  // Vouchers get a header "New"; the gift card tab adds amounts inline under the card.
+  useHeaderButton(navigation, tab === "vouchers" ? { label: "New", icon: "add", onPress: () => setEditor({ open: true }) } : null);
 
   const sold = vouchers.reduce((n, v) => n + v.sold, 0);
   const redeemed = vouchers.reduce((n, v) => n + v.redeemed, 0);
@@ -58,14 +65,38 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
     toast.success(editing ? "Voucher updated" : "Voucher on sale", editing ? undefined : "Members can buy it in the app now.");
   };
 
-  const saveGiftCard = (card: GiftCardProduct) => {
+  const deleteVoucher = (v: Voucher) => {
+    setVouchers((list) => list.filter((x) => x.id !== v.id));
+    setEditor({ open: false });
+    toast.info("Voucher deleted", `"${v.title}" is no longer offered.`);
+  };
+
+  const amount = pick === "custom" ? Number(custom) : Number(pick);
+  const amountValid = pick === "custom" ? !!custom && Number.isFinite(amount) && amount >= 5 : true;
+  const onSale = giftCards.some((g) => g.amount === amount);
+  const addGiftCard = () => {
+    if (!amountValid || onSale) return;
+    const card: GiftCardProduct = { id: `gc_new_${Date.now()}`, amount, sold: 0, revenue: 0, claimed: 0 };
     setGiftCards((list) => [...list, card].sort((a, b) => a.amount - b.amount));
-    setGiftOpen(false);
-    toast.success(`${money(card.amount)} gift card on sale`, "Customers can buy it for a friend now.");
+    setCustom("");
+    toast.success(`${money(amount)} gift card on sale`, "Customers can buy it for a friend now.");
+  };
+  const removeGiftCard = (card: GiftCardProduct) => {
+    Alert.alert(`Remove the ${money(card.amount)} gift card?`, "It stops being sold in the app. Cards already bought stay valid in store.", [
+      { text: "Keep", style: "cancel" },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: () => {
+          setGiftCards((list) => list.filter((g) => g.id !== card.id));
+          toast.info(`${money(card.amount)} gift card removed`);
+        },
+      },
+    ]);
   };
 
   return (
-    <Screen>
+    <Screen scrollEnabled={!holding}>
       <Segmented
         options={[
           ["vouchers", "Vouchers"],
@@ -87,8 +118,8 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
           />
           <Section title="Your vouchers">
             <View className="gap-3">
-              {vouchers.map((v) => (
-                <VoucherCard key={v.id} v={v} onToggle={() => toggle(v.id)} onEdit={() => setEditor({ open: true, initial: v })} />
+              {vouchers.map((v, i) => (
+                <VoucherTicket key={v.id} v={v} index={i} onToggle={() => toggle(v.id)} onEdit={() => setEditor({ open: true, initial: v })} />
               ))}
             </View>
           </Section>
@@ -103,24 +134,36 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
               { label: "You receive", value: money(gcRevenue * (1 - VOUCHER_FEE)), hint: "After 5% Sparkr fee" },
             ]}
           />
-          <Section title="Gift card amounts">
-            <View className="gap-3">
-              {giftCards.map((g) => (
-                <Card key={g.id}>
-                  <View className="flex-row items-center">
-                    <View className="w-16 h-11 rounded-lg bg-primary items-center justify-center mr-3">
-                      <Text className="font-extrabold text-white">{money(g.amount)}</Text>
-                    </View>
-                    <View className="flex-1">
-                      <Text className="font-semibold">{money(g.amount)} gift card</Text>
-                      <Text className="text-xs text-textMuted mt-0.5">
-                        {g.sold ? `${g.sold} sold · ${g.claimed} claimed · ${money(g.revenue)}` : "On sale · none sold yet"}
-                      </Text>
-                    </View>
-                  </View>
-                </Card>
-              ))}
+          <Section
+            title="Your gift cards"
+            action={
+              <Button variant="ghost" size="icon" className="w-8 h-8 -mr-1" onPress={() => setHelpOpen(true)} accessibilityLabel="How gift cards work">
+                <Ionicons name="information-circle-outline" size={22} color={colors.textMuted} />
+              </Button>
+            }
+          >
+            <GiftCardCarousel cards={giftCards} onDelete={removeGiftCard} onHoldChange={setHolding} />
+          </Section>
+          <Section title="Add an amount">
+            <View>
+              <Text className="text-xs font-semibold text-textMuted mb-2">AMOUNT</Text>
+              <Chips options={AMOUNT_OPTIONS} value={pick} onChange={setPick} />
+              {pick === "custom" ? (
+                <Field
+                  className="mt-3"
+                  label="Custom amount"
+                  hint="e.g. 120"
+                  prefix={<Text className="text-textMuted">$</Text>}
+                  keyboardType="number-pad"
+                  value={custom}
+                  onChangeText={(v) => setCustom(v.replace(/\D/g, ""))}
+                  error={custom && !amountValid ? "Minimum $5." : null}
+                />
+              ) : null}
             </View>
+            <Button className="mt-5" disabled={!amountValid || onSale} onPress={addGiftCard}>
+              <Text>{onSale ? `${money(amount)} is already on sale` : amountValid ? `Put ${money(amount)} on sale` : "Enter an amount"}</Text>
+            </Button>
           </Section>
           <InfoBanner text="Friends claim a gift card by link, QR or code after downloading Sparkr, and can only spend it in store at Tang Sushie." />
         </>
@@ -131,40 +174,14 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
         text="Customers pay in the app and the money goes straight to you via Stripe Connect. Sparkr never holds the funds or handles refunds."
       />
 
-      <VoucherEditorSheet visible={editor.open} initial={editor.initial} onClose={() => setEditor({ open: false })} onSave={saveVoucher} />
-      <GiftCardSheet visible={giftOpen} existing={giftCards.map((g) => g.amount)} onClose={() => setGiftOpen(false)} onSave={saveGiftCard} />
+      <GiftCardHelpSheet visible={helpOpen} onClose={() => setHelpOpen(false)} />
+      <VoucherEditorSheet
+        visible={editor.open}
+        initial={editor.initial}
+        onClose={() => setEditor({ open: false })}
+        onSave={saveVoucher}
+        onDelete={deleteVoucher}
+      />
     </Screen>
-  );
-}
-
-function VoucherCard({ v, onToggle, onEdit }: { v: Voucher; onToggle: () => void; onEdit: () => void }) {
-  return (
-    <Card>
-      <View className="flex-row items-start justify-between gap-2">
-        <View className="flex-1">
-          <Text className="font-bold">{v.title}</Text>
-          <Text className="text-xs text-textMuted mt-0.5">
-            {v.kind === "paid" ? `Pay ${money(v.price ?? 0)} · worth ${money(v.value)}` : `Free · worth ${money(v.value)}`}
-          </Text>
-        </View>
-        <Badge label={v.status === "active" ? "On sale" : "Paused"} tone={v.status === "active" ? "success" : "neutral"} />
-      </View>
-      <ProgressBar pct={v.sold ? (v.redeemed / v.sold) * 100 : 0} className="mt-3" />
-      <Text className="text-xs text-textMuted mt-1.5">
-        {v.sold ? `${v.redeemed} of ${v.sold} redeemed${v.kind === "paid" ? ` · ${money(v.revenue)} revenue` : ""}` : "None sold yet"}
-      </Text>
-      <Text className="text-xs text-textMuted mt-1">
-        {v.validity}
-        {v.conditions ? ` · ${v.conditions}` : ""}
-      </Text>
-      <Actions>
-        <Button variant="outline" size="sm" onPress={onToggle}>
-          <Text>{v.status === "active" ? "Pause" : "Resume"}</Text>
-        </Button>
-        <Button variant="secondary" size="sm" onPress={onEdit}>
-          <Text>Edit</Text>
-        </Button>
-      </Actions>
-    </Card>
   );
 }

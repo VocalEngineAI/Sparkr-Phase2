@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { GiftCardProduct, Voucher } from "@sparkr/shared";
@@ -44,12 +44,15 @@ export function VoucherEditorSheet({
   initial,
   onClose,
   onSave,
+  onDelete,
 }: {
   visible: boolean;
   /** Editing an existing voucher; omit for a new one. */
   initial?: Voucher;
   onClose: () => void;
   onSave: (voucher: Voucher) => void;
+  /** Shown when editing: removes the voucher after a confirmation. */
+  onDelete?: (voucher: Voucher) => void;
 }) {
   const [kind, setKind] = useState<Voucher["kind"]>("paid");
   const [title, setTitle] = useState("");
@@ -111,8 +114,28 @@ export function VoucherEditorSheet({
     });
   };
 
+  const confirmDelete = () => {
+    if (!initial || !onDelete) return;
+    Alert.alert(
+      "Delete this voucher?",
+      initial.sold > initial.redeemed
+        ? `${initial.sold - initial.redeemed} already bought or claimed and not yet redeemed stay valid in store. It just stops being offered in the app.`
+        : "It stops being offered in the app. This can't be undone.",
+      [
+        { text: "Keep", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: () => onDelete(initial) },
+      ]
+    );
+  };
+
   const footer = (
     <>
+      {initial && onDelete ? (
+        <Button variant="ghost" className="mr-auto px-3" onPress={confirmDelete} accessibilityLabel="Delete voucher">
+          <Ionicons name="trash-outline" size={18} color={colors.coral} />
+          <Text className="text-coral">Delete</Text>
+        </Button>
+      ) : null}
       <Button variant="ghost" onPress={onClose}>
         <Text>Cancel</Text>
       </Button>

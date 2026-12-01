@@ -30,6 +30,14 @@ export function money(n: number, cents = false) {
   return `${n < 0 ? "-" : ""}$${fixed.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
 }
 
+/** Blend hex colour `a` toward `b` by `t` (0–1): derived shades without new raw hex values. */
+export function mix(a: string, b: string, t: number) {
+  const pa = parseInt(a.slice(1), 16);
+  const pb = parseInt(b.slice(1), 16);
+  const ch = (s: number) => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
+  return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, "0")).join("")}`;
+}
+
 export function compact(n: number) {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
@@ -839,11 +847,13 @@ export function Segmented<K extends string>({
       {options.map(([key, label]) => {
         const on = value === key;
         return (
+          // The selected pill is a real blue (`default`) button so it stays periwinkle while
+          // pressed; the others are ghost with no press fill so only the pill reads as a button.
           <Button
             key={key}
             size="sm"
-            variant="ghost"
-            className={cn("flex-1 px-1 h-9 active:bg-transparent", on && (onBand ? "bg-white" : "bg-primary"))}
+            variant={on && !onBand ? "default" : "ghost"}
+            className={cn("flex-1 px-1 h-9", on ? (onBand ? "bg-white active:bg-white" : "active:bg-primary") : "active:bg-transparent")}
             onPress={() => onChange(key)}
             accessibilityState={{ selected: on }}
           >
@@ -1009,12 +1019,18 @@ export function PlatformRow({ platforms, size = 15 }: { platforms: SocialPlatfor
 /** Adds a compact white pill to the blue native header's right side. */
 export function useHeaderButton(
   navigation: { setOptions: (options: { headerRight?: () => React.ReactNode }) => void },
-  { label, icon, onPress }: { label: string; icon?: IconName; onPress: () => void }
+  /** Pass `null` to show no button (e.g. on a tab that has its own inline action). */
+  options: { label: string; icon?: IconName; onPress: () => void } | null
 ) {
+  const { label, icon, onPress } = options ?? { label: "", onPress: () => {} };
   // Latest handler via ref, so re-renders don't reset the header options every time.
   const handler = React.useRef(onPress);
   handler.current = onPress;
   React.useLayoutEffect(() => {
+    if (!options) {
+      navigation.setOptions({ headerRight: undefined });
+      return;
+    }
     navigation.setOptions({
       headerRight: () => (
         <Button size="sm" variant="ghost" className="h-9 px-3.5 bg-white active:bg-white/90" onPress={() => handler.current()} accessibilityLabel={label}>
@@ -1023,7 +1039,7 @@ export function useHeaderButton(
         </Button>
       ),
     });
-  }, [navigation, label, icon]);
+  }, [navigation, label, icon, !options]);
 }
 
 /** Row of action buttons, right-aligned (card footers). */
