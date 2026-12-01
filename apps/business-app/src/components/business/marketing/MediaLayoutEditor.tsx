@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Modal, PanResponder, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
+import { Image, Modal, PanResponder, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useVideoPlayer } from "expo-video";
@@ -17,11 +17,18 @@ import type { PickedMedia } from "../../../lib/media";
 
 const MAX_SCALE = 3;
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
-/** Keep the frame covered: at scale s the media can shift at most (s−1)/2 of the frame. */
-const settle = (l: MediaLayout): MediaLayout => {
+/**
+ * Keep the frame covered. The media is "cover"-fitted, so a photo wider than the frame already
+ * overflows left/right at 1× (and a taller one top/bottom) — that overflow is draggable, which
+ * is what lets a 4:3 shot be positioned inside a square. Zooming adds (s−1)/2 on both axes.
+ * `mediaAspect` / `frameAspect` are width ÷ height; x is in frame widths, y in frame heights.
+ */
+const settle = (l: MediaLayout, mediaAspect: number, frameAspect: number): MediaLayout => {
   const scale = clamp(l.scale, 1, MAX_SCALE);
-  const lim = (scale - 1) / 2;
-  return { scale, x: clamp(l.x, -lim, lim), y: clamp(l.y, -lim, lim) };
+  const r = mediaAspect > 0 ? mediaAspect / frameAspect : 1;
+  const limX = (scale * Math.max(r, 1) - 1) / 2;
+  const limY = (scale * Math.max(1 / r, 1) - 1) / 2;
+  return { scale, x: clamp(l.x, -limX, limX), y: clamp(l.y, -limY, limY) };
 };
 const dist = (t: readonly { pageX: number; pageY: number }[]) => Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY);
 const mid = (t: readonly { pageX: number; pageY: number }[]) => ({ x: (t[0].pageX + t[1].pageX) / 2, y: (t[0].pageY + t[1].pageY) / 2 });
@@ -46,6 +53,23 @@ export function MediaLayoutEditor({
   const [layout, setLayout] = useState<MediaLayout>(initial ?? DEFAULT_LAYOUT);
   const live = useRef(layout);
   live.current = layout;
+
+  // The media's own shape decides how far it can move at 1×. The picker usually reports it;
+  // when it doesn't, measure the photo (videos then fall back to "same shape as the frame").
+  const [measured, setMeasured] = useState<{ uri: string; aspect: number } | null>(null);
+  const mediaAspect = media && media.width > 0 && media.height > 0 ? media.width / media.height : measured && measured.uri === media?.uri ? measured.aspect : 0;
+  useEffect(() => {
+    if (!media || media.kind !== "photo" || (media.width > 0 && media.height > 0)) return;
+    let alive = true;
+    Image.getSize(media.uri, (w, h) => alive && h > 0 && setMeasured({ uri: media.uri, aspect: w / h }), () => {});
+    return () => {
+      alive = false;
+    };
+  }, [media?.uri, media?.kind, media?.width, media?.height]);
+
+  // The responder below is created once, so it reads the current frame and aspect from a ref.
+  const geom = useRef({ frame, aspect, mediaAspect });
+  geom.current = { frame, aspect, mediaAspect };
 
   useEffect(() => {
     if (visible) setLayout(initial ?? DEFAULT_LAYOUT);
@@ -87,14 +111,19 @@ export function MediaLayoutEditor({
         if (t.length === 0) return;
         if (t.length !== anchor.current.count) rebase(e);
         const a = anchor.current;
+        const g = geom.current;
         const m = t.length >= 2 ? mid(t) : { x: t[0].pageX, y: t[0].pageY };
         const scale = t.length >= 2 ? a.layout.scale * (dist(t) / a.d) : a.layout.scale;
         setLayout(
-          settle({
-            scale,
-            x: a.layout.x + (m.x - a.x) / frame.w,
-            y: a.layout.y + (m.y - a.y) / frame.h,
-          })
+          settle(
+            {
+              scale,
+              x: a.layout.x + (m.x - a.x) / g.frame.w,
+              y: a.layout.y + (m.y - a.y) / g.frame.h,
+            },
+            g.mediaAspect,
+            g.aspect
+          )
         );
       },
       onPanResponderRelease: (e) => rebase(e),
