@@ -149,7 +149,8 @@ first run — only do that if asked.
   `react-native-calendars`, time via hour·minute·AM/PM columns, both opened from a
   `SelectField`; dates are `"YYYY-MM-DD"` strings), `motion.tsx` (Reanimated `Reveal` etc.,
   respect reduce-motion; they take `style` only, **never `className`**), `MembershipCard` /
-  `TierBadge` / `Coin` (loyalty visuals; tier metal colours are fixed, not tokens),
+  `TierBadge` / `Coin` (loyalty visuals; every member gets one standard brand-blue card,
+  not one per tier; `TierBadge`'s metal colours are fixed, not tokens),
   `map/MapPreview` (keyless Google Maps embed + "Open in Maps").
 - **Platform splits** use the `.web.tsx` suffix (e.g. `map/MapFrame.tsx` uses WebView,
   `MapFrame.web.tsx` an iframe). Keep the web build working — `npm run web` is a supported target.

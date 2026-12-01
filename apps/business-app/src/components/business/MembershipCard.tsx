@@ -3,58 +3,27 @@ import { View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, shadows } from "@sparkr/ui";
-import type { MembershipTier } from "@sparkr/shared";
 import { Coin } from "./Coin";
-import { TIER_LABEL } from "./TierBadge";
 import { Text } from "../ui/text";
 import { cn } from "../../lib/utils";
 
-// The member's virtual card (Feature 12), coloured by tier: a brushed-metal gradient for
-// Bronze, Silver or Gold with a diagonal sheen, the business logo and name, a contactless
-// mark, the member's name, birthday, coin balance and QR. Fields can be switched off; the
-// design itself is fixed. Text and accents switch to dark ink on the light metals (silver,
-// gold) and white on bronze so everything stays readable.
+// The member's virtual card (Feature 12). Every member gets the same standard card: the
+// brand blue with a diagonal sheen, the business logo and name, a contactless mark, the
+// member's name, birthday, coin balance and QR. Fields can be switched off; the design
+// itself is fixed.
 
-type Metal = {
-  gradient: [string, string, string];
-  ink: string; // main text
-  soft: string; // secondary text
-  chip: [string, string]; // the little EMV-style chip
-  sheen: string;
-  edge: string; // hairline round the card
+const CARD = {
+  gradient: [colors.blueMuted, colors.primary, colors.primaryDark] as [string, string, string],
+  ink: colors.onPrimary, // main text
+  soft: "rgba(255,255,255,0.8)", // secondary text
+  chip: [colors.peachTint, colors.peach] as [string, string], // the little EMV-style chip
+  sheen: "rgba(255,255,255,0.18)",
+  edge: "rgba(255,255,255,0.35)", // hairline round the card
 };
 
-export const TIER_METAL: Record<MembershipTier, Metal> = {
-  bronze: {
-    gradient: ["#E7B48A", "#C47E4D", "#8E5330"],
-    ink: "#FFFFFF",
-    soft: "rgba(255,255,255,0.8)",
-    chip: ["#F6D7B8", "#D9A274"],
-    sheen: "rgba(255,255,255,0.22)",
-    edge: "rgba(255,255,255,0.35)",
-  },
-  silver: {
-    gradient: ["#F4F6F9", "#CDD3DC", "#9AA3B2"],
-    ink: "#1F2A48",
-    soft: "rgba(31,42,72,0.65)",
-    chip: ["#FFFFFF", "#C9CFD8"],
-    sheen: "rgba(255,255,255,0.55)",
-    edge: "rgba(255,255,255,0.7)",
-  },
-  gold: {
-    gradient: ["#FBE7A1", "#E8BF4F", "#B88A2A"],
-    ink: "#3A2A07",
-    soft: "rgba(58,42,7,0.7)",
-    chip: ["#FFF3C8", "#E2BC5A"],
-    sheen: "rgba(255,255,255,0.45)",
-    edge: "rgba(255,255,255,0.6)",
-  },
-};
-
-export type CardFields = { name: boolean; birthday: boolean; coins: boolean; tier: boolean; qr: boolean };
+export type CardFields = { name: boolean; birthday: boolean; coins: boolean; qr: boolean };
 
 export default function MembershipCard({
-  tier,
   businessName,
   memberName,
   birthday,
@@ -63,7 +32,6 @@ export default function MembershipCard({
   memberNo,
   fields,
 }: {
-  tier: MembershipTier;
   businessName: string;
   memberName: string;
   birthday: string;
@@ -72,7 +40,7 @@ export default function MembershipCard({
   memberNo: string;
   fields: CardFields;
 }) {
-  const m = TIER_METAL[tier];
+  const m = CARD;
   return (
     <View style={[{ borderRadius: 22 }, shadows.raised]}>
       <LinearGradient
@@ -95,7 +63,7 @@ export default function MembershipCard({
           style={{ position: "absolute", right: -70, bottom: -90, width: 220, height: 220, borderRadius: 110, borderWidth: 26, borderColor: "rgba(255,255,255,0.12)" }}
         />
 
-        {/* top: logo + business, tier */}
+        {/* top: logo + business */}
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center gap-2.5 flex-1">
             <View className="w-10 h-10 rounded-full bg-surface items-center justify-center" style={shadows.card}>
@@ -110,14 +78,6 @@ export default function MembershipCard({
               </Text>
             </View>
           </View>
-          {fields.tier ? (
-            <View className="flex-row items-center gap-1 rounded-full px-2.5 py-1" style={{ backgroundColor: "rgba(255,255,255,0.35)", borderWidth: 1, borderColor: m.edge }}>
-              <Ionicons name="ribbon" size={12} color={m.ink} />
-              <Text className="text-[11px] font-extrabold tracking-[1px]" style={{ color: m.ink }}>
-                {TIER_LABEL[tier].toUpperCase()}
-              </Text>
-            </View>
-          ) : null}
         </View>
 
         {/* middle: chip + contactless */}
@@ -136,7 +96,7 @@ export default function MembershipCard({
         <View className="flex-row items-end justify-between gap-3">
           <View className="flex-1">
             {fields.coins ? (
-              <View className="flex-row items-center gap-1.5 self-start rounded-full pl-1 pr-2.5 py-1 mb-2.5" style={{ backgroundColor: "rgba(255,255,255,0.4)" }}>
+              <View className="flex-row items-center gap-1.5 self-start rounded-full pl-1 pr-2.5 py-1 mb-2.5" style={{ backgroundColor: "rgba(255,255,255,0.2)" }}>
                 <Coin size={18} />
                 <Text className="text-[13px] font-bold" style={{ color: m.ink }}>
                   {coins} coins
