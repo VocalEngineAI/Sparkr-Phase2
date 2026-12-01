@@ -18,7 +18,7 @@ import {
 import Field from "../../../components/business/Field";
 import { GiftCardCarousel, GiftCardHelpSheet } from "../../../components/business/marketing/GiftCard";
 import { VOUCHER_FEE, VoucherEditorSheet } from "../../../components/business/marketing/VoucherSheets";
-import { VoucherTicket } from "../../../components/business/marketing/VoucherTicket";
+import { VoucherHelpSheet, VoucherTicket } from "../../../components/business/marketing/VoucherTicket";
 import { useToast } from "../../../components/business/Toast";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 
@@ -41,6 +41,7 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
   // A held gift card pauses page scrolling so pulling it down can't also scroll the screen.
   const [holding, setHolding] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [voucherHelpOpen, setVoucherHelpOpen] = useState(false);
   const toast = useToast();
 
   // Vouchers get a header "New"; the gift card tab adds amounts inline under the card.
@@ -116,7 +117,14 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
               { label: "You receive", value: money(revenue * (1 - VOUCHER_FEE)), hint: "After 5% Sparkr fee" },
             ]}
           />
-          <Section title="Your vouchers">
+          <Section
+            title="Your vouchers"
+            action={
+              <Button variant="ghost" size="icon" className="w-8 h-8 -mr-1" onPress={() => setVoucherHelpOpen(true)} accessibilityLabel="How vouchers work">
+                <Ionicons name="information-circle-outline" size={22} color={colors.textMuted} />
+              </Button>
+            }
+          >
             <View className="gap-3">
               {vouchers.map((v, i) => (
                 <VoucherTicket key={v.id} v={v} index={i} onToggle={() => toggle(v.id)} onEdit={() => setEditor({ open: true, initial: v })} />
@@ -128,8 +136,8 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
         <>
           <StatGrid
             items={[
-              { label: "Gift cards sold", value: String(gcSold) },
-              { label: "Claimed by friends", value: String(gcClaimed) },
+              { label: "Sold", value: String(gcSold) },
+              { label: "Claimed", value: String(gcClaimed) },
               { label: "Revenue", value: money(gcRevenue) },
               { label: "You receive", value: money(gcRevenue * (1 - VOUCHER_FEE)), hint: "After 5% Sparkr fee" },
             ]}
@@ -175,6 +183,7 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
       />
 
       <GiftCardHelpSheet visible={helpOpen} onClose={() => setHelpOpen(false)} />
+      <VoucherHelpSheet visible={voucherHelpOpen} onClose={() => setVoucherHelpOpen(false)} />
       <VoucherEditorSheet
         visible={editor.open}
         initial={editor.initial}

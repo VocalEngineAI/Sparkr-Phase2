@@ -475,7 +475,8 @@ export function Avatar({ name, size = 44, tone = "primary", ring }: { name: stri
       className="items-center justify-center"
       accessibilityLabel={name}
     >
-      <Text className="font-bold" style={{ color: c.fg, fontSize: Math.round(size * 0.36) }}>
+      {/* DM Sans clips ascenders without a generous line height (>= 1.35x). */}
+      <Text className="font-bold" style={{ color: c.fg, fontSize: Math.round(size * 0.36), lineHeight: Math.round(size * 0.36 * 1.4) }}>
         {initialsOf(name)}
       </Text>
     </View>

@@ -8,7 +8,7 @@ import * as ImagePicker from "expo-image-picker";
 
 export type PickedMedia = { uri: string; kind: "photo" | "video" };
 
-export async function pickMedia(options: { video?: boolean } = {}): Promise<PickedMedia | null> {
+export async function pickMedia(options: { video?: boolean; /** System crop step; off when the caller has its own framing UI. */ edit?: boolean } = {}): Promise<PickedMedia | null> {
   const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) {
     Alert.alert("Photos access needed", "Allow Sparkr to use your photos in Settings to add a picture.", [
@@ -19,7 +19,7 @@ export async function pickMedia(options: { video?: boolean } = {}): Promise<Pick
   }
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: options.video ? ["images", "videos"] : ["images"],
-    allowsEditing: !options.video,
+    allowsEditing: options.edit ?? !options.video,
     aspect: [4, 3],
     quality: 0.85,
     videoMaxDuration: 60,

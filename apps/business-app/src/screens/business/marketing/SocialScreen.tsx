@@ -114,30 +114,36 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
   return (
     <Screen>
       <Section title="Accounts">
-        <View className="flex-row flex-wrap justify-between gap-y-3">
-          {accounts.map((a) => (
-            <Card key={a.platform} className="w-[48.5%] p-3">
-              <View className="flex-row items-center gap-2">
-                <PlatformIcon platform={a.platform} size={20} />
-                <Text className="font-semibold flex-1">{platformLabel(a.platform)}</Text>
-                {a.connected ? (
-                  <Button variant="ghost" size="icon" className="w-7 h-7 -mr-1" onPress={() => setManaging(a.platform)} accessibilityLabel={`${platformLabel(a.platform)} options`}>
-                    <Ionicons name="ellipsis-horizontal" size={16} color={colors.textMuted} />
-                  </Button>
-                ) : null}
-              </View>
-              {a.connected ? (
-                <Text className="text-xs text-textMuted mt-2" numberOfLines={1}>
-                  {a.handle} · {a.followers ? compact(a.followers) : "new"}
-                </Text>
-              ) : (
-                <Button variant="secondary" size="sm" className="mt-2 h-8" onPress={() => connect(a.platform)}>
-                  <Text>Connect</Text>
+        {/* One card, one tile per platform. Connected tiles carry a green check and open the
+            manage menu; the rest are faded with a plus and start the connect flow. */}
+        <Card className="px-2 py-4">
+          <View className="flex-row">
+            {accounts.map((a) => {
+              const name = platformLabel(a.platform);
+              return (
+                <Button
+                  key={a.platform}
+                  variant="ghost"
+                  className="flex-1 h-auto flex-col gap-2 px-0 py-1 rounded-xl active:bg-muted"
+                  onPress={() => (a.connected ? setManaging(a.platform) : connect(a.platform))}
+                  accessibilityLabel={a.connected ? `${name}, connected. Options` : `Connect ${name}`}
+                >
+                  <View className={cn("w-12 h-12 rounded-full items-center justify-center", a.connected ? "bg-muted" : "border border-dashed border-border")} style={a.connected ? undefined : { opacity: 0.55 }}>
+                    <PlatformIcon platform={a.platform} size={22} />
+                    <View
+                      className={cn("absolute -right-0.5 -bottom-0.5 w-[18px] h-[18px] rounded-full items-center justify-center border-2 border-surface", a.connected ? "bg-green" : "bg-textMuted")}
+                    >
+                      <Ionicons name={a.connected ? "checkmark" : "add"} size={11} color={colors.white} />
+                    </View>
+                  </View>
+                  <Text className={cn("text-[11px] font-semibold", !a.connected && "text-textMuted")} numberOfLines={1}>
+                    {name}
+                  </Text>
                 </Button>
-              )}
-            </Card>
-          ))}
-        </View>
+              );
+            })}
+          </View>
+        </Card>
       </Section>
 
       <Section title="Content calendar">
