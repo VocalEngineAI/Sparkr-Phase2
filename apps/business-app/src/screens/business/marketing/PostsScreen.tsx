@@ -23,6 +23,7 @@ import { PostViewer } from "../../../components/business/marketing/PostViewer";
 import { ReelViewer } from "../../../components/business/marketing/ReelViewer";
 import { PickerSheet } from "../../../components/business/Picker";
 import { useToast } from "../../../components/business/Toast";
+import { samplePhoto, sampleReel } from "../../../lib/sampleMedia";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 
 // Feature 8: photos/videos to the business profile and the customer discovery feed. A post
@@ -267,7 +268,10 @@ function PostGrid({ posts, reels, onOpen }: { posts: BusinessPost[]; reels: bool
 
 function Thumb({ p, index, size, reel, onPress }: { p: BusinessPost; index: number; size: number; reel: boolean; onPress: () => void }) {
   const [from, to] = postGradient(index);
-  const placeholder = reel || !p.mediaUri;
+  const image = samplePhoto(p);
+  const clip = sampleReel(p);
+  // Gradient only for media we genuinely can't show (a reel picked on the device has no still).
+  const placeholder = reel ? !clip : !p.mediaUri && !image;
   return (
     <Button
       variant="ghost"
@@ -276,7 +280,7 @@ function Thumb({ p, index, size, reel, onPress }: { p: BusinessPost; index: numb
       onPress={onPress}
       accessibilityLabel={`${reel ? "Reel" : "Post"}: ${p.caption}`}
     >
-      <MediaFrame uri={p.mediaUri} kind={p.kind} layout={p.layout} aspect={reel ? REEL_ASPECT : 1} style={{ width: size }}>
+      <MediaFrame uri={p.mediaUri} image={image} clip={clip} kind={p.kind} layout={p.layout} aspect={reel ? REEL_ASPECT : 1} style={{ width: size }}>
         {placeholder ? (
           <LinearGradient colors={[from, to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         ) : null}

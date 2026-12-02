@@ -1,21 +1,22 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Image, View } from "react-native";
+import { View } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { ScheduledSocialPost, SocialAccount, SocialPlatform } from "@sparkr/shared";
 import { BottomSheet } from "../BottomSheet";
 import Field from "../Field";
-import { Button, Chips, compact, PlatformIcon, platformLabel, Segmented, Text } from "../kit";
+import { Button, Chips, PlatformIcon, platformLabel, Segmented, Text } from "../kit";
 import { G, GButton, GText } from "../google";
-import { pickMedia, type PickedMedia } from "../../../lib/media";
+import { pickMedia } from "../../../lib/media";
+import type { LibraryMedia } from "../../../lib/sampleMedia";
+import { MediaThumb } from "./MediaThumb";
+import { bestTimes, dateAt, DAY, dayLabel, TIMES } from "./plannerDates";
 
 // Social media management: write once, then post now or schedule to the platforms you tick
 // (Facebook + Instagram cross-posting and the rest). The "Post to" list starts from the
 // business's default platforms, or from `initialPlatforms` when opened from one account.
-// `initialCaption` comes from the AI caption generator.
-
-const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const TIMES = ["9:00 AM", "11:00 AM", "12:30 PM", "3:30 PM", "5:00 PM", "6:00 PM", "7:30 PM"] as const;
+// `initialCaption` comes from the AI caption generator; the content planner opens it with
+// `initialMedia` and `initialSchedule` (day + best time) already filled in.
 /** Platforms that only take video. */
 const VIDEO_ONLY: SocialPlatform[] = ["tiktok", "youtube"];
 
@@ -39,9 +40,7 @@ export function PlatformCheckRow({
   last?: boolean;
 }) {
   const name = platformLabel(account.platform);
-  const detail = account.connected
-    ? [account.handle, account.followers ? `${compact(account.followers)} followers` : null].filter(Boolean).join(" · ")
-    : "Not connected";
+  const detail = account.connected ? account.handle ?? "Connected" : "Not connected";
   const body = (
     <>
       <View
@@ -91,6 +90,8 @@ export function SocialComposerSheet({
   defaultPlatforms,
   initialPlatforms,
   initialCaption,
+  initialMedia,
+  initialSchedule,
   onConnect,
   onClose,
   onSubmit,
@@ -102,6 +103,10 @@ export function SocialComposerSheet({
   /** Overrides the defaults (e.g. "New post" from one account's menu). */
   initialPlatforms?: SocialPlatform[];
   initialCaption?: string;
+  /** Media chosen in the planner's library. */
+  initialMedia?: LibraryMedia;
+  /** Opens in Schedule mode on this day (and time, if given). */
+  initialSchedule?: { offset: number; time?: string };
   onConnect?: (platform: SocialPlatform) => void;
   onClose: () => void;
   onSubmit: (post: ScheduledSocialPost) => void;
@@ -109,33 +114,35 @@ export function SocialComposerSheet({
   const connected = accounts.filter((a) => a.connected).map((a) => a.platform);
   const [caption, setCaption] = useState("");
   const [platforms, setPlatforms] = useState<SocialPlatform[]>([]);
-  const [media, setMedia] = useState<PickedMedia | null>(null);
+  const [media, setMedia] = useState<LibraryMedia | null>(null);
   const [mode, setMode] = useState<"now" | "schedule">("now");
   const [day, setDay] = useState("0");
-  const [time, setTime] = useState<(typeof TIMES)[number]>("6:00 PM");
+  const [time, setTime] = useState("6:00 PM");
   const [touched, setTouched] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
     setCaption(initialCaption ?? "");
     setPlatforms((initialPlatforms ?? defaultPlatforms).filter((p) => connected.includes(p)));
-    setMedia(null);
-    setMode("now");
-    setDay("0");
-    setTime("6:00 PM");
+    setMedia(initialMedia ?? null);
+    setMode(initialSchedule ? "schedule" : "now");
+    setDay(String(initialSchedule?.offset ?? 0));
+    setTime(initialSchedule?.time ?? bestTimes(dateAt(initialSchedule?.offset ?? 0))[1]);
     setTouched(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, initialCaption, initialPlatforms]);
+  }, [visible, initialCaption, initialPlatforms, initialMedia, initialSchedule]);
 
-  const days = useMemo(
-    () =>
-      Array.from({ length: 7 }, (_, offset) => {
-        const d = new Date();
-        d.setDate(d.getDate() + offset);
-        return [String(offset), offset === 0 ? "Today" : offset === 1 ? "Tomorrow" : `${DAY[d.getDay()]} ${d.getDate()}`] as const;
-      }),
-    []
-  );
+  // Two weeks of days, plus the planner's day when it is further out.
+  const days = useMemo(() => {
+    const offsets = Array.from({ length: 14 }, (_, i) => i);
+    const extra = initialSchedule?.offset;
+    if (extra !== undefined && extra > 13) offsets.push(extra);
+    return offsets.map((offset) => {
+      const d = dateAt(offset);
+      return [String(offset), offset === 0 ? "Today" : offset === 1 ? "Tomorrow" : `${DAY[d.getDay()]} ${d.getDate()}`] as const;
+    });
+  }, [initialSchedule]);
+  const best = bestTimes(dateAt(Number(day)));
 
   const toggle = (p: SocialPlatform) => setPlatforms((list) => (list.includes(p) ? list.filter((x) => x !== p) : [...list, p]));
   const allOn = connected.length > 0 && connected.every((p) => platforms.includes(p));
@@ -147,16 +154,18 @@ export function SocialComposerSheet({
     setTouched(true);
     if (!valid) return;
     const offset = Number(day);
-    const dayLabel = days.find((d) => d[0] === day)?.[1] ?? "Today";
     onSubmit({
       id: `sp_new_${nextId++}`,
       platforms: connected.filter((p) => platforms.includes(p)),
       caption: caption.trim(),
-      when: mode === "now" ? "Just now" : `${dayLabel} · ${time}`,
+      when: mode === "now" ? "Just now" : `${dayLabel(offset)} · ${time}`,
       dayOffset: mode === "now" ? 0 : offset,
       status: mode === "now" ? "posted" : "scheduled",
       reach: mode === "now" ? 0 : undefined,
       engagementPct: mode === "now" ? 0 : undefined,
+      mediaId: media && !media.uri ? media.id : undefined,
+      mediaUri: media?.uri,
+      mediaKind: media?.uri ? media.kind : undefined,
     });
   };
 
@@ -222,13 +231,13 @@ export function SocialComposerSheet({
             className="h-32 rounded-card bg-primaryTint overflow-hidden active:bg-primaryTint active:opacity-80 p-0"
             onPress={async () => {
               const picked = await pickMedia({ video: true });
-              if (picked) setMedia(picked);
+              if (picked) setMedia({ id: "picked", kind: picked.kind, label: "", uri: picked.uri });
             }}
             accessibilityLabel={media ? "Change media" : "Add a photo or video"}
           >
             {media ? (
               <>
-                <Image source={{ uri: media.uri }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} resizeMode="cover" />
+                <MediaThumb media={media} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
                 <View className="absolute bottom-2.5 right-2.5 flex-row items-center gap-1.5 bg-surface rounded-full px-3 py-1.5">
                   <MaterialIcons name={media.kind === "video" ? "videocam" : "photo-camera"} size={14} color={colors.text} />
                   <Text className="text-xs font-semibold">Change</Text>
@@ -266,7 +275,8 @@ export function SocialComposerSheet({
           {mode === "schedule" ? (
             <View className="gap-3 mt-3">
               <Chips options={days} value={day} onChange={setDay} />
-              <Chips options={TIMES.map((t) => [t, t] as const)} value={time} onChange={setTime} />
+              <Chips options={TIMES.map((t) => [t, best.includes(t) ? `✨ ${t}` : t] as const)} value={time} onChange={setTime} />
+              <GText variant="caption">✨ Best times to post that day, when your audience is most active.</GText>
             </View>
           ) : null}
         </View>

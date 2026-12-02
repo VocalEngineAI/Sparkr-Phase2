@@ -7,6 +7,7 @@ import { BottomSheet } from "../BottomSheet";
 import Field from "../Field";
 import { Button, Text } from "../kit";
 import { PickerSheet, SelectField } from "../Picker";
+import { samplePhoto, sampleReel } from "../../../lib/sampleMedia";
 import { MediaFrame } from "./MediaFrame";
 import { MediaLayoutEditor } from "./MediaLayoutEditor";
 import { pickMedia, type PickedMedia } from "../../../lib/media";
@@ -143,11 +144,17 @@ export function PostComposerSheet({
     >
       <View className="gap-4 pb-2">
         {kind ? (
-          // Preview in the real display frame, with the chosen framing applied. (Sample posts
-          // have no file yet, so an edited one shows the frame alone until uploads exist.)
+          // Preview in the real display frame, with the chosen framing applied. An edited sample
+          // post with nothing new picked shows its bundled photo or clip.
           <View className="rounded-card overflow-hidden bg-text">
-            <MediaFrame uri={uri} kind={kind} layout={layout}>
-              {kind === "video" || !uri ? (
+            <MediaFrame
+              uri={uri}
+              image={!media && editing ? samplePhoto(editing) : undefined}
+              clip={!media && editing ? sampleReel(editing) : undefined}
+              kind={kind}
+              layout={layout}
+            >
+              {kind === "video" || (!uri && !(editing && !media && samplePhoto(editing))) ? (
                 <View className="absolute inset-0 items-center justify-center">
                   <Ionicons name={kind === "video" ? "play-circle" : "image-outline"} size={56} color="rgba(255,255,255,0.9)" />
                 </View>

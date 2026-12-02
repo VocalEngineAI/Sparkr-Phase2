@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { mockBusiness, type BusinessPost } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import { Avatar, Button, compact, Text } from "../kit";
+import { sampleReel } from "../../../lib/sampleMedia";
 import { layoutTransform } from "./MediaFrame";
 
 // Full-screen reel player, Instagram style: one reel per screen, swipe up or down to move
@@ -15,11 +16,11 @@ import { layoutTransform } from "./MediaFrame";
 // one replays). Tap to pause and resume. One player is reused across pages; its
 // source is swapped as the active page changes.
 //
-// Sample reels have no video yet, so they play the welcome reel as a stand-in until uploads
-// come with the backend.
+// Sample reels play the bundled clips from `videos/` (lib/sampleMedia); the welcome reel is
+// only a last-resort stand-in for a reel with no media at all.
 
 const PLACEHOLDER = require("../../../../assets/welcome/welcome-reel.mp4");
-const sourceOf = (p: BusinessPost) => (p.mediaUri ? { uri: p.mediaUri } : PLACEHOLDER);
+const sourceOf = (p: BusinessPost) => (p.mediaUri ? { uri: p.mediaUri } : sampleReel(p) ?? PLACEHOLDER);
 
 export function ReelViewer({
   reels,

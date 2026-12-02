@@ -3,17 +3,25 @@ import { Alert, RefreshControl, ScrollView, View, type LayoutChangeEvent, type S
 import { MaterialIcons } from "@expo/vector-icons";
 import { shadows } from "@sparkr/ui";
 import { mockBusiness, mockSocialAccounts, mockSocialPosts, type ScheduledSocialPost, type SocialAccount, type SocialPlatform } from "@sparkr/shared";
-import { Button, compact, HeaderBand, OVERSCROLL, Page, PlatformIcon, PlatformRow, platformLabel, Text } from "../../../components/business/kit";
+import {
+  Button,
+  compact,
+  HeaderBand,
+  OVERSCROLL,
+  Page,
+  PlatformIcon,
+  platformIconName,
+  PlatformRow,
+  platformLabel,
+  Segmented,
+  Text,
+} from "../../../components/business/kit";
 import {
   G,
-  GAvatar,
   GButton,
   GCard,
   GChip,
-  GFilterChip,
-  GIconBox,
   GIconButton,
-  GMiniStat,
   GNotice,
   GSection,
   GText,
@@ -22,7 +30,10 @@ import {
 } from "../../../components/business/google";
 import { BottomSheet } from "../../../components/business/BottomSheet";
 import Field from "../../../components/business/Field";
+import { ContentPlanner, SocialPostCard, type ComposePrefill } from "../../../components/business/marketing/ContentPlanner";
+import { byTime, dayLabel, timeOf } from "../../../components/business/marketing/plannerDates";
 import { PlatformCheckRow, SocialComposerSheet } from "../../../components/business/marketing/SocialComposerSheet";
+import type { LibraryMedia } from "../../../lib/sampleMedia";
 import { PickerSheet } from "../../../components/business/Picker";
 import { useToast } from "../../../components/business/Toast";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
@@ -36,7 +47,7 @@ import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 // and defaults are screen state on sample data; connecting a platform stands in for its OAuth.
 
 type SectionKey = "accounts" | "calendar" | "posts" | "captions";
-type Composer = { open: boolean; caption?: string; platforms?: SocialPlatform[] };
+type Composer = { open: boolean; caption?: string; platforms?: SocialPlatform[]; media?: LibraryMedia; schedule?: { offset: number; time?: string } };
 
 const SECTIONS: { key: SectionKey; icon: MaterialIconName; label: string }[] = [
   { key: "accounts", icon: "hub", label: "Accounts" },
@@ -44,17 +55,6 @@ const SECTIONS: { key: SectionKey; icon: MaterialIconName; label: string }[] = [
   { key: "posts", icon: "dynamic-feed", label: "Posts" },
   { key: "captions", icon: "auto-awesome", label: "AI captions" },
 ];
-
-const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-function dayStrip() {
-  const today = new Date();
-  return Array.from({ length: 7 }, (_, offset) => {
-    const d = new Date(today);
-    d.setDate(today.getDate() + offset);
-    return { offset, label: offset === 0 ? "Today" : DAY[d.getDay()], date: d.getDate() };
-  });
-}
 
 // Stand-in for the AI caption generator until the LLM is wired up.
 function fakeCaption(topic: string) {
@@ -68,9 +68,12 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
   const [defaults, setDefaults] = useState<SocialPlatform[]>(["instagram", "facebook"]);
   const [defaultsOpen, setDefaultsOpen] = useState(false);
   const [draftDefaults, setDraftDefaults] = useState<SocialPlatform[]>([]);
-  const [selectedDay, setSelectedDay] = useState(0);
+  const [focus, setFocus] = useState<{ offset: number; n: number } | undefined>(undefined);
+  const [moving, setMoving] = useState<ScheduledSocialPost | null>(null);
+  const [actionFor, setActionFor] = useState<ScheduledSocialPost | null>(null);
   const [tab, setTab] = useState<"scheduled" | "posted">("scheduled");
   const [platformFilter, setPlatformFilter] = useState<SocialPlatform | "all">("all");
+  const [filterOpen, setFilterOpen] = useState(false);
   const [topic, setTopic] = useState("");
   const [caption, setCaption] = useState("");
   const [composer, setComposer] = useState<Composer>({ open: false });
@@ -87,14 +90,11 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
   // Derived
   const connected = accounts.filter((a) => a.connected);
   const liveDefaults = defaults.filter((p) => connected.some((a) => a.platform === p));
-  const followers = connected.reduce((n, a) => n + (a.followers ?? 0), 0);
   const posted = posts.filter((p) => p.status === "posted");
-  const scheduledCount = posts.filter((p) => p.status === "scheduled").length;
-  const withEngagement = posted.filter((p) => p.engagementPct);
-  const avgEngagement = withEngagement.length ? withEngagement.reduce((n, p) => n + (p.engagementPct ?? 0), 0) / withEngagement.length : 0;
+  const scheduled = posts.filter((p) => p.status === "scheduled");
   const totalReach = posted.reduce((n, p) => n + (p.reach ?? 0), 0);
-  const days = dayStrip();
-  const dayPosts = posts.filter((p) => p.status === "scheduled" && p.dayOffset === selectedDay);
+  const next = scheduled.filter((p) => p.dayOffset >= 0).sort(byTime)[0];
+  const countFor = (p: SocialPlatform | "all") => posts.filter((x) => x.status === tab && (p === "all" || x.platforms.includes(p))).length;
   const listed = useMemo(
     () => posts.filter((p) => p.status === tab && (platformFilter === "all" || p.platforms.includes(platformFilter))),
     [posts, tab, platformFilter]
@@ -108,6 +108,24 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
   }, []);
 
   const openComposer = (c: Omit<Composer, "open"> = {}) => setComposer({ open: true, ...c });
+
+  const goToDay = (offset: number) => setFocus({ offset, n: Date.now() });
+
+  const compose = ({ media, offset, time }: ComposePrefill) =>
+    openComposer({ media, schedule: offset !== undefined ? { offset, time } : undefined });
+
+  /** Reschedule: same time, new day. */
+  const move = (p: ScheduledSocialPost, offset: number) => {
+    const label = `${dayLabel(offset)} · ${timeOf(p)}`;
+    setPosts((list) => list.map((x) => (x.id === p.id ? { ...x, dayOffset: offset, when: label } : x)));
+    setMoving(null);
+    toast.success("Post moved", label);
+  };
+
+  const postNow = (p: ScheduledSocialPost) => {
+    setPosts((list) => list.map((x) => (x.id === p.id ? { ...x, status: "posted", when: "Just now", dayOffset: 0, reach: 0, engagementPct: 0 } : x)));
+    toast.success(`Posted to ${p.platforms.map(platformLabel).join(", ")}`, "Performance shows here as it comes in.");
+  };
 
   const connect = (platform: SocialPlatform) => {
     const name = platformLabel(platform);
@@ -161,7 +179,7 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
       toast.success(`Posted to ${where}`, "Performance shows here as it comes in.");
     } else {
       setTab("scheduled");
-      setSelectedDay(post.dayOffset);
+      goToDay(post.dayOffset);
       toast.success(`Scheduled for ${post.when}`, where);
     }
   };
@@ -220,29 +238,10 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
             {/* Overview */}
             <Reveal>
               <GCard>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-                  <GAvatar name={mockBusiness.name} size={52} color={G.blue} />
-                  <View style={{ flex: 1 }}>
-                    <GText variant="title" numberOfLines={1}>
-                      {mockBusiness.name}
-                    </GText>
-                    <GText variant="body" color={G.textSecondary} numberOfLines={1}>
-                      {connected.length} of {accounts.length} platforms connected
-                    </GText>
-                  </View>
-                  <GChip label={connected.length ? "Live" : "Not set up"} tone={connected.length ? "green" : "grey"} dot />
-                </View>
-
-                <View style={{ flexDirection: "row", gap: 8, marginTop: 16 }}>
-                  <GMiniStat icon="groups" value={compact(followers)} label="Followers" />
-                  <GMiniStat icon="schedule-send" value={String(scheduledCount)} label="Scheduled" />
-                  <GMiniStat icon="favorite-border" value={`${avgEngagement.toFixed(1)}%`} label="Engagement" />
-                </View>
-
                 {/* Default platforms: where new posts go unless you change them per post */}
                 <Button
                   variant="ghost"
-                  className="h-auto flex-row items-center justify-start gap-0 rounded-2xl bg-muted px-3.5 py-3 mt-3 active:bg-primaryTint"
+                  className="h-auto flex-row items-center justify-start gap-0 rounded-2xl bg-muted px-3.5 py-3 active:bg-primaryTint"
                   onPress={openDefaults}
                   accessibilityLabel={`Posting to by default: ${liveDefaults.map(platformLabel).join(", ") || "none"}. Change`}
                 >
@@ -331,7 +330,7 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
                           {name}
                         </GText>
                         <GText variant="caption" numberOfLines={1}>
-                          {a.connected ? [a.handle, a.followers !== undefined ? `${compact(a.followers)} followers` : null].filter(Boolean).join(" · ") : "Not connected"}
+                          {a.connected ? a.handle ?? "Connected" : "Not connected"}
                         </GText>
                       </View>
                       {a.connected ? (
@@ -352,59 +351,22 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
             <GSection
               icon="calendar-month"
               title="Content calendar"
-              subtitle={`${scheduledCount} scheduled this week`}
+              subtitle={next ? `Next post: ${next.when}` : "Nothing scheduled yet"}
               action={<GButton label="Schedule" icon="add" variant="text" compact onPress={() => openComposer()} />}
               open={open.calendar}
               onToggle={() => toggle("calendar")}
               onLayout={onSectionLayout("calendar")}
               delay={120}
             >
-              <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 14 }}>
-                {days.map((d) => {
-                  const count = posts.filter((p) => p.status === "scheduled" && p.dayOffset === d.offset).length;
-                  const selected = d.offset === selectedDay;
-                  return (
-                    <Button
-                      key={d.offset}
-                      variant="ghost"
-                      className={selected ? "w-[13%] h-[68px] flex-col gap-0.5 px-0 rounded-2xl bg-primary active:bg-primaryDark" : "w-[13%] h-[68px] flex-col gap-0.5 px-0 rounded-2xl bg-surface active:bg-muted"}
-                      style={selected ? undefined : shadows.card}
-                      onPress={() => setSelectedDay(d.offset)}
-                      accessibilityState={{ selected }}
-                      accessibilityLabel={`${d.label} ${d.date}, ${count} scheduled`}
-                    >
-                      <GText variant="caption" color={selected ? "#FFFFFF" : G.textSecondary} style={{ fontSize: 11 }}>
-                        {d.label}
-                      </GText>
-                      <GText variant="headline" color={selected ? "#FFFFFF" : G.text}>
-                        {d.date}
-                      </GText>
-                      <View style={{ flexDirection: "row", gap: 2, height: 5 }}>
-                        {Array.from({ length: Math.min(count, 3) }, (_, i) => (
-                          <View key={i} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: selected ? "#FFFFFF" : G.blue }} />
-                        ))}
-                      </View>
-                    </Button>
-                  );
-                })}
-              </View>
-              {dayPosts.length === 0 ? (
-                <View style={{ alignItems: "center", paddingVertical: 16, gap: 8 }}>
-                  <GIconBox icon="event-available" size={44} />
-                  <GText variant="body" color={G.textSecondary}>
-                    Nothing scheduled for this day.
-                  </GText>
-                  <GButton label="Schedule a post" variant="tonal" compact onPress={() => openComposer()} />
-                </View>
-              ) : (
-                <View style={{ gap: 10 }}>
-                  {dayPosts.map((p) => (
-                    <Reveal key={p.id}>
-                      <PostCard post={p} onPress={() => deletePost(p)} />
-                    </Reveal>
-                  ))}
-                </View>
-              )}
+              <ContentPlanner
+                posts={posts}
+                moving={moving}
+                focus={focus}
+                onCancelMove={() => setMoving(null)}
+                onMove={move}
+                onCompose={compose}
+                onPostPress={setActionFor}
+              />
             </GSection>
 
             {/* Posts */}
@@ -417,27 +379,26 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
               onLayout={onSectionLayout("posts")}
               delay={160}
             >
-              <View style={{ flexDirection: "row", gap: 8 }}>
-                <GFilterChip label="Scheduled" selected={tab === "scheduled"} onPress={() => setTab("scheduled")} />
-                <GFilterChip label="Posted" selected={tab === "posted"} onPress={() => setTab("posted")} />
-              </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
-                <GFilterChip label="All platforms" selected={platformFilter === "all"} onPress={() => setPlatformFilter("all")} />
-                {connected.map((a) => (
-                  <Button
-                    key={a.platform}
-                    variant="ghost"
-                    className={platformFilter === a.platform ? "h-9 rounded-full px-3.5 py-0 gap-1.5 bg-primaryTint active:bg-primaryTint" : "h-9 rounded-full px-3.5 py-0 gap-1.5 bg-surface active:bg-muted"}
-                    onPress={() => setPlatformFilter(a.platform)}
-                    accessibilityState={{ selected: platformFilter === a.platform }}
-                  >
-                    <PlatformIcon platform={a.platform} size={15} />
-                    <GText variant="label" color={platformFilter === a.platform ? G.blueText : G.textSecondary}>
-                      {platformLabel(a.platform)}
-                    </GText>
-                  </Button>
-                ))}
-              </ScrollView>
+              <Segmented
+                options={[
+                  ["scheduled", `Scheduled (${scheduled.length})`],
+                  ["posted", `Posted (${posted.length})`],
+                ]}
+                value={tab}
+                onChange={setTab}
+              />
+              {/* Platform filter: opens a picker */}
+              <Button
+                variant="ghost"
+                className="h-10 self-start flex-row items-center rounded-full px-4 py-0 gap-2 mt-3 bg-surface active:bg-muted"
+                style={shadows.card}
+                onPress={() => setFilterOpen(true)}
+                accessibilityLabel={`Showing ${platformFilter === "all" ? "all platforms" : platformLabel(platformFilter)}. Change platform`}
+              >
+                {platformFilter === "all" ? <MaterialIcons name="apps" size={18} color={G.blueText} /> : <PlatformIcon platform={platformFilter} size={17} />}
+                <GText variant="label">{platformFilter === "all" ? "All platforms" : platformLabel(platformFilter)}</GText>
+                <MaterialIcons name="expand-more" size={20} color={G.textSecondary} />
+              </Button>
 
               <View style={{ gap: 10, marginTop: 14 }}>
                 {listed.length === 0 ? (
@@ -451,7 +412,7 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
                 ) : (
                   listed.map((p) => (
                     <Reveal key={p.id}>
-                      <PostCard post={p} onPress={() => deletePost(p)} />
+                      <SocialPostCard post={p} onPress={() => setActionFor(p)} />
                     </Reveal>
                   ))
                 )}
@@ -503,6 +464,8 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
         defaultPlatforms={defaults}
         initialPlatforms={composer.platforms}
         initialCaption={composer.caption}
+        initialMedia={composer.media}
+        initialSchedule={composer.schedule}
         onConnect={connect}
         onClose={() => setComposer({ open: false })}
         onSubmit={submit}
@@ -572,6 +535,54 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
         }}
       />
 
+      {/* One post's menu (from the planner or the Posts list) */}
+      <PickerSheet
+        visible={!!actionFor}
+        onClose={() => setActionFor(null)}
+        title={actionFor?.status === "scheduled" ? `Planned · ${actionFor.when}` : `Posted · ${actionFor?.when ?? ""}`}
+        subtitle={actionFor?.caption}
+        options={
+          actionFor?.status === "scheduled"
+            ? [
+                { key: "now", label: "Post now", description: "Publish to every platform it's set for.", icon: "paper-plane-outline" as const },
+                { key: "move", label: "Move to another day", description: "Tap a new day on the calendar. Keeps the time.", icon: "calendar-outline" as const },
+                { key: "delete", label: "Cancel post", description: "It won't go out.", icon: "trash-outline" as const, destructive: true },
+              ]
+            : [{ key: "delete", label: "Remove from Sparkr", description: "It stays live on each platform.", icon: "trash-outline" as const, destructive: true }]
+        }
+        onSelect={(k) => {
+          const p = actionFor;
+          setActionFor(null);
+          if (!p) return;
+          if (k === "now") postNow(p);
+          else if (k === "move") {
+            setMoving(p);
+            jumpTo("calendar");
+          } else setTimeout(() => deletePost(p), 250);
+        }}
+      />
+
+      {/* Posts platform filter */}
+      <PickerSheet<SocialPlatform | "all">
+        visible={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        title="Show posts from"
+        value={platformFilter}
+        options={[
+          { key: "all", label: "All platforms", description: `${countFor("all")} ${tab}`, icon: "apps-outline" },
+          ...connected.map((a) => ({
+            key: a.platform,
+            label: platformLabel(a.platform),
+            description: `${countFor(a.platform)} ${tab}`,
+            icon: platformIconName(a.platform),
+          })),
+        ]}
+        onSelect={(k) => {
+          setPlatformFilter(k);
+          setFilterOpen(false);
+        }}
+      />
+
       {/* Header overflow */}
       <PickerSheet
         visible={menuOpen}
@@ -591,38 +602,5 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
         }}
       />
     </>
-  );
-}
-
-/** A scheduled or posted item: platforms, time, caption, and reach / engagement once posted. */
-function PostCard({ post, onPress }: { post: ScheduledSocialPost; onPress: () => void }) {
-  const isPosted = post.status === "posted";
-  return (
-    <Button
-      variant="ghost"
-      className="h-auto flex-col items-stretch justify-start gap-0 rounded-card bg-surface p-3.5 active:bg-surface active:opacity-80"
-      style={shadows.card}
-      onPress={onPress}
-      accessibilityLabel={`${isPosted ? "Posted" : "Scheduled"} ${post.when} to ${post.platforms.map(platformLabel).join(", ")}`}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <PlatformRow platforms={post.platforms} size={16} />
-        <View style={{ flex: 1 }} />
-        <MaterialIcons name={isPosted ? "check-circle" : "schedule"} size={14} color={isPosted ? G.greenText : G.textSecondary} />
-        <GText variant="caption" style={{ marginLeft: 4 }}>
-          {post.when}
-        </GText>
-        <MaterialIcons name="more-vert" size={18} color={G.textSecondary} style={{ marginLeft: 4 }} />
-      </View>
-      <GText variant="body" style={{ marginTop: 8 }} numberOfLines={3}>
-        {post.caption}
-      </GText>
-      {isPosted ? (
-        <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-          <GChip label={post.reach ? `${compact(post.reach)} reach` : "Reach soon"} icon="visibility" tone="blue" />
-          <GChip label={post.engagementPct ? `${post.engagementPct}% engagement` : "Engagement soon"} icon="favorite" tone="green" />
-        </View>
-      ) : null}
-    </Button>
   );
 }

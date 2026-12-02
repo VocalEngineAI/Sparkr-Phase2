@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { colors } from "@sparkr/ui";
 import { mockBusiness, type BusinessPost } from "@sparkr/shared";
 import { Avatar, Badge, Button, Card, compact, mix, Text, TILE_TONES, toneColors } from "../kit";
+import { samplePhoto, sampleReel } from "../../../lib/sampleMedia";
 import { MediaFrame } from "./MediaFrame";
 
 // One post the way it reads in a feed, always the same shape: header (avatar, name, time),
@@ -36,6 +37,9 @@ export function PostCard({
 }) {
   const reel = p.kind === "video";
   const [from, to] = postGradient(index);
+  const image = samplePhoto(p);
+  const clip = sampleReel(p);
+  const placeholder = reel ? !clip : !p.mediaUri && !image;
 
   return (
     <Card className="p-0 overflow-hidden">
@@ -62,16 +66,16 @@ export function PostCard({
         onPress={onOpen}
         accessibilityLabel={reel ? "Play reel" : undefined}
       >
-        {/* Photos render through MediaFrame so the framing chosen in Adjust is what shows. Videos
-            (no thumbnail without the backend) sit on the tone gradient with a play button. */}
-        <MediaFrame uri={p.mediaUri} kind={p.kind} layout={p.layout}>
-          {!p.mediaUri || reel ? (
+        {/* Media renders through MediaFrame so the framing chosen in Adjust is what shows. Sample
+            posts use the bundled photos and clips; only media we can't show gets the gradient. */}
+        <MediaFrame uri={p.mediaUri} image={image} clip={clip} kind={p.kind} layout={p.layout}>
+          {placeholder ? (
             <LinearGradient colors={[from, to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
           ) : null}
           <View className="absolute inset-0 items-center justify-center" pointerEvents="none">
             {reel ? (
               <Ionicons name="play-circle" size={64} color={colors.white} />
-            ) : !p.mediaUri ? (
+            ) : placeholder ? (
               <Ionicons name="image-outline" size={56} color="rgba(255,255,255,0.7)" />
             ) : null}
           </View>

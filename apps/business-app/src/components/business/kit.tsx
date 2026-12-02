@@ -1002,6 +1002,11 @@ export function platformLabel(p: SocialPlatform) {
   return PLATFORM[p].label;
 }
 
+/** The platform's Ionicons glyph, for places that take an icon name (e.g. `PickerSheet`). */
+export function platformIconName(p: SocialPlatform): IconName {
+  return PLATFORM[p].icon;
+}
+
 export function PlatformIcon({ platform, size = 16 }: { platform: SocialPlatform; size?: number }) {
   const p = PLATFORM[platform];
   return <Ionicons name={p.icon} size={size} color={p.color} accessibilityLabel={p.label} />;

@@ -375,6 +375,7 @@ export const mockSocialAccounts: SocialAccount[] = [
 export const mockSocialPosts: ScheduledSocialPost[] = [
   {
     id: "sp_1",
+    mediaId: "lib_dining",
     platforms: ["instagram", "facebook"],
     caption: "Winter roll: torched yellowtail, yuzu kosho, crispy shallot. Available all December. #nycsushi #omakase",
     when: "Today · 6:00 PM",
@@ -383,6 +384,7 @@ export const mockSocialPosts: ScheduledSocialPost[] = [
   },
   {
     id: "sp_2",
+    mediaId: "lib_clip_1",
     platforms: ["tiktok"],
     caption: "60 seconds behind the counter with Chef Tang 🔪 #sushitok",
     when: "Tomorrow · 12:30 PM",
@@ -391,6 +393,7 @@ export const mockSocialPosts: ScheduledSocialPost[] = [
   },
   {
     id: "sp_3",
+    mediaId: "lib_tripod",
     platforms: ["instagram", "facebook", "rednote"],
     caption: "Omakase Night is 70% sold. Grab the last seats in the app.",
     when: "Thu · 5:00 PM",
@@ -399,6 +402,7 @@ export const mockSocialPosts: ScheduledSocialPost[] = [
   },
   {
     id: "sp_4",
+    mediaId: "lib_dance",
     platforms: ["instagram", "facebook"],
     caption: "Happy hour is back: $5 hand rolls, 4–6 PM.",
     when: "Mon · 3:30 PM",
@@ -409,6 +413,7 @@ export const mockSocialPosts: ScheduledSocialPost[] = [
   },
   {
     id: "sp_5",
+    mediaId: "lib_clip_2",
     platforms: ["tiktok"],
     caption: "Slicing bluefin for tonight's omakase.",
     when: "Sat · 7:00 PM",

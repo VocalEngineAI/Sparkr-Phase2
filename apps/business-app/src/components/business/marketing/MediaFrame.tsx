@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { Image, StyleSheet, View, type ImageStyle, type ViewStyle } from "react-native";
-import { VideoView, type VideoPlayer } from "expo-video";
+import { Image, StyleSheet, View, type ImageSourcePropType, type ImageStyle, type ViewStyle } from "react-native";
+import { useVideoPlayer, VideoView, type VideoPlayer, type VideoSource } from "expo-video";
 import type { MediaLayout } from "@sparkr/shared";
 
 // Media shown the way it will be displayed: a fixed-aspect frame (1:1 for photos, 4:5 for
@@ -24,6 +24,8 @@ export function MediaFrame({
   kind,
   layout,
   player,
+  image,
+  clip,
   aspect,
   style,
   children,
@@ -33,6 +35,10 @@ export function MediaFrame({
   layout?: MediaLayout;
   /** For video: the player to show inside the frame (the caller owns it). */
   player?: VideoPlayer;
+  /** A bundled photo, for sample posts with no `uri`. */
+  image?: ImageSourcePropType;
+  /** A bundled clip shown paused on its first frame (reel thumbnails), when there's no `player`. */
+  clip?: VideoSource;
   /** Defaults to the kind's display aspect. */
   aspect?: number;
   style?: ViewStyle;
@@ -45,10 +51,20 @@ export function MediaFrame({
     <View style={[{ aspectRatio: aspect ?? aspectFor(kind), overflow: "hidden" }, style]} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {kind === "video" && player ? (
         <VideoView player={player} style={[StyleSheet.absoluteFill, media]} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} />
-      ) : uri && kind === "photo" ? (
-        <Image source={{ uri }} style={[StyleSheet.absoluteFill, media]} resizeMode="cover" />
+      ) : kind === "video" && clip ? (
+        <ClipStill source={clip} style={media} />
+      ) : kind === "photo" && (uri || image) ? (
+        <Image source={uri ? { uri } : image!} style={[StyleSheet.absoluteFill, media]} resizeMode="cover" />
       ) : null}
       {children}
     </View>
   );
+}
+
+/** A muted player that never starts, so the frame shows the clip's first frame. */
+export function ClipStill({ source, style }: { source: VideoSource; style?: Pick<ViewStyle, "transform"> }) {
+  const player = useVideoPlayer(source, (p) => {
+    p.muted = true;
+  });
+  return <VideoView player={player} style={[StyleSheet.absoluteFill, style]} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} pointerEvents="none" />;
 }

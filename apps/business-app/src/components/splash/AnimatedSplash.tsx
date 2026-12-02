@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Image, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Dimensions, Image, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -16,49 +16,57 @@ import { colors } from "@sparkr/ui";
  * In-app half of the splash. The native splash (app.json) is a plain periwinkle page; this
  * component takes over with the same blank frame, then plays:
  *
- *   a cream ball drops in from the top → lands at the centre, squashes and bounces once →
- *   on landing it splashes: the ball swells until cream floods the whole screen → the
- *   Sparkr logo tile (the app icon) pulses in at the centre → rests → fade into the app.
+ *   the Sparkr mascot drops in from the top → lands at the centre, squashes and bounces once →
+ *   on the second landing it pops and spins away while the full-screen Sparkr splash art
+ *   (logo on the teal-to-blue gradient) opens out of it as a growing circle → rests → fade
+ *   into the app.
  *
  * Tap anywhere to skip.
  */
 
-const BALL = 80; // diameter, px
-const TILE = 112; // the logo tile
-const TILE_RADIUS = Math.round(TILE * 0.24); // the icon's own corner rounding
+const MASCOT_W = 118; // the mascot cut-out is 479×512
+const MASCOT_H = Math.round(MASCOT_W * (512 / 479));
 
-// The app icon itself (assets/icon.png at 512), so the splash and the home screen match.
-const LOGO = require("../../../assets/brand/sparkr-tile.png");
+// Transparent cut-out of the star mascot (photos/Teal-Capped Smiling Star Mascot.png).
+const MASCOT = require("../../../assets/brand/mascot.png");
+// Full-screen splash art (photos/25745.PNG, resized): logo, doodles and gradient in one image.
+const ART = require("../../../assets/splash/sparkr-splash.jpg");
 
 const TIMING = {
   hold: 250, // plain periwinkle, exactly like the native splash
   drop: 650,
-  bounceUp: 280,
-  bounceDown: 300,
-  flood: 620, // ball → full-screen cream
-  logoIn: 520, // the one-beat pulse that brings the tile in
-  holdEnd: 1000, // the logo rests before the fade into the welcome screen
+  bounceUp: 300,
+  bounceDown: 320,
+  reveal: 720, // the art opens out of the mascot to fill the screen
+  holdEnd: 1300, // the art rests before the fade into the welcome screen
   fadeOut: 650,
 };
 
 export default function AnimatedSplash({ onFinishing, onFinish }: { onFinishing?: () => void; onFinish: () => void }) {
-  const { width: W, height: H } = useWindowDimensions();
+  // Size from the splash's own measured frame, not the window: with Android's edge-to-edge
+  // layout the window can be shorter than what is drawn (status + navigation bars), which
+  // left a strip of plain blue below the art. Start from the full screen size until measured.
+  const win = useWindowDimensions();
+  const screen = Dimensions.get("screen");
+  const [frame, setFrame] = useState({ w: win.width, h: Math.max(win.height, screen.height) });
+  const W = frame.w;
+  const H = frame.h;
   const [ready, setReady] = useState(false);
-  const [flooded, setFlooded] = useState(false); // status bar flips to dark once the cream is up
   const finished = useRef(false);
 
-  const ballY = useSharedValue(-(H / 2 + BALL)); // starts just above the top edge
-  const ballScaleX = useSharedValue(1);
-  const ballScaleY = useSharedValue(1);
-  const flood = useSharedValue(1); // uniform scale of the ball; grows until it covers the corners
-  const logoOpacity = useSharedValue(0);
-  const logoScale = useSharedValue(0.7);
+  const dropY = useSharedValue(-(H / 2 + MASCOT_H)); // starts just above the top edge
+  const squashX = useSharedValue(1);
+  const squashY = useSharedValue(1);
+  const mascotScale = useSharedValue(1);
+  const mascotTurn = useSharedValue(0); // degrees
+  const mascotOpacity = useSharedValue(1);
+  const reveal = useSharedValue(0); // 0 → 1: the art's circular reveal, centred on the screen
+  const artScale = useSharedValue(1.08);
   const screenOpacity = useSharedValue(1);
   const screenScale = useSharedValue(1);
 
-  // The ball is centred, so it must reach the corners: the diagonal as a multiple of its
-  // diameter, with a little spare so no blue peeks out while it is still squashed.
-  const floodScale = (Math.hypot(W, H) / BALL) * 1.08;
+  // The reveal is centred, so it has to reach the corners.
+  const fullRadius = Math.hypot(W, H) / 2 + 4;
 
   // Exit: the whole page zooms gently towards the viewer while it fades, so the welcome
   // reel (already playing underneath) appears as if the camera pushed through the splash.
@@ -89,22 +97,22 @@ export default function AnimatedSplash({ onFinishing, onFinish }: { onFinishing?
       await wait(TIMING.hold);
       if (!alive()) return;
 
-      // Drop under gravity, squash on impact, one bounce, settle.
+      // Drop under gravity, squash on impact, one bounce, land again.
       const bounceHeight = -H * 0.14;
-      ballY.value = withSequence(
+      dropY.value = withSequence(
         withTiming(0, { duration: TIMING.drop, easing: Easing.in(Easing.quad) }),
         withTiming(bounceHeight, { duration: TIMING.bounceUp, easing: Easing.out(Easing.quad) }),
         withTiming(0, { duration: TIMING.bounceDown, easing: Easing.in(Easing.quad) })
       );
       const squash = (amount: number, at: number) => {
-        ballScaleX.value = withDelay(
+        squashX.value = withDelay(
           at,
           withSequence(
             withTiming(1 + amount, { duration: 90, easing: Easing.out(Easing.quad) }),
             withTiming(1, { duration: 160, easing: Easing.out(Easing.quad) })
           )
         );
-        ballScaleY.value = withDelay(
+        squashY.value = withDelay(
           at,
           withSequence(
             withTiming(1 - amount, { duration: 90, easing: Easing.out(Easing.quad) }),
@@ -112,28 +120,22 @@ export default function AnimatedSplash({ onFinishing, onFinish }: { onFinishing?
           )
         );
       };
-      squash(0.22, TIMING.drop);
+      squash(0.18, TIMING.drop);
       squash(0.1, TIMING.drop + TIMING.bounceUp + TIMING.bounceDown);
-      await wait(TIMING.drop + TIMING.bounceUp + TIMING.bounceDown);
+      await wait(TIMING.drop + TIMING.bounceUp + TIMING.bounceDown + 120);
       if (!alive()) return;
 
-      // Second landing: the splash. The ball swells fast then eases as the cream reaches
-      // the corners, like a drop spreading across the page.
-      flood.value = withDelay(60, withTiming(floodScale, { duration: TIMING.flood, easing: Easing.out(Easing.cubic) }));
-      await wait(60 + TIMING.flood * 0.45);
-      if (!alive()) return;
-      setFlooded(true);
-      await wait(TIMING.flood * 0.55);
-      if (!alive()) return;
-
-      // The logo pulses in: one beat, swelling just past full size and easing back to rest.
-      // A single sequence on the UI thread, so nothing restarts it mid-motion.
-      logoOpacity.value = withTiming(1, { duration: 180, easing: Easing.out(Easing.quad) });
-      logoScale.value = withSequence(
-        withTiming(1.1, { duration: 260, easing: Easing.out(Easing.cubic) }),
-        withTiming(1, { duration: 260, easing: Easing.inOut(Easing.quad) })
+      // Second landing: the mascot pops and spins away as the art opens out of it.
+      mascotScale.value = withSequence(
+        withTiming(1.18, { duration: 160, easing: Easing.out(Easing.quad) }),
+        withTiming(0, { duration: 340, easing: Easing.in(Easing.back(1.6)) })
       );
-      await wait(TIMING.logoIn + TIMING.holdEnd);
+      mascotTurn.value = withDelay(160, withTiming(200, { duration: 340, easing: Easing.in(Easing.quad) }));
+      mascotOpacity.value = withDelay(320, withTiming(0, { duration: 180 }));
+      reveal.value = withDelay(120, withTiming(1, { duration: TIMING.reveal, easing: Easing.inOut(Easing.cubic) }));
+      artScale.value = withDelay(120, withTiming(1, { duration: TIMING.reveal + 500, easing: Easing.out(Easing.cubic) }));
+
+      await wait(120 + TIMING.reveal + TIMING.holdEnd);
       if (alive()) finish();
     })();
 
@@ -142,39 +144,63 @@ export default function AnimatedSplash({ onFinishing, onFinish }: { onFinishing?
     };
   }, [ready]);
 
-  const ballStyle = useAnimatedStyle(() => ({
+  const mascotStyle = useAnimatedStyle(() => ({
+    opacity: mascotOpacity.value,
     transform: [
-      { translateY: ballY.value },
-      { scaleX: ballScaleX.value * flood.value },
-      { scaleY: ballScaleY.value * flood.value },
+      { translateY: dropY.value },
+      // Squash from the feet: shift down by the height lost so it stays on the "floor".
+      { translateY: (MASCOT_H * (1 - squashY.value * mascotScale.value)) / 2 },
+      { rotate: `${mascotTurn.value}deg` },
+      { scaleX: squashX.value * mascotScale.value },
+      { scaleY: squashY.value * mascotScale.value },
     ],
   }));
-  const logoStyle = useAnimatedStyle(() => ({
-    opacity: logoOpacity.value,
-    transform: [{ scale: logoScale.value }],
-  }));
+
+  // A circle centred on the screen that grows to cover it; the art inside stays put (it is
+  // counter-offset by the circle's own position) so the circle reads as a window opening.
+  // Once fully open the circle is dropped altogether, so the art is a plain full-frame image.
+  const revealStyle = useAnimatedStyle(() => {
+    const r = reveal.value * fullRadius;
+    return reveal.value >= 1
+      ? { left: 0, top: 0, width: W, height: H, borderRadius: 0 }
+      : { left: W / 2 - r, top: H / 2 - r, width: r * 2, height: r * 2, borderRadius: r };
+  });
+  const artStyle = useAnimatedStyle(() => {
+    const r = reveal.value >= 1 ? 0 : reveal.value * fullRadius;
+    return {
+      left: reveal.value >= 1 ? 0 : r - W / 2,
+      top: reveal.value >= 1 ? 0 : r - H / 2,
+      transform: [{ scale: artScale.value }],
+    };
+  });
   const screenStyle = useAnimatedStyle(() => ({ opacity: screenOpacity.value, transform: [{ scale: screenScale.value }] }));
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, styles.root, screenStyle]}>
-      <StatusBar style={flooded ? "dark" : "light"} />
+    <Animated.View
+      style={[StyleSheet.absoluteFill, styles.root, screenStyle]}
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout;
+        if (Math.abs(width - frame.w) > 0.5 || Math.abs(height - frame.h) > 0.5) setFrame({ w: width, h: height });
+      }}
+    >
+      <StatusBar style="light" />
       <Pressable style={StyleSheet.absoluteFill} onPress={finish}>
-        {/* The ball, which becomes the page */}
-        <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
-          <Animated.View style={[styles.ball, ballStyle]} />
-        </View>
-
-        {/* The logo tile */}
-        <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
-          <Animated.View style={[styles.tile, logoStyle]}>
+        {/* The full-screen art, opening out of the mascot */}
+        <Animated.View style={[styles.reveal, revealStyle]} pointerEvents="none">
+          <Animated.View style={[{ position: "absolute", width: W, height: H }, artStyle]}>
             <Image
-              source={LOGO}
-              // Explicit size: with only absoluteFill, RN sizes a bundled image to its own
-              // pixels (512) and the tile would clip to a plain gradient corner.
-              style={styles.logo}
+              source={ART}
+              style={{ width: W, height: H }}
               resizeMode="cover"
               fadeDuration={0} // Android fades images in over 300ms by default
             />
+          </Animated.View>
+        </Animated.View>
+
+        {/* The mascot, which drops in and bounces */}
+        <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
+          <Animated.View style={mascotStyle}>
+            <Image source={MASCOT} style={{ width: MASCOT_W, height: MASCOT_H }} resizeMode="contain" fadeDuration={0} />
           </Animated.View>
         </View>
       </Pressable>
@@ -185,18 +211,5 @@ export default function AnimatedSplash({ onFinishing, onFinish }: { onFinishing?
 const styles = StyleSheet.create({
   root: { backgroundColor: colors.primary, zIndex: 100 },
   center: { alignItems: "center", justifyContent: "center" },
-  ball: {
-    width: BALL,
-    height: BALL,
-    borderRadius: BALL / 2,
-    backgroundColor: colors.background,
-  },
-  tile: {
-    width: TILE,
-    height: TILE,
-    borderRadius: TILE_RADIUS,
-    overflow: "hidden",
-    backgroundColor: colors.background,
-  },
-  logo: { width: TILE, height: TILE },
+  reveal: { position: "absolute", overflow: "hidden" },
 });

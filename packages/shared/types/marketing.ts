@@ -127,6 +127,11 @@ export type ScheduledSocialPost = {
   status: "scheduled" | "posted";
   reach?: number;
   engagementPct?: number;
+  /** Media from the business's media library (the app resolves the id to a file). */
+  mediaId?: string;
+  /** Media picked on the device; takes precedence over `mediaId`. */
+  mediaUri?: string;
+  mediaKind?: "photo" | "video";
 };
 
 // --- Features 4–5: SMS & picture messages -----------------------------------
