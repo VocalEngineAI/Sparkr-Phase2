@@ -134,9 +134,15 @@ export type ScheduledSocialPost = {
 export type SmsCampaign = {
   id: string;
   name: string;
+  /** The text as the customer receives it (picture messages: the caption under the photo). */
+  message: string;
   kind: "sms" | "mms";
+  /** Audience label, e.g. a segment name or "Hand-picked (24)". */
   audience: string;
+  /** The segment it went to, when it was a saved segment (hand-picked lists have none). */
+  audienceId?: string;
   status: "sent" | "scheduled" | "draft";
+  /** Display date: "Nov 22", "Dec 2 · 11:00 AM", "Just now", "Not scheduled". */
   when: string;
   recipients: number;
   delivered?: number;
