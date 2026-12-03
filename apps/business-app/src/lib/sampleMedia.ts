@@ -18,6 +18,9 @@ const PHOTOS: ImageSourcePropType[] = [
   require("../../assets/posts/social-apps.jpg"),
 ];
 
+/** The sample photos, for the business profile's starting gallery. */
+export const SAMPLE_PHOTOS = PHOTOS;
+
 const REELS: VideoSource[] = [
   require("../../videos/8908335-hd_1080_1920_25fps.mp4"),
   require("../../videos/13929685-uhd_2160_3840_24fps.mp4"),

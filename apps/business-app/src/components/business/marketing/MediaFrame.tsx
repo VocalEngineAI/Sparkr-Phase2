@@ -1,10 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Image, StyleSheet, View, type ImageSourcePropType, type ImageStyle, type ViewStyle } from "react-native";
 import { useVideoPlayer, VideoView, type VideoPlayer, type VideoSource } from "expo-video";
 import type { MediaLayout } from "@sparkr/shared";
 
-// Media shown the way it will be displayed: a fixed-aspect frame (1:1 for photos, 4:5 for
-// reels) with the photo or video covering it, zoomed and shifted by the `layout` the business
+// Media shown the way it will be displayed: photos whole, at their own shape (nothing cut
+// off); reels in a 4:5 frame. Media can be zoomed and shifted by the `layout` the business
 // chose in the Adjust step. Everything that shows post media goes through this so the
 // composer preview, the feed and the full-screen player all agree.
 
@@ -27,9 +27,12 @@ export function MediaFrame({
   image,
   clip,
   aspect,
+  fit = "cover",
   style,
   children,
 }: {
+  /** With a fixed `aspect`: "contain" shows the whole photo inside it instead of filling it. */
+  fit?: "cover" | "contain";
   uri?: string;
   kind: "photo" | "video";
   layout?: MediaLayout;
@@ -47,18 +50,40 @@ export function MediaFrame({
 }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const media = layoutTransform(layout, size.w, size.h);
+  // Photos show whole, at their own shape, unless the caller asks for a fixed frame.
+  const natural = usePhotoAspect(kind === "photo" && aspect === undefined ? uri : undefined, kind === "photo" && aspect === undefined && !uri ? image : undefined);
+  const frameAspect = aspect ?? (kind === "photo" && natural ? natural : aspectFor(kind));
   return (
-    <View style={[{ aspectRatio: aspect ?? aspectFor(kind), overflow: "hidden" }, style]} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+    <View style={[{ aspectRatio: frameAspect, overflow: "hidden" }, style]} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {kind === "video" && player ? (
         <VideoView player={player} style={[StyleSheet.absoluteFill, media]} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} />
       ) : kind === "video" && clip ? (
         <ClipStill source={clip} style={media} />
       ) : kind === "photo" && (uri || image) ? (
-        <Image source={uri ? { uri } : image!} style={[StyleSheet.absoluteFill, media]} resizeMode="cover" />
+        <Image source={uri ? { uri } : image!} style={[StyleSheet.absoluteFill, media]} resizeMode={fit} />
       ) : null}
       {children}
     </View>
   );
+}
+
+/** Width ÷ height of a photo (device uri or bundled image), or 0 until known. */
+export function usePhotoAspect(uri?: string, image?: ImageSourcePropType) {
+  const bundled = image ? Image.resolveAssetSource(image) : null;
+  const bw = bundled?.width ?? 0;
+  const bh = bundled?.height ?? 0;
+  const fromBundle = bw > 0 && bh > 0 ? bw / bh : 0;
+  const [measured, setMeasured] = useState<{ uri: string; aspect: number } | null>(null);
+  useEffect(() => {
+    if (!uri) return;
+    let alive = true;
+    Image.getSize(uri, (w, h) => alive && h > 0 && setMeasured({ uri, aspect: w / h }), () => {});
+    return () => {
+      alive = false;
+    };
+  }, [uri]);
+  if (fromBundle) return fromBundle;
+  return uri && measured?.uri === uri ? measured.aspect : 0;
 }
 
 /** A muted player that never starts, so the frame shows the clip's first frame. */

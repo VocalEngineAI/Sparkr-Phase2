@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { colors, shadows } from "@sparkr/ui";
 import type { ScheduledSocialPost } from "@sparkr/shared";
-import { pickMedia } from "../../../lib/media";
-import { MEDIA_LIBRARY, socialPostMedia, type LibraryMedia } from "../../../lib/sampleMedia";
+import { socialPostMedia, type LibraryMedia } from "../../../lib/sampleMedia";
 import { G, GButton, GChip, GText, Reveal } from "../google";
 import { Button, compact, OptionCard, platformLabel, PlatformRow, Segmented } from "../kit";
 import { MediaThumb } from "./MediaThumb";
@@ -16,18 +15,17 @@ import {
   dayLabel,
   MONTH,
   MONTH_LONG,
-  minutesOf,
   offsetOf,
-  openBestTimes,
   startOfToday,
   timeOf,
 } from "./plannerDates";
 
 // The social content planner, after Later's visual planner:
-//  · a media library tray: tap a photo or clip, then tap a day, and the composer opens with
-//    that media, that day and the day's best open time already filled in;
+//  · media picked in the docked library (MediaDock, owned by the screen) is "placed" by
+//    tapping a day: the composer opens with that media, that day and the day's best open
+//    time already filled in;
 //  · Week and Month views that show each day's posts as thumbnails, not dots;
-//  · a day agenda where open "best time" slots sit between the posts, one tap to fill;
+//  · a day agenda listing that day's posts in time order;
 //  · a Grid view previewing the Instagram feed with planned posts dropped into place;
 //  · Move mode (started from a post's menu): tap a new day to reschedule.
 
@@ -36,6 +34,8 @@ type View3 = "week" | "month" | "grid";
 
 export function ContentPlanner({
   posts,
+  placing,
+  onPlacingChange,
   moving,
   focus,
   onCancelMove,
@@ -44,6 +44,9 @@ export function ContentPlanner({
   onPostPress,
 }: {
   posts: ScheduledSocialPost[];
+  /** Media picked in the library, waiting for a day. */
+  placing: LibraryMedia | null;
+  onPlacingChange: (m: LibraryMedia | null) => void;
   /** A post being rescheduled: the next day tapped is its new day. */
   moving: ScheduledSocialPost | null;
   /** Jump to this day (bump `n` to jump again), e.g. after scheduling. */
@@ -55,8 +58,7 @@ export function ContentPlanner({
 }) {
   const [view, setView] = useState<View3>("week");
   const [selected, setSelected] = useState(0);
-  const [placing, setPlacing] = useState<LibraryMedia | null>(null);
-  const [uploads, setUploads] = useState<LibraryMedia[]>([]);
+  const setPlacing = onPlacingChange;
 
   useEffect(() => {
     if (!focus) return;
@@ -74,7 +76,12 @@ export function ContentPlanner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moving]);
 
-  const library = [...uploads, ...MEDIA_LIBRARY];
+  // Picking media while the grid shows: switch to the calendar so there are days to tap.
+  useEffect(() => {
+    if (placing && view === "grid") setView("week");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placing]);
+
   const picking = !!placing || !!moving;
   const postsOn = (offset: number) => posts.filter((p) => p.dayOffset === offset).sort(byTime);
 
@@ -85,17 +92,9 @@ export function ContentPlanner({
       return;
     }
     if (placing && offset >= 0) {
-      onCompose({ media: placing, offset, time: openBestTimes(offset, posts)[0] });
+      onCompose({ media: placing, offset });
       setPlacing(null);
     }
-  };
-
-  const upload = async () => {
-    const picked = await pickMedia({ video: true });
-    if (!picked) return;
-    const item: LibraryMedia = { id: `lib_up_${Date.now()}`, kind: picked.kind, label: "Upload", uri: picked.uri };
-    setUploads((list) => [item, ...list]);
-    setPlacing(item);
   };
 
   // Arrows move the selection a week or a month; the views follow the selected day.
@@ -109,77 +108,19 @@ export function ContentPlanner({
   };
 
   const selDate = dateAt(selected);
-  const scheduledMedia = new Set(posts.filter((p) => p.status === "scheduled").map((p) => p.mediaId));
 
   return (
     <View>
-      {/* Media library */}
-      <View style={{ flexDirection: "row", alignItems: "flex-end", marginBottom: 8 }}>
-        <View style={{ flex: 1 }}>
-          <GText variant="label">Media library</GText>
-          <GText variant="caption">Tap a photo or clip, then tap a day to schedule it</GText>
-        </View>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 10, paddingVertical: 4 }}>
-        <Button
-          variant="ghost"
-          className="h-[96px] w-[76px] flex-col gap-1 rounded-2xl p-0 bg-primaryTint active:bg-primaryTint active:opacity-80"
-          style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: G.blueText }}
-          onPress={upload}
-          accessibilityLabel="Upload a photo or video"
-        >
-          <MaterialIcons name="add-photo-alternate" size={24} color={G.blueText} />
-          <GText variant="caption" weight="medium" color={G.blueText}>
-            Upload
-          </GText>
-        </Button>
-        {library.map((m) => {
-          const on = placing?.id === m.id;
-          const used = scheduledMedia.has(m.id);
-          return (
-            <Button
-              key={m.id}
-              variant="ghost"
-              className="h-[96px] w-[76px] p-0 rounded-2xl active:bg-transparent active:opacity-80"
-              style={[{ overflow: "hidden", borderWidth: on ? 3 : 0, borderColor: G.blueText }, on ? undefined : shadows.card]}
-              onPress={() => {
-                if (moving) onCancelMove();
-                setPlacing(on ? null : m);
-              }}
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={`${m.kind === "video" ? "Clip" : "Photo"}${m.label ? `: ${m.label}` : ""}${used ? ", already scheduled" : ""}. Tap, then tap a day`}
-            >
-              <MediaThumb media={m} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-              {on ? (
-                <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(93,120,227,0.25)", alignItems: "center", justifyContent: "center" }}>
-                  <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: G.blue, alignItems: "center", justifyContent: "center" }}>
-                    <MaterialIcons name="check" size={18} color={colors.white} />
-                  </View>
-                </View>
-              ) : null}
-              {used && !on ? (
-                <View style={{ position: "absolute", left: 4, bottom: 4, flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "rgba(31,42,72,0.6)", borderRadius: 999, paddingHorizontal: 6, paddingVertical: 2 }}>
-                  <MaterialIcons name="event" size={10} color={colors.white} />
-                  <GText variant="caption" color={colors.white} style={{ fontSize: 10 }}>
-                    Planned
-                  </GText>
-                </View>
-              ) : null}
-            </Button>
-          );
-        })}
-      </ScrollView>
-
       {/* Placing / moving banner */}
       {picking ? (
-        <Reveal style={{ marginTop: 12 }}>
+        <Reveal style={{ marginBottom: 4 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: G.blueTint, borderRadius: 18, padding: 10 }}>
             <MediaThumb media={placing ?? (moving ? socialPostMedia(moving) : undefined)} still style={{ width: 40, height: 40, borderRadius: 10 }} />
             <View style={{ flex: 1 }}>
               <GText variant="label" color={G.blueText}>
                 {moving ? "Tap a new day for this post" : "Now tap a day"}
               </GText>
-              <GText variant="caption">{moving ? `Keeps its ${timeOf(moving)} time` : "We'll suggest that day's best time to post"}</GText>
+              <GText variant="caption">{moving ? `Keeps its ${timeOf(moving)} time` : "Then pick the time in the post editor"}</GText>
             </View>
             <GButton label="Cancel" variant="text" compact onPress={() => (moving ? onCancelMove() : setPlacing(null))} />
           </View>
@@ -187,7 +128,7 @@ export function ContentPlanner({
       ) : null}
 
       {/* View switch */}
-      <View style={{ marginTop: 16 }}>
+      <View style={{ marginTop: picking ? 12 : 0 }}>
         <Segmented
           options={[
             ["week", "Week"],
@@ -329,7 +270,7 @@ function MonthGrid({ selected, picking, postsOn, onTap }: DayProps) {
                 accessibilityState={{ selected: on, disabled: blocked }}
                 accessibilityLabel={`${dayLabel(offset)}, ${items.length} post${items.length === 1 ? "" : "s"}`}
               >
-                <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: isToday ? G.blue : "transparent" }}>
+                <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: isToday ? G.blueText : "transparent" }}>
                   <GText variant="caption" weight="medium" color={isToday ? colors.white : on ? G.blueText : offset < 0 ? G.textSecondary : G.text}>
                     {date.getDate()}
                   </GText>
@@ -365,7 +306,7 @@ function DayThumb({ items, size, light }: { items: ScheduledSocialPost[]; size: 
   );
 }
 
-/** Posts on the day in time order, with the day's open best-time slots slotted in between. */
+/** Posts on the day in time order. */
 function DayAgenda({
   offset,
   posts,
@@ -384,13 +325,8 @@ function DayAgenda({
   onPlaced: () => void;
 }) {
   const dayPosts = posts.filter((p) => p.dayOffset === offset).sort(byTime);
-  const slots = moving ? [] : openBestTimes(offset, posts);
-  const rows: ({ kind: "post"; post: ScheduledSocialPost; at: number } | { kind: "slot"; time: string; at: number })[] = [
-    ...dayPosts.map((post) => ({ kind: "post" as const, post, at: minutesOf(timeOf(post)) })),
-    ...slots.map((time) => ({ kind: "slot" as const, time, at: minutesOf(time) })),
-  ].sort((a, b) => a.at - b.at);
 
-  if (!rows.length) {
+  if (!dayPosts.length) {
     return (
       <View style={{ alignItems: "center", paddingVertical: 14, gap: 6 }}>
         <MaterialIcons name={offset < 0 ? "history" : "event-available"} size={30} color={G.textSecondary} />
@@ -415,45 +351,30 @@ function DayAgenda({
 
   return (
     <View style={{ gap: 10 }}>
-      {rows.map((r) =>
-        r.kind === "post" ? (
-          <Reveal key={r.post.id}>
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <TimeRail time={timeOf(r.post)} note={r.post.status === "posted" ? "Posted" : "Planned"} tone={r.post.status === "posted" ? G.greenText : G.blueText} />
-              <View style={{ flex: 1 }}>
-                <SocialPostCard post={r.post} hideWhen onPress={() => onPostPress(r.post)} />
-              </View>
+      {dayPosts.map((p) => (
+        <Reveal key={p.id}>
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <TimeRail time={timeOf(p)} note={p.status === "posted" ? "Posted" : "Planned"} tone={p.status === "posted" ? G.greenText : G.blueText} />
+            <View style={{ flex: 1 }}>
+              <SocialPostCard post={p} hideWhen onPress={() => onPostPress(p)} />
             </View>
-          </Reveal>
-        ) : (
-          <View key={`slot-${r.time}`} style={{ flexDirection: "row", gap: 10 }}>
-            <TimeRail time={r.time} note="Best time" tone={G.amberText} />
-            <Button
-              variant="ghost"
-              className="flex-1 h-auto flex-row items-center justify-start gap-3 rounded-card px-3.5 py-3 active:bg-primaryTint"
-              style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: placing ? G.blue : G.border }}
-              onPress={() => {
-                onCompose({ media: placing ?? undefined, offset, time: r.time });
-                onPlaced();
-              }}
-              accessibilityLabel={`Best time to post, ${r.time}. Plan a post`}
-            >
-              {placing ? (
-                <MediaThumb media={placing} still style={{ width: 36, height: 36, borderRadius: 9 }} />
-              ) : (
-                <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: G.yellowTint, alignItems: "center", justifyContent: "center" }}>
-                  <MaterialIcons name="auto-awesome" size={18} color={G.amberText} />
-                </View>
-              )}
-              <View style={{ flex: 1 }}>
-                <GText variant="label">{placing ? "Schedule it here" : "Your audience is most active"}</GText>
-                <GText variant="caption">{placing ? `${dayLabel(offset)} · ${r.time}` : "Tap to plan a post for this slot"}</GText>
-              </View>
-              <MaterialIcons name="add-circle" size={24} color={G.blue} />
-            </Button>
           </View>
-        )
-      )}
+        </Reveal>
+      ))}
+      {offset >= 0 && !moving ? (
+        <View style={{ flexDirection: "row", justifyContent: "center", marginTop: 2 }}>
+          <GButton
+            label="Plan another post"
+            icon="add"
+            variant="text"
+            compact
+            onPress={() => {
+              onCompose({ media: placing ?? undefined, offset });
+              onPlaced();
+            }}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }

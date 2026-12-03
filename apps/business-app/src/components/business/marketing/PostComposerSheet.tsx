@@ -160,7 +160,7 @@ export function PostComposerSheet({
                 </View>
               ) : null}
               <View className="absolute top-3 left-3 rounded-full px-2.5 py-1" style={{ backgroundColor: "rgba(31,42,72,0.5)" }}>
-                <Text className="text-white text-[11px] font-bold">{kind === "video" ? "Reel · 4:5" : "Post · 1:1"}</Text>
+                <Text className="text-white text-[11px] font-bold">{kind === "video" ? "Reel · 4:5" : "Photo"}</Text>
               </View>
               <View className="absolute bottom-3 right-3 flex-row gap-2">
                 {uri ? (

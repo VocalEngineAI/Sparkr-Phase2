@@ -51,7 +51,6 @@ export default function BookingsHubScreen({ navigation }: BookingsScreenProps<"B
           tone="primary"
           title="Reservations & Waitlist"
           description="Calendar, table availability, bookings, deposits, cancellations and waitlist."
-          meta={`${today.length} today · ${mockWaitlist.length} waiting`}
           onPress={() => navigation.navigate("Reservations")}
         />
         <FeatureCard
@@ -59,7 +58,6 @@ export default function BookingsHubScreen({ navigation }: BookingsScreenProps<"B
           tone="accent"
           title="Events & Tickets"
           description="Create events, publish tickets, set prices, quantities and promo codes."
-          meta={`${published.length} on sale`}
           onPress={() => navigation.navigate("Events")}
         />
         <FeatureCard

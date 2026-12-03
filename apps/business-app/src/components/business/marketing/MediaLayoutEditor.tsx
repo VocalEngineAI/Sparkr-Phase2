@@ -48,8 +48,6 @@ export function MediaLayoutEditor({
 }) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const aspect = media ? aspectFor(media.kind) : 1;
-  const frame = { w: width, h: width / aspect };
   const [layout, setLayout] = useState<MediaLayout>(initial ?? DEFAULT_LAYOUT);
   const live = useRef(layout);
   live.current = layout;
@@ -66,6 +64,10 @@ export function MediaLayoutEditor({
       alive = false;
     };
   }, [media?.uri, media?.kind, media?.width, media?.height]);
+
+  // Photos are framed at their own shape (shown whole); reels at 4:5.
+  const aspect = media ? (media.kind === "photo" && mediaAspect ? mediaAspect : aspectFor(media.kind)) : 1;
+  const frame = { w: width, h: width / aspect };
 
   // The responder below is created once, so it reads the current frame and aspect from a ref.
   const geom = useRef({ frame, aspect, mediaAspect });
@@ -174,7 +176,7 @@ export function MediaLayoutEditor({
             <Ionicons name="move-outline" size={15} color="rgba(255,255,255,0.7)" />
             <Text className="text-white/70 text-xs">Drag to position · pinch to zoom</Text>
           </View>
-          <Text className="text-white/50 text-xs">{media.kind === "video" ? "Reels show at 4:5" : "Posts show as a square"}</Text>
+          <Text className="text-white/50 text-xs">{media.kind === "video" ? "Reels show at 4:5" : "Photos show whole, at their own shape"}</Text>
           <Button variant="ghost" size="sm" className="h-8 px-3 active:bg-white/15" disabled={!changed} onPress={() => setLayout(DEFAULT_LAYOUT)}>
             <Text className={changed ? "text-white" : "text-white/40"}>Reset</Text>
           </Button>

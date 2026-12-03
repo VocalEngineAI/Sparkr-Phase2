@@ -280,7 +280,7 @@ function Thumb({ p, index, size, reel, onPress }: { p: BusinessPost; index: numb
       onPress={onPress}
       accessibilityLabel={`${reel ? "Reel" : "Post"}: ${p.caption}`}
     >
-      <MediaFrame uri={p.mediaUri} image={image} clip={clip} kind={p.kind} layout={p.layout} aspect={reel ? REEL_ASPECT : 1} style={{ width: size }}>
+      <MediaFrame uri={p.mediaUri} image={image} clip={clip} kind={p.kind} layout={p.layout} aspect={reel ? REEL_ASPECT : 1} fit={reel ? "cover" : "contain"} style={{ width: size, backgroundColor: colors.muted }}>
         {placeholder ? (
           <LinearGradient colors={[from, to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         ) : null}
