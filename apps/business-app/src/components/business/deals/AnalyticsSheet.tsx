@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { Deal } from "@sparkr/shared";
-import { Button, Chips, Segmented, shadows, Text } from "../kit";
+import { Button, Chips, OptionCard, Segmented, Text } from "../kit";
 import { BottomSheet } from "../BottomSheet";
 import { cn } from "../../../lib/utils";
 import { LineChart } from "./charts";
@@ -131,11 +131,11 @@ export function AnalyticsSheet({
               const active = dealId === d.id;
               const share = total > 0 && !dealId ? Math.round((value / total) * 100) : null;
               return (
-                <Button
+                <OptionCard
                   key={d.id}
-                  variant="ghost"
-                  className={cn("h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface px-4 py-3 border-2 active:bg-surface active:opacity-80", active ? "border-primary" : "border-transparent", i < breakdown.length - 1 && "mb-2")}
-                  style={shadows.card}
+                  selected={active}
+                  pad="px-4 py-3"
+                  className={cn(i < breakdown.length - 1 && "mb-2")}
                   onPress={() => {
                     setDealId(active ? null : d.id);
                     setSelected(null);
@@ -152,7 +152,7 @@ export function AnalyticsSheet({
                     {fmtMetric(metric, value)}
                   </Text>
                   <Ionicons name={active ? "close" : "chevron-forward"} size={16} color={D.muted} style={{ marginLeft: 8 }} />
-                </Button>
+                </OptionCard>
               );
             })}
           </View>

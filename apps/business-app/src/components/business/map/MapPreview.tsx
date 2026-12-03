@@ -19,7 +19,7 @@ export default function MapPreview({ address, height = 170 }: { address: string;
           {address}
         </Text>
         <Button size="sm" variant="secondary" onPress={() => openInMaps(address)} accessibilityLabel={`Open ${address} in Maps`}>
-          <Ionicons name="navigate-outline" size={15} color={colors.primary} />
+          <Ionicons name="navigate-outline" size={15} color={colors.primaryDeep} />
           <Text>Open in Maps</Text>
         </Button>
       </View>

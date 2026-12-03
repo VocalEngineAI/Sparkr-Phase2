@@ -13,8 +13,8 @@ function Input({ className, ...props }: React.ComponentProps<typeof TextInput> &
           cn("opacity-50", Platform.select({ web: "disabled:pointer-events-none disabled:cursor-not-allowed" })),
         Platform.select({
           web: cn(
-            "placeholder:text-textMuted selection:bg-primary selection:text-white outline-none transition-[color,box-shadow] md:text-sm",
-            "focus-visible:border-primary focus-visible:ring-primary/30 focus-visible:ring-[3px]",
+            "placeholder:text-textMuted selection:bg-primaryDeep selection:text-white outline-none transition-[color,box-shadow] md:text-sm",
+            "focus-visible:border-primaryDeep focus-visible:ring-primaryDeep/30 focus-visible:ring-[3px]",
             "aria-invalid:ring-warning/20 aria-invalid:border-warning"
           ),
         }),

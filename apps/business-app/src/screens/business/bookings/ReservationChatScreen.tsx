@@ -88,7 +88,7 @@ export default function ReservationChatScreen({ route, navigation }: BookingsScr
             const mine = m.from === "business";
             return (
               <View key={m.id} className={cn("max-w-[80%]", mine ? "self-end items-end" : "self-start items-start")}>
-                <View className={cn("rounded-2xl px-3.5 py-2.5", mine ? "bg-primary rounded-br-md" : "bg-surface rounded-bl-md")}>
+                <View className={cn("rounded-2xl px-3.5 py-2.5", mine ? "bg-primaryDeep rounded-br-md" : "bg-surface rounded-bl-md")}>
                   <Text className={cn("text-[15px]", mine ? "text-onPrimary" : "text-text")}>{m.text}</Text>
                 </View>
                 <Text className="text-[11px] text-textMuted mt-1 mx-1">{m.at}</Text>

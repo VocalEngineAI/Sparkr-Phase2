@@ -98,7 +98,7 @@ export function InfluencerSheet({
             <>
               <Text className="text-xs font-semibold text-textMuted mt-5 mb-1">APPLICATION</Text>
               <View className="flex-row items-center py-3">
-                <Ionicons name="megaphone-outline" size={18} color={colors.primary} />
+                <Ionicons name="megaphone-outline" size={18} color={colors.primaryDeep} />
                 <Text className="flex-1 ml-3 text-sm">{i.campaignTitle}</Text>
                 {i.partySize ? <Text className="text-sm text-textMuted">party of {i.partySize}</Text> : null}
               </View>

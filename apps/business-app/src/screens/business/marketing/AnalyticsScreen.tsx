@@ -132,7 +132,7 @@ export default function AnalyticsScreen() {
               <Text className="text-sm font-semibold">{periodLabel}</Text>
               <Ionicons name="chevron-down" size={14} color={colors.textMuted} />
             </Button>
-            <Text className={`text-lg font-extrabold ${metric === "revenue" ? "text-coral" : "text-primary"}`}>{fmt(total)}</Text>
+            <Text className={`text-lg font-extrabold ${metric === "revenue" ? "text-coral" : "text-primaryDeep"}`}>{fmt(total)}</Text>
           </View>
           <View className="mt-4">
             <BarChart data={data} labels={labels} series={SERIES} highlight={data.length - 1} />
@@ -181,7 +181,7 @@ export default function AnalyticsScreen() {
                 key={p.id}
                 tile={
                   <View className="w-[42px] h-[42px] rounded-2xl bg-primaryTint items-center justify-center">
-                    <Text className="text-xs font-bold text-primary">{p.code.slice(0, 4)}</Text>
+                    <Text className="text-xs font-bold text-primaryDeep">{p.code.slice(0, 4)}</Text>
                   </View>
                 }
                 title={p.handle}

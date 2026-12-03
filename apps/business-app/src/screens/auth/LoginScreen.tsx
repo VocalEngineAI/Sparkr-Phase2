@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { AuthStackParamList } from "../../navigation/AuthNavigator";
 import { useAuth } from "../../context/AuthContext";
@@ -9,6 +9,7 @@ import Checkbox from "../../components/auth/Checkbox";
 import PrimaryButton from "../../components/auth/PrimaryButton";
 import FooterLink from "../../components/auth/FooterLink";
 import { OrDivider, SocialRow } from "../../components/auth/Social";
+import { LinkButton } from "../../components/business/kit";
 import { Text } from "../../components/ui/text";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "Login">;
@@ -71,9 +72,7 @@ export default function LoginScreen({ navigation, route }: Props) {
 
       <View className="flex-row items-center justify-between mt-5">
         <Checkbox checked={remember} onChange={setRemember} label="Remember me" />
-        <Pressable onPress={() => navigation.navigate("ForgotPassword", { role })} hitSlop={8}>
-          <Text className="text-sm font-semibold text-primary">Forgot password?</Text>
-        </Pressable>
+        <LinkButton label="Forgot password?" onPress={() => navigation.navigate("ForgotPassword", { role })} />
       </View>
 
       {error ? <Text className="text-sm text-coral text-center mt-4">{error}</Text> : null}

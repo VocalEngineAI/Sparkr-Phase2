@@ -134,7 +134,7 @@ function HeaderRight({ alertCount }: { alertCount: number }) {
         {alertCount > 0 ? (
           <View
             pointerEvents="none"
-            className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-coral items-center justify-center border-2 border-primary"
+            className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-coral items-center justify-center border-2 border-primaryDeep"
           >
             <Text className="text-[10px] font-bold text-white">{alertCount}</Text>
           </View>
@@ -314,8 +314,8 @@ function ReservationRow({ r, last }: { r: Reservation; last: boolean }) {
   return (
     <View className={cn("flex-row items-center py-3.5", !last && "border-b border-border")}>
       <View className="w-14 h-14 rounded-2xl bg-primaryTint items-center justify-center mr-3">
-        <Text className="font-bold text-primary">{r.time.replace(/ (AM|PM)$/, "")}</Text>
-        <Text className="text-[10px] text-primary">{r.time.match(/(AM|PM)$/)?.[0]}</Text>
+        <Text className="font-bold text-primaryDeep">{r.time.replace(/ (AM|PM)$/, "")}</Text>
+        <Text className="text-[10px] text-primaryDeep">{r.time.match(/(AM|PM)$/)?.[0]}</Text>
       </View>
       <View className="flex-1">
         <View className="flex-row items-center gap-1.5 flex-wrap">

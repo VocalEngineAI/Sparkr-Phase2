@@ -61,7 +61,7 @@ export default function Field({
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(!!secure);
   const floated = focused || !!value;
-  const tint = error ? colors.coral : focused ? colors.primary : colors.textMuted;
+  const tint = error ? colors.coral : focused ? colors.primaryDeep : colors.textMuted;
   const height = multiline ? (minHeight ?? MULTILINE_HEIGHT) : HEIGHT;
 
   const float = useSharedValue(floated ? 1 : 0);
@@ -152,7 +152,7 @@ export default function Field({
           ) : null}
         </View>
 
-        <View style={{ height: focused || error ? 1.5 : 1, backgroundColor: error ? colors.coral : focused ? colors.primary : colors.line }} />
+        <View style={{ height: focused || error ? 1.5 : 1, backgroundColor: error ? colors.coral : focused ? colors.primaryDeep : colors.line }} />
       </View>
       {under}
     </View>

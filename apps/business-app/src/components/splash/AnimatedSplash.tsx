@@ -13,7 +13,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { colors } from "@sparkr/ui";
 
 /*
- * In-app half of the splash. The native splash (app.json) is a plain periwinkle page; this
+ * In-app half of the splash. The native splash (app.json) is a plain brand-teal page; this
  * component takes over with the same blank frame, then plays:
  *
  *   the Sparkr mascot drops in from the top → lands at the centre, squashes and bounces once →
@@ -33,7 +33,7 @@ const MASCOT = require("../../../assets/brand/mascot.png");
 const ART = require("../../../assets/splash/sparkr-splash.jpg");
 
 const TIMING = {
-  hold: 250, // plain periwinkle, exactly like the native splash
+  hold: 250, // plain brand teal, exactly like the native splash
   drop: 650,
   bounceUp: 300,
   bounceDown: 320,
@@ -79,7 +79,7 @@ export default function AnimatedSplash({ onFinishing, onFinish }: { onFinishing?
     setTimeout(onFinish, TIMING.fadeOut);
   }, [onFinish, onFinishing]);
 
-  // First frame is plain periwinkle, identical to the native splash, so swap it in right away.
+  // First frame is plain brand teal, identical to the native splash, so swap it in right away.
   useEffect(() => {
     requestAnimationFrame(() => {
       SplashScreen.hide();

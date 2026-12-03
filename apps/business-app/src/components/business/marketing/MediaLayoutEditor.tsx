@@ -144,7 +144,7 @@ export function MediaLayoutEditor({
           </Button>
           <Text className="text-white font-bold text-[15px]">Adjust</Text>
           <Button size="sm" className="px-4 h-9 bg-white active:bg-white/90" onPress={() => onDone(layout)}>
-            <Text className="text-primary">Done</Text>
+            <Text className="text-primaryDeep">Done</Text>
           </Button>
         </View>
 

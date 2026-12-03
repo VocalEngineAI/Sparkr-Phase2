@@ -6,7 +6,7 @@ import type { ScheduledSocialPost } from "@sparkr/shared";
 import { pickMedia } from "../../../lib/media";
 import { MEDIA_LIBRARY, socialPostMedia, type LibraryMedia } from "../../../lib/sampleMedia";
 import { G, GButton, GChip, GText, Reveal } from "../google";
-import { Button, compact, PlatformRow, platformLabel, Segmented } from "../kit";
+import { Button, compact, OptionCard, platformLabel, PlatformRow, Segmented } from "../kit";
 import { MediaThumb } from "./MediaThumb";
 import {
   byTime,
@@ -124,7 +124,7 @@ export function ContentPlanner({
         <Button
           variant="ghost"
           className="h-[96px] w-[76px] flex-col gap-1 rounded-2xl p-0 bg-primaryTint active:bg-primaryTint active:opacity-80"
-          style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: G.blue }}
+          style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: G.blueText }}
           onPress={upload}
           accessibilityLabel="Upload a photo or video"
         >
@@ -141,7 +141,7 @@ export function ContentPlanner({
               key={m.id}
               variant="ghost"
               className="h-[96px] w-[76px] p-0 rounded-2xl active:bg-transparent active:opacity-80"
-              style={[{ overflow: "hidden", borderWidth: on ? 3 : 0, borderColor: G.blue }, on ? undefined : shadows.card]}
+              style={[{ overflow: "hidden", borderWidth: on ? 3 : 0, borderColor: G.blueText }, on ? undefined : shadows.card]}
               onPress={() => {
                 if (moving) onCancelMove();
                 setPlacing(on ? null : m);
@@ -268,10 +268,10 @@ function WeekStrip({ selected, picking, postsOn, onTap }: DayProps) {
             key={offset}
             variant="ghost"
             disabled={blocked}
-            className={on ? "w-[13.2%] h-[100px] flex-col justify-start gap-1 px-0 pt-2 rounded-2xl bg-primary active:bg-primaryDark" : "w-[13.2%] h-[100px] flex-col justify-start gap-1 px-0 pt-2 rounded-2xl bg-surface active:bg-muted"}
+            className={on ? "w-[13.2%] h-[100px] flex-col justify-start gap-1 px-0 pt-2 rounded-2xl bg-primaryDeep active:bg-primaryDark" : "w-[13.2%] h-[100px] flex-col justify-start gap-1 px-0 pt-2 rounded-2xl bg-surface active:bg-muted"}
             style={[
               on ? undefined : shadows.card,
-              picking && !blocked && !on ? { borderWidth: 1.5, borderStyle: "dashed", borderColor: G.blue } : isToday && !on ? { borderWidth: 1.5, borderColor: G.blue } : undefined,
+              picking && !blocked && !on ? { borderWidth: 1.5, borderStyle: "dashed", borderColor: G.blueText } : isToday && !on ? { borderWidth: 1.5, borderColor: G.blueText } : undefined,
             ]}
             onPress={() => onTap(offset)}
             accessibilityState={{ selected: on, disabled: blocked }}
@@ -324,7 +324,7 @@ function MonthGrid({ selected, picking, postsOn, onTap }: DayProps) {
                 variant="ghost"
                 disabled={blocked}
                 className={on ? "h-[62px] flex-col justify-start gap-0.5 px-0 pt-1.5 rounded-xl bg-primaryTint active:bg-primaryTint" : "h-[62px] flex-col justify-start gap-0.5 px-0 pt-1.5 rounded-xl active:bg-muted"}
-                style={[{ opacity: inMonth ? 1 : 0.35 }, picking && !blocked && inMonth ? { borderWidth: 1, borderStyle: "dashed", borderColor: G.blue } : undefined]}
+                style={[{ opacity: inMonth ? 1 : 0.35 }, picking && !blocked && inMonth ? { borderWidth: 1, borderStyle: "dashed", borderColor: G.blueText } : undefined]}
                 onPress={() => onTap(offset)}
                 accessibilityState={{ selected: on, disabled: blocked }}
                 accessibilityLabel={`${dayLabel(offset)}, ${items.length} post${items.length === 1 ? "" : "s"}`}
@@ -530,10 +530,9 @@ export function SocialPostCard({ post, onPress, hideWhen }: { post: ScheduledSoc
   const isPosted = post.status === "posted";
   const media = socialPostMedia(post);
   return (
-    <Button
-      variant="ghost"
-      className="h-auto flex-row items-start justify-start gap-3 rounded-card bg-surface p-3 active:bg-surface active:opacity-80"
-      style={shadows.card}
+    <OptionCard
+      className="items-start gap-3"
+      pad="p-3"
       onPress={onPress}
       accessibilityLabel={`${isPosted ? "Posted" : "Scheduled"} ${post.when} to ${post.platforms.map(platformLabel).join(", ")}`}
     >
@@ -562,6 +561,6 @@ export function SocialPostCard({ post, onPress, hideWhen }: { post: ScheduledSoc
           </View>
         ) : null}
       </View>
-    </Button>
+    </OptionCard>
   );
 }

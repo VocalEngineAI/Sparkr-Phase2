@@ -180,7 +180,7 @@ export function PostComposerSheet({
           // Nothing picked yet: just a + to add, no card.
           <View className="items-center py-4">
             <Button variant="secondary" size="icon" className="w-16 h-16 rounded-full" onPress={pick} accessibilityLabel="Add a photo or video">
-              <Ionicons name="add" size={34} color={colors.primary} />
+              <Ionicons name="add" size={34} color={colors.primaryDeep} />
             </Button>
             <Text className="text-xs text-textMuted mt-3">Add a photo or video</Text>
           </View>
@@ -200,7 +200,7 @@ export function PostComposerSheet({
           />
           <View className="flex-row items-center justify-between mt-2">
             <Button variant="secondary" size="sm" className="h-9 px-3.5" onPress={draft} disabled={!kind}>
-              <Ionicons name="sparkles-outline" size={15} color={kind ? colors.primary : colors.textMuted} />
+              <Ionicons name="sparkles-outline" size={15} color={kind ? colors.primaryDeep : colors.textMuted} />
               <Text className={kind ? undefined : "text-textMuted"}>{drafts ? "Try another" : "Write with AI"}</Text>
             </Button>
             {!kind ? <Text className="text-xs text-textMuted">Add media first so AI can describe it.</Text> : null}

@@ -225,7 +225,7 @@ export function SmsComposerSheet({
           />
           <View className="flex-row items-center justify-between mt-2">
             <Button variant="secondary" size="sm" className="h-9 px-3.5" onPress={draft}>
-              <Ionicons name="sparkles-outline" size={15} color={colors.primary} />
+              <Ionicons name="sparkles-outline" size={15} color={colors.primaryDeep} />
               <Text>{drafts ? "Try another" : "Write with AI"}</Text>
             </Button>
             {picture && message ? <Text className="text-xs text-textMuted">Shown under the photo.</Text> : null}

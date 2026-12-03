@@ -5,7 +5,7 @@ import { colors } from "@sparkr/ui";
 import { mockCoinSettings, mockCustomers, type Customer } from "@sparkr/shared";
 import QrScanner from "../../../components/business/QrScanner";
 import TierBadge from "../../../components/business/TierBadge";
-import { Button, money, Segmented, Text } from "../../../components/business/kit";
+import { Button, Card, money, Segmented, Text } from "../../../components/business/kit";
 import Field from "../../../components/business/Field";
 import { useToast } from "../../../components/business/Toast";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
@@ -41,7 +41,7 @@ export default function CoinScannerScreen({ navigation }: CustomersScreenProps<"
         member ? (
           <CoinPanel member={member} onDone={reset} />
         ) : unknown ? (
-          <View className="bg-surface rounded-card p-5">
+          <Card className="p-5">
             <View className="flex-row items-center gap-2">
               <Ionicons name="alert-circle" size={22} color={colors.warning} />
               <Text className="font-bold text-lg">Not a Tang Sushie member</Text>
@@ -52,7 +52,7 @@ export default function CoinScannerScreen({ navigation }: CustomersScreenProps<"
             <Button className="mt-4" onPress={reset}>
               <Text>Scan again</Text>
             </Button>
-          </View>
+          </Card>
         ) : undefined
       }
     />
@@ -85,7 +85,7 @@ function CoinPanel({ member, onDone }: { member: Customer; onDone: () => void })
   };
 
   return (
-    <View className="bg-surface rounded-card p-5">
+    <Card className="p-5">
       <View className="flex-row items-center justify-between">
         <View>
           <Text className="font-bold text-lg">{member.name}</Text>
@@ -129,6 +129,6 @@ function CoinPanel({ member, onDone }: { member: Customer; onDone: () => void })
           <Text>{mode === "earn" ? `Add ${earned}` : `Redeem ${redeemable}`}</Text>
         </Button>
       </View>
-    </View>
+    </Card>
   );
 }

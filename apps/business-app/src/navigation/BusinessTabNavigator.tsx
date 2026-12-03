@@ -65,7 +65,7 @@ export const stackOptions: NativeStackNavigationOptions = {
   headerTintColor: colors.onPrimary,
   headerTitleStyle: { fontFamily: "DMSans_700Bold", fontSize: 17, color: colors.onPrimary },
   headerBackButtonDisplayMode: "minimal",
-  headerStyle: { backgroundColor: colors.primary },
+  headerStyle: { backgroundColor: colors.primaryDeep },
   contentStyle: { backgroundColor: colors.background },
   ...pushTransition,
 };
@@ -170,7 +170,7 @@ export function TabIcon({ icon, focused }: { icon: IconName; focused: boolean })
         backgroundColor: focused ? colors.primaryTint : "transparent",
       }}
     >
-      <Ionicons name={icon} size={22} color={focused ? colors.primary : colors.textMuted} />
+      <Ionicons name={icon} size={22} color={focused ? colors.primaryDeep : colors.textMuted} />
     </View>
   );
 }
@@ -179,7 +179,7 @@ export function TabIcon({ icon, focused }: { icon: IconName; focused: boolean })
 export const tabBarOptions = {
   headerShown: false,
   tabBarShowLabel: false,
-  tabBarActiveTintColor: colors.primary,
+  tabBarActiveTintColor: colors.primaryDeep,
   tabBarInactiveTintColor: colors.textMuted,
   // No explicit height: the navigator adds the home-indicator inset to its default height,
   // and a fixed height would replace that.

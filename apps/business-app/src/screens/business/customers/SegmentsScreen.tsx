@@ -97,7 +97,7 @@ export default function SegmentsScreen({ navigation }: CustomersScreenProps<"Seg
             <Button
               key={s.id}
               variant="outline"
-              className={cn("h-auto justify-start gap-0 rounded-card p-4 border-2", on ? "border-primary" : "border-transparent")}
+              className={cn("h-auto justify-start gap-0 rounded-card p-4 border-2", on ? "border-primaryDeep" : "border-transparent")}
               style={shadows.card}
               onPress={() => {
                 setSelected(s.id);
@@ -242,7 +242,7 @@ function Composer({
         <View className="flex-row flex-wrap gap-2">
           {([suggested, ...(Object.keys(DRAFTS) as DraftKey[]).filter((k) => k !== suggested)] as DraftKey[]).map((k) => (
             <Button key={k} variant="secondary" size="sm" onPress={() => setMessage(DRAFTS[k])}>
-              <Ionicons name="sparkles-outline" size={14} color={colors.primary} />
+              <Ionicons name="sparkles-outline" size={14} color={colors.primaryDeep} />
               <Text>
                 {DRAFT_LABEL[k]}
                 {k === suggested ? " · suggested" : ""}

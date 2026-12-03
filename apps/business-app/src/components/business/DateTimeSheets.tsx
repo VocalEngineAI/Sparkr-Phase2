@@ -63,9 +63,9 @@ export function DatePickerSheet({
           onSelect(day.dateString);
           onClose();
         }}
-        markedDates={value ? { [value]: { selected: true, selectedColor: colors.primary } } : undefined}
+        markedDates={value ? { [value]: { selected: true, selectedColor: colors.primaryDeep } } : undefined}
         renderArrow={(direction) => (
-          <Ionicons name={direction === "left" ? "chevron-back" : "chevron-forward"} size={20} color={colors.primary} />
+          <Ionicons name={direction === "left" ? "chevron-back" : "chevron-forward"} size={20} color={colors.primaryDeep} />
         )}
         theme={{
           calendarBackground: colors.surface,
@@ -76,11 +76,11 @@ export function DatePickerSheet({
           textDayHeaderFontFamily: "DMSans_500Medium",
           dayTextColor: colors.text,
           textDayFontFamily: "DMSans_500Medium",
-          todayTextColor: colors.primary,
-          selectedDayBackgroundColor: colors.primary,
+          todayTextColor: colors.primaryDeep,
+          selectedDayBackgroundColor: colors.primaryDeep,
           selectedDayTextColor: colors.onPrimary,
           textDisabledColor: colors.border,
-          arrowColor: colors.primary,
+          arrowColor: colors.primaryDeep,
         }}
       />
     </BottomSheet>

@@ -88,7 +88,7 @@ export default function CustomerDetailScreen({ route }: CustomersScreenProps<"Cu
   return (
     <Screen>
       <View className="items-center">
-        <View className="w-20 h-20 rounded-full bg-primary items-center justify-center">
+        <View className="w-20 h-20 rounded-full bg-primaryDeep items-center justify-center">
           <Text className="text-2xl font-bold text-white">{initials}</Text>
         </View>
         <Text className="text-2xl font-extrabold mt-3">{c.name}</Text>
@@ -224,7 +224,7 @@ function entryTitle(e: CustomerCoinEntry) {
 function CoinCard({ balance, earned, redeemed, expired }: { balance: number; earned: number; redeemed: number; expired: number }) {
   return (
     <LinearGradient
-      colors={[colors.primary, colors.blueDark]}
+      colors={[colors.primary, colors.deepBlue]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={[{ borderRadius: 24, padding: 20, overflow: "hidden" }, shadows.raised]}

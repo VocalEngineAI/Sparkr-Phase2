@@ -25,7 +25,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#5D78E3"
+          "backgroundColor": "#06C3D6"
         }
       ],
       "expo-video",

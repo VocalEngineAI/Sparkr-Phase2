@@ -24,6 +24,7 @@ import {
   GIconButton,
   GNotice,
   GSection,
+  GTapCard,
   GText,
   Reveal,
   type MaterialIconName,
@@ -283,7 +284,7 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
                     <Button
                       key={s.key}
                       variant="ghost"
-                      className={on ? "h-9 rounded-full px-4 py-0 gap-1.5 bg-primary active:bg-primaryDark" : "h-9 rounded-full px-4 py-0 gap-1.5 bg-surface active:bg-muted"}
+                      className={on ? "h-9 rounded-full px-4 py-0 gap-1.5 bg-primaryDeep active:bg-primaryDark" : "h-9 rounded-full px-4 py-0 gap-1.5 bg-surface active:bg-muted"}
                       onPress={() => jumpTo(s.key)}
                       accessibilityState={{ selected: on }}
                     >
@@ -312,11 +313,8 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
                   const name = platformLabel(a.platform);
                   const isDefault = a.connected && defaults.includes(a.platform);
                   return (
-                    <Button
+                    <GTapCard
                       key={a.platform}
-                      variant="ghost"
-                      className="h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-3.5 active:bg-surface active:opacity-80"
-                      style={shadows.card}
                       onPress={() => (a.connected ? setManaging(a.platform) : connect(a.platform))}
                       accessibilityLabel={a.connected ? `${name}, connected${isDefault ? ", posting by default" : ""}. Options` : `Connect ${name}`}
                     >
@@ -341,7 +339,7 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
                       ) : (
                         <GChip label="Connect" tone="grey" icon="add" />
                       )}
-                    </Button>
+                    </GTapCard>
                   );
                 })}
               </View>

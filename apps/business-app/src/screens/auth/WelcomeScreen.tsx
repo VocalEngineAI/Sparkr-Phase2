@@ -13,6 +13,7 @@ import type { AuthStackParamList } from "../../navigation/AuthNavigator";
 import { useSplashDone } from "../../context/SplashContext";
 import { Dots, Text } from "../../components/business/kit";
 import PrimaryButton from "../../components/auth/PrimaryButton";
+import FooterLink from "../../components/auth/FooterLink";
 
 // Welcome reel: the video fills the whole screen, the brand sits at the top, and each
 // clip's caption, the page dots, the blue pill ("Next" through the clips, "Get started" on
@@ -137,12 +138,13 @@ export default function WelcomeScreen({ navigation }: Props) {
 
         {/* Next, next, next, then Get started on the final clip. */}
         <PrimaryButton label={last ? "Get started" : "Next"} onPress={() => (last ? navigation.navigate("ChooseRole") : goTo(segment + 1))} />
-        <View className="flex-row justify-center items-center mt-4">
-          <Text className="text-sm text-white/75">Already have an account? </Text>
-          <Pressable onPress={() => navigation.navigate("Login", { role: "business" })} hitSlop={8}>
-            <Text className="text-sm font-bold text-white">Sign in</Text>
-          </Pressable>
-        </View>
+        <FooterLink
+          prompt="Already have an account?"
+          action="Sign in"
+          onBand
+          className="mt-4"
+          onPress={() => navigation.navigate("Login", { role: "business" })}
+        />
       </Animated.View>
     </View>
   );

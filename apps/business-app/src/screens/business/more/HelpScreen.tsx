@@ -3,8 +3,7 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockFaqs } from "@sparkr/shared";
-import { Button, ListCard, ListRow, notYet, Screen, Section, shadows, Text } from "../../../components/business/kit";
-import { cn } from "../../../lib/utils";
+import { Button, ListCard, ListRow, notYet, OptionCard, Screen, Section, Text } from "../../../components/business/kit";
 
 // Business user guide (slide 27), FAQs, disputes (slide 43: either side can raise one if
 // terms weren't met), and contact.
@@ -35,11 +34,10 @@ export default function HelpScreen() {
           {mockFaqs.map((f) => {
             const expanded = open === f.id;
             return (
-              <Button
+              <OptionCard
                 key={f.id}
-                variant="ghost"
-                className={cn("h-auto flex-col items-stretch rounded-card bg-surface p-4 active:bg-surface active:opacity-80 border-2", expanded ? "border-primary" : "border-transparent")}
-                style={shadows.card}
+                column
+                selected={expanded}
                 onPress={() => setOpen(expanded ? null : f.id)}
                 accessibilityState={{ expanded }}
               >
@@ -48,7 +46,7 @@ export default function HelpScreen() {
                   <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={18} color={colors.textMuted} />
                 </View>
                 {expanded ? <Text className="text-sm text-textMuted leading-5 mt-2">{f.answer}</Text> : null}
-              </Button>
+              </OptionCard>
             );
           })}
         </View>

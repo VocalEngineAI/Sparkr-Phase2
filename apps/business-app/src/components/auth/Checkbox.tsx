@@ -19,7 +19,7 @@ export default function Checkbox({ checked, onChange, label }: Props) {
       <View
         className={cn(
           "w-5 h-5 rounded-md border-2 items-center justify-center mr-3",
-          checked ? "bg-primary border-primary" : "border-border bg-surface"
+          checked ? "bg-primaryDeep border-primaryDeep" : "border-border bg-surface"
         )}
       >
         {checked ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}

@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { Deal, DealDaily, DealKind, DealTiming } from "@sparkr/shared";
-import { Button, shadows, Text } from "../kit";
+import { Button, OptionCard, Text } from "../kit";
 import Field from "../Field";
 import { BottomSheet } from "../BottomSheet";
 import { cn } from "../../../lib/utils";
@@ -317,11 +317,10 @@ export function DealEditorSheet({
           {preview ? <DealCard deal={preview} status={preview.status} expanded readOnly /> : null}
           <View>
             {STEPS.slice(0, 3).map((s, i) => (
-              <Button
+              <OptionCard
                 key={s}
-                variant="ghost"
-                className={cn("h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface px-4 py-3.5 active:bg-surface active:opacity-80", i < 2 && "mb-2")}
-                style={shadows.card}
+                pad="px-4 py-3.5"
+                className={cn(i < 2 && "mb-2")}
                 onPress={() => setStep(i)}
                 accessibilityLabel={`Edit ${s.toLowerCase()}`}
               >
@@ -330,7 +329,7 @@ export function DealEditorSheet({
                   Edit
                 </Text>
                 <Ionicons name="chevron-forward" size={16} color={D.blue} />
-              </Button>
+              </OptionCard>
             ))}
           </View>
         </View>

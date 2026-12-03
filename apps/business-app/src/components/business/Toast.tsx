@@ -77,7 +77,7 @@ export function useToast() {
 const TONE: Record<ToastTone, { bg: string; icon: React.ComponentProps<typeof Ionicons>["name"] }> = {
   success: { bg: colors.green, icon: "checkmark" },
   error: { bg: colors.coral, icon: "alert" },
-  info: { bg: colors.primary, icon: "information" },
+  info: { bg: colors.primaryDeep, icon: "information" },
   neutral: { bg: colors.textMuted, icon: "pause" },
 };
 

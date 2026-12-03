@@ -33,6 +33,7 @@ import {
   GSection,
   GStars,
   GSwitchRow,
+  GTapCard,
   GText,
   Reveal,
   type MaterialIconName,
@@ -349,7 +350,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
                 variant="ghost"
                 className={
                   activeSection === s.key
-                    ? "h-9 rounded-full px-4 py-0 gap-1.5 bg-primary active:bg-primaryDark"
+                    ? "h-9 rounded-full px-4 py-0 gap-1.5 bg-primaryDeep active:bg-primaryDark"
                     : "h-9 rounded-full px-4 py-0 gap-1.5 bg-surface active:bg-muted"
                 }
                 onPress={() => jumpTo(s.key)}
@@ -567,13 +568,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
               const kind = POST_KIND[p.kind];
               return (
                 <Reveal key={p.id} style={{ marginBottom: i < posts.length - 1 ? 12 : 0 }}>
-                  <Button
-                    variant="ghost"
-                    className="h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-3.5 active:bg-surface active:opacity-80"
-                    style={shadows.card}
-                    onPress={() => postActions(p)}
-                    accessibilityLabel={`${p.title}, ${kind.label}`}
-                  >
+                  <GTapCard onPress={() => postActions(p)} accessibilityLabel={`${p.title}, ${kind.label}`}>
                     <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: G.blueTint, alignItems: "center", justifyContent: "center" }}>
                       <MaterialIcons name={kind.icon} size={20} color={G.blue} />
                     </View>
@@ -589,7 +584,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
                       {compact(p.views)} views
                     </GText>
                     <MaterialIcons name="more-vert" size={20} color={G.textSecondary} style={{ marginLeft: 4 }} />
-                  </Button>
+                  </GTapCard>
                 </Reveal>
               );
             })
@@ -613,13 +608,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
             value={autoReply}
             onValueChange={setAutoReply}
           />
-          <Button
-            variant="ghost"
-            className="h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-3.5 my-3 active:bg-surface active:opacity-80"
-            style={shadows.card}
-            onPress={() => setToneOpen(true)}
-            accessibilityLabel={`AI reply tone, ${toneLabel}`}
-          >
+          <GTapCard className="my-3" onPress={() => setToneOpen(true)} accessibilityLabel={`AI reply tone, ${toneLabel}`}>
             <MaterialIcons name="auto-fix-high" size={22} color={G.textSecondary} />
             <View style={{ flex: 1, marginLeft: 12 }}>
               <GText variant="headline" weight="regular">
@@ -631,7 +620,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
               {toneLabel}
             </GText>
             <MaterialIcons name="chevron-right" size={22} color={G.textSecondary} />
-          </Button>
+          </GTapCard>
           <GSwitchRow icon="notifications-none" title="Review notifications" value={notify} onValueChange={setNotify} last />
           <View style={{ marginTop: 8 }}>
             <GButton label="Disconnect Google" icon="link-off" variant="text" compact onPress={disconnect} />

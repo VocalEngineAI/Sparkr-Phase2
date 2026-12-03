@@ -8,7 +8,7 @@ import { cn } from "../../lib/utils";
 // The business's loyalty coin, drawn from the brand palette: a peach disc with a lighter
 // rim and a white star. Used wherever a coin amount appears (balances, history, lists).
 
-const RIM = "#F9C795"; // lighter peach, the coin's edge
+const RIM = "#FADFA3"; // lighter gold, the coin's edge
 
 export function Coin({ size = 14 }: { size?: number }) {
   return (

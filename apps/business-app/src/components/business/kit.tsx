@@ -1,5 +1,5 @@
 // Building blocks shared by the business-side screens, in the app's visual language
-// (see sample.jpeg): cream page, a periwinkle header band with a few playful shapes,
+// (see sample.jpeg): cream page, a brand-teal header band with a few playful shapes,
 // white cards floating on a soft shadow, pill buttons and pastel status colours.
 // Everything tappable is the ui `Button` (or a native RN control like `Switch`) so press
 // states, accessibility roles and text colours stay consistent.
@@ -9,6 +9,7 @@ import { Alert, ScrollView, Switch, View, type ScrollViewProps, type ViewStyle }
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle, Path, Polygon } from "react-native-svg";
+import { LinearGradient } from "expo-linear-gradient";
 import { colors, shadows } from "@sparkr/ui";
 import type { PerformanceHighlight, SocialPlatform } from "@sparkr/shared";
 import { Button } from "../ui/button";
@@ -69,7 +70,7 @@ export type Tone = "neutral" | "accent" | "warning" | "success" | "primary";
 export function toneColors(tone: Tone): { fg: string; bg: string } {
   switch (tone) {
     case "primary":
-      return { fg: colors.primary, bg: colors.primaryTint };
+      return { fg: colors.primaryDeep, bg: colors.primaryTint };
     case "accent":
       return { fg: colors.peach, bg: colors.peachTint };
     case "warning":
@@ -158,11 +159,18 @@ export function Doodles({
 // ---------------------------------------------------------------------------
 
 /**
- * The blue header band every business screen opens with: rounded bottom corners, a few
- * shapes, and (on hub screens) the big white title. Stack screens sit under the blue native
- * header, so their band is just the rounded tail of it; `hero` content (a balance card, a
- * profile) sits inside the band and the page content starts overlapping its edge.
+ * The header band every business screen opens with: rounded bottom corners, a few shapes,
+ * and (on hub screens) the big white title. It is painted with the logo's gradient, so the
+ * band fades from the bright brand cyan into the deep blue at its bottom edge, where the
+ * title and subtitle sit and need the contrast. Stack screens sit under the solid
+ * `primaryDeep` native header, so their band picks the ramp up from there instead of
+ * restarting at cyan, and a bare tail is flat. `hero` content (a balance card, a profile)
+ * sits inside the band and the page content starts overlapping its edge.
  */
+export function bandGradient(hub?: boolean, compact?: boolean): [string, string] {
+  if (compact) return [colors.primaryDeep, colors.primaryDeep];
+  return [hub ? colors.primary : colors.primaryDeep, colors.deepBlue];
+}
 export function HeaderBand({
   hub,
   title,
@@ -190,7 +198,7 @@ export function HeaderBand({
   const hasCopy = !!(title || subtitle || eyebrow || headerRight);
   return (
     <View
-      className="bg-primary rounded-b-band overflow-hidden"
+      className="rounded-b-band overflow-hidden"
       style={[
         {
           paddingTop: hub ? insets.top + 12 : hasCopy || children ? 8 : 0,
@@ -202,6 +210,12 @@ export function HeaderBand({
       ]}
       onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
+      <LinearGradient
+        colors={bandGradient(hub, compact)}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
+      />
       <Doodles variant={compact ? "corner" : "band"} width={size.w} height={size.h} />
       {hasCopy ? (
         <View className="flex-row items-end" style={{ paddingTop: hub ? 8 : 12 }}>
@@ -259,12 +273,12 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const lift = overlap ?? (!!hub || !!hero);
   return (
-    // The scroll view itself is blue so an iOS pull-down shows the band continuing; the
-    // cream page is painted well past the bottom (padding/negative margin) for the same
-    // reason at the other end.
+    // The scroll view itself carries the band's top colour so an iOS pull-down shows the
+    // band continuing; the cream page is painted well past the bottom (padding/negative
+    // margin) for the same reason at the other end.
     <ScrollView
       className="flex-1"
-      style={{ backgroundColor: band ? colors.primary : colors.background }}
+      style={{ backgroundColor: band ? bandGradient(hub)[0] : colors.background }}
       contentContainerStyle={{ flexGrow: 1 }}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
@@ -326,7 +340,7 @@ export function Section({
         <View className="flex-row items-center gap-2 flex-1">
           <Text className="text-lg font-bold">{title}</Text>
           {count ? (
-            <View className="bg-primary rounded-full min-w-[22px] h-[22px] px-1.5 items-center justify-center">
+            <View className="bg-primaryDeep rounded-full min-w-[22px] h-[22px] px-1.5 items-center justify-center">
               <Text className="text-xs font-bold text-white">{count}</Text>
             </View>
           ) : null}
@@ -344,10 +358,10 @@ export function Section({
 }
 
 /** Text-style button for section headers ("See all", "Edit", …): small blue label. */
-export function LinkButton({ label, onPress }: { label: string; onPress: () => void }) {
+export function LinkButton({ label, onPress, bold }: { label: string; onPress: () => void; bold?: boolean }) {
   return (
     <Button variant="link" size="sm" className="px-0 h-7" onPress={onPress}>
-      <Text className="text-primary font-semibold text-sm">{label}</Text>
+      <Text className={cn("text-primaryDeep text-sm", bold ? "font-bold" : "font-semibold")}>{label}</Text>
     </Button>
   );
 }
@@ -383,7 +397,7 @@ export function Card({
         "rounded-card p-4",
         white && "bg-surface",
         t === "tint" && "bg-primaryTint",
-        t === "primary" && "bg-primary",
+        t === "primary" && "bg-primaryDeep",
         t === "accent" && "bg-peach",
         t === "warning" && "bg-coral",
         t === "success" && "bg-green",
@@ -500,7 +514,7 @@ export function InfoBanner({
       <Ionicons
         name={icon ?? (warn ? "warning-outline" : "information-circle-outline")}
         size={18}
-        color={warn ? colors.coral : colors.primary}
+        color={warn ? colors.coral : colors.primaryDeep}
       />
       <Text className={cn("text-sm flex-1 leading-5", warn ? "text-coral" : "text-text")}>{text}</Text>
     </View>
@@ -702,7 +716,7 @@ export function BarChart({
         {labels.map((l, i) => (
           <Text
             key={`${l}-${i}`}
-            className={cn("flex-1 text-center text-[11px] leading-4", highlight === i ? "text-primary font-bold" : "text-textMuted")}
+            className={cn("flex-1 text-center text-[11px] leading-4", highlight === i ? "text-primaryDeep font-bold" : "text-textMuted")}
             numberOfLines={2}
           >
             {l}
@@ -848,17 +862,17 @@ export function Segmented<K extends string>({
       {options.map(([key, label]) => {
         const on = value === key;
         return (
-          // The selected pill is a real blue (`default`) button so it stays periwinkle while
+          // The selected pill is a real blue (`default`) button so it stays brand teal while
           // pressed; the others are ghost with no press fill so only the pill reads as a button.
           <Button
             key={key}
             size="sm"
             variant={on && !onBand ? "default" : "ghost"}
-            className={cn("flex-1 px-1 h-9", on ? (onBand ? "bg-white active:bg-white" : "active:bg-primary") : "active:bg-transparent")}
+            className={cn("flex-1 px-1 h-9", on ? (onBand ? "bg-white active:bg-white" : "active:bg-primaryDeep") : "active:bg-transparent")}
             onPress={() => onChange(key)}
             accessibilityState={{ selected: on }}
           >
-            <Text numberOfLines={1} className={cn("text-[13px] font-semibold", on ? (onBand ? "text-primary" : "text-white") : onBand ? "text-white" : "text-textMuted")}>
+            <Text numberOfLines={1} className={cn("text-[13px] font-semibold", on ? (onBand ? "text-primaryDeep" : "text-white") : onBand ? "text-white" : "text-textMuted")}>
               {label}
             </Text>
           </Button>
@@ -906,6 +920,71 @@ export function Chips<K extends string>({
 }
 
 /**
+ * A white card you tap: the one shape behind every "pick one of these" and "open this" list
+ * — role and platform pickers, `PickerSheet` options, FAQ rows, the deals breakdown, a
+ * scheduled post. It carries the card look (surface, radius, shadow, press state) and, when
+ * `selected` is passed, a brand ring around the chosen one; leave `selected` off entirely
+ * for a card that is merely tappable. `column` stacks the content instead of running it in a
+ * row (an FAQ question over its answer), `pad` retunes the padding, and `flat` drops the
+ * shadow for cards inside an already-raised surface. Anything more specific — a hub entry, a
+ * list row — has its own component; reach for those first.
+ */
+export function OptionCard({
+  selected,
+  onPress,
+  column,
+  pad = "p-4",
+  flat,
+  className,
+  style,
+  children,
+  ...props
+}: Omit<React.ComponentProps<typeof Button>, "variant" | "size" | "style"> & {
+  selected?: boolean;
+  column?: boolean;
+  pad?: string;
+  flat?: boolean;
+  /** Extra style merged over the card shadow — a plain object, as everywhere else here. */
+  style?: ViewStyle;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      onPress={onPress}
+      className={cn(
+        "h-auto gap-0 rounded-card bg-surface border-2 active:bg-surface active:opacity-80",
+        column ? "flex-col items-stretch justify-start" : "flex-row items-center justify-start",
+        pad,
+        selected ? "border-primaryDeep" : "border-transparent",
+        className
+      )}
+      style={flat ? style : style ? [shadows.card, style] : shadows.card}
+      {...props}
+    >
+      {children}
+    </Button>
+  );
+}
+
+/**
+ * The tick at the end of an `OptionCard` row. `ring` (the default) is an empty outline until
+ * it is checked, for one-of-these lists; `fill` sits in a grey disc instead, for toggles.
+ */
+export function CheckCircle({ on, variant = "ring", className }: { on?: boolean; variant?: "ring" | "fill"; className?: string }) {
+  return (
+    <View
+      className={cn(
+        "w-6 h-6 rounded-full items-center justify-center ml-3",
+        variant === "ring" ? cn("border-2", on ? "bg-primaryDeep border-primaryDeep" : "border-border") : on ? "bg-primaryDeep" : "bg-muted",
+        className
+      )}
+    >
+      {on ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
+    </View>
+  );
+}
+
+/**
  * Hub entry for one feature area: coloured icon tile, title, one-line description, live
  * metric. Tappable, so it's a card; pass `last` on the final one to drop the gap below it.
  */
@@ -927,12 +1006,7 @@ export function FeatureCard({
   last?: boolean;
 }) {
   return (
-    <Button
-      variant="ghost"
-      className={cn("h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-4 active:bg-surface active:opacity-80", !last && "mb-3")}
-      style={shadows.card}
-      onPress={onPress}
-    >
+    <OptionCard className={cn(!last && "mb-3")} onPress={onPress}>
       <View className="mr-4">
         <IconTile icon={icon} tone={tone} size={48} />
       </View>
@@ -946,7 +1020,7 @@ export function FeatureCard({
         ) : null}
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: 8 }} />
-    </Button>
+    </OptionCard>
   );
 }
 
@@ -1040,8 +1114,8 @@ export function useHeaderButton(
     navigation.setOptions({
       headerRight: () => (
         <Button size="sm" variant="ghost" className="h-9 px-3.5 bg-white active:bg-white/90" onPress={() => handler.current()} accessibilityLabel={label}>
-          {icon ? <Ionicons name={icon} size={16} color={colors.primary} /> : null}
-          <Text className="text-primary">{label}</Text>
+          {icon ? <Ionicons name={icon} size={16} color={colors.primaryDeep} /> : null}
+          <Text className="text-primaryDeep">{label}</Text>
         </Button>
       ),
     });

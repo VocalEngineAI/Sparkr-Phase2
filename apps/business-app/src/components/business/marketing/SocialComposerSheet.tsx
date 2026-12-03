@@ -245,7 +245,7 @@ export function SocialComposerSheet({
               </>
             ) : (
               <View className="flex-row items-center gap-3">
-                <MaterialIcons name="add-photo-alternate" size={24} color={colors.primary} />
+                <MaterialIcons name="add-photo-alternate" size={24} color={colors.primaryDeep} />
                 <View>
                   <Text className="text-sm font-semibold text-text">Add a photo or video</Text>
                   <Text className="text-xs text-textMuted">Optional for Facebook. Required elsewhere.</Text>

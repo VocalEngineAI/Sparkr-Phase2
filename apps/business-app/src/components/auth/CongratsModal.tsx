@@ -74,7 +74,7 @@ export default function CongratsModal({
                 style={[onRing(angle, radius, size, BADGE_BOX), { backgroundColor: color, opacity: i % 3 === 1 ? 0.7 : 1 }]}
               />
             ))}
-            <View style={{ width: BADGE, height: BADGE, borderRadius: BADGE / 2 }} className="bg-primary items-center justify-center">
+            <View style={{ width: BADGE, height: BADGE, borderRadius: BADGE / 2 }} className="bg-primaryDeep items-center justify-center">
               <Ionicons name="checkmark" size={48} color={colors.white} />
             </View>
           </View>

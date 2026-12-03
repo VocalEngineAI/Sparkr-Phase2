@@ -14,7 +14,7 @@ const navTheme: Theme = {
   ...DefaultTheme,
   colors: {
     ...DefaultTheme.colors,
-    primary: colors.primary,
+    primary: colors.primaryDeep,
     background: colors.background,
     card: colors.surface,
     text: colors.text,

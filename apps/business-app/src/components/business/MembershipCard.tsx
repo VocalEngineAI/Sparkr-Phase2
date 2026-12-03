@@ -13,7 +13,7 @@ import { cn } from "../../lib/utils";
 // itself is fixed.
 
 const CARD = {
-  gradient: [colors.blueMuted, colors.primary, colors.primaryDark] as [string, string, string],
+  gradient: [colors.cyan, colors.primary, colors.deepBlue] as [string, string, string],
   ink: colors.onPrimary, // main text
   soft: "rgba(255,255,255,0.8)", // secondary text
   chip: [colors.peachTint, colors.peach] as [string, string], // the little EMV-style chip
@@ -67,7 +67,7 @@ export default function MembershipCard({
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center gap-2.5 flex-1">
             <View className="w-10 h-10 rounded-full bg-surface items-center justify-center" style={shadows.card}>
-              <Text className="font-extrabold text-sm text-primary">TS</Text>
+              <Text className="font-extrabold text-sm text-primaryDeep">TS</Text>
             </View>
             <View className="flex-1">
               <Text className="font-bold text-[15px]" style={{ color: m.ink }} numberOfLines={1}>

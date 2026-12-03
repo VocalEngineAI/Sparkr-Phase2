@@ -162,7 +162,7 @@ export function SmsThreadViewer({
             <Text className="flex-1 text-[15px] text-textMuted font-normal" numberOfLines={1}>
               {current ? `Message ${current.name}…` : "New message…"}
             </Text>
-            <Ionicons name="paper-plane" size={18} color={colors.primary} />
+            <Ionicons name="paper-plane" size={18} color={colors.primaryDeep} />
           </Button>
         </View>
 
@@ -181,7 +181,7 @@ function ContactChip({ label, selected, onPress, children }: { label: string; se
       accessibilityState={{ selected }}
       accessibilityLabel={label}
     >
-      <View className={cn("rounded-full p-[3px] border-2", selected ? "border-primary" : "border-transparent")}>{children}</View>
+      <View className={cn("rounded-full p-[3px] border-2", selected ? "border-primaryDeep" : "border-transparent")}>{children}</View>
       <Text className={cn("text-[11px] leading-[15px] text-center", selected ? "text-text font-bold" : "text-textMuted font-medium")} numberOfLines={2}>
         {label}
       </Text>
@@ -212,7 +212,7 @@ function Bubble({ c, showTo, tone }: { c: SmsCampaign; showTo: boolean; tone: To
       <View
         className={cn(
           "max-w-[84%] rounded-[22px] rounded-br-[6px] px-4 py-3",
-          sent ? "bg-primary" : draft ? "bg-surface border border-dashed border-textMuted" : "bg-primaryTint"
+          sent ? "bg-primaryDeep" : draft ? "bg-surface border border-dashed border-textMuted" : "bg-primaryTint"
         )}
         style={sent ? shadows.card : undefined}
       >

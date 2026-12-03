@@ -54,10 +54,10 @@ export type MaterialIconName = React.ComponentProps<typeof MaterialIcons>["name"
 export const G = {
   blue: colors.primary,
   /** Blue for text links and pressed fills (readable on white). */
-  blueText: colors.primary,
+  blueText: colors.primaryDeep,
   bluePressed: colors.primaryDark,
   red: colors.coral,
-  yellow: "#F4B942", // review stars stay gold
+  yellow: colors.gold, // review stars: the mascot's star gold
   green: colors.green,
   greenText: colors.green,
   redText: colors.coral,
@@ -148,6 +148,31 @@ export function GCard({ children, style, padded = true }: { children: React.Reac
   );
 }
 
+/**
+ * `GCard` you can tap: a connected account, a post, a settings row that opens a sheet. Same
+ * surface and shadow, with the press state, so Google-styled screens get one tappable card
+ * instead of restating the class list. The Sparkr-styled screens use the kit's `OptionCard`.
+ */
+export function GTapCard({
+  onPress,
+  children,
+  pad = "p-3.5",
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof Button>, "variant" | "size"> & { pad?: string }) {
+  return (
+    <Button
+      variant="ghost"
+      onPress={onPress}
+      className={cn("h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface active:bg-surface active:opacity-80", pad, className)}
+      style={shadows.card}
+      {...props}
+    >
+      {children}
+    </Button>
+  );
+}
+
 export function GDivider({ inset = 0, style }: { inset?: number; style?: ViewStyle }) {
   return <View style={[{ height: 1, backgroundColor: G.border, marginLeft: inset }, style]} />;
 }
@@ -230,7 +255,7 @@ export function GNotice({ text, icon = "info-outline" }: { text: string; icon?: 
 export type GButtonVariant = "filled" | "tonal" | "outlined" | "text";
 
 const BUTTON_CLASS: Record<GButtonVariant, string> = {
-  filled: "bg-primary active:bg-primaryDark",
+  filled: "bg-primaryDeep active:bg-primaryDark",
   tonal: "bg-primaryTint active:bg-primaryTint/70",
   outlined: "bg-surface border border-border active:bg-muted",
   text: "bg-transparent active:bg-primaryTint",
@@ -310,7 +335,7 @@ export function GFilterChip({ label, selected, onPress }: { label: string; selec
       variant="ghost"
       className={cn(
         "h-9 rounded-full px-3.5 py-0 gap-1",
-        selected ? "bg-primary active:bg-primaryDark" : "bg-surface active:bg-muted"
+        selected ? "bg-primaryDeep active:bg-primaryDark" : "bg-surface active:bg-muted"
       )}
       onPress={onPress}
       accessibilityState={{ selected }}

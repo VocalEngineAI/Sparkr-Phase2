@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockBranches, type Campaign, type InfluencerPlatform } from "@sparkr/shared";
 import Field from "../../../components/business/Field";
-import { Button, Card, Chips, InfoBanner, money, PlatformIcon, platformLabel, Screen, Section, Text } from "../../../components/business/kit";
+import { Button, Card, CheckCircle, Chips, InfoBanner, money, OptionCard, PlatformIcon, platformLabel, Screen, Section, Text } from "../../../components/business/kit";
 import { useToast } from "../../../components/business/Toast";
 import { useMarketing } from "../../../context/MarketingContext";
 import { cn } from "../../../lib/utils";
@@ -231,13 +231,13 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
                 variant="ghost"
                 className={cn(
                   "flex-1 h-auto items-start rounded-card p-4 border-2 active:opacity-80",
-                  on ? "bg-primaryTint border-primary active:bg-primaryTint" : "bg-surface border-transparent active:bg-surface"
+                  on ? "bg-primaryTint border-primaryDeep active:bg-primaryTint" : "bg-surface border-transparent active:bg-surface"
                 )}
                 onPress={() => setType(k)}
                 accessibilityState={{ selected: on }}
               >
                 <View className="flex-row items-center gap-2">
-                  <Ionicons name={k === "paid" ? "cash-outline" : "restaurant-outline"} size={18} color={colors.primary} />
+                  <Ionicons name={k === "paid" ? "cash-outline" : "restaurant-outline"} size={18} color={colors.primaryDeep} />
                   <Text className="font-bold text-text">{label}</Text>
                 </View>
                 <Text className="text-xs text-textMuted mt-1">{detail}</Text>
@@ -276,25 +276,14 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
           {PLATFORMS.map((p) => {
             const on = platforms.includes(p);
             return (
-              <Button
-                key={p}
-                variant="ghost"
-                className={cn(
-                  "h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-4 border-2 active:bg-surface active:opacity-80",
-                  on ? "border-primary" : "border-transparent"
-                )}
-                onPress={() => togglePlatform(p)}
-                accessibilityState={{ checked: on }}
-              >
+              <OptionCard key={p} selected={on} onPress={() => togglePlatform(p)} accessibilityState={{ checked: on }}>
                 <PlatformIcon platform={p} size={20} />
                 <View className="flex-1 ml-3">
                   <Text className="font-semibold text-text">{platformLabel(p)}</Text>
                   <Text className="text-xs text-textMuted mt-0.5">{DELIVERABLES[p]}</Text>
                 </View>
-                <View className={cn("w-6 h-6 rounded-full items-center justify-center", on ? "bg-primary" : "bg-muted")}>
-                  {on ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
-                </View>
-              </Button>
+                <CheckCircle on={on} variant="fill" />
+              </OptionCard>
             );
           })}
         </View>

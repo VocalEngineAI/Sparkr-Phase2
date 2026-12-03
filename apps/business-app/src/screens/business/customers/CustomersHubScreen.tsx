@@ -40,8 +40,8 @@ export default function CustomersHubScreen({ navigation }: CustomersScreenProps<
       subtitle="Members, memberships and loyalty"
       headerRight={
         <Button size="sm" variant="ghost" className="h-9 bg-white active:bg-white/90 mb-1" onPress={() => navigation.navigate("CoinScanner")}>
-          <Ionicons name="qr-code-outline" size={16} color={colors.primary} />
-          <Text className="text-primary">Scan</Text>
+          <Ionicons name="qr-code-outline" size={16} color={colors.primaryDeep} />
+          <Text className="text-primaryDeep">Scan</Text>
         </Button>
       }
       hero={

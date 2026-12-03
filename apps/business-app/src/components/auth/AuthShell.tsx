@@ -6,7 +6,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors, shadows } from "@sparkr/ui";
 import { Button } from "../ui/button";
 import { Text } from "../ui/text";
-import { Doodles } from "../business/kit";
+import { LinearGradient } from "expo-linear-gradient";
+import { bandGradient, Card, Doodles } from "../business/kit";
 
 // Frame shared by every signed-out screen, after the sample's "Sign up" page: a blue band
 // across the top (back button, optional small title), a white card floating over its edge
@@ -47,10 +48,16 @@ export default function AuthShell({ onBack, title, subtitle, children, below, fo
         showsVerticalScrollIndicator={false}
       >
         <View
-          className="bg-primary rounded-b-band overflow-hidden px-6"
+          className="rounded-b-band overflow-hidden px-6"
           style={{ height, paddingTop: insets.top + 8 }}
           onLayout={(e) => setBandSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         >
+          <LinearGradient
+            colors={bandGradient(true)}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
+          />
           <Doodles variant="band" width={bandSize.w} height={bandSize.h} />
           <View className="flex-row items-center">
             {onBack ? (
@@ -76,9 +83,9 @@ export default function AuthShell({ onBack, title, subtitle, children, below, fo
 
         <View className="flex-1 px-6" style={{ marginTop: card ? -CARD_OVERLAP : 24 }}>
           {card ? (
-            <View className="bg-surface rounded-card px-6 pt-7 pb-6" style={shadows.raised}>
+            <Card className="px-6 pt-7 pb-6" style={shadows.raised}>
               {children}
-            </View>
+            </Card>
           ) : (
             children
           )}
