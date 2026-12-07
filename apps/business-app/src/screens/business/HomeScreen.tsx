@@ -38,6 +38,7 @@ import {
   type IconName,
   type Tone,
 } from "../../components/business/kit";
+import { useWallet } from "../../context/WalletContext";
 import { cn } from "../../lib/utils";
 import type { HomeScreenProps } from "../../navigation/businessTypes";
 
@@ -68,12 +69,16 @@ const go = {
 };
 
 export default function HomeScreen({ navigation }: HomeScreenProps) {
-  const [actions, setActions] = useState(mockActionRequired);
+  const [dismissed, setDismissed] = useState(mockActionRequired);
+  const { dues } = useWallet();
+  // The campaign-payment nag clears itself once the payment has gone out of the wallet.
+  const actions = dismissed.filter((a) => a.kind !== "campaign_payment" || dues.length > 0);
 
-  const dismiss = (id: string) => setActions((list) => list.filter((a) => a.id !== id));
+  const dismiss = (id: string) => setDismissed((list) => list.filter((a) => a.id !== id));
   const openAction = (item: ActionRequiredItem) => {
     if (item.kind === "arrival_check") go.reservations(navigation);
-    else if (item.kind === "wallet_low") go.wallet(navigation);
+    // Both wallet nags are settled on the Wallet screen: top up, or pay what's due there.
+    else if (item.kind === "wallet_low" || item.kind === "campaign_payment") go.wallet(navigation);
     else go.campaigns(navigation);
   };
 
@@ -146,11 +151,13 @@ function HeaderRight({ alertCount }: { alertCount: number }) {
 }
 
 function BalanceCard({ onTopUp }: { onTopUp: () => void }) {
+  // Same wallet the Wallet screen spends from, so a top-up there shows up here.
+  const { balance } = useWallet();
   return (
     <Card className="flex-row items-center">
       <View className="flex-1">
         <Text className="text-xs text-textMuted">Wallet balance</Text>
-        <Text className="text-[28px] leading-9 font-extrabold mt-0.5">{money(mockBusiness.walletBalance, true)}</Text>
+        <Text className="text-[28px] leading-9 font-extrabold mt-0.5">{money(balance, true)}</Text>
         <Text className="text-xs text-textMuted mt-0.5">
           {mockBusinessOverview.activeCampaigns} campaigns · {mockBusinessOverview.activeDeals} deals live
         </Text>

@@ -5,7 +5,7 @@
 // states, accessibility roles and text colours stay consistent.
 
 import React from "react";
-import { Alert, ScrollView, Switch, View, type ScrollViewProps, type ViewStyle } from "react-native";
+import { Alert, ScrollView, Switch, View, type LayoutChangeEvent, type ScrollViewInstance, type ScrollViewProps, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle, Path, Polygon } from "react-native-svg";
@@ -241,35 +241,24 @@ export function HeaderBand({
  * native header and get the band's rounded tail. Pass `hero` to float a card over the band
  * edge (the sample's "Total balance" card), or `band={false}` for a plain cream page.
  */
-export function Screen({
-  hub,
-  title,
-  subtitle,
-  eyebrow,
-  headerRight,
-  hero,
-  bandContent,
-  overlap,
-  band = true,
-  children,
-  contentClassName,
-  ...props
-}: ScrollViewProps & {
-  hub?: boolean;
-  title?: string;
-  subtitle?: string;
-  eyebrow?: string;
-  headerRight?: React.ReactNode;
-  /** Card rendered inside the band; the page content overlaps the band edge. */
-  hero?: React.ReactNode;
-  /** Anything else drawn on the band (a segmented control, a promo). */
-  bandContent?: React.ReactNode;
-  /** Pull the first content block up over the band edge (default on hub screens). */
-  overlap?: boolean;
-  band?: boolean;
-  contentClassName?: string;
-  children: React.ReactNode;
-}) {
+export const Screen = React.forwardRef<ScrollViewInstance, ScreenProps>(function Screen(
+  {
+    hub,
+    title,
+    subtitle,
+    eyebrow,
+    headerRight,
+    hero,
+    bandContent,
+    overlap,
+    band = true,
+    children,
+    contentClassName,
+    onContentLayout,
+    ...props
+  },
+  ref
+) {
   const insets = useSafeAreaInsets();
   const lift = overlap ?? (!!hub || !!hero);
   return (
@@ -277,6 +266,7 @@ export function Screen({
     // band continuing; the cream page is painted well past the bottom (padding/negative
     // margin) for the same reason at the other end.
     <ScrollView
+      ref={ref}
       className="flex-1"
       style={{ backgroundColor: band ? bandGradient(hub)[0] : colors.background }}
       contentContainerStyle={{ flexGrow: 1 }}
@@ -301,13 +291,36 @@ export function Screen({
             {bandContent}
           </HeaderBand>
         ) : null}
-        <View className={cn("px-5 gap-7", contentClassName)} style={{ marginTop: band ? (lift ? -32 : 20) : 0 }}>
+        <View
+          className={cn("px-5 gap-7", contentClassName)}
+          style={{ marginTop: band ? (lift ? -32 : 20) : 0 }}
+          onLayout={onContentLayout}
+        >
           {children}
         </View>
       </View>
     </ScrollView>
   );
-}
+});
+
+type ScreenProps = ScrollViewProps & {
+  hub?: boolean;
+  title?: string;
+  subtitle?: string;
+  eyebrow?: string;
+  headerRight?: React.ReactNode;
+  /** Card rendered inside the band; the page content overlaps the band edge. */
+  hero?: React.ReactNode;
+  /** Anything else drawn on the band (a segmented control, a promo). */
+  bandContent?: React.ReactNode;
+  /** Pull the first content block up over the band edge (default on hub screens). */
+  overlap?: boolean;
+  band?: boolean;
+  contentClassName?: string;
+  children: React.ReactNode;
+  /** Layout of the content block under the band — its `y` is where the sections start. */
+  onContentLayout?: (e: LayoutChangeEvent) => void;
+};
 
 /** Extra cream painted below a page so bottom overscroll never shows the blue scroll view. */
 export const OVERSCROLL = 600;
@@ -336,7 +349,9 @@ export function Section({
 }) {
   return (
     <View>
-      <View className="flex-row items-center justify-between mb-3 min-h-[28px]">
+      {/* The heading carries 12px above it as well as below, so a section reads with the
+          same breathing room as the Google screen's sections (28px gap + 12px here). */}
+      <View className="flex-row items-center justify-between pt-3 mb-3 min-h-[28px]">
         <View className="flex-row items-center gap-2 flex-1">
           <Text className="text-lg font-bold">{title}</Text>
           {count ? (
@@ -455,7 +470,20 @@ export function IconCircle({
 }
 
 /** Rounded-square icon tile used at the start of list rows (the sample's logo tiles). */
-export function IconTile({ icon, tone = "primary", size = 44, label }: { icon?: IconName; tone?: Tone; size?: number; label?: string }) {
+export function IconTile({
+  icon,
+  tone = "primary",
+  size = 44,
+  label,
+  rotate,
+}: {
+  icon?: IconName;
+  tone?: Tone;
+  size?: number;
+  label?: string;
+  /** Degrees to turn the glyph (Ionicons has no diagonal arrows, so 45 makes one). */
+  rotate?: number;
+}) {
   const c = toneColors(tone);
   return (
     <View
@@ -467,7 +495,12 @@ export function IconTile({ icon, tone = "primary", size = 44, label }: { icon?: 
           {label}
         </Text>
       ) : icon ? (
-        <Ionicons name={icon} size={Math.round(size * 0.46)} color={c.fg} />
+        <Ionicons
+          name={icon}
+          size={Math.round(size * 0.46)}
+          color={c.fg}
+          style={rotate ? { transform: [{ rotate: `${rotate}deg` }] } : undefined}
+        />
       ) : null}
     </View>
   );

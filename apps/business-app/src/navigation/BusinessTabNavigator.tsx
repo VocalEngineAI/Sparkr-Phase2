@@ -47,6 +47,7 @@ import ReservationChatScreen from "../screens/business/bookings/ReservationChatS
 import NewEventScreen from "../screens/business/bookings/NewEventScreen";
 import { BookingsProvider } from "../context/BookingsContext";
 import { MarketingProvider } from "../context/MarketingContext";
+import { WalletProvider } from "../context/WalletContext";
 
 import MoreHubScreen from "../screens/business/more/MoreHubScreen";
 import WalletScreen from "../screens/business/more/WalletScreen";
@@ -199,20 +200,23 @@ const Tab = createBottomTabNavigator<BusinessTabParamList>();
 
 export default function BusinessTabNavigator() {
   return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        ...tabBarOptions,
-        tabBarIcon: ({ focused }) => {
-          const [active, inactive] = TAB_ICONS[route.name];
-          return <TabIcon icon={focused ? active : inactive} focused={focused} />;
-        },
-      })}
-    >
-      <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Marketing" component={MarketingStack} />
-      <Tab.Screen name="Customers" component={CustomersStack} />
-      <Tab.Screen name="Bookings" component={BookingsStack} />
-      <Tab.Screen name="More" component={MoreStack} />
-    </Tab.Navigator>
+    // The wallet wraps every tab: Home shows the balance, the Wallet screen moves it.
+    <WalletProvider>
+      <Tab.Navigator
+        screenOptions={({ route }) => ({
+          ...tabBarOptions,
+          tabBarIcon: ({ focused }) => {
+            const [active, inactive] = TAB_ICONS[route.name];
+            return <TabIcon icon={focused ? active : inactive} focused={focused} />;
+          },
+        })}
+      >
+        <Tab.Screen name="Home" component={HomeScreen} />
+        <Tab.Screen name="Marketing" component={MarketingStack} />
+        <Tab.Screen name="Customers" component={CustomersStack} />
+        <Tab.Screen name="Bookings" component={BookingsStack} />
+        <Tab.Screen name="More" component={MoreStack} />
+      </Tab.Navigator>
+    </WalletProvider>
   );
 }
