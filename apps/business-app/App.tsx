@@ -26,8 +26,8 @@ export default function App() {
   // behind the fade; splashGone unmounts it once the exit has finished.
   const [splashDone, setSplashDone] = useState(false);
   const [splashGone, setSplashGone] = useState(false);
-  // The splash draws no text (cream page, falling ball, logo tile), so it shows from the
-  // first frame while DM Sans finishes loading for the screens beneath it.
+  // The splash draws no text (its wordmark is images), so it shows from the first frame
+  // while DM Sans finishes loading for the screens beneath it.
   const [fontsLoaded] = useFonts({
     DMSans_400Regular,
     DMSans_500Medium,
