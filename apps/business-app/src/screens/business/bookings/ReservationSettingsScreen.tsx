@@ -66,8 +66,8 @@ export default function ReservationSettingsScreen() {
   };
 
   return (
-    <Screen>
-      <Section title="Capacity">
+    <Screen jumpLinks={[{ key: "capacity", label: "Capacity", icon: "people-outline" }, { key: "deposits", label: "Deposits", icon: "card-outline" }, { key: "cancellations", label: "Cancellations", icon: "close-circle-outline" }, { key: "special", label: "Special", icon: "sparkles-outline" }]}>
+      <Section id="capacity" title="Capacity">
         <ListCard>
           <Stepper label="Tables" value={s.tables} onChange={set("tables")} min={1} />
           <Stepper label="Seats" value={s.seats} onChange={set("seats")} min={1} step={2} />
@@ -85,7 +85,7 @@ export default function ReservationSettingsScreen() {
         </Text>
       </Section>
 
-      <Section title="Deposits">
+      <Section id="deposits" title="Deposits">
         <ListCard className="mb-3">
           <SwitchRow
             title="Require deposits"
@@ -120,7 +120,7 @@ export default function ReservationSettingsScreen() {
         ) : null}
       </Section>
 
-      <Section title="Cancellations & no-shows">
+      <Section id="cancellations" title="Cancellations & no-shows">
         <ListCard>
           <Stepper label="Cancel up to" value={s.cancellationHours} onChange={set("cancellationHours")} min={1} step={1} format={(v) => `${v}h before`} />
           <Stepper label="Late-cancel penalty" value={s.cancellationPenalty} onChange={set("cancellationPenalty")} step={5} format={(v) => (v ? money(v) : "None")} />
@@ -131,7 +131,7 @@ export default function ReservationSettingsScreen() {
         </Text>
       </Section>
 
-      <Section title="Special reservations">
+      <Section id="special" title="Special reservations">
         <ListCard>
           <SwitchRow
             title="Offer special reservations"

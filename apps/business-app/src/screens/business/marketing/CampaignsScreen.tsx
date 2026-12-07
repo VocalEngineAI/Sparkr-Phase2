@@ -118,7 +118,7 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
       : { handle: p.i.handle, name: p.i.name, location: p.i.location, category: p.i.category, pastCollabs: p.i.pastCollabs, accounts: p.i.accounts };
 
   return (
-    <Screen>
+    <Screen jumpLinks={[{ key: "reviews", label: "Posts to review", icon: "checkmark-done-outline" }, { key: "applicants", label: "Applicants", icon: "people-outline" }, { key: "find", label: "Find influencers", icon: "search-outline" }]}>
       <InfoBanner text="Barter campaigns have no Sparkr fee. Cancelling or rescheduling is always free. Paid campaigns are paid from your wallet within 72 hours of approving a post." />
 
       <View>
@@ -143,7 +143,7 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
         </View>
       </View>
 
-      <Section title="Posts to review" count={reviews.length}>
+      <Section id="reviews" title="Posts to review" count={reviews.length}>
         {reviews.length === 0 ? (
           <Text className="text-sm text-textMuted">You're all caught up.</Text>
         ) : (
@@ -175,7 +175,7 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
         )}
       </Section>
 
-      <Section title="Applicants" count={applicants.length}>
+      <Section id="applicants" title="Applicants" count={applicants.length}>
         {applicants.length === 0 ? (
           <Text className="text-sm text-textMuted">No new applications.</Text>
         ) : (
@@ -333,7 +333,7 @@ function FindInfluencers({ onOpen }: { onOpen: (i: InfluencerProfile) => void })
   );
 
   return (
-    <Section title="Find influencers">
+    <Section id="find" title="Find influencers">
       <View className="gap-2 mb-3">
         <Chips
           options={[

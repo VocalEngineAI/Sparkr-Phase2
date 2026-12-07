@@ -84,7 +84,7 @@ export default function SegmentsScreen({ navigation }: CustomersScreenProps<"Seg
   const shownMembers = showAll ? members : members.slice(0, PREVIEW_LIMIT);
 
   return (
-    <Screen>
+    <Screen jumpLinks={[{ key: "members", label: "Members", icon: "people-outline" }, { key: "message", label: "Message", icon: "chatbubble-outline" }]}>
       <InfoBanner
         icon="chatbubbles-outline"
         text="Choose a segment, then send it an SMS or a personalised picture message. Only members who opted in to SMS receive it."
@@ -121,6 +121,7 @@ export default function SegmentsScreen({ navigation }: CustomersScreenProps<"Seg
       <Composer key={segment.id} segmentId={segment.id} segmentName={segment.name} count={segment.count} sampleName={members[0]?.name} onBuyCredits={() => navigation.getParent()?.navigate("Marketing", { screen: "Messaging", initial: false })} />
 
       <Section
+        id="members"
         title="Members in this segment"
         subtitle={`${segment.count.toLocaleString("en-US")} total`}
         action={members.length > PREVIEW_LIMIT ? <LinkButton label={showAll ? "Show less" : "Show all"} onPress={() => setShowAll((v) => !v)} /> : undefined}
@@ -203,7 +204,7 @@ function Composer({
   };
 
   return (
-    <Section title={`Message “${segmentName}”`}>
+    <Section id="message" title={`Message “${segmentName}”`}>
       <Card>
         <Segmented
           options={[

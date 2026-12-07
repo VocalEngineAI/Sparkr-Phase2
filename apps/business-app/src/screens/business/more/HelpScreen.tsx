@@ -20,8 +20,8 @@ export default function HelpScreen() {
   const [open, setOpen] = useState<string | null>(null);
 
   return (
-    <Screen>
-      <Section title="Business user guide">
+    <Screen jumpLinks={[{ key: "guide", label: "Guide", icon: "book-outline" }, { key: "faqs", label: "FAQs", icon: "help-circle-outline" }, { key: "problem", label: "Report a problem", icon: "bug-outline" }, { key: "contact", label: "Contact", icon: "chatbubbles-outline" }]}>
+      <Section id="guide" title="Business user guide">
         <ListCard>
           {GUIDE.map(([icon, title], i) => (
             <ListRow key={title} icon={icon} title={title} onPress={() => notYet(title, "Guide article.")} last={i === GUIDE.length - 1} />
@@ -29,7 +29,7 @@ export default function HelpScreen() {
         </ListCard>
       </Section>
 
-      <Section title="FAQs">
+      <Section id="faqs" title="FAQs">
         <View className="gap-3">
           {mockFaqs.map((f) => {
             const expanded = open === f.id;
@@ -52,7 +52,7 @@ export default function HelpScreen() {
         </View>
       </Section>
 
-      <Section title="Something went wrong?">
+      <Section id="problem" title="Something went wrong?">
         <ListCard>
           <ListRow
             icon="alert-circle-outline"
@@ -64,7 +64,7 @@ export default function HelpScreen() {
         </ListCard>
       </Section>
 
-      <Section title="Contact Sparkr">
+      <Section id="contact" title="Contact Sparkr">
         <View className="flex-row gap-3">
           {/* Support address isn't decided yet, so this stays a placeholder. */}
           <Button variant="outline" className="flex-1" onPress={() => notYet("Email support")}>

@@ -42,8 +42,8 @@ export default function ImportCustomersScreen() {
   };
 
   return (
-    <Screen>
-      <Section title="1. Upload CSV">
+    <Screen jumpLinks={[{ key: "upload", label: "Upload", icon: "cloud-upload-outline" }, { key: "preview", label: "Preview", icon: "eye-outline" }, { key: "welcome", label: "Welcome message", icon: "chatbubble-outline" }, { key: "past", label: "Past imports", icon: "time-outline" }]}>
+      <Section id="upload" title="1. Upload CSV">
         <View>
           <Text className="text-sm leading-5">Export a CSV from your current rewards app with these columns:</Text>
           <View className="flex-row flex-wrap gap-2 mt-3">
@@ -60,7 +60,7 @@ export default function ImportCustomersScreen() {
 
       {file ? (
         <>
-          <Section title="2. Preview" subtitle={file}>
+          <Section id="preview" title="2. Preview" subtitle={file}>
             <ListCard>
               {mockImportPreview.map((r, i) => (
                 <ListRow
@@ -77,7 +77,7 @@ export default function ImportCustomersScreen() {
             </Text>
           </Section>
 
-          <Section title="3. Welcome message">
+          <Section id="welcome" title="3. Welcome message">
             <Segmented
               options={[
                 ["sms", "SMS"],
@@ -104,7 +104,7 @@ export default function ImportCustomersScreen() {
         </>
       ) : null}
 
-      <Section title="Past imports">
+      <Section id="past" title="Past imports">
         <ListCard>
           {mockImports.map((imp, i) => (
             <ListRow

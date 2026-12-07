@@ -53,7 +53,7 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
     ]);
 
   return (
-    <Screen>
+    <Screen jumpLinks={[{ key: "location", label: "Location", icon: "location-outline" }, { key: "sales", label: "Sales", icon: "stats-chart-outline" }, { key: "promos", label: "Promo codes", icon: "pricetag-outline" }, { key: "influencers", label: "Influencers", icon: "megaphone-outline" }]}>
       <View>
         <Text className="text-2xl font-extrabold">{e.title}</Text>
         <Text className="text-sm text-textMuted mt-1">
@@ -76,12 +76,12 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
       )}
 
       {e.address ? (
-        <Section title="Location">
+        <Section id="location" title="Location">
           <MapPreview address={e.address} />
         </Section>
       ) : null}
 
-      <Section title="Sales">
+      <Section id="sales" title="Sales">
         <StatGrid
           items={[
             { label: "Tickets sold", value: `${e.ticketsSold}`, hint: past ? `of ${e.ticketsTotal}` : `${e.ticketsTotal - e.ticketsSold} remaining` },
@@ -99,6 +99,7 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
       </Section>
 
       <Section
+        id="promos"
         title="Promo codes"
         action={past ? undefined : <LinkButton label="Add" onPress={() => notYet("New promo code", "Percent or fixed amount off, a use limit and an expiry date.")} />}
       >
@@ -121,7 +122,7 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
         )}
       </Section>
 
-      <Section title="Influencer promotion">
+      <Section id="influencers" title="Influencer promotion">
         {past ? null : (
           <ListCard className="mb-3">
             <SwitchRow

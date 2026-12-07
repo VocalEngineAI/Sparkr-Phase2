@@ -108,6 +108,7 @@ export default function AnalyticsScreen() {
 
   return (
     <Screen
+      jumpLinks={[{ key: "offers", label: "Offers", icon: "pricetags-outline" }, { key: "numbers", label: "Key numbers", icon: "stats-chart-outline" }, { key: "influencers", label: "Influencers", icon: "megaphone-outline" }]}
       bandContent={
         <Segmented
           onBand
@@ -153,7 +154,7 @@ export default function AnalyticsScreen() {
           ))}
         </View>
 
-        <Section title="Offers, deals & vouchers">
+        <Section id="offers" title="Offers, deals & vouchers">
           <ListCard>
             {mockOfferPerformance.map((o, i) => (
               <ListRow
@@ -170,11 +171,11 @@ export default function AnalyticsScreen() {
           </ListCard>
         </Section>
 
-        <Section title="Key numbers" subtitle={periodLabel}>
+        <Section id="numbers" title="Key numbers" subtitle={periodLabel}>
           <StatGrid items={mockAnalyticsKpis.map((k) => ({ label: k.label, value: k.value, changePct: k.changePct }))} />
         </Section>
 
-        <Section title="Influencer results" subtitle="by unique code">
+        <Section id="influencers" title="Influencer results" subtitle="by unique code">
           <ListCard>
             {mockInfluencerPerformance.map((p, i) => (
               <ListRow

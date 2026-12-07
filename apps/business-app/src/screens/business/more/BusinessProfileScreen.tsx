@@ -171,6 +171,7 @@ export default function BusinessProfileScreen() {
 
   return (
     <Screen
+      jumpLinks={[{ key: "photos", label: "Photos", icon: "images-outline" }, { key: "about", label: "About", icon: "information-circle-outline" }, { key: "offer", label: "What you offer", icon: "pricetags-outline" }, { key: "contact", label: "Contact", icon: "location-outline" }, { key: "hours", label: "Hours", icon: "time-outline" }, { key: "branches", label: "Branches", icon: "storefront-outline" }]}
       hero={
         <Card className="p-0 overflow-hidden">
           {/* Cover */}
@@ -233,7 +234,7 @@ export default function BusinessProfileScreen() {
       </View>
 
       {/* Gallery */}
-      <Section title="Photos" subtitle="Shown on your profile. The first photo leads." count={gallery.length}>
+      <Section id="photos" title="Photos" subtitle="Shown on your profile. The first photo leads." count={gallery.length}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
           <Button
             variant="ghost"
@@ -265,7 +266,7 @@ export default function BusinessProfileScreen() {
       </Section>
 
       {/* About */}
-      <Section title="About">
+      <Section id="about" title="About">
         <View className="gap-4">
           <Field label="Business name" hint="e.g. Tang Sushie" value={info.name} onChangeText={set("name")} error={show("name")} />
           <SelectField label="Category" value={info.category} placeholder="Category" onPress={() => setCategoryOpen(true)} />
@@ -303,7 +304,7 @@ export default function BusinessProfileScreen() {
       </Section>
 
       {/* What you offer */}
-      <Section title="What you offer" subtitle="Customers can filter by these.">
+      <Section id="offer" title="What you offer" subtitle="Customers can filter by these.">
         <View className="flex-row flex-wrap gap-2">
           {AMENITIES.map(([key, label, icon]) => {
             const on = amenities.includes(key);
@@ -325,7 +326,7 @@ export default function BusinessProfileScreen() {
       </Section>
 
       {/* Contact & location */}
-      <Section title="Contact & location">
+      <Section id="contact" title="Contact & location">
         <View className="gap-4">
           <Field label="Address" hint="Street, city" value={info.address} onChangeText={set("address")} />
           {info.address.trim() ? <MapPreview address={info.address} height={150} /> : null}
@@ -337,7 +338,7 @@ export default function BusinessProfileScreen() {
       </Section>
 
       {/* Opening hours */}
-      <Section title="Opening hours" action={<LinkButton label="Same every day" onPress={sameHoursEveryDay} />}>
+      <Section id="hours" title="Opening hours" action={<LinkButton label="Same every day" onPress={sameHoursEveryDay} />}>
         <View>
           {hours.map((h, i) => (
             <View key={h.day} className={cn("flex-row items-center py-2.5", i < hours.length - 1 && "border-b border-border")}>
@@ -373,7 +374,7 @@ export default function BusinessProfileScreen() {
       </Section>
 
       {/* Branches */}
-      <Section title="Branches" action={<LinkButton label="Add" onPress={() => notYet("Add branch")} />}>
+      <Section id="branches" title="Branches" action={<LinkButton label="Add" onPress={() => notYet("Add branch")} />}>
         <ListCard>
           {mockBranches.map((b, i) => (
             <ListRow

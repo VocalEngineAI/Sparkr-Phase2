@@ -22,8 +22,8 @@ export default function MembershipCardsScreen() {
   const set = (k: CardField) => (v: boolean) => setFields((f) => ({ ...f, [k]: v }));
 
   return (
-    <Screen>
-      <Section title="Card preview">
+    <Screen jumpLinks={[{ key: "preview", label: "Preview", icon: "card-outline" }, { key: "fields", label: "On the card", icon: "text-outline" }, { key: "join", label: "Join details", icon: "person-add-outline" }]}>
+      <Section id="preview" title="Card preview">
         <MembershipCard
           businessName={mockBusiness.name}
           memberName={sample.name}
@@ -38,7 +38,7 @@ export default function MembershipCardsScreen() {
         </Text>
       </Section>
 
-      <Section title="Shown on the card">
+      <Section id="fields" title="Shown on the card">
         <ListCard>
           <SwitchRow title="Member name" value={fields.name} onValueChange={set("name")} />
           <SwitchRow title="Birthday" value={fields.birthday} onValueChange={set("birthday")} />
@@ -48,7 +48,7 @@ export default function MembershipCardsScreen() {
         <Text className="text-xs text-textMuted mt-2">Phone numbers are never shown on the card.</Text>
       </Section>
 
-      <Section title="Details you ask for when members join">
+      <Section id="join" title="Details you ask for when members join">
         <ListCard>
           <SwitchRow title="Name" value={ask.name} onValueChange={(v) => setAsk((a) => ({ ...a, name: v }))} />
           <SwitchRow title="Phone" value={ask.phone} onValueChange={(v) => setAsk((a) => ({ ...a, phone: v }))} />

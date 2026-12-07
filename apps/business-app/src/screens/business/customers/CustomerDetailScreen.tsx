@@ -85,7 +85,7 @@ export default function CustomerDetailScreen({ route }: CustomersScreenProps<"Cu
     .join("");
 
   return (
-    <Screen>
+    <Screen jumpLinks={[{ key: "coins", label: "Coins", icon: "star-outline" }, { key: "contact", label: "Contact", icon: "call-outline" }, { key: "notes", label: "Notes", icon: "create-outline" }, { key: "activity", label: "Activity", icon: "time-outline" }]}>
       <View className="items-center">
         <View className="w-20 h-20 rounded-full bg-primaryDeep items-center justify-center">
           <Text className="text-2xl font-bold text-white">{initials}</Text>
@@ -106,7 +106,7 @@ export default function CustomerDetailScreen({ route }: CustomersScreenProps<"Cu
         <Text>Adjust coins</Text>
       </Button>
 
-      <Section title="Coin history">
+      <Section id="coins" title="Coin history">
         {coins.length === 0 ? (
           <Text className="text-sm text-textMuted">No coin activity yet.</Text>
         ) : (
@@ -156,7 +156,7 @@ export default function CustomerDetailScreen({ route }: CustomersScreenProps<"Cu
         ]}
       />
 
-      <Section title="Contact">
+      <Section id="contact" title="Contact">
         <ListCard>
           <ListRow icon="call-outline" title={c.phone} subtitle="Used for SMS only, never shown on the card" chevron={false} />
           <ListRow icon="mail-outline" title={c.email} chevron={false} last />
@@ -164,13 +164,13 @@ export default function CustomerDetailScreen({ route }: CustomersScreenProps<"Cu
       </Section>
 
       {c.notes ? (
-        <Section title="Notes">
+        <Section id="notes" title="Notes">
           <Text className="text-sm leading-5">{c.notes}</Text>
         </Section>
       ) : null}
 
       {activity.length ? (
-        <Section title="Visits & activity">
+        <Section id="activity" title="Visits & activity">
           <ListCard>
             {activity.map((a, i) => {
               const k = ACTIVITY_ICON[a.kind]!;

@@ -40,8 +40,8 @@ export default function SettingsScreen() {
   const toggle = (k: keyof typeof notif) => (v: boolean) => setNotif((n) => ({ ...n, [k]: v }));
 
   return (
-    <Screen>
-      <Section title="Account">
+    <Screen jumpLinks={[{ key: "account", label: "Account", icon: "person-outline" }, { key: "notifications", label: "Notifications", icon: "notifications-outline" }, { key: "language", label: "Language", icon: "language-outline" }, { key: "social", label: "Social", icon: "share-social-outline" }, { key: "integrations", label: "Integrations", icon: "extension-puzzle-outline" }]}>
+      <Section id="account" title="Account">
         <ListCard>
           <ListRow icon="person-outline" title={mockBusiness.ownerName} subtitle="Owner" onPress={() => notYet("Edit name")} />
           <ListRow icon="mail-outline" title="kenny@tangsushie.com" subtitle="Login email" onPress={() => notYet("Change email")} />
@@ -50,7 +50,7 @@ export default function SettingsScreen() {
         </ListCard>
       </Section>
 
-      <Section title="Notifications">
+      <Section id="notifications" title="Notifications">
         <ListCard>
           <SwitchRow title="New bookings & waitlist" value={notif.bookings} onValueChange={toggle("bookings")} />
           <SwitchRow title="Google reviews" value={notif.reviews} onValueChange={toggle("reviews")} />
@@ -61,7 +61,7 @@ export default function SettingsScreen() {
         </ListCard>
       </Section>
 
-      <Section title="Language">
+      <Section id="language" title="Language">
         <View className="flex-row flex-wrap gap-2">
           {LANGUAGES.map(([code, label]) => (
             <Button
@@ -78,7 +78,7 @@ export default function SettingsScreen() {
         </View>
       </Section>
 
-      <Section title="Connected social accounts">
+      <Section id="social" title="Connected social accounts">
         <ListCard>
           {mockSocialAccounts.map((a, i) => (
             <View key={a.platform} className={`flex-row items-center py-3 ${i < mockSocialAccounts.length - 1 ? "border-b border-border" : ""}`}>
@@ -101,7 +101,7 @@ export default function SettingsScreen() {
         </ListCard>
       </Section>
 
-      <Section title="Integrations">
+      <Section id="integrations" title="Integrations">
         <ListCard>
           <ListRow
             icon="logo-google"

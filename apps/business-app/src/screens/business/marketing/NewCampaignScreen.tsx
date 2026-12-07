@@ -179,8 +179,8 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
   };
 
   return (
-    <Screen>
-      <Section title="Campaign">
+    <Screen jumpLinks={[{ key: "campaign", label: "Campaign", icon: "create-outline" }, { key: "pay", label: "Payment", icon: "cash-outline" }, { key: "platforms", label: "Platforms", icon: "share-social-outline" }, { key: "slots", label: "Slots", icon: "people-outline" }, { key: "dates", label: "Dates", icon: "calendar-outline" }, { key: "hours", label: "Visit hours", icon: "time-outline" }, { key: "offer", label: "Offer", icon: "gift-outline" }, { key: "followers", label: "Followers", icon: "trending-up-outline" }, { key: "rules", label: "Rules", icon: "document-text-outline" }]}>
+      <Section id="campaign" title="Campaign">
         <View className="gap-4">
           <Field label="Title" hint="e.g. Winter Roll Launch" value={title} onChangeText={setTitle} error={errors.title} />
           <Field
@@ -216,7 +216,7 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
         ) : null}
       </Section>
 
-      <Section title="Paid or barter">
+      <Section id="pay" title="Paid or barter">
         <View className="flex-row gap-3">
           {(
             [
@@ -271,7 +271,7 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
         </View>
       </Section>
 
-      <Section title="Platforms & deliverables">
+      <Section id="platforms" title="Platforms & deliverables">
         <View className="gap-3">
           {PLATFORMS.map((p) => {
             const on = platforms.includes(p);
@@ -293,12 +293,12 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
         </Text>
       </Section>
 
-      <Section title="Slots" subtitle="influencers you'll hire">
+      <Section id="slots" title="Slots" subtitle="influencers you'll hire">
         <Chips options={SLOTS.map((s) => [s, `${s} slots`] as const)} value={slots} onChange={setSlots} />
         <Text className="text-xs text-textMuted mt-3">Applications close automatically once every slot is filled.</Text>
       </Section>
 
-      <Section title="Starts">
+      <Section id="dates" title="Starts">
         <Chips options={startOptions} value={start} onChange={setStart} />
       </Section>
 
@@ -306,7 +306,7 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
         <Chips options={LENGTHS} value={length} onChange={setLength} />
       </Section>
 
-      <Section title="Visit hours" subtitle="when influencers can book">
+      <Section id="hours" title="Visit hours" subtitle="when influencers can book">
         <Chips
           options={[...VISIT_PRESETS.map((v) => [v, v] as const), [CUSTOM, "Custom…"] as const]}
           value={visitPreset}
@@ -321,7 +321,7 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
         ) : null}
       </Section>
 
-      <Section title="Offer for followers" subtitle="optional">
+      <Section id="offer" title="Offer for followers" subtitle="optional">
         <Field
           label="Follower offer"
           hint="e.g. Free spicy tuna hand roll with any order"
@@ -331,7 +331,7 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
         />
       </Section>
 
-      <Section title="Minimum followers">
+      <Section id="followers" title="Minimum followers">
         <Chips options={MIN_FOLLOWERS} value={minFollowers} onChange={setMinFollowers} />
       </Section>
 
@@ -367,7 +367,7 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
         </Card>
       ) : null}
 
-      <Section title="The rules">
+      <Section id="rules" title="The rules">
         <View>
           {[
             "Influencers post on their own socials and submit the live link. Sparkr never posts for anyone.",

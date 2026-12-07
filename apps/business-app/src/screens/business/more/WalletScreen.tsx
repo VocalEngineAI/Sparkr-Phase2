@@ -1,5 +1,5 @@
-import React, { useRef, useState } from "react";
-import { Pressable, ScrollView, View, type LayoutChangeEvent, type ScrollViewInstance } from "react-native";
+import React, { useState } from "react";
+import { Pressable, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, shadows } from "@sparkr/ui";
@@ -14,7 +14,6 @@ import {
   Button,
   Card,
   EmptyState,
-  GUTTER,
   IconTile,
   InfoBanner,
   LinkButton,
@@ -24,7 +23,7 @@ import {
   Section,
   Text,
   useHeaderButton,
-  type IconName,
+  type JumpLink,
 } from "../../../components/business/kit";
 import { cardLabel, useWallet } from "../../../context/WalletContext";
 import { downloadReportPdf, type Report } from "../../../lib/report";
@@ -38,15 +37,11 @@ import type { MoreScreenProps } from "../../../navigation/businessTypes";
 
 /** Smallest top-up we take. */
 const MIN_TOP_UP = 10;
-/** Breathing room left above a section when a jump link scrolls to it (the heading's own
- *  12px padding does the rest). */
-const JUMP_GAP = 12;
 /** Below this the wallet warns, before campaigns and sends start failing. */
 const LOW_BALANCE = 250;
 
 /** The jump links above the page, in page order; "due" only shows when something is owed. */
-type SectionKey = "due" | "topup" | "cards" | "transactions";
-const SECTIONS: { key: SectionKey; icon: IconName; label: string }[] = [
+const SECTIONS: JumpLink[] = [
   { key: "due", icon: "alarm-outline", label: "Due now" },
   { key: "topup", icon: "add-circle-outline", label: "Top up" },
   { key: "cards", icon: "card-outline", label: "Cards" },
@@ -75,22 +70,6 @@ export default function WalletScreen({ navigation }: MoreScreenProps<"Wallet">) 
   const [detail, setDetail] = useState<WalletTransaction | null>(null);
   const [cardsOpen, setCardsOpen] = useState(false);
   const [duesHelp, setDuesHelp] = useState(false);
-  const [active, setActive] = useState<SectionKey | null>(null);
-
-  // Jump links: each section reports its offset inside the content block, and the content
-  // block reports where it starts under the band, so a tap can scroll straight to it.
-  const scroll = useRef<ScrollViewInstance>(null);
-  const contentTop = useRef(0);
-  const offsets = useRef<Partial<Record<SectionKey, number>>>({});
-  const onSectionLayout = (key: SectionKey) => (e: LayoutChangeEvent) => {
-    offsets.current[key] = e.nativeEvent.layout.y;
-  };
-  const jumpTo = (key: SectionKey) => {
-    setActive(key);
-    const y = offsets.current[key];
-    // Leave the heading a gap under the blue header instead of pinning it to the very top.
-    if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, contentTop.current + y - JUMP_GAP), animated: true });
-  };
   const [statementOpen, setStatementOpen] = useState(false);
 
   useHeaderButton(navigation, { label: "Statement", icon: "document-text-outline", onPress: () => setStatementOpen(true) });
@@ -114,42 +93,7 @@ export default function WalletScreen({ navigation }: MoreScreenProps<"Wallet">) 
   return (
     // The balance card sits inside the full blue band (the sample's wallet), and the page
     // starts below the band edge rather than lifting over it.
-    <Screen
-      ref={scroll}
-      hero={<BalanceCard balance={balance} />}
-      overlap={false}
-      onContentLayout={(e) => (contentTop.current = e.nativeEvent.layout.y)}
-    >
-
-      {/* Section chips (jump links) — the same pills the Google screen uses: white on the
-          page, filled primaryDeep once you're in that section. */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -GUTTER }}
-        contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 8, paddingVertical: 6 }}
-      >
-        {SECTIONS.filter((x) => x.key !== "due" || dues.length > 0).map((x) => {
-          const on = active === x.key;
-          return (
-            <Button
-              key={x.key}
-              variant="ghost"
-              className={
-                on
-                  ? "h-9 rounded-full px-4 py-0 gap-1.5 bg-primaryDeep active:bg-primaryDark"
-                  : "h-9 rounded-full px-4 py-0 gap-1.5 bg-surface active:bg-muted"
-              }
-              onPress={() => jumpTo(x.key)}
-              accessibilityState={{ selected: on }}
-            >
-              <Ionicons name={x.icon} size={18} color={on ? colors.white : colors.textMuted} />
-              <Text className={on ? "text-sm font-semibold text-white" : "text-sm font-semibold text-text"}>{x.label}</Text>
-            </Button>
-          );
-        })}
-      </ScrollView>
-
+    <Screen hero={<BalanceCard balance={balance} />} overlap={false} jumpLinks={SECTIONS.filter((x) => x.key !== "due" || dues.length > 0)}>
       {short ? (
         <InfoBanner
           tone="warning"
@@ -165,8 +109,8 @@ export default function WalletScreen({ navigation }: MoreScreenProps<"Wallet">) 
       ) : null}
 
       {dues.length > 0 ? (
-        <View onLayout={onSectionLayout("due")}>
-          <Section
+        <Section
+            id="due"
             title="Due now"
             action={
               <Button
@@ -186,11 +130,9 @@ export default function WalletScreen({ navigation }: MoreScreenProps<"Wallet">) 
               ))}
             </View>
           </Section>
-        </View>
       ) : null}
 
-      <View onLayout={onSectionLayout("topup")}>
-        <Section title="Top up">
+        <Section id="topup" title="Top up">
           <View className="flex-row gap-2">
             {mockWalletTopUps.map((a) => (
               <Button
@@ -228,10 +170,8 @@ export default function WalletScreen({ navigation }: MoreScreenProps<"Wallet">) 
             Top-ups are non-refundable. Your balance pays for campaigns, add-ons, SMS bundles and AI features.
           </Text>
         </Section>
-      </View>
 
-      <View onLayout={onSectionLayout("cards")}>
-        <Section title="Cards" action={<LinkButton label="Manage" onPress={() => setCardsOpen(true)} />}>
+        <Section id="cards" title="Cards" action={<LinkButton label="Manage" onPress={() => setCardsOpen(true)} />}>
           <View className="flex-row items-center">
             <View className="mr-3">
               <IconTile icon="card" tone="primary" size={40} />
@@ -245,10 +185,8 @@ export default function WalletScreen({ navigation }: MoreScreenProps<"Wallet">) 
             {methods.length > 1 ? <Badge tone="neutral" label={`+${methods.length - 1} more`} /> : null}
           </View>
         </Section>
-      </View>
 
-      <View onLayout={onSectionLayout("transactions")}>
-        <Section title="Transactions">
+        <Section id="transactions" title="Transactions">
           {/* Plain ledger: a small grey day label, then that day's movements with time and amount. */}
           {transactions.length === 0 ? (
             <EmptyState icon="receipt-outline" title="Nothing yet" detail="Top-ups and charges show up here." />
@@ -294,7 +232,6 @@ export default function WalletScreen({ navigation }: MoreScreenProps<"Wallet">) 
             </View>
           )}
         </Section>
-      </View>
 
       <ReviewTopUpSheet
         visible={review}
@@ -717,7 +654,7 @@ function Row({ label, value, bold }: { label: string; value: string; bold?: bool
   );
 }
 
-/** The sample's gradient bank card: the balance and the brand mark. */
+/** The sample's gradient bank card: the balance, the cardholder (business + owner) and the brand mark. */
 function BalanceCard({ balance }: { balance: number }) {
   return (
     <LinearGradient
@@ -736,7 +673,12 @@ function BalanceCard({ balance }: { balance: number }) {
         </View>
         <Ionicons name="wallet" size={26} color="rgba(255,255,255,0.9)" />
       </View>
-      <View className="flex-row items-end justify-end">
+      {/* Cardholder line, where a bank card prints the name */}
+      <View className="flex-row items-end justify-between">
+        <View>
+          <Text className="text-sm font-bold text-white tracking-[1px]">{mockBusiness.name.toUpperCase()}</Text>
+          <Text className="text-xs text-white/80 mt-0.5">{mockBusiness.ownerName}</Text>
+        </View>
         <Text className="text-lg font-extrabold text-white tracking-[2px] italic">SPARKR</Text>
       </View>
     </LinearGradient>

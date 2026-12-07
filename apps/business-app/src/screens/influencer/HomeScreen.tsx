@@ -15,6 +15,7 @@ const mockCampaigns = [
 export default function InfluencerHomeScreen() {
   return (
     <Screen
+      jumpLinks={[{ key: "actions", label: "Action required", icon: "alert-circle-outline" }, { key: "campaigns", label: "My campaigns", icon: "megaphone-outline" }]}
       hub
       eyebrow="Welcome back,"
       title={mockInfluencer.name.split(" ")[0]}
@@ -33,7 +34,7 @@ export default function InfluencerHomeScreen() {
         </Card>
       }
     >
-      <Section title="Action required" count={mockActions.length}>
+      <Section id="actions" title="Action required" count={mockActions.length}>
         <View className="gap-3">
           {mockActions.map((a) => (
             <Card key={a} className="flex-row items-center">
@@ -44,7 +45,7 @@ export default function InfluencerHomeScreen() {
         </View>
       </Section>
 
-      <Section title="My campaigns">
+      <Section id="campaigns" title="My campaigns">
         <ListCard>
           {mockCampaigns.map((c, i) => (
             <View key={c.id} className={`flex-row items-center py-3.5 ${i < mockCampaigns.length - 1 ? "border-b border-border" : ""}`}>

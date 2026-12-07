@@ -115,15 +115,15 @@ export default function NewEventScreen({ navigation }: BookingsScreenProps<"NewE
   };
 
   return (
-    <Screen>
-      <Section title="Event details">
+    <Screen jumpLinks={[{ key: "details", label: "Details", icon: "create-outline" }, { key: "date", label: "Date & time", icon: "calendar-outline" }, { key: "venue", label: "Venue", icon: "location-outline" }, { key: "tickets", label: "Tickets", icon: "ticket-outline" }]}>
+      <Section id="details" title="Event details">
         <View className="gap-4">
           <Field label="Event name" hint="e.g. Omakase Night" value={title} onChangeText={setTitle} error={errors.title} />
           <Field label="Description" hint="What guests get, menu, dress code…" value={description} onChangeText={setDescription} multiline />
         </View>
       </Section>
 
-      <Section title="Date & time">
+      <Section id="date" title="Date & time">
         <View className="gap-4">
           <SelectField label="Date" value={formatDate(date)} onPress={() => setSheet("date")} />
           <View className="flex-row gap-5">
@@ -134,7 +134,7 @@ export default function NewEventScreen({ navigation }: BookingsScreenProps<"NewE
         </View>
       </Section>
 
-      <Section title="Venue">
+      <Section id="venue" title="Venue">
         <View className="gap-4">
           <Field label="Venue name" hint="e.g. Tang Sushie, or a rooftop bar" value={venue} onChangeText={setVenue} error={errors.venue} />
           <Field
@@ -156,7 +156,7 @@ export default function NewEventScreen({ navigation }: BookingsScreenProps<"NewE
         </View>
       </Section>
 
-      <Section title="Tickets">
+      <Section id="tickets" title="Tickets">
         <View className="gap-4">
           <Field
             label="Ticket price"

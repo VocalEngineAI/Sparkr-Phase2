@@ -97,7 +97,7 @@ export default function MessagingScreen({ navigation }: MarketingScreenProps<"Me
   );
 
   return (
-    <Screen overlap>
+    <Screen jumpLinks={[{ key: "conversations", label: "Conversations", icon: "chatbubbles-outline" }, { key: "triggers", label: "Triggers", icon: "flash-outline" }]} overlap>
       {/* Credits, pulled up over the blue band's tail like the Posts profile card. */}
       <Card>
         <View className="flex-row justify-around">
@@ -127,7 +127,7 @@ export default function MessagingScreen({ navigation }: MarketingScreenProps<"Me
         />
 
         {tab === "messages" ? (
-          <Section title="Conversations" action={<LinkButton label="View all" onPress={() => setThread({ open: true, contact: null })} />}>
+          <Section id="conversations" title="Conversations" action={<LinkButton label="View all" onPress={() => setThread({ open: true, contact: null })} />}>
             {contacts.length ? (
               <ListCard>
                 {contacts.map((contact, i) => {
@@ -156,7 +156,7 @@ export default function MessagingScreen({ navigation }: MarketingScreenProps<"Me
             )}
           </Section>
         ) : (
-          <Section title="Automated triggers">
+          <Section id="triggers" title="Automated triggers">
             <ListCard>
               {automations.map((a, i) => (
                 <SwitchRow

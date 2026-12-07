@@ -126,8 +126,9 @@ first run — only do that if asked.
   `src/screens/business/{marketing,customers,bookings,more}/`. Cross-tab links use
   `navigate("<Tab>", { screen, initial: false })` so the hub stays underneath.
 - **Business UI kit:** `src/components/business/kit.tsx` — build business screens from it:
-  shells `Screen` (props `hub`, `title`, `hero`, `bandContent`), `HeaderBand`, `Page`,
-  `Section`; surfaces `Card` (tones white / tint / primary / accent / warning — use it rather
+  shells `Screen` (props `hub`, `title`, `hero`, `bandContent`, `overlap`, and `jumpLinks` —
+  the row of section chips under the band; each `Section` with a matching `id` is a scroll
+  target, as on the Google screen), `HeaderBand`, `Page`, `Section`; surfaces `Card` (tones white / tint / primary / accent / warning — use it rather
   than hand-writing `bg-surface rounded-card`), `OptionCard` (the one tappable/selectable white
   card: pickers, FAQ rows, platform toggles, post cards; `selected` draws the brand ring,
   `column` stacks, `pad` retunes padding) with `CheckCircle` for its trailing tick,

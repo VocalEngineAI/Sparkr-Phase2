@@ -2,7 +2,7 @@ import React from "react";
 import { Alert, View } from "react-native";
 import { mockBusiness, mockOneTab } from "@sparkr/shared";
 import { useAuth } from "../../../context/AuthContext";
-import { Avatar, Badge, Card, ListCard, ListRow, money, Screen, Text } from "../../../components/business/kit";
+import { Avatar, Badge, Card, ListCard, ListRow, Screen, Text } from "../../../components/business/kit";
 import type { MoreScreenProps } from "../../../navigation/businessTypes";
 
 // Account-level and remaining business-management features.
@@ -37,8 +37,7 @@ export default function MoreHubScreen({ navigation }: MoreScreenProps<"MoreHub">
           icon="wallet"
           iconTone="primary"
           title="Business Wallet"
-          subtitle="Balance, top-ups, transactions and invoices"
-          right={<Text className="font-bold">{money(mockBusiness.walletBalance, true)}</Text>}
+          subtitle="Top-ups, payments and statements"
           onPress={() => navigation.navigate("Wallet")}
         />
         <ListRow

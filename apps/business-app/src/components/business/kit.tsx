@@ -255,18 +255,51 @@ export const Screen = React.forwardRef<ScrollViewInstance, ScreenProps>(function
     children,
     contentClassName,
     onContentLayout,
+    jumpLinks,
     ...props
   },
   ref
 ) {
   const insets = useSafeAreaInsets();
   const lift = overlap ?? (!!hub || !!hero);
+
+  // Jump links: `Section`s with an `id` report where they sit inside the content block
+  // (through JumpContext) and the content block reports where it starts under the band, so
+  // a chip tap can scroll straight to its section.
+  const scroll = React.useRef<ScrollViewInstance | null>(null);
+  const content = React.useRef<ViewRef>(null);
+  const contentTop = React.useRef(0);
+  const offsets = React.useRef<Record<string, number>>({});
+  const [active, setActive] = React.useState<string | null>(null);
+  const registry = React.useMemo<JumpRegistry>(
+    () => ({
+      content,
+      report: (key, y) => {
+        offsets.current[key] = y;
+      },
+      forget: (key) => {
+        delete offsets.current[key];
+      },
+    }),
+    []
+  );
+  const jumpTo = (key: string) => {
+    setActive(key);
+    const y = offsets.current[key];
+    if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, contentTop.current + y - 12), animated: true });
+  };
+  const setScrollRef = (node: ScrollViewInstance | null) => {
+    scroll.current = node;
+    if (typeof ref === "function") ref(node);
+    else if (ref) ref.current = node;
+  };
+
   return (
     // The scroll view itself carries the band's top colour so an iOS pull-down shows the
     // band continuing; the cream page is painted well past the bottom (padding/negative
     // margin) for the same reason at the other end.
     <ScrollView
-      ref={ref}
+      ref={setScrollRef}
       className="flex-1"
       style={{ backgroundColor: band ? bandGradient(hub)[0] : colors.background }}
       contentContainerStyle={{ flexGrow: 1 }}
@@ -292,16 +325,79 @@ export const Screen = React.forwardRef<ScrollViewInstance, ScreenProps>(function
           </HeaderBand>
         ) : null}
         <View
+          ref={content}
           className={cn("px-5 gap-7", contentClassName)}
           style={{ marginTop: band ? (lift ? -32 : 20) : 0 }}
-          onLayout={onContentLayout}
+          onLayout={(e) => {
+            contentTop.current = e.nativeEvent.layout.y;
+            onContentLayout?.(e);
+          }}
         >
-          {children}
+          <JumpContext.Provider value={jumpLinks ? registry : null}>
+            {jumpLinks && jumpLinks.length > 0 ? (
+              // On a lifted page the first block is the card that floats over the band edge,
+              // so the chips go under it; otherwise they lead.
+              (() => {
+                const kids = React.Children.toArray(children);
+                const chips = <JumpChips key="__jump" links={jumpLinks} active={active} onPress={jumpTo} />;
+                return lift && kids.length > 0 ? [kids[0], chips, ...kids.slice(1)] : [chips, ...kids];
+              })()
+            ) : (
+              children
+            )}
+          </JumpContext.Provider>
         </View>
       </View>
     </ScrollView>
   );
 });
+
+/** One entry in a screen's jump-link row; `key` matches a `Section`'s `id`. */
+export type JumpLink = { key: string; label: string; icon?: IconName };
+
+type ViewRef = React.ComponentRef<typeof View>;
+type JumpRegistry = {
+  content: React.RefObject<ViewRef | null>;
+  report: (key: string, y: number) => void;
+  forget: (key: string) => void;
+};
+const JumpContext = React.createContext<JumpRegistry | null>(null);
+
+/**
+ * Section chips (jump links), as on the Google screen: white pills on the page, filled
+ * primaryDeep once you're in that section. `Screen` renders them from `jumpLinks`; screens
+ * that own their ScrollView can place them by hand.
+ */
+export function JumpChips({ links, active, onPress }: { links: JumpLink[]; active: string | null; onPress: (key: string) => void }) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={{ marginHorizontal: -GUTTER }}
+      contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 8, paddingVertical: 6 }}
+    >
+      {links.map((l) => {
+        const on = active === l.key;
+        return (
+          <Button
+            key={l.key}
+            variant="ghost"
+            className={
+              on
+                ? "h-9 rounded-full px-4 py-0 gap-1.5 bg-primaryDeep active:bg-primaryDark"
+                : "h-9 rounded-full px-4 py-0 gap-1.5 bg-surface active:bg-muted"
+            }
+            onPress={() => onPress(l.key)}
+            accessibilityState={{ selected: on }}
+          >
+            {l.icon ? <Ionicons name={l.icon} size={18} color={on ? colors.white : colors.textMuted} /> : null}
+            <Text className={on ? "text-sm font-semibold text-white" : "text-sm font-semibold text-text"}>{l.label}</Text>
+          </Button>
+        );
+      })}
+    </ScrollView>
+  );
+}
 
 type ScreenProps = ScrollViewProps & {
   hub?: boolean;
@@ -320,6 +416,8 @@ type ScreenProps = ScrollViewProps & {
   children: React.ReactNode;
   /** Layout of the content block under the band — its `y` is where the sections start. */
   onContentLayout?: (e: LayoutChangeEvent) => void;
+  /** Chips above the content that scroll to the `Section` whose `id` matches each key. */
+  jumpLinks?: JumpLink[];
 };
 
 /** Extra cream painted below a page so bottom overscroll never shows the blue scroll view. */
@@ -335,20 +433,32 @@ export function Page({ children, style }: { children: React.ReactNode; style?: V
 }
 
 export function Section({
+  id,
   title,
   subtitle,
   count,
   action,
   children,
 }: {
+  /** Target for a `Screen` jump link with the same key. */
+  id?: string;
   title: string;
   subtitle?: string;
   count?: number;
   action?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const jump = React.useContext(JumpContext);
+  const box = React.useRef<ViewRef>(null);
+  // Measured against the content block (not the parent), so a wrapped section still lands.
+  const measure = () => {
+    const target = jump?.content.current;
+    if (!id || !jump || !box.current || !target) return;
+    box.current.measureLayout(target, (_x: number, y: number) => jump.report(id, y));
+  };
+  React.useEffect(() => () => void (id && jump?.forget(id)), [id, jump]);
   return (
-    <View>
+    <View ref={box} onLayout={id && jump ? measure : undefined}>
       {/* The heading carries 12px above it as well as below, so a section reads with the
           same breathing room as the Google screen's sections (28px gap + 12px here). */}
       <View className="flex-row items-center justify-between pt-3 mb-3 min-h-[28px]">

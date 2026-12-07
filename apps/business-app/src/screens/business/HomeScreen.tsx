@@ -37,6 +37,7 @@ import {
   tileTone,
   type IconName,
   type Tone,
+  type JumpLink,
 } from "../../components/business/kit";
 import { useWallet } from "../../context/WalletContext";
 import { cn } from "../../lib/utils";
@@ -68,6 +69,15 @@ const go = {
   wallet: (n: Nav) => n.navigate("More", { screen: "Wallet", initial: false }),
 };
 
+// Jump links above the page; "attention" only shows while there is something to act on.
+const HOME_LINKS: JumpLink[] = [
+  { key: "attention", label: "Attention", icon: "alert-circle-outline" },
+  { key: "quick", label: "Quick actions", icon: "flash-outline" },
+  { key: "performance", label: "Performance", icon: "stats-chart-outline" },
+  { key: "activity", label: "Activity", icon: "time-outline" },
+  { key: "upcoming", label: "Coming up", icon: "calendar-outline" },
+];
+
 export default function HomeScreen({ navigation }: HomeScreenProps) {
   const [dismissed, setDismissed] = useState(mockActionRequired);
   const { dues } = useWallet();
@@ -84,6 +94,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
   return (
     <Screen
+      jumpLinks={HOME_LINKS.filter((l) => l.key !== "attention" || actions.length > 0)}
       hub
       eyebrow={`${greeting()},`}
       title={mockBusiness.ownerFirstName}
@@ -93,7 +104,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       <OverviewCard />
 
       {actions.length > 0 ? (
-        <Section title="Needs your attention" count={actions.length}>
+        <Section id="attention" title="Needs your attention" count={actions.length}>
           <View className="gap-3">
             {actions.map((item) => (
               <ActionCard key={item.id} item={item} onDone={() => dismiss(item.id)} onOpen={() => openAction(item)} />
@@ -102,17 +113,17 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         </Section>
       ) : null}
 
-      <Section title="Quick actions">
+      <Section id="quick" title="Quick actions">
         <QuickActions navigation={navigation} />
       </Section>
 
-      <Section title="Performance" subtitle="Last 7 days">
+      <Section id="performance" title="Performance" subtitle="Last 7 days">
         <StatStrip items={mockPerformanceHighlights} />
       </Section>
 
       <Upcoming navigation={navigation} />
 
-      <Section title="Recent activity">
+      <Section id="activity" title="Recent activity">
         <RecentActivity />
       </Section>
     </Screen>
@@ -295,6 +306,7 @@ function Upcoming({ navigation }: { navigation: Nav }) {
 
   return (
     <Section
+      id="upcoming"
       title="Coming up"
       action={<LinkButton label="See all" onPress={() => (tab === "reservations" ? go.reservations(navigation) : go.events(navigation))} />}
     >
