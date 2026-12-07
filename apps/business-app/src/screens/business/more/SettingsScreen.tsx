@@ -2,23 +2,22 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import { mockBusiness, mockSocialAccounts } from "@sparkr/shared";
+import { mockBusiness } from "@sparkr/shared";
 import {
   Badge,
   Button,
   ListCard,
   ListRow,
   notYet,
-  PlatformIcon,
-  platformLabel,
   Screen,
   Section,
   SwitchRow,
   Text,
 } from "../../../components/business/kit";
 
-// Account info, notifications, language (multi-language like One-Tab), and connected
-// services: social accounts, Google Business Profile, Stripe Connect.
+// Account info, notifications, language (multi-language like One-Tab), and integrations:
+// Google Business Profile, Stripe Connect. Social accounts live on the Business Profile,
+// since they show on the customer-facing page.
 
 const LANGUAGES = [
   ["en", "English"],
@@ -40,7 +39,7 @@ export default function SettingsScreen() {
   const toggle = (k: keyof typeof notif) => (v: boolean) => setNotif((n) => ({ ...n, [k]: v }));
 
   return (
-    <Screen jumpLinks={[{ key: "account", label: "Account", icon: "person-outline" }, { key: "notifications", label: "Notifications", icon: "notifications-outline" }, { key: "language", label: "Language", icon: "language-outline" }, { key: "social", label: "Social", icon: "share-social-outline" }, { key: "integrations", label: "Integrations", icon: "extension-puzzle-outline" }]}>
+    <Screen jumpLinks={[{ key: "account", label: "Account", icon: "person-outline" }, { key: "notifications", label: "Notifications", icon: "notifications-outline" }, { key: "language", label: "Language", icon: "language-outline" }, { key: "integrations", label: "Integrations", icon: "extension-puzzle-outline" }]}>
       <Section id="account" title="Account">
         <ListCard>
           <ListRow icon="person-outline" title={mockBusiness.ownerName} subtitle="Owner" onPress={() => notYet("Edit name")} />
@@ -76,29 +75,6 @@ export default function SettingsScreen() {
             </Button>
           ))}
         </View>
-      </Section>
-
-      <Section id="social" title="Connected social accounts">
-        <ListCard>
-          {mockSocialAccounts.map((a, i) => (
-            <View key={a.platform} className={`flex-row items-center py-3 ${i < mockSocialAccounts.length - 1 ? "border-b border-border" : ""}`}>
-              <View className="w-9 items-center mr-3">
-                <PlatformIcon platform={a.platform} size={22} />
-              </View>
-              <View className="flex-1">
-                <Text className="font-semibold">{platformLabel(a.platform)}</Text>
-                {a.connected ? <Text className="text-sm text-textMuted">{a.handle}</Text> : null}
-              </View>
-              <Button
-                variant={a.connected ? "ghost" : "default"}
-                size="sm"
-                onPress={() => notYet(a.connected ? `Disconnect ${platformLabel(a.platform)}` : `Connect ${platformLabel(a.platform)}`)}
-              >
-                <Text>{a.connected ? "Disconnect" : "Connect"}</Text>
-              </Button>
-            </View>
-          ))}
-        </ListCard>
       </Section>
 
       <Section id="integrations" title="Integrations">
