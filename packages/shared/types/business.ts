@@ -7,6 +7,9 @@ export type Business = {
   cuisine?: string;
   ownerName: string;
   ownerFirstName: string;
+  /** The owner's login email and mobile — the account, not the business's public contact. */
+  ownerEmail: string;
+  ownerPhone: string;
   address: string;
   city: string;
   phone: string;

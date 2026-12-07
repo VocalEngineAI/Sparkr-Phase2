@@ -9,6 +9,7 @@ import type {
   GooglePost,
   GoogleReputation,
   GoogleReview,
+  HiredInfluencer,
   InfluencerPerformance,
   InfluencerProfile,
   OfferPerformance,
@@ -213,6 +214,15 @@ export const mockAnalyticsKpis: PerformanceHighlight[] = [
   { id: "k_4", label: "Deal revenue", value: "$6,870", changePct: 14 },
   { id: "k_5", label: "Voucher revenue", value: "$2,375", changePct: -3 },
   { id: "k_6", label: "Members via links", value: "57", changePct: 22 },
+];
+
+/** Hired per campaign; handles match the post reviews and performance rows. */
+export const mockHiredInfluencers: HiredInfluencer[] = [
+  { id: "hi_1", campaignTitle: "Winter Roll Launch", handle: "@sushiwithsam", name: "Sam Nakamura" },
+  { id: "hi_2", campaignTitle: "Winter Roll Launch", handle: "@ramenandrolls", name: "Priya Desai" },
+  { id: "hi_3", campaignTitle: "Omakase Night", handle: "@eats.with.lina", name: "Lina Park" },
+  { id: "hi_4", campaignTitle: "Omakase Night", handle: "@nycbites", name: "Marco Reyes" },
+  { id: "hi_5", campaignTitle: "Summer Sake Patio", handle: "@nycbites", name: "Marco Reyes" },
 ];
 
 export const mockInfluencerPerformance: InfluencerPerformance[] = [

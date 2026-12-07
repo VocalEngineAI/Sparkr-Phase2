@@ -53,6 +53,14 @@ export type CampaignApplicant = {
   partySize: number;
 };
 
+/** An influencer hired onto a campaign — the people a dispute can be about. */
+export type HiredInfluencer = {
+  id: string;
+  campaignTitle: string;
+  handle: string;
+  name: string;
+};
+
 // --- Feature 2: Analytics & ROI ---------------------------------------------
 
 export type InfluencerPerformance = {

@@ -20,7 +20,7 @@ export default function MoreHubScreen({ navigation }: MoreScreenProps<"MoreHub">
     <Screen
       hub
       title="More"
-      subtitle="Account, wallet and settings"
+      subtitle="Profile, wallet and settings"
       hero={
         <Card className="flex-row items-center">
           <Avatar name={mockBusiness.name} size={56} />
@@ -32,6 +32,7 @@ export default function MoreHubScreen({ navigation }: MoreScreenProps<"MoreHub">
         </Card>
       }
     >
+      {/* Priority order: money first, then the profile customers see and its One-Tab page, settings, help. */}
       <ListCard>
         <ListRow
           icon="wallet"
@@ -41,6 +42,13 @@ export default function MoreHubScreen({ navigation }: MoreScreenProps<"MoreHub">
           onPress={() => navigation.navigate("Wallet")}
         />
         <ListRow
+          icon="storefront"
+          iconTone="warning"
+          title="Business Profile"
+          subtitle="Info, photos, menu, hours and locations"
+          onPress={() => navigation.navigate("BusinessProfile")}
+        />
+        <ListRow
           icon="phone-portrait"
           iconTone="accent"
           title="One-Tab Landing Page"
@@ -48,17 +56,10 @@ export default function MoreHubScreen({ navigation }: MoreScreenProps<"MoreHub">
           onPress={() => navigation.navigate("OneTab")}
         />
         <ListRow
-          icon="storefront"
-          iconTone="warning"
-          title="Business Profile"
-          subtitle="Info, logo & photos, hours and branches"
-          onPress={() => navigation.navigate("BusinessProfile")}
-        />
-        <ListRow
           icon="settings"
           iconTone="success"
           title="Settings"
-          subtitle="Account, notifications, language and connections"
+          subtitle="Account, notifications, language and integrations"
           onPress={() => navigation.navigate("Settings")}
         />
         <ListRow

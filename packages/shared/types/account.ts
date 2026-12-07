@@ -76,3 +76,11 @@ export type FaqItem = {
   question: string;
   answer: string;
 };
+
+/** A Help & Support guide article: a short intro, then headed steps. */
+export type GuideArticle = {
+  id: string;
+  title: string;
+  intro: string;
+  sections: { heading: string; body: string }[];
+};

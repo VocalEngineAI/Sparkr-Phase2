@@ -1,4 +1,4 @@
-import type { FaqItem, Invoice, OneTabPage, PaymentMethod, WalletDue, WalletTransaction } from "../types";
+import type { FaqItem, GuideArticle, Invoice, OneTabPage, PaymentMethod, WalletDue, WalletTransaction } from "../types";
 
 export const mockWalletTransactions: WalletTransaction[] = [
   {
@@ -100,5 +100,63 @@ export const mockFaqs: FaqItem[] = [
     question: "How do Sparkr Coins work?",
     answer:
       "1 coin = $1 at your business only. Staff scan the customer's QR at checkout to add or redeem coins, at the reward rate you set.",
+  },
+];
+
+/** Business user guide (slide 27), written from the feature rules in docs/03 and docs/07. */
+export const mockGuideArticles: GuideArticle[] = [
+  {
+    id: "guide_campaigns",
+    title: "Running your first influencer campaign",
+    intro: "A campaign brings an influencer to your business for a visit and a post. You decide what you offer, who qualifies and when they can come; Sparkr handles the rest.",
+    sections: [
+      { heading: "1. Create it", body: "Marketing → Influencer Campaigns → New. Choose paid or barter, the platforms you want posts on, how many influencers, the dates, your visit hours and the minimum follower count. Barter means the visit is covered by your dining or service credit; paid adds a cash amount per influencer." },
+      { heading: "2. Hire", body: "Influencers apply and you review their profiles and past posts. Applications stay open until every slot is filled, so you can take your time choosing." },
+      { heading: "3. The visit and the post", body: "Each hired influencer books a visit inside your hours, then posts with a unique code or link. Visits and redemptions tracked through that code are what you see in Analytics." },
+      { heading: "4. Review", body: "Approve the post or request changes to the caption or hashtags through in-app messaging. If you don't respond within 7 days, the post is approved automatically." },
+      { heading: "5. Pay", body: "Barter campaigns complete when you approve the post. Paid campaigns are paid from your wallet within 72 hours of approval — Sparkr keeps its fee (10% under $100, 15% from $100 to $300, 20% above) and the influencer receives the rest. Keep your wallet topped up so the payment goes through on time." },
+    ],
+  },
+  {
+    id: "guide_members",
+    title: "Setting up memberships, rewards and promotions",
+    intro: "Membership is free and one tap for the customer. Every member gets the same card and the same offers — the work is in what you reward and how you keep in touch.",
+    sections: [
+      { heading: "Your membership card", body: "Customers → Membership cards. Add your logo and colours and choose what you ask for when someone joins (name, birthday, phone). Every member of your business carries this one card in the Sparkr app." },
+      { heading: "Coins and rewards", body: "Customers → Coins & Rewards sets how many coins a dollar earns and when coins expire. Coins are specific to your business and can't be bought with money." },
+      { heading: "Member promotions", body: "Customers → Member Promotions holds offers only members can redeem: birthday treats, seasonal specials, secret menu items. Everyone browsing your profile sees them; only members can use them." },
+      { heading: "Staying in touch", body: "Build segments (regulars, lapsed, birthdays this month) and send SMS or picture messages from Marketing → SMS & Picture Messages. Messages use credits from your wallet." },
+    ],
+  },
+  {
+    id: "guide_coins",
+    title: "Sparkr Coins at the counter",
+    intro: "Coins are earned and redeemed in a few seconds at the till. Your staff only need the business app and the customer's phone.",
+    sections: [
+      { heading: "Awarding coins", body: "The customer opens their Sparkr card and shows its QR code. Staff open Customers → Coin scanner, scan it, enter the amount spent and confirm. Coins land on the customer's card straight away." },
+      { heading: "Redeeming coins", body: "Scan the same QR, choose Redeem and enter how many coins the customer is using. The app shows the value against your reward rate and records it in the coin ledger." },
+      { heading: "If the scan fails", body: "Ask the customer for the code under their QR and type it into the scanner. Every award and redemption is in Customers → Coins & Rewards → Coin ledger, so a mistake can be checked and reversed." },
+    ],
+  },
+  {
+    id: "guide_bookings",
+    title: "Reservations, deposits and no-shows",
+    intro: "Any Sparkr user can reserve a table or join your waitlist. Deposits and arrival checks are there to protect busy nights.",
+    sections: [
+      { heading: "Taking bookings", body: "Bookings → Reservations shows the day's bookings and waitlist. Guests get confirmations and reminders automatically; you can message any guest from their booking." },
+      { heading: "Deposits", body: "Bookings → Booking Settings lets you require a deposit for large parties or peak times. The deposit is charged to the guest's card and goes to your Stripe account — Sparkr never holds it." },
+      { heading: "Arrival checks and no-shows", body: "When a booking's time arrives, the home screen asks whether the party showed up. Mark them arrived, or free the table. Your no-show policy in Booking Settings decides what happens to any deposit." },
+      { heading: "Cancellations", body: "Cancelling or rescheduling is always free for you. A guest's cancellation follows the cancellation window you set." },
+    ],
+  },
+  {
+    id: "guide_events",
+    title: "Selling event tickets",
+    intro: "Publish an event, sell tickets in the customer app and scan them at the door. Sparkr takes 10% of each ticket sale; the rest goes to your Stripe account.",
+    sections: [
+      { heading: "Create and publish", body: "Bookings → Events & Tickets → New event. Add the details, date, venue and ticket types, save as a draft, then publish when you're ready. Published events appear in Discover and on the map." },
+      { heading: "Promo codes and influencers", body: "From the event, add promo codes (percent or fixed amount off, with limits and expiry) and invite influencers to promote it. They earn a commission on tickets sold through their code." },
+      { heading: "At the door", body: "Open the event and tap Scan tickets. Each ticket's QR is marked used the moment it's scanned, so it can't be reused. Sales, check-ins and promo-code use are on the event's Sales section." },
+    ],
   },
 ];

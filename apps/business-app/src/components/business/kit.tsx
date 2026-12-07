@@ -885,6 +885,7 @@ export function ListRow({
   last,
   chevron = !!onPress,
   destructive,
+  titleLines = 1,
 }: {
   icon?: IconName;
   iconTone?: Tone;
@@ -897,6 +898,8 @@ export function ListRow({
   last?: boolean;
   chevron?: boolean;
   destructive?: boolean;
+  /** Lines the title may wrap to before truncating (default 1; 0 = never truncate). */
+  titleLines?: number;
 }) {
   const body = (
     <>
@@ -908,7 +911,7 @@ export function ListRow({
         </View>
       ) : null}
       <View className="flex-1">
-        <Text className={cn("text-[15px] font-semibold", destructive && "text-coral")} numberOfLines={1}>
+        <Text className={cn("text-[15px] font-semibold leading-[21px]", destructive && "text-coral")} numberOfLines={titleLines || undefined}>
           {title}
         </Text>
         {subtitle ? (
