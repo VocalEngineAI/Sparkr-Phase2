@@ -1,6 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import QRCode from "react-native-qrcode-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, shadows } from "@sparkr/ui";
 import { Coin } from "./Coin";
@@ -10,7 +11,8 @@ import { cn } from "../../lib/utils";
 // The member's virtual card (Feature 12). Every member gets the same standard card: the
 // brand blue with a diagonal sheen, the business logo and name, a contactless mark, the
 // member's name, birthday, coin balance and QR. Fields can be switched off; the design
-// itself is fixed.
+// itself is fixed. The QR is a real code (lib/memberQr.ts) that the cashier's coin scanner
+// reads, drawn dark on a white pad with a quiet zone so phone cameras pick it up.
 
 const CARD = {
   gradient: [colors.cyan, colors.primary, colors.deepBlue] as [string, string, string],
@@ -30,6 +32,7 @@ export default function MembershipCard({
   coins,
   memberSince,
   memberNo,
+  qrValue,
   fields,
 }: {
   businessName: string;
@@ -38,6 +41,8 @@ export default function MembershipCard({
   coins: number;
   memberSince: string;
   memberNo: string;
+  /** What the QR encodes: the member's code from memberQrValue(). */
+  qrValue: string;
   fields: CardFields;
 }) {
   const m = CARD;
@@ -119,8 +124,8 @@ export default function MembershipCard({
             </Text>
           </View>
           {fields.qr ? (
-            <View className="bg-surface rounded-2xl p-1.5" style={shadows.card}>
-              <Ionicons name="qr-code" size={52} color={colors.text} />
+            <View className="bg-white rounded-2xl p-2.5" style={shadows.card} accessibilityRole="image" accessibilityLabel="Member QR code">
+              <QRCode value={qrValue} size={64} color={colors.text} backgroundColor="#FFFFFF" ecl="M" />
             </View>
           ) : null}
         </View>

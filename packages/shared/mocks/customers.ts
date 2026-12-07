@@ -23,7 +23,6 @@ export const mockCustomers: Customer[] = [
     smsOptIn: true,
     source: "app",
     spend12m: 2140,
-    notes: "Prefers counter seats. Shellfish allergy.",
   },
   {
     id: "c_2",
@@ -52,7 +51,6 @@ export const mockCustomers: Customer[] = [
     smsOptIn: true,
     source: "import",
     spend12m: 3380,
-    notes: "VIP — anniversary in February.",
   },
   {
     id: "c_4",
@@ -159,17 +157,106 @@ export const mockImports: CustomerImport[] = [
 ];
 
 /** Sample rows from a CSV, as shown in the import preview. */
-export const mockImportPreview: { name: string; phone: string; email: string; birthday: string; coins: number }[] = [
-  { name: "Tom Becker", phone: "(212) 555-0101", email: "tom.b@example.com", birthday: "1990-03-14", coins: 25 },
-  { name: "Aiko Tanaka", phone: "(646) 555-0102", email: "aiko.t@example.com", birthday: "1988-11-02", coins: 60 },
-  { name: "Ravi Patel", phone: "(917) 555-0103", email: "ravi.p@example.com", birthday: "1995-07-21", coins: 10 },
-];
+/**
+ * A sample export from another rewards tool, for "Try a sample file" on Import Customers. Its
+ * headers aren't Sparkr's (so column matching has work to do) and it has the usual problems:
+ * mixed phone and date formats, a quoted field, a customer who is already a member, a row
+ * that appears twice, a bad birthday, a bad email and a row with no name.
+ */
+export const mockImportSampleCsv = {
+  fileName: "loyalty_export_dec.csv",
+  text: [
+    "Full Name,Mobile,Email Address,DOB,Points",
+    "Tom Becker,(212) 555-0101,tom.b@example.com,1990-03-14,25",
+    "Aiko Tanaka,646-555-0102,aiko.t@example.com,11/02/1988,60",
+    "Ravi Patel,9175550103,ravi.p@example.com,07/21/1995,10",
+    "Grace Liu,+1 718 555 0104,grace.liu@example.com,Feb 9,120",
+    "Daniel Okafor,,dan.okafor@example.com,,45",
+    "Sofia Marino,(347) 555-0106,,1992-13-40,0",
+    '"Lena Fischer",(212) 555-0111,lena.f@example.com,"Aug 3, 1991",33',
+    "Marcus Webb,(646) 555-0110,marcus.w@example.com,5/30,75",
+    "Maya Rodriguez,(917) 555-0112,maya.r@example.com,Dec 4,30",
+    "Tom Becker,212.555.0101,tombecker@example.com,,25",
+    "Hannah Kim,,hannah.kim@example,,15",
+    ",,,,8",
+  ].join("\n"),
+};
 
 export const mockMemberPromotions: MemberPromotion[] = [
-  { id: "mp_1", title: "Free sake for members on Tuesdays", kind: "weekly", schedule: "Every Tuesday", active: true },
-  { id: "mp_2", title: "Double coins at lunch", kind: "time_specific", schedule: "Weekdays · 12–3 PM", active: true },
-  { id: "mp_3", title: "Christmas Eve tasting menu, 15% off", kind: "holiday", schedule: "Dec 24", active: true },
-  { id: "mp_4", title: "Daily dessert for birthday month", kind: "daily", schedule: "Birthday month", active: false },
+  {
+    id: "mp_1",
+    title: "Free sake on Tuesdays",
+    kind: "weekly",
+    active: true,
+    offer: { type: "free_item", item: "Glass of house sake" },
+    days: [2],
+    startTime: "17:00",
+    endTime: "22:00",
+    notify: true,
+    redemptions: 86,
+    revenue: 5420,
+  },
+  {
+    id: "mp_2",
+    title: "Double coins at lunch",
+    kind: "time_specific",
+    active: true,
+    offer: { type: "coin_multiplier", value: 2 },
+    days: [1, 2, 3, 4, 5],
+    startTime: "12:00",
+    endTime: "15:00",
+    notify: false,
+    redemptions: 212,
+    revenue: 8930,
+  },
+  {
+    id: "mp_5",
+    title: "Miso soup with any lunch set",
+    kind: "daily",
+    active: true,
+    offer: { type: "free_item", item: "Miso soup" },
+    startTime: "11:30",
+    endTime: "15:00",
+    notify: false,
+    redemptions: 318,
+    revenue: 6360,
+  },
+  {
+    id: "mp_3",
+    title: "Christmas Eve tasting menu",
+    kind: "holiday",
+    active: true,
+    offer: { type: "percent_off", value: 15 },
+    startDate: "2026-12-24",
+    endDate: "2026-12-24",
+    minSpend: 80,
+    notify: true,
+    redemptions: 0,
+    revenue: 0,
+  },
+  {
+    id: "mp_4",
+    title: "Birthday dessert on us",
+    kind: "birthday",
+    active: false,
+    offer: { type: "free_item", item: "Mochi ice cream trio" },
+    birthdayWindow: "week",
+    notify: true,
+    redemptions: 41,
+    revenue: 2870,
+  },
+  {
+    id: "mp_6",
+    title: "Thanksgiving weekend",
+    kind: "holiday",
+    active: true,
+    offer: { type: "percent_off", value: 10 },
+    startDate: "2026-11-26",
+    endDate: "2026-11-29",
+    notify: true,
+    redemptions: 154,
+    revenue: 9870,
+  },
 ];
 
 export const mockCoinSettings = {
