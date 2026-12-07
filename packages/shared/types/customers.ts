@@ -17,7 +17,6 @@ export type Customer = {
   source: "app" | "nfc" | "import" | "influencer";
   /** Spend over the last 12 months. */
   spend12m: number;
-  notes?: string;
 };
 
 export type CustomerSegment = {
@@ -38,12 +37,44 @@ export type CustomerImport = {
   welcomeSent: number;
 };
 
+export type MemberPromotionKind = "daily" | "weekly" | "time_specific" | "holiday" | "birthday";
+
+/** What a member gets. */
+export type MemberOffer =
+  | { type: "percent_off"; value: number }
+  | { type: "amount_off"; value: number }
+  | { type: "free_item"; item: string }
+  | { type: "bonus_coins"; value: number }
+  | { type: "coin_multiplier"; value: number };
+
+/**
+ * A member offer (Feature 13). Every member sees the same offers; there are no customer tiers.
+ * The schedule fields used depend on the kind: daily (optional hours), weekly (days, optional
+ * hours), time-specific (days + hours), holiday (dates), birthday (a window round each
+ * member's birthday).
+ */
 export type MemberPromotion = {
   id: string;
   title: string;
-  kind: "daily" | "weekly" | "time_specific" | "holiday";
-  schedule: string;
+  kind: MemberPromotionKind;
+  /** Switched on by the business. Holiday offers also start and end on their dates. */
   active: boolean;
+  offer: MemberOffer;
+  /** Weekdays it runs, 0 = Sunday (weekly, time-specific). */
+  days?: number[];
+  /** Hours it runs, "HH:MM" 24-hour (required for time-specific, optional for daily / weekly). */
+  startTime?: string;
+  endTime?: string;
+  /** "YYYY-MM-DD" (holiday). */
+  startDate?: string;
+  endDate?: string;
+  birthdayWindow?: "day" | "week" | "month";
+  minSpend?: number;
+  /** Send members a push notification when it starts. */
+  notify: boolean;
+  /** Last 30 days: times used, and sales on the bills it was used on. */
+  redemptions: number;
+  revenue: number;
 };
 
 export type CoinLedgerEntry = {

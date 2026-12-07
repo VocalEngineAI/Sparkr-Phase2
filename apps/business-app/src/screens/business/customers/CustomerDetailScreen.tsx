@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons } from "@expo/vector-icons";
 import { colors, shadows } from "@sparkr/ui";
 import {
   mockCustomerActivity,
@@ -13,14 +12,12 @@ import {
 } from "@sparkr/shared";
 import {
   Badge,
-  Button,
   Card,
   EmptyState,
   IconCircle,
   ListCard,
   ListRow,
   money,
-  notYet,
   Screen,
   Section,
   Segmented,
@@ -101,11 +98,6 @@ export default function CustomerDetailScreen({ route }: CustomersScreenProps<"Cu
 
       <CoinCard balance={c.coins} {...totals} />
 
-      <Button onPress={() => notYet("Adjust coins", "Add or remove coins with a reason; every change is logged.")}>
-        <Ionicons name="swap-vertical" size={16} color={colors.onPrimary} />
-        <Text>Adjust coins</Text>
-      </Button>
-
       <Section title="Coin history">
         {coins.length === 0 ? (
           <Text className="text-sm text-textMuted">No coin activity yet.</Text>
@@ -162,12 +154,6 @@ export default function CustomerDetailScreen({ route }: CustomersScreenProps<"Cu
           <ListRow icon="mail-outline" title={c.email} chevron={false} last />
         </ListCard>
       </Section>
-
-      {c.notes ? (
-        <Section title="Notes">
-          <Text className="text-sm leading-5">{c.notes}</Text>
-        </Section>
-      ) : null}
 
       {activity.length ? (
         <Section title="Visits & activity">

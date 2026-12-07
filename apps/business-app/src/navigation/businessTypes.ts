@@ -16,6 +16,7 @@ export type MarketingStackParamList = {
   Messaging: undefined;
   Vouchers: undefined;
   Deals: undefined;
+  MemberPromotions: undefined;
   Posts: undefined;
 };
 

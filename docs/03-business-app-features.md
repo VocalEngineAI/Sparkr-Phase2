@@ -194,6 +194,9 @@ track redemptions and promotion revenue.
 
 - Offers & holiday promotions: daily/weekly/time-specific, business-created/edited, shown to
   all members
+- Also built: birthday offers (on the day, birthday week or month, from the card's birthday),
+  offer types (% off, $ off, free item, bonus coins, double/triple coins), optional minimum
+  spend, and an optional push notification to members when an offer starts
 - A business user guide for setup
 - **Not included**: customer tiers of any kind
 

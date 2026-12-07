@@ -118,7 +118,9 @@ first run — only do that if asked.
 - **Tiers are for businesses, not customers.** Customers have no Bronze/Silver/Gold or any
   other tier: every member of a business gets the same card and the same offers. Tiers will be
   business plans that unlock different features; they are not designed yet, so don't build
-  them or add customer tiers back. Customers tab → Member Promotions holds the member offers.
+  them or add customer tiers back. Member Promotions holds the member offers; the same screen is
+  registered in both the Marketing and Customers stacks, with its offers in
+  `context/MemberPromotionsContext.tsx` so both tabs (and both hubs' counts) stay in step.
 - **Business tabs** are Home · Marketing · Customers · Bookings · More. Every tab except
   Home is a native stack: a hub screen (`*HubScreen`, no header, large title, list of
   `FeatureCard`s) → feature screens under the native header. Param lists and screen-prop
@@ -174,6 +176,9 @@ first run — only do that if asked.
   (promo codes, phone bookings, member promotions, profile photos, settings) still call
   `notYet()` with a description of the flow. `NewEventScreen` (Bookings) is the other built
   create flow.
+  Customers → Import Customers is also real: it picks a CSV (expo-document-picker, read with
+  expo-file-system's `File`), and `lib/csvImport.ts` parses it, matches the file's columns to
+  Sparkr fields, and sorts every row into ready / already a member / repeated / can't import.
 - **Other shared business components** (in `src/components/business/`): `BottomSheet` (modal
   sheet with a keyboard-safe `footer`; base for sheets/pickers), `DateTimeSheets` (date via
   `react-native-calendars`, time via hour·minute·AM/PM columns, both opened from a

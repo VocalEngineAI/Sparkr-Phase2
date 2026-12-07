@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { mockBusiness, mockCustomers } from "@sparkr/shared";
 import { InfoBanner, ListCard, Screen, Section, SwitchRow, Text } from "../../../components/business/kit";
 import MembershipCard, { type CardFields } from "../../../components/business/MembershipCard";
+import { memberQrValue } from "../../../lib/memberQr";
 
 // Feature 12: the business-branded virtual card (logo, colours; name, birthday, coin
 // balance, QR). Every member gets the same standard card. The design is fixed — info can
@@ -31,6 +32,7 @@ export default function MembershipCardsScreen() {
           coins={sample.coins}
           memberSince={sample.joined}
           memberNo="0042 0186"
+          qrValue={memberQrValue(sample.id)}
           fields={fields}
         />
         <Text className="text-xs text-textMuted mt-4 text-center">

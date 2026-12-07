@@ -47,6 +47,7 @@ import ReservationChatScreen from "../screens/business/bookings/ReservationChatS
 import NewEventScreen from "../screens/business/bookings/NewEventScreen";
 import { BookingsProvider } from "../context/BookingsContext";
 import { MarketingProvider } from "../context/MarketingContext";
+import { MemberPromotionsProvider } from "../context/MemberPromotionsContext";
 import { WalletProvider } from "../context/WalletContext";
 
 import MoreHubScreen from "../screens/business/more/MoreHubScreen";
@@ -91,6 +92,7 @@ function MarketingStack() {
         <Marketing.Screen name="Messaging" component={MessagingScreen} options={{ title: "SMS & Picture Messages" }} />
         <Marketing.Screen name="Vouchers" component={VouchersScreen} options={{ title: "Vouchers & Gift Cards" }} />
         <Marketing.Screen name="Deals" component={DealsScreen} options={{ title: "Happy Hours & Deals" }} />
+        <Marketing.Screen name="MemberPromotions" component={MemberPromotionsScreen} options={{ title: "Member Promotions" }} />
         <Marketing.Screen name="Posts" component={PostsScreen} options={{ title: "Business Posts" }} />
       </Marketing.Navigator>
     </MarketingProvider>
@@ -202,6 +204,8 @@ export default function BusinessTabNavigator() {
   return (
     // The wallet wraps every tab: Home shows the balance, the Wallet screen moves it.
     <WalletProvider>
+      {/* Member offers live in both Marketing and Customers. */}
+      <MemberPromotionsProvider>
       <Tab.Navigator
         screenOptions={({ route }) => ({
           ...tabBarOptions,
@@ -217,6 +221,7 @@ export default function BusinessTabNavigator() {
         <Tab.Screen name="Bookings" component={BookingsStack} />
         <Tab.Screen name="More" component={MoreStack} />
       </Tab.Navigator>
+      </MemberPromotionsProvider>
     </WalletProvider>
   );
 }

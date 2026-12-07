@@ -60,6 +60,9 @@ export default function Field({
   const text = label ?? placeholder;
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(!!secure);
+  // The prefix's measured width, so the resting label starts right after it ("$" is narrow, a
+  // country code wide). 84 is only the guess for the first frame.
+  const [prefixWidth, setPrefixWidth] = useState(84);
   const floated = focused || !!value;
   const tint = error ? colors.coral : focused ? colors.primaryDeep : colors.textMuted;
   const height = multiline ? (minHeight ?? MULTILINE_HEIGHT) : HEIGHT;
@@ -70,7 +73,7 @@ export default function Field({
   }, [floated]);
 
   // Resting position: on the text baseline, after the icon / prefix. Lifted: top-left.
-  const restingLeft = prefix ? 84 : icon ? 32 : 0;
+  const restingLeft = prefix ? prefixWidth : icon ? 32 : 0;
   const restingTop = multiline ? TEXT_TOP : HEIGHT / 2 - 6;
   const labelStyle = useAnimatedStyle(() => ({
     top: interpolate(float.value, [0, 1], [restingTop, LABEL_TOP]),
@@ -110,7 +113,11 @@ export default function Field({
               <Ionicons name={icon} size={18} color={tint} />
             </View>
           ) : null}
-          {prefix ? <View className="flex-row items-center pr-3 pb-0.5">{prefix}</View> : null}
+          {prefix ? (
+            <View className="flex-row items-center pr-3 pb-0.5" onLayout={(e) => setPrefixWidth(Math.round(e.nativeEvent.layout.width))}>
+              {prefix}
+            </View>
+          ) : null}
           <TextInput
             {...input}
             value={value}

@@ -7,6 +7,7 @@ import QrScanner from "../../../components/business/QrScanner";
 import { Button, Card, money, Segmented, Text } from "../../../components/business/kit";
 import Field from "../../../components/business/Field";
 import { useToast } from "../../../components/business/Toast";
+import { parseMemberCode } from "../../../lib/memberQr";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
 
 // Cashier flow (Feature 14): scan the member's card QR → enter the bill → add coins at the
@@ -17,8 +18,10 @@ export default function CoinScannerScreen({ navigation }: CustomersScreenProps<"
   const [member, setMember] = useState<Customer | null>(null);
   const [unknown, setUnknown] = useState<string | null>(null);
 
+  // A scanned card holds "sparkr://member/<id>"; a typed code is the id or the email.
   const lookup = (code: string) => {
-    const c = mockCustomers.find((x) => x.id === code || x.email === code.toLowerCase());
+    const id = parseMemberCode(code);
+    const c = mockCustomers.find((x) => x.id === id || x.email === id.toLowerCase());
     if (c) setMember(c);
     else setUnknown(code);
   };

@@ -60,7 +60,7 @@ export default function CustomerDatabaseScreen({ navigation }: CustomersScreenPr
               key={c.id}
               tile={<Avatar name={c.name} size={42} tone={tileTone(i)} />}
               title={c.name}
-              subtitle={`${c.visits} visits · last ${c.lastVisit.toLowerCase()}`}
+              subtitle={`${c.visits} ${c.visits === 1 ? "visit" : "visits"}`}
               right={<CoinPill coins={c.coins} />}
               onPress={() => navigation.navigate("CustomerDetail", { customerId: c.id })}
               last={i === results.length - 1}
