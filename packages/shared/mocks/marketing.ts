@@ -473,9 +473,9 @@ export const mockSmsCampaigns: SmsCampaign[] = [
   {
     id: "sms_3",
     name: "Omakase Night · last seats",
-    message: "Omakase Night is Friday Dec 5 and 6 seats are left. Gold & Silver members book first: tap to reserve. Reply STOP to opt out.",
+    message: "Omakase Night is Friday Dec 5 and 6 seats are left. Our regulars book first: tap to reserve. Reply STOP to opt out.",
     kind: "sms",
-    audience: "Gold & Silver members",
+    audience: "Top spenders",
     audienceId: "seg_8",
     status: "scheduled",
     when: "Dec 2 · 11:00 AM",
@@ -507,9 +507,9 @@ export const mockSmsCampaigns: SmsCampaign[] = [
   {
     id: "sms_5",
     name: "Omakase Night · November",
-    message: "Omakase Night returns Friday Nov 7: 12 courses, 12 seats, $120. Gold & Silver members book first. Reply STOP to opt out.",
+    message: "Omakase Night returns Friday Nov 7: 12 courses, 12 seats, $120. Our regulars book first. Reply STOP to opt out.",
     kind: "sms",
-    audience: "Gold & Silver members",
+    audience: "Top spenders",
     audienceId: "seg_8",
     status: "sent",
     when: "Nov 3",

@@ -1,6 +1,6 @@
-// Customers: Features 10–14 (database & segments, import, membership cards, tiers, coins).
-
-export type MembershipTier = "bronze" | "silver" | "gold";
+// Customers: Features 10–14 (database & segments, import, membership card, member promotions, coins).
+// Customers have no tiers: every member gets the same card. Tiers belong to businesses (their
+// Sparkr plan), which is not built yet.
 
 export type Customer = {
   id: string;
@@ -9,14 +9,13 @@ export type Customer = {
   email: string;
   birthday: string;
   coins: number;
-  tier: MembershipTier;
   lastVisit: string;
   visits: number;
   joined: string;
   /** SMS consent, tracked per customer (Feature 10). */
   smsOptIn: boolean;
   source: "app" | "nfc" | "import" | "influencer";
-  /** Spend over the last 12 months, which drives tiers. */
+  /** Spend over the last 12 months. */
   spend12m: number;
   notes?: string;
 };
@@ -37,14 +36,6 @@ export type CustomerImport = {
   matched: number;
   welcomeChannel: "sms" | "email";
   welcomeSent: number;
-};
-
-export type TierConfig = {
-  tier: MembershipTier;
-  /** 12-month spend needed to reach the tier. */
-  threshold: number;
-  rewardPct: number;
-  members: number;
 };
 
 export type MemberPromotion = {
@@ -71,7 +62,7 @@ export type CoinLedgerEntry = {
 export type CustomerCoinEntry = {
   id: string;
   customerId: string;
-  /** earn = on a bill · redeem = paid part of a bill · expire = unused for 12 months · bonus = welcome / birthday / tier. */
+  /** earn = on a bill · redeem = paid part of a bill · expire = unused for 12 months · bonus = welcome / birthday / member promotion. */
   kind: "earn" | "redeem" | "expire" | "bonus";
   coins: number;
   /** The bill the coins were earned on or paid towards. */

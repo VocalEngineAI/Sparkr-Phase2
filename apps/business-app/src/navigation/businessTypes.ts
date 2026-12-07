@@ -26,7 +26,7 @@ export type CustomersStackParamList = {
   Segments: undefined;
   ImportCustomers: undefined;
   MembershipCards: undefined;
-  MembershipTiers: undefined;
+  MemberPromotions: undefined;
   Coins: undefined;
   CoinScanner: undefined;
   CustomerActivity: undefined;

@@ -178,18 +178,24 @@ track redemptions and promotion revenue.
 
 - Register once in the Sparkr app (name, phone, email, DOB)
 - One-tap "Become a Member" reuses saved details for any new business — free for customers
-- Business-branded card: business logo/colors, shows name, birthday, coin balance, QR, tier
+- Business-branded card: business logo/colors, shows name, birthday, coin balance, QR
+- Every member of a business gets the same card (no customer tiers, see Feature 13)
 - Card is linked to the customer profile — status/balance update in real time
 - **Not included**: a Sparkr-wide (cross-business) membership, new card designs (info can only be added/removed)
 
-## Feature 13 — Membership Tiers & Promotions
+## Feature 13 — Member Promotions
 
-- Optional tiers: Bronze/Silver/Gold (e.g. by 12-month spend); businesses can switch off
-- Business sets its own thresholds and rewards (e.g. 5/7.5/10/15%) — rules TBC
-- Simple, non-technical tier/reward/rules builder
-- Offers & holiday promotions: daily/weekly/time-specific, business-created/edited
+> **Decision (2026-12-08):** customers have **no tiers**. The proposal's optional
+> Bronze/Silver/Gold customer tiers (by 12-month spend, with business-set thresholds and
+> reward %) are dropped; every member gets the same card and the same offers. **Tiers belong
+> to businesses instead**: each business will be on a tier (its Sparkr plan) that unlocks a
+> different set of features. Tier names and per-tier features are not decided yet, so nothing
+> is built for business tiers.
+
+- Offers & holiday promotions: daily/weekly/time-specific, business-created/edited, shown to
+  all members
 - A business user guide for setup
-- **Not included**: tiers shared across businesses, mandatory tiers, final tier rules (set in discovery)
+- **Not included**: customer tiers of any kind
 
 ## Feature 14 — Sparkr Coins & Rewards
 

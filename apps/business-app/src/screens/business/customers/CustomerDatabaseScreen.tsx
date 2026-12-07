@@ -3,10 +3,9 @@ import { View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, shadows } from "@sparkr/ui";
-import { mockBusiness, mockCustomers, type MembershipTier } from "@sparkr/shared";
-import { Avatar, Chips, EmptyState, ListCard, ListRow, money, Screen, Text, tileTone } from "../../../components/business/kit";
+import { mockBusiness, mockCustomers } from "@sparkr/shared";
+import { Avatar, EmptyState, ListCard, ListRow, money, Screen, Text, tileTone } from "../../../components/business/kit";
 import { CoinPill, CoinStack } from "../../../components/business/Coin";
-import TierBadge from "../../../components/business/TierBadge";
 import { Input } from "../../../components/ui/input";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
 
@@ -17,16 +16,14 @@ import type { CustomersScreenProps } from "../../../navigation/businessTypes";
 
 export default function CustomerDatabaseScreen({ navigation }: CustomersScreenProps<"CustomerDatabase">) {
   const [query, setQuery] = useState("");
-  const [tier, setTier] = useState<"all" | MembershipTier>("all");
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     return mockCustomers.filter(
       (c) =>
-        (tier === "all" || c.tier === tier) &&
-        (!q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || c.phone.includes(q))
+        !q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || c.phone.includes(q)
     );
-  }, [query, tier]);
+  }, [query]);
 
   const topHolder = mockCustomers.reduce((best, c) => (c.coins > best.coins ? c : best), mockCustomers[0]);
   const average = Math.round(mockBusiness.coinsOutstanding / mockBusiness.memberCount);
@@ -49,16 +46,6 @@ export default function CustomerDatabaseScreen({ navigation }: CustomersScreenPr
             <Ionicons name="search" size={18} color={colors.textMuted} />
           </View>
         </View>
-        <Chips
-          options={[
-            ["all", "All tiers"],
-            ["gold", "Gold"],
-            ["silver", "Silver"],
-            ["bronze", "Bronze"],
-          ]}
-          value={tier}
-          onChange={setTier}
-        />
         <Text className="text-xs text-textMuted">
           {mockBusiness.memberCount.toLocaleString("en-US")} members · showing {results.length}
         </Text>
@@ -74,12 +61,7 @@ export default function CustomerDatabaseScreen({ navigation }: CustomersScreenPr
               tile={<Avatar name={c.name} size={42} tone={tileTone(i)} />}
               title={c.name}
               subtitle={`${c.visits} visits · last ${c.lastVisit.toLowerCase()}`}
-              right={
-                <View className="items-end gap-1.5">
-                  <CoinPill coins={c.coins} />
-                  <TierBadge tier={c.tier} />
-                </View>
-              }
+              right={<CoinPill coins={c.coins} />}
               onPress={() => navigation.navigate("CustomerDetail", { customerId: c.id })}
               last={i === results.length - 1}
             />

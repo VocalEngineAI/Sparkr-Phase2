@@ -31,11 +31,10 @@ import {
   type Tone,
 } from "../../../components/business/kit";
 import { Coin } from "../../../components/business/Coin";
-import TierBadge from "../../../components/business/TierBadge";
 import { cn } from "../../../lib/utils";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
 
-// One member's record: contact details, birthday, tier, SMS consent, then their coins: a
+// One member's record: contact details, birthday, SMS consent, then their coins: a
 // gradient balance card (in the style of the Wallet's balance card) with lifetime earned /
 // redeemed / expired, and the coin history as a month-by-month timeline with a running
 // balance on every entry. Visits and other activity are listed separately below. SMS / MMS
@@ -93,7 +92,6 @@ export default function CustomerDetailScreen({ route }: CustomersScreenProps<"Cu
         </View>
         <Text className="text-2xl font-extrabold mt-3">{c.name}</Text>
         <View className="flex-row items-center gap-2 mt-1.5">
-          <TierBadge tier={c.tier} />
           <Badge label={c.smsOptIn ? "SMS opted in" : "No SMS consent"} tone={c.smsOptIn ? "success" : "neutral"} />
         </View>
         <Text className="text-xs text-textMuted mt-2">

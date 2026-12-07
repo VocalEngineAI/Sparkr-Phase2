@@ -115,6 +115,10 @@ first run — only do that if asked.
   `mocks/*.ts` (business, home, marketing, customers, bookings, account), re-exported by the
   `types.ts` / `mocks.ts` barrels. The demo business is **Tang Sushie** (NYC sushi
   restaurant, owner Kenny Moy) — keep new business-side mocks consistent with it.
+- **Tiers are for businesses, not customers.** Customers have no Bronze/Silver/Gold or any
+  other tier: every member of a business gets the same card and the same offers. Tiers will be
+  business plans that unlock different features; they are not designed yet, so don't build
+  them or add customer tiers back. Customers tab → Member Promotions holds the member offers.
 - **Business tabs** are Home · Marketing · Customers · Bookings · More. Every tab except
   Home is a native stack: a hub screen (`*HubScreen`, no header, large title, list of
   `FeatureCard`s) → feature screens under the native header. Param lists and screen-prop
@@ -167,7 +171,7 @@ first run — only do that if asked.
   influencer profiles and change requests are sheets in `components/business/marketing/`.
   Media picking goes through `lib/media.ts` (expo-image-picker); the Analytics report PDF
   and text share through `lib/report.ts` (expo-print + expo-sharing). Wizards elsewhere
-  (promo codes, phone bookings, tier thresholds, profile photos, settings) still call
+  (promo codes, phone bookings, member promotions, profile photos, settings) still call
   `notYet()` with a description of the flow. `NewEventScreen` (Bookings) is the other built
   create flow.
 - **Other shared business components** (in `src/components/business/`): `BottomSheet` (modal
@@ -175,8 +179,7 @@ first run — only do that if asked.
   `react-native-calendars`, time via hour·minute·AM/PM columns, both opened from a
   `SelectField`; dates are `"YYYY-MM-DD"` strings), `motion.tsx` (Reanimated `Reveal` etc.,
   respect reduce-motion; they take `style` only, **never `className`**), `MembershipCard` /
-  `TierBadge` / `Coin` (loyalty visuals; every member gets one standard brand-teal card,
-  not one per tier; `TierBadge`'s metal colours are fixed, not tokens),
+  `Coin` (loyalty visuals; every member gets one standard brand-teal card),
   `map/MapPreview` (keyless Google Maps embed + "Open in Maps").
 - **Platform splits** use the `.web.tsx` suffix (e.g. `map/MapFrame.tsx` uses WebView,
   `MapFrame.web.tsx` an iframe). Keep the web build working — `npm run web` is a supported target.
