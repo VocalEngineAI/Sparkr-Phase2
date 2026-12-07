@@ -9,7 +9,7 @@ import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 
 // Event entry (slide 53): staff scan the ticket QR; a valid ticket is marked as used so it
 // can only be used once. Demo codes: SPK-OMK-1001, SPK-OMK-1002 (valid), SPK-OMK-1003
-// (already used), SPK-SAKE-2001 (Sake Tasting).
+// (valid), SPK-HRW-4001 (already used, Hand Roll Workshop), SPK-SAKE-2001 (Sake Tasting).
 
 type Result =
   | { kind: "valid"; ticket: Ticket }

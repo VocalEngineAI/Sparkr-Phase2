@@ -4,6 +4,7 @@ import { mockReservations, mockWaitlist } from "@sparkr/shared";
 import { Card, FeatureCard, IconCircle, Screen, Text } from "../../../components/business/kit";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 import { useBookings } from "../../../context/BookingsContext";
+import { eventPhase } from "../../../components/business/events/common";
 
 // Bookings: reservations/waitlist and events/tickets together, since both manage customer
 // attendance at scheduled times.
@@ -12,7 +13,8 @@ export default function BookingsHubScreen({ navigation }: BookingsScreenProps<"B
   const today = mockReservations.filter((r) => r.dayOffset === 0 && r.status !== "cancelled");
   const covers = today.reduce((n, r) => n + r.partySize, 0);
   const { events } = useBookings();
-  const published = events.filter((e) => e.status === "published");
+  // On sale and still to come (a published event drops out once its date has passed).
+  const published = events.filter((e) => ["upcoming", "today", "live"].includes(eventPhase(e)));
   const ticketsLeft = published.reduce((n, e) => n + e.ticketsTotal - e.ticketsSold, 0);
 
   return (
