@@ -9,7 +9,7 @@ import { SelectField } from "../../../components/business/Picker";
 import { useToast } from "../../../components/business/Toast";
 import { useBookings } from "../../../context/BookingsContext";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
-import { SPARKR_TICKET_FEE } from "./EventsScreen";
+import { SPARKR_TICKET_FEE } from "../../../components/business/events/common";
 
 // Create an event with tickets (slides 48–49): title, description, date, start and end
 // time, venue name and optional street address, ticket price and how many tickets are on
@@ -22,6 +22,7 @@ type Errors = Partial<Record<"title" | "venue" | "end" | "price" | "quantity", s
 type Sheet = "date" | "start" | "end" | null;
 
 const LATEST = 23 * 60 + 55;
+const hm = (mins: number) => `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
 
 export default function NewEventScreen({ navigation }: BookingsScreenProps<"NewEvent">) {
   const { addEvent } = useBookings();
@@ -85,6 +86,9 @@ export default function NewEventScreen({ navigation }: BookingsScreenProps<"NewE
       title: title.trim(),
       description: description.trim(),
       when: `${formatDate(date)} · ${formatMinutes(start)} – ${formatMinutes(end)}`,
+      date,
+      startTime: hm(start),
+      endTime: hm(end),
       venue: venue.trim(),
       address: address.trim() || undefined,
       status,

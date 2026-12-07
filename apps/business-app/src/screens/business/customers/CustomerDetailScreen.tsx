@@ -98,16 +98,7 @@ export default function CustomerDetailScreen({ route }: CustomersScreenProps<"Cu
 
       <CoinCard balance={c.coins} {...totals} />
 
-<<<<<<< HEAD
-      <Button onPress={() => notYet("Adjust coins", "Add or remove coins with a reason; every change is logged.")}>
-        <Ionicons name="swap-vertical" size={16} color={colors.onPrimary} />
-        <Text>Adjust coins</Text>
-      </Button>
-
-      <Section id="coins" title="Coin history">
-=======
       <Section title="Coin history">
->>>>>>> b5ed81bcc303e9312950be883d2085922d8b7268
         {coins.length === 0 ? (
           <Text className="text-sm text-textMuted">No coin activity yet.</Text>
         ) : (
@@ -164,15 +155,6 @@ export default function CustomerDetailScreen({ route }: CustomersScreenProps<"Cu
         </ListCard>
       </Section>
 
-<<<<<<< HEAD
-      {c.notes ? (
-        <Section id="notes" title="Notes">
-          <Text className="text-sm leading-5">{c.notes}</Text>
-        </Section>
-      ) : null}
-
-=======
->>>>>>> b5ed81bcc303e9312950be883d2085922d8b7268
       {activity.length ? (
         <Section id="activity" title="Visits & activity">
           <ListCard>

@@ -175,12 +175,6 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
   const shown = showAll ? list : list.slice(0, PREVIEW_ROWS);
 
   return (
-<<<<<<< HEAD
-    <Screen jumpLinks={[{ key: "upload", label: "Upload", icon: "cloud-upload-outline" }, { key: "preview", label: "Preview", icon: "eye-outline" }, { key: "welcome", label: "Welcome message", icon: "chatbubble-outline" }, { key: "past", label: "Past imports", icon: "time-outline" }]}>
-      <Section id="upload" title="1. Upload CSV">
-        <View>
-          <Text className="text-sm leading-5">Export a CSV from your current rewards app with these columns:</Text>
-=======
     <Screen>
       {!file ? (
         <Section title="1. Choose your file">
@@ -188,7 +182,6 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
             Export your customers as a CSV from your current rewards app, POS or spreadsheet. Column names don't need to match; you'll
             check them next.
           </Text>
->>>>>>> b5ed81bcc303e9312950be883d2085922d8b7268
           <View className="flex-row flex-wrap gap-2 mt-3">
             {["Name", "Phone", "Email", "Birthday", "Coin balance"].map((c) => (
               <Badge key={c} label={c} />
@@ -205,17 +198,6 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
         </Section>
       ) : (
         <>
-<<<<<<< HEAD
-          <Section id="preview" title="2. Preview" subtitle={file}>
-            <ListCard>
-              {mockImportPreview.map((r, i) => (
-                <ListRow
-                  key={r.email}
-                  title={r.name}
-                  subtitle={`${r.email} · ${r.phone} · ${r.coins} coins`}
-                  chevron={false}
-                  last={i === mockImportPreview.length - 1}
-=======
           <Card>
             <View className="flex-row items-center">
               <IconCircle icon="document-text" tone="primary" size={44} />
@@ -241,7 +223,6 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
                   label={FIELD_LABEL[f]}
                   value={col !== null ? `${file.headers[col]}${sample ? `  ·  e.g. ${sample}` : ""}` : "Not in file"}
                   onPress={() => setEditing(f)}
->>>>>>> b5ed81bcc303e9312950be883d2085922d8b7268
                 />
               );
             })}
@@ -259,32 +240,6 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
             ) : null}
           </Section>
 
-<<<<<<< HEAD
-          <Section id="welcome" title="3. Welcome message">
-            <Segmented
-              options={[
-                ["sms", "SMS"],
-                ["email", "Email"],
-              ]}
-              value={channel}
-              onChange={setChannel}
-              className="mb-3"
-            />
-            <Field
-              label="Welcome message"
-              hint="What customers read when they get their card"
-              value={message}
-              onChangeText={setMessage}
-              multiline
-            />
-            <Text className="text-xs text-textMuted mt-2">
-              The first send is free for up to {FREE_WELCOME_CAP} customers. Each customer gets one channel only.
-            </Text>
-            <Button className="mt-4" size="lg" onPress={importNow}>
-              <Text>Import & send welcome</Text>
-            </Button>
-          </Section>
-=======
           {columnsOk ? (
             <Section title="3. Check customers">
               <StatGrid
@@ -437,7 +392,6 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
               ) : null}
             </Section>
           ) : null}
->>>>>>> b5ed81bcc303e9312950be883d2085922d8b7268
         </>
       )}
 

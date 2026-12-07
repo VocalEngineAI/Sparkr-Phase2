@@ -177,6 +177,9 @@ first run — only do that if asked.
   (promo codes, phone bookings, member promotions, profile photos, settings) still call
   `notYet()` with a description of the flow. `NewEventScreen` (Bookings) is the other built
   create flow.
+  Events use `components/business/events/` (`common.ts`: phase from the event's `date`, countdown,
+  money split; `EventCard` with its `DateTile`/`StatusChip`), so a published event moves to Past
+  on its own once its date has gone.
   Customers → Import Customers is also real: it picks a CSV (expo-document-picker, read with
   expo-file-system's `File`), and `lib/csvImport.ts` parses it, matches the file's columns to
   Sparkr fields, and sorts every row into ready / already a member / repeated / can't import.
