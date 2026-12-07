@@ -34,7 +34,8 @@ These are flagged throughout the proposal as pending discovery or a follow-up ca
 track them before/during build:
 - Exact influencer-campaign fees and limits (case-study research pending)
 - Per-customer influencer bonus (optional, undecided)
-- Membership tier reward percentages (business-set, rules TBC)
+- Business tiers (Sparkr plans): names, prices and which features each tier unlocks
+  (customers have no tiers, decided 2026-12-08)
 - Coin expiry period (1 year proposed, not final)
 - SMS/MMS bundle final pricing
 - Event-influencer commission range and payout timing

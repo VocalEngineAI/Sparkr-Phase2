@@ -6,7 +6,6 @@ import type {
   CustomerImport,
   CustomerSegment,
   MemberPromotion,
-  TierConfig,
   TopUpPackage,
 } from "../types";
 
@@ -18,7 +17,6 @@ export const mockCustomers: Customer[] = [
     email: "maya.r@example.com",
     birthday: "Dec 4",
     coins: 86,
-    tier: "gold",
     lastVisit: "Today",
     visits: 31,
     joined: "Mar 2025",
@@ -34,7 +32,6 @@ export const mockCustomers: Customer[] = [
     email: "jordan.lee@example.com",
     birthday: "Jun 18",
     coins: 12,
-    tier: "silver",
     lastVisit: "Today",
     visits: 14,
     joined: "Jul 2025",
@@ -49,7 +46,6 @@ export const mockCustomers: Customer[] = [
     email: "priya.shah@example.com",
     birthday: "Dec 19",
     coins: 140,
-    tier: "gold",
     lastVisit: "3 days ago",
     visits: 42,
     joined: "Jan 2025",
@@ -65,7 +61,6 @@ export const mockCustomers: Customer[] = [
     email: "d.okafor@example.com",
     birthday: "Sep 2",
     coins: 34,
-    tier: "bronze",
     lastVisit: "2 weeks ago",
     visits: 5,
     joined: "Sep 2025",
@@ -80,7 +75,6 @@ export const mockCustomers: Customer[] = [
     email: "emily.chen@example.com",
     birthday: "Dec 27",
     coins: 58,
-    tier: "silver",
     lastVisit: "1 month ago",
     visits: 11,
     joined: "May 2025",
@@ -95,7 +89,6 @@ export const mockCustomers: Customer[] = [
     email: "lucas.alvarez@example.com",
     birthday: "Apr 11",
     coins: 0,
-    tier: "bronze",
     lastVisit: "4 months ago",
     visits: 2,
     joined: "Jul 2025",
@@ -110,7 +103,6 @@ export const mockCustomers: Customer[] = [
     email: "sofia.rossi@example.com",
     birthday: "Feb 8",
     coins: 22,
-    tier: "bronze",
     lastVisit: "7 months ago",
     visits: 3,
     joined: "Feb 2025",
@@ -125,7 +117,6 @@ export const mockCustomers: Customer[] = [
     email: "kevin.park@example.com",
     birthday: "Oct 30",
     coins: 9,
-    tier: "bronze",
     lastVisit: "Joined 5 weeks ago",
     visits: 1,
     joined: "Oct 2025",
@@ -143,7 +134,7 @@ export const mockSegments: CustomerSegment[] = [
   { id: "seg_5", name: "New but not returned", description: "One visit only, joined 30+ days ago", count: 126 },
   { id: "seg_6", name: "Claimed an offer", description: "Redeemed a deal or voucher in the last 90 days", count: 402 },
   { id: "seg_7", name: "SMS opted in", description: "Can receive SMS and picture messages", count: 986 },
-  { id: "seg_8", name: "Gold & Silver members", description: "Members in the top two tiers", count: 342 },
+  { id: "seg_8", name: "Top spenders", description: "Spent $750+ in the last 12 months", count: 342 },
 ];
 
 export const mockImports: CustomerImport[] = [
@@ -174,15 +165,9 @@ export const mockImportPreview: { name: string; phone: string; email: string; bi
   { name: "Ravi Patel", phone: "(917) 555-0103", email: "ravi.p@example.com", birthday: "1995-07-21", coins: 10 },
 ];
 
-export const mockTiers: TierConfig[] = [
-  { tier: "bronze", threshold: 0, rewardPct: 5, members: 842 },
-  { tier: "silver", threshold: 750, rewardPct: 7.5, members: 291 },
-  { tier: "gold", threshold: 2000, rewardPct: 10, members: 115 },
-];
-
 export const mockMemberPromotions: MemberPromotion[] = [
-  { id: "mp_1", title: "Gold members: free sake on Tuesdays", kind: "weekly", schedule: "Every Tuesday", active: true },
-  { id: "mp_2", title: "Silver+: double coins at lunch", kind: "time_specific", schedule: "Weekdays · 12–3 PM", active: true },
+  { id: "mp_1", title: "Free sake for members on Tuesdays", kind: "weekly", schedule: "Every Tuesday", active: true },
+  { id: "mp_2", title: "Double coins at lunch", kind: "time_specific", schedule: "Weekdays · 12–3 PM", active: true },
   { id: "mp_3", title: "Christmas Eve tasting menu, 15% off", kind: "holiday", schedule: "Dec 24", active: true },
   { id: "mp_4", title: "Daily dessert for birthday month", kind: "daily", schedule: "Birthday month", active: false },
 ];
@@ -217,7 +202,7 @@ export const mockCustomerCoinHistory: CustomerCoinEntry[] = [
   { id: "cc_105", customerId: "c_1", kind: "redeem", coins: 30, bill: 88, date: "Oct 18", month: "October 2026", branch: "Grand St" },
   { id: "cc_106", customerId: "c_1", kind: "earn", coins: 11, bill: 110, date: "Oct 4", month: "October 2026", branch: "Williamsburg" },
   { id: "cc_107", customerId: "c_1", kind: "earn", coins: 20, bill: 205, date: "Sep 27", month: "September 2026", branch: "Grand St" },
-  { id: "cc_108", customerId: "c_1", kind: "bonus", coins: 10, date: "Sep 12", month: "September 2026", note: "Birthday bonus" },
+  { id: "cc_108", customerId: "c_1", kind: "bonus", coins: 10, date: "Sep 12", month: "September 2026", note: "Double coins at lunch" },
 
   // Jordan Lee · 12 coins
   { id: "cc_201", customerId: "c_2", kind: "earn", coins: 4, bill: 44, date: "Nov 30", month: "November 2026", branch: "Grand St", note: "On the $44 paid in cash" },
@@ -231,7 +216,7 @@ export const mockCustomerCoinHistory: CustomerCoinEntry[] = [
   { id: "cc_302", customerId: "c_3", kind: "earn", coins: 22, bill: 215, date: "Nov 20", month: "November 2026", branch: "Grand St" },
   { id: "cc_303", customerId: "c_3", kind: "redeem", coins: 40, bill: 126, date: "Nov 8", month: "November 2026", branch: "Williamsburg" },
   { id: "cc_304", customerId: "c_3", kind: "earn", coins: 18, bill: 176, date: "Oct 24", month: "October 2026", branch: "Grand St" },
-  { id: "cc_305", customerId: "c_3", kind: "bonus", coins: 15, date: "Oct 1", month: "October 2026", note: "Reached Gold tier" },
+  { id: "cc_305", customerId: "c_3", kind: "bonus", coins: 15, date: "Oct 1", month: "October 2026", note: "Double coins at lunch" },
   { id: "cc_306", customerId: "c_3", kind: "earn", coins: 25, bill: 248, date: "Sep 19", month: "September 2026", branch: "Grand St" },
   { id: "cc_307", customerId: "c_3", kind: "earn", coins: 16, bill: 160, date: "Sep 5", month: "September 2026", branch: "Williamsburg" },
 

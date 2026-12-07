@@ -10,7 +10,7 @@ import { Button, ListCard, ListRow, notYet, OptionCard, Screen, Section, Text } 
 
 const GUIDE = [
   ["megaphone-outline", "Running your first influencer campaign"],
-  ["ribbon-outline", "Setting up memberships, tiers and rewards"],
+  ["ribbon-outline", "Setting up memberships, rewards and promotions"],
   ["cash-outline", "Sparkr Coins at the counter"],
   ["calendar-outline", "Reservations, deposits and no-shows"],
   ["ticket-outline", "Selling event tickets"],

@@ -2,7 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import { mockBusiness, mockCoinSettings, mockSegments, mockTiers } from "@sparkr/shared";
+import { mockBusiness, mockCoinSettings, mockMemberPromotions, mockSegments } from "@sparkr/shared";
 import { Button, Card, FeatureCard, IconCircle, Screen, Text, tileTone, type IconName } from "../../../components/business/kit";
 import type { CustomersScreenProps, CustomersStackParamList } from "../../../navigation/businessTypes";
 
@@ -17,20 +17,20 @@ const FEATURES: {
   { route: "Segments", icon: "funnel", title: "Customer Segments", description: "Group members by birthday, check-ins or inactivity, and message them by SMS or picture message." },
   { route: "ImportCustomers", icon: "cloud-upload", title: "Import Customers", description: "Upload CSV files and send welcome messages." },
   { route: "MembershipCards", icon: "card", title: "Memberships & Cards", description: "Manage your business-branded membership card." },
-  { route: "MembershipTiers", icon: "ribbon", title: "Membership Tiers", description: "Bronze, Silver and Gold, plus member promotions." },
+  { route: "MemberPromotions", icon: "pricetags", title: "Member Promotions", description: "Daily, weekly, time-specific and holiday offers for all members." },
   { route: "Coins", icon: "cash", title: "Coins & Rewards", description: "Configure earning rates, redemption and expiry." },
   { route: "CustomerActivity", icon: "pulse", title: "Customer Activity", description: "Membership activity, coins and redemptions." },
 ];
 
 export default function CustomersHubScreen({ navigation }: CustomersScreenProps<"CustomersHub">) {
   const optedIn = mockSegments.find((s) => s.id === "seg_7")?.count ?? 0;
-  const gold = mockTiers.find((t) => t.tier === "gold")?.members ?? 0;
+  const liveOffers = mockMemberPromotions.filter((p) => p.active).length;
 
   const stats = [
     { label: "Members", value: mockBusiness.memberCount.toLocaleString("en-US"), icon: "people" as IconName, tone: "primary" as const },
     { label: "SMS opt-in", value: `${Math.round((optedIn / mockBusiness.memberCount) * 100)}%`, icon: "chatbubble" as IconName, tone: "accent" as const },
     { label: "Coins out", value: mockBusiness.coinsOutstanding.toLocaleString("en-US"), icon: "cash" as IconName, tone: "warning" as const },
-    { label: "Gold", value: String(gold), icon: "ribbon" as IconName, tone: "success" as const },
+    { label: "Offers live", value: String(liveOffers), icon: "pricetags" as IconName, tone: "success" as const },
   ];
 
   return (

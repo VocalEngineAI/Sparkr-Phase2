@@ -31,7 +31,7 @@ reviewed independently. Full feature definitions are in [03](03-business-app-fea
   with one management screen per feature (mock data for Tang Sushie), ticket & coin QR scanners
 - [x] Marketing create/edit flows (campaign builder, new deal/voucher/gift card/post, social
   composer & scheduling, SMS send/schedule/bundles, picture messages, report export)
-- [ ] Remaining business wizards (promo codes, phone booking entry, tier thresholds & promotions,
+- [ ] Remaining business wizards (promo codes, phone booking entry, member promotions,
   profile photos/gallery, account settings)
 - [ ] Influencer side screens
 
@@ -56,7 +56,8 @@ then the influencer side (smaller, reuses shared components: campaigns, messagin
 - One-Tab Add-On: setup form, status tracker
 - Customer Database & Segments: list, filters, segment builder
 - Customer Import: CSV upload flow, welcome message composer
-- Membership & Branded Cards: card designer/preview, tier builder
+- Membership & Branded Cards: card designer/preview (one card for every member)
+- Member Promotions: offers list, new promotion wizard
 - Sparkr Coins & Rewards: rate config, QR scanner (cashier flow), ledger
 - Wallet Top-Up & Gift Cards (business-facing)
 - NFC Entry: tag management (view/status)

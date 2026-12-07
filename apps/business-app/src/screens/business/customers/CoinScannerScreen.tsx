@@ -4,7 +4,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockCoinSettings, mockCustomers, type Customer } from "@sparkr/shared";
 import QrScanner from "../../../components/business/QrScanner";
-import TierBadge from "../../../components/business/TierBadge";
 import { Button, Card, money, Segmented, Text } from "../../../components/business/kit";
 import Field from "../../../components/business/Field";
 import { useToast } from "../../../components/business/Toast";
@@ -91,7 +90,6 @@ function CoinPanel({ member, onDone }: { member: Customer; onDone: () => void })
           <Text className="font-bold text-lg">{member.name}</Text>
           <Text className="text-sm text-textMuted">{member.coins} coins available</Text>
         </View>
-        <TierBadge tier={member.tier} />
       </View>
 
       <Segmented

@@ -32,7 +32,7 @@ import CustomerDetailScreen from "../screens/business/customers/CustomerDetailSc
 import SegmentsScreen from "../screens/business/customers/SegmentsScreen";
 import ImportCustomersScreen from "../screens/business/customers/ImportCustomersScreen";
 import MembershipCardsScreen from "../screens/business/customers/MembershipCardsScreen";
-import MembershipTiersScreen from "../screens/business/customers/MembershipTiersScreen";
+import MemberPromotionsScreen from "../screens/business/customers/MemberPromotionsScreen";
 import CoinsScreen from "../screens/business/customers/CoinsScreen";
 import CoinScannerScreen from "../screens/business/customers/CoinScannerScreen";
 import CustomerActivityScreen from "../screens/business/customers/CustomerActivityScreen";
@@ -107,7 +107,7 @@ function CustomersStack() {
       <Customers.Screen name="Segments" component={SegmentsScreen} options={{ title: "Customer Segments" }} />
       <Customers.Screen name="ImportCustomers" component={ImportCustomersScreen} options={{ title: "Import Customers" }} />
       <Customers.Screen name="MembershipCards" component={MembershipCardsScreen} options={{ title: "Memberships & Cards" }} />
-      <Customers.Screen name="MembershipTiers" component={MembershipTiersScreen} options={{ title: "Membership Tiers" }} />
+      <Customers.Screen name="MemberPromotions" component={MemberPromotionsScreen} options={{ title: "Member Promotions" }} />
       <Customers.Screen name="Coins" component={CoinsScreen} options={{ title: "Coins & Rewards" }} />
       <Customers.Screen name="CoinScanner" component={CoinScannerScreen} options={scanner} />
       <Customers.Screen name="CustomerActivity" component={CustomerActivityScreen} options={{ title: "Customer Activity" }} />
