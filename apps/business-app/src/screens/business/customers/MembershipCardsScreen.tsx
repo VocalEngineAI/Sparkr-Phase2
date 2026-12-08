@@ -1,23 +1,21 @@
 import React, { useState } from "react";
-import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@sparkr/ui";
-import { mockBusiness } from "@sparkr/shared";
+import { mockBusiness, mockCustomers } from "@sparkr/shared";
 import { InfoBanner, ListCard, Screen, Section, SwitchRow, Text } from "../../../components/business/kit";
-import { TIER_COLORS } from "../../../components/business/TierBadge";
+import MembershipCard, { type CardFields } from "../../../components/business/MembershipCard";
+import { memberQrValue } from "../../../lib/memberQr";
 
 // Feature 12: the business-branded virtual card (logo, colours; name, birthday, coin
-// balance, QR, tier). The design is fixed — info can only be added or removed. Joining is
-// free; each business chooses which details it asks for.
+// balance, QR). Every member gets the same standard card. The design is fixed — info can
+// only be added or removed. Joining is free; each business chooses which details it asks for.
 
-type CardField = "name" | "birthday" | "coins" | "tier" | "qr";
+type CardField = keyof CardFields;
 
 export default function MembershipCardsScreen() {
-  const [fields, setFields] = useState<Record<CardField, boolean>>({
+  const sample = mockCustomers[0];
+  const [fields, setFields] = useState<CardFields>({
     name: true,
     birthday: true,
     coins: true,
-    tier: true,
     qr: true,
   });
   const [ask, setAsk] = useState({ name: true, phone: true, email: true, dob: true });
@@ -25,57 +23,34 @@ export default function MembershipCardsScreen() {
   const set = (k: CardField) => (v: boolean) => setFields((f) => ({ ...f, [k]: v }));
 
   return (
-    <Screen>
-      <Section title="Card preview">
-        <View className="bg-primary rounded-card p-5 aspect-[1.6]">
-          <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center gap-2">
-              <View className="w-9 h-9 rounded-full bg-surface items-center justify-center">
-                <Text className="font-extrabold text-sm">TS</Text>
-              </View>
-              <Text className="font-bold text-white">{mockBusiness.name}</Text>
-            </View>
-            {fields.tier ? (
-              <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: TIER_COLORS.gold }}>
-                <Text className="text-xs font-bold">Gold</Text>
-              </View>
-            ) : null}
-          </View>
-
-          <View className="flex-1" />
-
-          <View className="flex-row items-end justify-between">
-            <View>
-              {fields.name ? <Text className="text-xl font-bold text-white">Maya Rodriguez</Text> : null}
-              {fields.birthday ? <Text className="text-xs text-primaryLight mt-0.5">Birthday · Dec 4</Text> : null}
-              {fields.coins ? (
-                <Text className="text-sm font-semibold text-white mt-2">86 coins · $86</Text>
-              ) : null}
-            </View>
-            {fields.qr ? (
-              <View className="bg-surface rounded-xl p-2">
-                <Ionicons name="qr-code" size={44} color={colors.text} />
-              </View>
-            ) : null}
-          </View>
-        </View>
-        <Text className="text-xs text-textMuted mt-2">
-          Uses your logo and brand colour. Updates in real time as coins and tier change.
+    <Screen jumpLinks={[{ key: "preview", label: "Preview", icon: "card-outline" }, { key: "fields", label: "On the card", icon: "text-outline" }, { key: "join", label: "Join details", icon: "person-add-outline" }]}>
+      <Section id="preview" title="Card preview">
+        <MembershipCard
+          businessName={mockBusiness.name}
+          memberName={sample.name}
+          birthday={sample.birthday}
+          coins={sample.coins}
+          memberSince={sample.joined}
+          memberNo="0042 0186"
+          qrValue={memberQrValue(sample.id)}
+          fields={fields}
+        />
+        <Text className="text-xs text-textMuted mt-4 text-center">
+          Every member gets this same card. It updates in real time as their coins change.
         </Text>
       </Section>
 
-      <Section title="Shown on the card">
+      <Section id="fields" title="Shown on the card">
         <ListCard>
           <SwitchRow title="Member name" value={fields.name} onValueChange={set("name")} />
           <SwitchRow title="Birthday" value={fields.birthday} onValueChange={set("birthday")} />
           <SwitchRow title="Coin balance" value={fields.coins} onValueChange={set("coins")} />
-          <SwitchRow title="Tier" value={fields.tier} onValueChange={set("tier")} />
           <SwitchRow title="QR code" description="Scanned at checkout to earn and redeem coins" value={fields.qr} onValueChange={set("qr")} last />
         </ListCard>
         <Text className="text-xs text-textMuted mt-2">Phone numbers are never shown on the card.</Text>
       </Section>
 
-      <Section title="Details you ask for when members join">
+      <Section id="join" title="Details you ask for when members join">
         <ListCard>
           <SwitchRow title="Name" value={ask.name} onValueChange={(v) => setAsk((a) => ({ ...a, name: v }))} />
           <SwitchRow title="Phone" value={ask.phone} onValueChange={(v) => setAsk((a) => ({ ...a, phone: v }))} />

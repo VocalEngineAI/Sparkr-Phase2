@@ -9,7 +9,7 @@ import { compact, money, type IconName } from "../kit";
 // white cards floating on the cream page. The keys below keep the role names the components use.
 
 export const D = {
-  blue: colors.primary,
+  blue: colors.primaryDeep,
   blueDark: colors.primaryDark,
   blueTint: colors.primaryTint,
   green: colors.green,

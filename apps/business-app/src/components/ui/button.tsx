@@ -10,13 +10,13 @@ const buttonVariants = cva(
   cn(
     "group shrink-0 flex-row items-center justify-center gap-2 rounded-full shadow-none",
     Platform.select({
-      web: "focus-visible:border-primary focus-visible:ring-primary/40 aria-invalid:ring-warning/20 aria-invalid:border-warning whitespace-nowrap outline-none transition-all focus-visible:ring-[3px] disabled:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+      web: "focus-visible:border-primaryDeep focus-visible:ring-primaryDeep/40 aria-invalid:ring-warning/20 aria-invalid:border-warning whitespace-nowrap outline-none transition-all focus-visible:ring-[3px] disabled:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
     })
   ),
   {
     variants: {
       variant: {
-        default: cn("bg-primary active:bg-primaryDark", Platform.select({ web: "hover:bg-primaryDark" })),
+        default: cn("bg-primaryDeep active:bg-primaryDark", Platform.select({ web: "hover:bg-primaryDark" })),
         destructive: cn("bg-warning active:bg-warning/90", Platform.select({ web: "hover:bg-warning/90" })),
         outline: cn("border-border bg-surface active:bg-muted border", Platform.select({ web: "hover:bg-muted" })),
         secondary: cn("bg-primaryTint active:bg-primaryTint/70", Platform.select({ web: "hover:bg-primaryTint/70" })),
@@ -45,10 +45,10 @@ const buttonTextVariants = cva(
         default: "text-white",
         destructive: "text-white",
         outline: cn("text-text group-active:text-text", Platform.select({ web: "group-hover:text-text" })),
-        secondary: "text-primary",
+        secondary: "text-primaryDeep",
         ghost: "text-text group-active:text-text",
         link: cn(
-          "text-primary group-active:underline",
+          "text-primaryDeep group-active:underline",
           Platform.select({ web: "underline-offset-4 hover:underline group-hover:underline" })
         ),
       },

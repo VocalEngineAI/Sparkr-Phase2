@@ -30,15 +30,15 @@ export default function OneTabScreen() {
   const live = page.status === "live";
 
   return (
-    <Screen>
-      <Card tone={live ? "primary" : "surface"}>
+    // The status card is a white card floating over the band's bottom edge, like the
+    // sample's hero cards; the badge carries the state colour.
+    <Screen jumpLinks={[{ key: "status", label: "Status", icon: "checkmark-circle-outline" }, { key: "edit", label: "Edit page", icon: "create-outline" }, { key: "nfc", label: "NFC tags", icon: "radio-outline" }]} overlap>
+      <Card>
         <View className="flex-row items-center justify-between">
-          <Text className={cn("font-bold text-lg", live && "text-white")}>
-            {live ? "Your page is live" : "In review"}
-          </Text>
-          <Badge label={live ? "Live" : "Pending"} tone={live ? "accent" : "neutral"} />
+          <Text className="font-bold text-lg">{live ? "Your page is live" : "In review"}</Text>
+          <Badge label={live ? "Live" : "Pending"} tone={live ? "success" : "neutral"} />
         </View>
-        <Text className={cn("text-sm mt-1", live ? "text-primaryLight" : "text-textMuted")}>{page.url}</Text>
+        <Text className="text-sm mt-1 text-textMuted">{page.url}</Text>
         {live ? (
           <Button variant="secondary" size="sm" className="self-start mt-3" onPress={() => notYet("Open page")}>
             <Ionicons name="open-outline" size={15} color={colors.text} />
@@ -47,7 +47,7 @@ export default function OneTabScreen() {
         ) : null}
       </Card>
 
-      <Section title="Approval status">
+      <Section id="status" title="Approval status">
         <View>
           {page.steps.map((s, i) => (
             <View key={s.label} className="flex-row">
@@ -74,7 +74,7 @@ export default function OneTabScreen() {
         </View>
       </Section>
 
-      <Section title="Edit landing page">
+      <Section id="edit" title="Edit landing page">
         <ListCard>
           {(
             [
@@ -99,7 +99,7 @@ export default function OneTabScreen() {
       </Section>
 
       {live ? (
-        <Section title="NFC tags">
+        <Section id="nfc" title="NFC tags">
           <ListCard>
             {page.nfcTags.map((t, i) => (
               <ListRow

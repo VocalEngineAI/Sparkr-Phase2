@@ -1,6 +1,6 @@
-// Customers: Features 10–14 (database & segments, import, membership cards, tiers, coins).
-
-export type MembershipTier = "bronze" | "silver" | "gold";
+// Customers: Features 10–14 (database & segments, import, membership card, member promotions, coins).
+// Customers have no tiers: every member gets the same card. Tiers belong to businesses (their
+// Sparkr plan), which is not built yet.
 
 export type Customer = {
   id: string;
@@ -9,16 +9,14 @@ export type Customer = {
   email: string;
   birthday: string;
   coins: number;
-  tier: MembershipTier;
   lastVisit: string;
   visits: number;
   joined: string;
   /** SMS consent, tracked per customer (Feature 10). */
   smsOptIn: boolean;
   source: "app" | "nfc" | "import" | "influencer";
-  /** Spend over the last 12 months, which drives tiers. */
+  /** Spend over the last 12 months. */
   spend12m: number;
-  notes?: string;
 };
 
 export type CustomerSegment = {
@@ -39,20 +37,44 @@ export type CustomerImport = {
   welcomeSent: number;
 };
 
-export type TierConfig = {
-  tier: MembershipTier;
-  /** 12-month spend needed to reach the tier. */
-  threshold: number;
-  rewardPct: number;
-  members: number;
-};
+export type MemberPromotionKind = "daily" | "weekly" | "time_specific" | "holiday" | "birthday";
 
+/** What a member gets. */
+export type MemberOffer =
+  | { type: "percent_off"; value: number }
+  | { type: "amount_off"; value: number }
+  | { type: "free_item"; item: string }
+  | { type: "bonus_coins"; value: number }
+  | { type: "coin_multiplier"; value: number };
+
+/**
+ * A member offer (Feature 13). Every member sees the same offers; there are no customer tiers.
+ * The schedule fields used depend on the kind: daily (optional hours), weekly (days, optional
+ * hours), time-specific (days + hours), holiday (dates), birthday (a window round each
+ * member's birthday).
+ */
 export type MemberPromotion = {
   id: string;
   title: string;
-  kind: "daily" | "weekly" | "time_specific" | "holiday";
-  schedule: string;
+  kind: MemberPromotionKind;
+  /** Switched on by the business. Holiday offers also start and end on their dates. */
   active: boolean;
+  offer: MemberOffer;
+  /** Weekdays it runs, 0 = Sunday (weekly, time-specific). */
+  days?: number[];
+  /** Hours it runs, "HH:MM" 24-hour (required for time-specific, optional for daily / weekly). */
+  startTime?: string;
+  endTime?: string;
+  /** "YYYY-MM-DD" (holiday). */
+  startDate?: string;
+  endDate?: string;
+  birthdayWindow?: "day" | "week" | "month";
+  minSpend?: number;
+  /** Send members a push notification when it starts. */
+  notify: boolean;
+  /** Last 30 days: times used, and sales on the bills it was used on. */
+  redemptions: number;
+  revenue: number;
 };
 
 export type CoinLedgerEntry = {
@@ -62,6 +84,27 @@ export type CoinLedgerEntry = {
   coins: number;
   bill?: number;
   time: string;
+};
+
+/**
+ * One movement in a member's coin balance, for their history on the customer page. Newest
+ * first; the running balance is worked out from the member's current `coins`.
+ */
+export type CustomerCoinEntry = {
+  id: string;
+  customerId: string;
+  /** earn = on a bill · redeem = paid part of a bill · expire = unused for 12 months · bonus = welcome / birthday / member promotion. */
+  kind: "earn" | "redeem" | "expire" | "bonus";
+  coins: number;
+  /** The bill the coins were earned on or paid towards. */
+  bill?: number;
+  /** Display date, e.g. "Nov 30". */
+  date: string;
+  /** Month group, e.g. "November 2026". */
+  month: string;
+  branch?: "Grand St" | "Williamsburg";
+  /** Short reason, used for bonuses and expiries. */
+  note?: string;
 };
 
 /** Customer wallet top-up package (opt-in per business, slide 36). */

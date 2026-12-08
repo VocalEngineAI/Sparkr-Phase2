@@ -63,9 +63,16 @@ export type BusinessEvent = {
   id: string;
   title: string;
   description: string;
-  /** Display label, e.g. "Sat, Dec 6 · 8:00 PM". */
+  /** Display label, e.g. "Sat, Dec 12 · 8:00 PM". */
   when: string;
+  /** The day it happens, "YYYY-MM-DD", for countdowns, sorting and the date tile. */
+  date: string;
+  /** "HH:MM", 24-hour. */
+  startTime: string;
+  endTime?: string;
   venue: string;
+  /** Street address, optional; when set the event shows a map and directions. */
+  address?: string;
   status: "published" | "draft" | "past";
   ticketsSold: number;
   ticketsTotal: number;
@@ -102,4 +109,9 @@ export type Ticket = {
   holder: string;
   status: "valid" | "used";
   usedAt?: string;
+  /** When it was bought, e.g. "Dec 7". */
+  boughtAt?: string;
+  promoCode?: string;
+  /** The influencer whose code or link sold it. */
+  referredBy?: string;
 };

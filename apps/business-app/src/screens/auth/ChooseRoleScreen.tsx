@@ -6,16 +6,12 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import Store from "lucide-react-native/icons/store";
 import Camera from "lucide-react-native/icons/camera";
 import type { LucideIcon } from "lucide-react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { colors, shadows } from "@sparkr/ui";
 import type { AuthRole, AuthStackParamList } from "../../navigation/AuthNavigator";
 import AuthShell from "../../components/auth/AuthShell";
 import PrimaryButton from "../../components/auth/PrimaryButton";
 import FooterLink from "../../components/auth/FooterLink";
-import { Button } from "../../components/ui/button";
 import { Text } from "../../components/ui/text";
-import { toneColors, type Tone } from "../../components/business/kit";
-import { cn } from "../../lib/utils";
+import { CheckCircle, OptionCard, toneColors, type Tone } from "../../components/business/kit";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "ChooseRole">;
 
@@ -66,17 +62,13 @@ export default function ChooseRoleScreen({ navigation }: Props) {
           const selected = r.value === role;
           const c = toneColors(r.tone);
           return (
-            <Button
+            <OptionCard
               key={r.value}
-              variant="ghost"
+              selected={selected}
+              pad="p-5"
               onPress={() => setRole(r.value)}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              className={cn(
-                "h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-5 border-2 active:bg-surface active:opacity-90",
-                selected ? "border-primary" : "border-transparent"
-              )}
-              style={shadows.card}
             >
               <View className="w-14 h-14 rounded-2xl items-center justify-center mr-4" style={{ backgroundColor: c.bg }}>
                 <r.icon size={26} strokeWidth={1.75} color={c.fg} />
@@ -85,12 +77,8 @@ export default function ChooseRoleScreen({ navigation }: Props) {
                 <Text className="text-lg font-bold mb-0.5">{r.label}</Text>
                 <Text className="text-[13px] text-textMuted leading-[18px]">{r.body}</Text>
               </View>
-              <View
-                className={cn("w-6 h-6 rounded-full items-center justify-center ml-3 border-2", selected ? "bg-primary border-primary" : "border-border")}
-              >
-                {selected ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
-              </View>
-            </Button>
+              <CheckCircle on={selected} />
+            </OptionCard>
           );
         })}
       </View>

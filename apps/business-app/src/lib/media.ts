@@ -6,9 +6,15 @@ import * as ImagePicker from "expo-image-picker";
 // (and whether it's a video) or null when the user backs out. Uploads come with the backend;
 // for now the local URI is shown straight back in the UI.
 
-export type PickedMedia = { uri: string; kind: "photo" | "video" };
+export type PickedMedia = {
+  uri: string;
+  kind: "photo" | "video";
+  /** Pixel size when the picker reports it (0 when it doesn't, e.g. some Android videos). */
+  width: number;
+  height: number;
+};
 
-export async function pickMedia(options: { video?: boolean } = {}): Promise<PickedMedia | null> {
+export async function pickMedia(options: { video?: boolean; /** System crop step; off when the caller has its own framing UI. */ edit?: boolean } = {}): Promise<PickedMedia | null> {
   const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) {
     Alert.alert("Photos access needed", "Allow Sparkr to use your photos in Settings to add a picture.", [
@@ -19,12 +25,12 @@ export async function pickMedia(options: { video?: boolean } = {}): Promise<Pick
   }
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: options.video ? ["images", "videos"] : ["images"],
-    allowsEditing: !options.video,
+    allowsEditing: options.edit ?? !options.video,
     aspect: [4, 3],
     quality: 0.85,
     videoMaxDuration: 60,
   });
   if (result.canceled || !result.assets[0]) return null;
   const a = result.assets[0];
-  return { uri: a.uri, kind: a.type === "video" ? "video" : "photo" };
+  return { uri: a.uri, kind: a.type === "video" ? "video" : "photo", width: a.width ?? 0, height: a.height ?? 0 };
 }

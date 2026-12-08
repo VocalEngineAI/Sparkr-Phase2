@@ -108,6 +108,7 @@ export default function AnalyticsScreen() {
 
   return (
     <Screen
+      jumpLinks={[{ key: "offers", label: "Offers", icon: "pricetags-outline" }, { key: "numbers", label: "Key numbers", icon: "stats-chart-outline" }, { key: "influencers", label: "Influencers", icon: "megaphone-outline" }]}
       bandContent={
         <Segmented
           onBand
@@ -132,7 +133,7 @@ export default function AnalyticsScreen() {
               <Text className="text-sm font-semibold">{periodLabel}</Text>
               <Ionicons name="chevron-down" size={14} color={colors.textMuted} />
             </Button>
-            <Text className={`text-lg font-extrabold ${metric === "revenue" ? "text-coral" : "text-primary"}`}>{fmt(total)}</Text>
+            <Text className={`text-lg font-extrabold ${metric === "revenue" ? "text-coral" : "text-primaryDeep"}`}>{fmt(total)}</Text>
           </View>
           <View className="mt-4">
             <BarChart data={data} labels={labels} series={SERIES} highlight={data.length - 1} />
@@ -153,7 +154,7 @@ export default function AnalyticsScreen() {
           ))}
         </View>
 
-        <Section title="Offers, deals & vouchers">
+        <Section id="offers" title="Offers, deals & vouchers">
           <ListCard>
             {mockOfferPerformance.map((o, i) => (
               <ListRow
@@ -170,18 +171,18 @@ export default function AnalyticsScreen() {
           </ListCard>
         </Section>
 
-        <Section title="Key numbers" subtitle={periodLabel}>
+        <Section id="numbers" title="Key numbers" subtitle={periodLabel}>
           <StatGrid items={mockAnalyticsKpis.map((k) => ({ label: k.label, value: k.value, changePct: k.changePct }))} />
         </Section>
 
-        <Section title="Influencer results" subtitle="by unique code">
+        <Section id="influencers" title="Influencer results" subtitle="by unique code">
           <ListCard>
             {mockInfluencerPerformance.map((p, i) => (
               <ListRow
                 key={p.id}
                 tile={
                   <View className="w-[42px] h-[42px] rounded-2xl bg-primaryTint items-center justify-center">
-                    <Text className="text-xs font-bold text-primary">{p.code.slice(0, 4)}</Text>
+                    <Text className="text-xs font-bold text-primaryDeep">{p.code.slice(0, 4)}</Text>
                   </View>
                 }
                 title={p.handle}

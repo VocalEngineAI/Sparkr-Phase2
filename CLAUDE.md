@@ -72,19 +72,36 @@ first run — only do that if asked.
 - **Unbuilt screens** render `src/components/PlaceholderScreen.tsx` with an `upcoming`
   list taken from `docs/10-frontend-phase-plan.md`; replace it when building the feature.
 - **Styling** is NativeWind `className` using the token names from `packages/ui/theme.js`
-  (`bg-primary`, `text-textMuted`, `bg-surface`, …). The visual language is the reference in
-  `sample.jpeg` (repo root): cream page (`background` `#FBF5EC`), periwinkle blue
-  (`primary` `#5D78E3`) for header bands, pill buttons and active states, white floating
-  cards (`surface` + `shadows.card`), soft fills inside cards (`muted`), and coral / peach /
-  green (`coral`, `peach`, `green`, each with a `*Tint`) as accents and status colours. Text is
-  ink (`text`), secondary text `textMuted`. `linen` / `navy` / `amber` are legacy aliases only.
+  (`bg-primary`, `text-textMuted`, `bg-surface`, …). The layout language is the reference in
+  `sample.jpeg` (repo root); the colours come from the Sparkr brand — the app tile's cyan →
+  blue gradient and the star mascot (`apps/business-app/assets/brand/`). Cream page
+  (`background` `#FBF5EC`), white floating cards (`surface` + `shadows.card`), soft fills
+  inside cards (`muted`), and the mascot's gold / cheek coral / green (`gold`, `coral`,
+  `green`, each with a `*Tint`) as accents and status colours. Text is ink (`text`),
+  secondary text `textMuted`.
+  **The brand colour is a three-stop ramp off the logo**, not one swatch: `primary` / `teal`
+  `#06C3D6` (bright cyan) → `primaryDeep` / `tealDeep` `#0B86D8` → `deepBlue` `#0A6BF5`.
+  Which one you reach for is decided by what sits on it, so pick deliberately:
+  `primary` only where the colour is a **fill** with nothing small on top (band tops,
+  progress fills, switch tracks, dots, illustration panels, chart bars, the splash);
+  `primaryDeep` wherever it carries **white text** (the default `Button`, native headers,
+  badges, selected pills, chat bubbles, avatars) or **is** text / a small icon / a 1–2px
+  rule on a light surface (`text-primaryDeep`, `border-primaryDeep`, `toneColors("primary")`,
+  tab-bar active tint); `deepBlue` as the bottom of every band gradient and for cool accents.
+  `cyan` `#1DE8E0` is the brightest corner of the tile, for highlights and sparkles.
+  `blue*` and `peach*` are aliases for `teal*` and `gold*` kept from the old palette;
+  `linen` / `navy` / `amber` are legacy aliases only.
   For non-className props (tab tints, SVG, shadows) import `colors`, `shadows`, `radii` from
   `@sparkr/ui`. `theme.js` is plain JS on purpose so `tailwind.config.js` can `require()` it —
   keep it JS and update `theme.d.ts` alongside.
-- **Page anatomy:** every signed-in screen opens on a blue `HeaderBand` with rounded bottom
-  corners and `Doodles` (little shapes). Hub screens draw the big white title in it; stack
-  screens sit under the blue native header and get the band's tail. A `hero` card floats over
-  the band edge (the sample's balance card). Signed-out screens use `AuthShell`: blue band,
+- **Page anatomy:** every signed-in screen opens on a `HeaderBand` with rounded bottom
+  corners and `Doodles` (little shapes). The band is painted with the logo's gradient
+  (`bandGradient()` in `kit.tsx` + `expo-linear-gradient`), fading into `deepBlue` at the
+  bottom edge where the title sits. Hub screens have no native header so their band runs the
+  whole ramp from the bright `primary`; stack screens sit under the solid `primaryDeep`
+  native header and their band picks the ramp up from there, so the seam is invisible — a
+  bare tail (`compact`) is flat `primaryDeep`. A `hero` card floats over the band edge (the
+  sample's balance card). Signed-out screens use `AuthShell`, which runs the same gradient:
   white card with underlined `IconField`s, social pills and footer link on the cream page.
 - **Cards = tappable or expandable; everything else flat.** Anything you can tap or expand is
   its own white card (a `ListRow` with `onPress`, `FeatureCard`, FAQ items, review and deal
@@ -98,6 +115,12 @@ first run — only do that if asked.
   `mocks/*.ts` (business, home, marketing, customers, bookings, account), re-exported by the
   `types.ts` / `mocks.ts` barrels. The demo business is **Tang Sushie** (NYC sushi
   restaurant, owner Kenny Moy) — keep new business-side mocks consistent with it.
+- **Tiers are for businesses, not customers.** Customers have no Bronze/Silver/Gold or any
+  other tier: every member of a business gets the same card and the same offers. Tiers will be
+  business plans that unlock different features; they are not designed yet, so don't build
+  them or add customer tiers back. Member Promotions holds the member offers; the same screen is
+  registered in both the Marketing and Customers stacks, with its offers in
+  `context/MemberPromotionsContext.tsx` so both tabs (and both hubs' counts) stay in step.
 - **Business tabs** are Home · Marketing · Customers · Bookings · More. Every tab except
   Home is a native stack: a hub screen (`*HubScreen`, no header, large title, list of
   `FeatureCard`s) → feature screens under the native header. Param lists and screen-prop
@@ -105,20 +128,30 @@ first run — only do that if asked.
   `src/screens/business/{marketing,customers,bookings,more}/`. Cross-tab links use
   `navigate("<Tab>", { screen, initial: false })` so the hub stays underneath.
 - **Business UI kit:** `src/components/business/kit.tsx` — build business screens from it:
-  shells `Screen` (props `hub`, `title`, `hero`, `bandContent`), `HeaderBand`, `Page`,
-  `Section`; surfaces `Card` (tones white / tint / primary / accent / warning), `ListCard` (flat row group),
+  shells `Screen` (props `hub`, `title`, `hero`, `bandContent`, `overlap`, and `jumpLinks` —
+  the row of section chips under the band; each `Section` with a matching `id` is a scroll
+  target, as on the Google screen), `HeaderBand`, `Page`, `Section`; surfaces `Card` (tones white / tint / primary / accent / warning — use it rather
+  than hand-writing `bg-surface rounded-card`), `OptionCard` (the one tappable/selectable white
+  card: pickers, FAQ rows, platform toggles, post cards; `selected` draws the brand ring,
+  `column` stacks, `pad` retunes padding) with `CheckCircle` for its trailing tick,
+  `ListCard` (flat row group),
   `Badge`, `IconCircle`, `IconTile`, `Avatar`, `InfoBanner`, `ProgressBar`, `Dots`,
   `Doodles`; stats `StatTile`, `StatGrid`, `StatStrip`, `ColorTile`, `BarChart`, `Trend`;
-  rows & controls `ListRow`, `SwitchRow`, `Toggle`, `Segmented` (`onBand` for the blue band),
+  rows & controls `ListRow`, `SwitchRow`, `Toggle`, `Segmented` (`onBand` for the teal band),
   `Chips`, `FeatureCard`, `ActionCircle`, `EmptyState`, `LinkButton`, `Actions`,
   `useHeaderButton`; helpers `money`, `compact`, `initialsOf`, `toneColors`, `tileTone`,
-  `notYet`. Tones are `primary | accent | warning | success | neutral` (blue / peach / coral /
+  `notYet`. Tones are `primary | accent | warning | success | neutral` (teal / gold / coral /
   green / grey). `QrScanner.tsx` is the shared camera scanner (ticket entry + cashier coins).
   Everything tappable is the ui `Button` (pill; variants default / secondary / outline /
-  ghost / destructive) or a native RN control (`Switch`, `TextInput` via ui `Input`) — don't
-  hand-style `Pressable`s. Icons come from `@expo/vector-icons` (Ionicons).
+  ghost / destructive), an `OptionCard`/`FeatureCard`/`ListRow`, a `LinkButton` (standalone
+  text link) or `FooterLink` (prompt + action in one line, `onBand` for the white version),
+  or a native RN control (`Switch`, `TextInput` via ui `Input`) — don't hand-style
+  `Pressable`s. A raw `Pressable` is only right for a backdrop scrim, a chart hit target or
+  an inline affordance inside a field, and those say so in a comment. Icons come from `@expo/vector-icons` (Ionicons).
   The Deals (`deals/common.ts` `D`) and Google (`google.tsx` `G`) sub-kits are palettes
-  derived from the same theme tokens; don't put raw hex values in screens.
+  derived from the same theme tokens; don't put raw hex values in screens. Google-styled
+  screens use the G kit's own surfaces — `GCard`, and `GTapCard` for a tappable one — rather
+  than reaching into the Sparkr kit, so the two design languages stay apart.
 - **Text fields:** `components/business/Field.tsx` is the one text input. The `label` sits in
   the field while empty and lifts on focus; pass a `hint` (example text, e.g.
   "name@example.com") that appears once it lifts, and `helper` / `error` for the line beneath.
@@ -141,8 +174,26 @@ first run — only do that if asked.
   influencer profiles and change requests are sheets in `components/business/marketing/`.
   Media picking goes through `lib/media.ts` (expo-image-picker); the Analytics report PDF
   and text share through `lib/report.ts` (expo-print + expo-sharing). Wizards elsewhere
-  (promo codes, phone bookings, tier thresholds, profile photos, settings) still call
-  `notYet()` with a description of the flow.
+  (promo codes, phone bookings, member promotions, profile photos, settings) still call
+  `notYet()` with a description of the flow. `NewEventScreen` (Bookings) is the other built
+  create flow.
+  Events use `components/business/events/` (`common.ts`: phase from the event's `date`, countdown,
+  money split; `EventCard` with its `DateTile`/`StatusChip`), so a published event moves to Past
+  on its own once its date has gone.
+  Customers → Import Customers is also real: it picks a CSV (expo-document-picker, read with
+  expo-file-system's `File`), and `lib/csvImport.ts` parses it, matches the file's columns to
+  Sparkr fields, and sorts every row into ready / already a member / repeated / can't import.
+- **Other shared business components** (in `src/components/business/`): `BottomSheet` (modal
+  sheet with a keyboard-safe `footer`; base for sheets/pickers), `DateTimeSheets` (date via
+  `react-native-calendars`, time via hour·minute·AM/PM columns, both opened from a
+  `SelectField`; dates are `"YYYY-MM-DD"` strings), `motion.tsx` (Reanimated `Reveal` etc.,
+  respect reduce-motion; they take `style` only, **never `className`**), `MembershipCard` /
+  `Coin` (loyalty visuals; every member gets one standard brand-teal card),
+  `map/MapPreview` (keyless Google Maps embed + "Open in Maps").
+- **Platform splits** use the `.web.tsx` suffix (e.g. `map/MapFrame.tsx` uses WebView,
+  `MapFrame.web.tsx` an iframe). Keep the web build working — `npm run web` is a supported target.
+- The influencer side is mostly placeholders (`screens/influencer/`) until Phase 1 business
+  screens are done.
 
 ## Docs index
 

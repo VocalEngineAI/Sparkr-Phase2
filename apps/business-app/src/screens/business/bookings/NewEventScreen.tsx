@@ -1,45 +1,47 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
-import { mockBranches, type BusinessEvent } from "@sparkr/shared";
+import { mockBranches, type Branch, type BusinessEvent } from "@sparkr/shared";
 import Field from "../../../components/business/Field";
-import { Button, Card, Chips, InfoBanner, money, Screen, Section, Text } from "../../../components/business/kit";
+import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "../../../components/business/DateTimeSheets";
+import { Button, Card, InfoBanner, money, Screen, Section, Text } from "../../../components/business/kit";
+import MapPreview from "../../../components/business/map/MapPreview";
+import { SelectField } from "../../../components/business/Picker";
 import { useToast } from "../../../components/business/Toast";
 import { useBookings } from "../../../context/BookingsContext";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
-import { SPARKR_TICKET_FEE } from "./EventsScreen";
+import { SPARKR_TICKET_FEE } from "../../../components/business/events/common";
 
-// Create an event with tickets (slides 48–49): title, description, date, start time,
-// venue, ticket price and how many tickets are on sale. Save as a private draft or publish
-// straight to the customer app. Promo codes and influencer promotion are added from the
-// event's page afterwards. Date and time are picked from chips so the label is always valid.
+// Create an event with tickets (slides 48–49): title, description, date, start and end
+// time, venue name and optional street address, ticket price and how many tickets are on
+// sale. Date opens a calendar and times open a time picker (DateTimeSheets). An address
+// shows a live map preview, and the event page then shows the map with directions. Save as
+// a private draft or publish straight to the customer app. Promo codes and influencer
+// promotion are added from the event's page afterwards.
 
-const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const TIMES = ["12:00 PM", "2:00 PM", "5:00 PM", "6:00 PM", "7:00 PM", "7:30 PM", "8:00 PM", "9:00 PM"] as const;
+type Errors = Partial<Record<"title" | "venue" | "end" | "price" | "quantity", string>>;
+type Sheet = "date" | "start" | "end" | null;
 
-type Errors = Partial<Record<"title" | "price" | "quantity", string>>;
+const LATEST = 23 * 60 + 55;
+const hm = (mins: number) => `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
 
 export default function NewEventScreen({ navigation }: BookingsScreenProps<"NewEvent">) {
   const { addEvent } = useBookings();
   const toast = useToast();
 
-  // The next four weeks, starting a week out (time to sell tickets).
-  const dates = useMemo(
-    () =>
-      Array.from({ length: 28 }, (_, i) => {
-        const d = new Date();
-        d.setDate(d.getDate() + 7 + i);
-        const label = `${WEEKDAY[d.getDay()]}, ${MONTH[d.getMonth()]} ${d.getDate()}`;
-        return [label, label] as const;
-      }),
-    []
-  );
-
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [date, setDate] = useState<string>(dates[0][0]);
-  const [time, setTime] = useState<(typeof TIMES)[number]>("7:00 PM");
-  const [venue, setVenue] = useState(mockBranches[0].name);
+  // Default a week out, giving time to sell tickets.
+  const [date, setDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 7);
+    return isoDate(d);
+  });
+  const [start, setStart] = useState(19 * 60); // 7:00 PM
+  const [end, setEnd] = useState(22 * 60); // 10:00 PM
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [venue, setVenue] = useState("");
+  const [address, setAddress] = useState("");
+  const [mapAddress, setMapAddress] = useState("");
   const [price, setPrice] = useState("");
   const [quantity, setQuantity] = useState("");
   const [errors, setErrors] = useState<Errors>({});
@@ -48,9 +50,31 @@ export default function NewEventScreen({ navigation }: BookingsScreenProps<"NewE
   const qtyNum = Number(quantity.replace(/[^0-9]/g, ""));
   const fee = priceNum * SPARKR_TICKET_FEE;
 
+  // Only redraw the map once typing pauses, and only for something address-shaped.
+  useEffect(() => {
+    const t = setTimeout(() => setMapAddress(address.trim().length >= 6 ? address.trim() : ""), 700);
+    return () => clearTimeout(t);
+  }, [address]);
+
+  const fillFromBranch = (b: Branch) => {
+    setVenue(b.name);
+    setAddress(b.address);
+    setErrors((e) => ({ ...e, venue: undefined }));
+  };
+
+  // Moving the start keeps the event's length, so the end stays sensible.
+  const changeStart = (mins: number) => {
+    const length = Math.max(30, end - start);
+    setStart(mins);
+    setEnd(Math.min(mins + length, LATEST));
+    setErrors((e) => ({ ...e, end: undefined }));
+  };
+
   const validate = () => {
     const e: Errors = {};
     if (!title.trim()) e.title = "Give the event a name";
+    if (!venue.trim()) e.venue = "Where is it? e.g. your restaurant or another venue";
+    if (end <= start) e.end = "End time must be after the start time";
     if (!price.trim() || !(priceNum > 0)) e.price = "Enter a ticket price above $0";
     if (!quantity.trim() || !(qtyNum > 0)) e.quantity = "How many tickets are on sale?";
     setErrors(e);
@@ -61,8 +85,12 @@ export default function NewEventScreen({ navigation }: BookingsScreenProps<"NewE
     const created = addEvent({
       title: title.trim(),
       description: description.trim(),
-      when: `${date} · ${time}`,
-      venue,
+      when: `${formatDate(date)} · ${formatMinutes(start)} – ${formatMinutes(end)}`,
+      date,
+      startTime: hm(start),
+      endTime: hm(end),
+      venue: venue.trim(),
+      address: address.trim() || undefined,
       status,
       ticketsSold: 0,
       ticketsTotal: qtyNum,
@@ -91,40 +119,48 @@ export default function NewEventScreen({ navigation }: BookingsScreenProps<"NewE
   };
 
   return (
-    <Screen>
-      <Section title="Event details">
+    <Screen jumpLinks={[{ key: "details", label: "Details", icon: "create-outline" }, { key: "date", label: "Date & time", icon: "calendar-outline" }, { key: "venue", label: "Venue", icon: "location-outline" }, { key: "tickets", label: "Tickets", icon: "ticket-outline" }]}>
+      <Section id="details" title="Event details">
         <View className="gap-4">
           <Field label="Event name" hint="e.g. Omakase Night" value={title} onChangeText={setTitle} error={errors.title} />
           <Field label="Description" hint="What guests get, menu, dress code…" value={description} onChangeText={setDescription} multiline />
         </View>
       </Section>
 
-      <Section title="Date">
-        <Chips options={dates} value={date} onChange={setDate} />
-      </Section>
-
-      <Section title="Start time">
-        <Chips options={TIMES.map((t) => [t, t] as const)} value={time} onChange={setTime} />
-      </Section>
-
-      <Section title="Venue">
-        <View className="flex-row gap-2">
-          {mockBranches.map((b) => (
-            <Button
-              key={b.id}
-              size="sm"
-              variant={venue === b.name ? "default" : "secondary"}
-              className="flex-1"
-              onPress={() => setVenue(b.name)}
-              accessibilityState={{ selected: venue === b.name }}
-            >
-              <Text numberOfLines={1}>{b.name.replace("Tang Sushie · ", "")}</Text>
-            </Button>
-          ))}
+      <Section id="date" title="Date & time">
+        <View className="gap-4">
+          <SelectField label="Date" value={formatDate(date)} onPress={() => setSheet("date")} />
+          <View className="flex-row gap-5">
+            <SelectField className="flex-1" label="Starts" value={formatMinutes(start)} onPress={() => setSheet("start")} />
+            <SelectField className="flex-1" label="Ends" value={formatMinutes(end)} onPress={() => setSheet("end")} />
+          </View>
+          {errors.end ? <Text className="text-xs text-coral -mt-2">{errors.end}</Text> : null}
         </View>
       </Section>
 
-      <Section title="Tickets">
+      <Section id="venue" title="Venue">
+        <View className="gap-4">
+          <Field label="Venue name" hint="e.g. Tang Sushie, or a rooftop bar" value={venue} onChangeText={setVenue} error={errors.venue} />
+          <Field
+            label="Address (optional)"
+            hint="Street, city"
+            icon="location-outline"
+            value={address}
+            onChangeText={setAddress}
+            helper="Add an address to show the event on the map with directions."
+          />
+          <View className="flex-row flex-wrap gap-2">
+            {mockBranches.map((b) => (
+              <Button key={b.id} size="sm" variant="secondary" onPress={() => fillFromBranch(b)}>
+                <Text numberOfLines={1}>Use {b.name.replace("Tang Sushie · ", "")}</Text>
+              </Button>
+            ))}
+          </View>
+          {mapAddress ? <MapPreview address={mapAddress} /> : null}
+        </View>
+      </Section>
+
+      <Section id="tickets" title="Tickets">
         <View className="gap-4">
           <Field
             label="Ticket price"
@@ -175,6 +211,26 @@ export default function NewEventScreen({ navigation }: BookingsScreenProps<"NewE
           <Text>Save as draft</Text>
         </Button>
       </View>
+
+      <DatePickerSheet
+        visible={sheet === "date"}
+        onClose={() => setSheet(null)}
+        title="Event date"
+        value={date}
+        minDate={isoDate(new Date())}
+        onSelect={setDate}
+      />
+      <TimePickerSheet visible={sheet === "start"} onClose={() => setSheet(null)} title="Starts at" value={start} onSelect={changeStart} />
+      <TimePickerSheet
+        visible={sheet === "end"}
+        onClose={() => setSheet(null)}
+        title="Ends at"
+        value={end}
+        onSelect={(m) => {
+          setEnd(m);
+          setErrors((e) => ({ ...e, end: undefined }));
+        }}
+      />
     </Screen>
   );
 }

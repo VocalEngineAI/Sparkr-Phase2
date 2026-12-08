@@ -1,5 +1,5 @@
-import React from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
@@ -32,6 +32,34 @@ export function BottomSheet({
   contentClassName?: string;
 }) {
   const insets = useSafeAreaInsets();
+
+  // When the keyboard opens over a field low in the sheet (e.g. the caption under a big media
+  // preview), the sheet shrinks but the list doesn't move, so the field ends up hidden behind
+  // the footer buttons. Scroll the focused input into the visible part of the list.
+  const scroll = useRef<ScrollViewInstance>(null);
+  const offset = useRef(0);
+  useEffect(() => {
+    if (!visible) return;
+    const sub = Keyboard.addListener("keyboardDidShow", () => {
+      // Let KeyboardAvoidingView finish resizing the sheet before measuring.
+      setTimeout(() => {
+        const input = TextInput.State.currentlyFocusedInput();
+        const sv = scroll.current;
+        if (!input || !sv) return;
+        sv.measureInWindow((_sx: number, sy: number, _sw: number, sh: number) => {
+          input.measureInWindow((_x: number, y: number, _w: number, h: number) => {
+            const pad = 16;
+            const below = y + h + pad - (sy + sh);
+            const above = sy + pad - y;
+            if (below > 0) sv.scrollTo({ y: offset.current + below, animated: true });
+            else if (above > 0) sv.scrollTo({ y: Math.max(0, offset.current - above), animated: true });
+          });
+        });
+      }, 80);
+    });
+    return () => sub.remove();
+  }, [visible]);
+
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} className="flex-1 justify-end">
@@ -50,7 +78,13 @@ export function BottomSheet({
               </Button>
             </View>
           )}
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName={cn("px-5 pt-2 pb-2", contentClassName)}>
+          <ScrollView
+            ref={scroll}
+            keyboardShouldPersistTaps="handled"
+            onScroll={(e) => (offset.current = e.nativeEvent.contentOffset.y)}
+            scrollEventThrottle={16}
+            contentContainerClassName={cn("px-5 pt-2 pb-2", contentClassName)}
+          >
             {children}
           </ScrollView>
           {footer ? <View className="flex-row justify-end items-center gap-2 px-5 pt-3">{footer}</View> : null}

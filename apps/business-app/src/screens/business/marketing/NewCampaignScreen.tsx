@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockBranches, type Campaign, type InfluencerPlatform } from "@sparkr/shared";
 import Field from "../../../components/business/Field";
-import { Button, Card, Chips, InfoBanner, money, PlatformIcon, platformLabel, Screen, Section, Text } from "../../../components/business/kit";
+import { Button, Card, CheckCircle, Chips, InfoBanner, money, OptionCard, PlatformIcon, platformLabel, Screen, Section, Text } from "../../../components/business/kit";
 import { useToast } from "../../../components/business/Toast";
 import { useMarketing } from "../../../context/MarketingContext";
 import { cn } from "../../../lib/utils";
@@ -179,8 +179,8 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
   };
 
   return (
-    <Screen>
-      <Section title="Campaign">
+    <Screen jumpLinks={[{ key: "campaign", label: "Campaign", icon: "create-outline" }, { key: "pay", label: "Payment", icon: "cash-outline" }, { key: "platforms", label: "Platforms", icon: "share-social-outline" }, { key: "slots", label: "Slots", icon: "people-outline" }, { key: "dates", label: "Dates", icon: "calendar-outline" }, { key: "hours", label: "Visit hours", icon: "time-outline" }, { key: "offer", label: "Offer", icon: "gift-outline" }, { key: "followers", label: "Followers", icon: "trending-up-outline" }, { key: "rules", label: "Rules", icon: "document-text-outline" }]}>
+      <Section id="campaign" title="Campaign">
         <View className="gap-4">
           <Field label="Title" hint="e.g. Winter Roll Launch" value={title} onChangeText={setTitle} error={errors.title} />
           <Field
@@ -216,7 +216,7 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
         ) : null}
       </Section>
 
-      <Section title="Paid or barter">
+      <Section id="pay" title="Paid or barter">
         <View className="flex-row gap-3">
           {(
             [
@@ -231,13 +231,13 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
                 variant="ghost"
                 className={cn(
                   "flex-1 h-auto items-start rounded-card p-4 border-2 active:opacity-80",
-                  on ? "bg-primaryTint border-primary active:bg-primaryTint" : "bg-surface border-transparent active:bg-surface"
+                  on ? "bg-primaryTint border-primaryDeep active:bg-primaryTint" : "bg-surface border-transparent active:bg-surface"
                 )}
                 onPress={() => setType(k)}
                 accessibilityState={{ selected: on }}
               >
                 <View className="flex-row items-center gap-2">
-                  <Ionicons name={k === "paid" ? "cash-outline" : "restaurant-outline"} size={18} color={colors.primary} />
+                  <Ionicons name={k === "paid" ? "cash-outline" : "restaurant-outline"} size={18} color={colors.primaryDeep} />
                   <Text className="font-bold text-text">{label}</Text>
                 </View>
                 <Text className="text-xs text-textMuted mt-1">{detail}</Text>
@@ -271,30 +271,19 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
         </View>
       </Section>
 
-      <Section title="Platforms & deliverables">
+      <Section id="platforms" title="Platforms & deliverables">
         <View className="gap-3">
           {PLATFORMS.map((p) => {
             const on = platforms.includes(p);
             return (
-              <Button
-                key={p}
-                variant="ghost"
-                className={cn(
-                  "h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-4 border-2 active:bg-surface active:opacity-80",
-                  on ? "border-primary" : "border-transparent"
-                )}
-                onPress={() => togglePlatform(p)}
-                accessibilityState={{ checked: on }}
-              >
+              <OptionCard key={p} selected={on} onPress={() => togglePlatform(p)} accessibilityState={{ checked: on }}>
                 <PlatformIcon platform={p} size={20} />
                 <View className="flex-1 ml-3">
                   <Text className="font-semibold text-text">{platformLabel(p)}</Text>
                   <Text className="text-xs text-textMuted mt-0.5">{DELIVERABLES[p]}</Text>
                 </View>
-                <View className={cn("w-6 h-6 rounded-full items-center justify-center", on ? "bg-primary" : "bg-muted")}>
-                  {on ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
-                </View>
-              </Button>
+                <CheckCircle on={on} variant="fill" />
+              </OptionCard>
             );
           })}
         </View>
@@ -304,12 +293,12 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
         </Text>
       </Section>
 
-      <Section title="Slots" subtitle="influencers you'll hire">
+      <Section id="slots" title="Slots" subtitle="influencers you'll hire">
         <Chips options={SLOTS.map((s) => [s, `${s} slots`] as const)} value={slots} onChange={setSlots} />
         <Text className="text-xs text-textMuted mt-3">Applications close automatically once every slot is filled.</Text>
       </Section>
 
-      <Section title="Starts">
+      <Section id="dates" title="Starts">
         <Chips options={startOptions} value={start} onChange={setStart} />
       </Section>
 
@@ -317,7 +306,7 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
         <Chips options={LENGTHS} value={length} onChange={setLength} />
       </Section>
 
-      <Section title="Visit hours" subtitle="when influencers can book">
+      <Section id="hours" title="Visit hours" subtitle="when influencers can book">
         <Chips
           options={[...VISIT_PRESETS.map((v) => [v, v] as const), [CUSTOM, "Custom…"] as const]}
           value={visitPreset}
@@ -332,7 +321,7 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
         ) : null}
       </Section>
 
-      <Section title="Offer for followers" subtitle="optional">
+      <Section id="offer" title="Offer for followers" subtitle="optional">
         <Field
           label="Follower offer"
           hint="e.g. Free spicy tuna hand roll with any order"
@@ -342,7 +331,7 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
         />
       </Section>
 
-      <Section title="Minimum followers">
+      <Section id="followers" title="Minimum followers">
         <Chips options={MIN_FOLLOWERS} value={minFollowers} onChange={setMinFollowers} />
       </Section>
 
@@ -378,7 +367,7 @@ export default function NewCampaignScreen({ navigation, route }: MarketingScreen
         </Card>
       ) : null}
 
-      <Section title="The rules">
+      <Section id="rules" title="The rules">
         <View>
           {[
             "Influencers post on their own socials and submit the live link. Sparkr never posts for anyone.",

@@ -7,6 +7,8 @@ export const mockBusiness: Business = {
   cuisine: "Japanese · Sushi",
   ownerName: "Kenny Moy",
   ownerFirstName: "Kenny",
+  ownerEmail: "kenny@tangsushie.com",
+  ownerPhone: "(917) 555-0132",
   address: "214 Grand St",
   city: "New York, NY 10013",
   phone: "(212) 555-0148",

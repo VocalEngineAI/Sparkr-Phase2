@@ -1,14 +1,15 @@
 // Building blocks shared by the business-side screens, in the app's visual language
-// (see sample.jpeg): cream page, a periwinkle header band with a few playful shapes,
+// (see sample.jpeg): cream page, a brand-teal header band with a few playful shapes,
 // white cards floating on a soft shadow, pill buttons and pastel status colours.
 // Everything tappable is the ui `Button` (or a native RN control like `Switch`) so press
 // states, accessibility roles and text colours stay consistent.
 
 import React from "react";
-import { Alert, ScrollView, Switch, View, type ScrollViewProps, type ViewStyle } from "react-native";
+import { Alert, ScrollView, Switch, View, type LayoutChangeEvent, type ScrollViewInstance, type ScrollViewProps, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle, Path, Polygon } from "react-native-svg";
+import { LinearGradient } from "expo-linear-gradient";
 import { colors, shadows } from "@sparkr/ui";
 import type { PerformanceHighlight, SocialPlatform } from "@sparkr/shared";
 import { Button } from "../ui/button";
@@ -69,7 +70,7 @@ export type Tone = "neutral" | "accent" | "warning" | "success" | "primary";
 export function toneColors(tone: Tone): { fg: string; bg: string } {
   switch (tone) {
     case "primary":
-      return { fg: colors.primary, bg: colors.primaryTint };
+      return { fg: colors.primaryDeep, bg: colors.primaryTint };
     case "accent":
       return { fg: colors.peach, bg: colors.peachTint };
     case "warning":
@@ -158,11 +159,18 @@ export function Doodles({
 // ---------------------------------------------------------------------------
 
 /**
- * The blue header band every business screen opens with: rounded bottom corners, a few
- * shapes, and (on hub screens) the big white title. Stack screens sit under the blue native
- * header, so their band is just the rounded tail of it; `hero` content (a balance card, a
- * profile) sits inside the band and the page content starts overlapping its edge.
+ * The header band every business screen opens with: rounded bottom corners, a few shapes,
+ * and (on hub screens) the big white title. It is painted with the logo's gradient, so the
+ * band fades from the bright brand cyan into the deep blue at its bottom edge, where the
+ * title and subtitle sit and need the contrast. Stack screens sit under the solid
+ * `primaryDeep` native header, so their band picks the ramp up from there instead of
+ * restarting at cyan, and a bare tail is flat. `hero` content (a balance card, a profile)
+ * sits inside the band and the page content starts overlapping its edge.
  */
+export function bandGradient(hub?: boolean, compact?: boolean): [string, string] {
+  if (compact) return [colors.primaryDeep, colors.primaryDeep];
+  return [hub ? colors.primary : colors.primaryDeep, colors.deepBlue];
+}
 export function HeaderBand({
   hub,
   title,
@@ -190,7 +198,7 @@ export function HeaderBand({
   const hasCopy = !!(title || subtitle || eyebrow || headerRight);
   return (
     <View
-      className="bg-primary rounded-b-band overflow-hidden"
+      className="rounded-b-band overflow-hidden"
       style={[
         {
           paddingTop: hub ? insets.top + 12 : hasCopy || children ? 8 : 0,
@@ -202,6 +210,12 @@ export function HeaderBand({
       ]}
       onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
+      <LinearGradient
+        colors={bandGradient(hub, compact)}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
+      />
       <Doodles variant={compact ? "corner" : "band"} width={size.w} height={size.h} />
       {hasCopy ? (
         <View className="flex-row items-end" style={{ paddingTop: hub ? 8 : 12 }}>
@@ -227,44 +241,67 @@ export function HeaderBand({
  * native header and get the band's rounded tail. Pass `hero` to float a card over the band
  * edge (the sample's "Total balance" card), or `band={false}` for a plain cream page.
  */
-export function Screen({
-  hub,
-  title,
-  subtitle,
-  eyebrow,
-  headerRight,
-  hero,
-  bandContent,
-  overlap,
-  band = true,
-  children,
-  contentClassName,
-  ...props
-}: ScrollViewProps & {
-  hub?: boolean;
-  title?: string;
-  subtitle?: string;
-  eyebrow?: string;
-  headerRight?: React.ReactNode;
-  /** Card rendered inside the band; the page content overlaps the band edge. */
-  hero?: React.ReactNode;
-  /** Anything else drawn on the band (a segmented control, a promo). */
-  bandContent?: React.ReactNode;
-  /** Pull the first content block up over the band edge (default on hub screens). */
-  overlap?: boolean;
-  band?: boolean;
-  contentClassName?: string;
-  children: React.ReactNode;
-}) {
+export const Screen = React.forwardRef<ScrollViewInstance, ScreenProps>(function Screen(
+  {
+    hub,
+    title,
+    subtitle,
+    eyebrow,
+    headerRight,
+    hero,
+    bandContent,
+    overlap,
+    band = true,
+    children,
+    contentClassName,
+    onContentLayout,
+    jumpLinks,
+    ...props
+  },
+  ref
+) {
   const insets = useSafeAreaInsets();
   const lift = overlap ?? (!!hub || !!hero);
+
+  // Jump links: `Section`s with an `id` report where they sit inside the content block
+  // (through JumpContext) and the content block reports where it starts under the band, so
+  // a chip tap can scroll straight to its section.
+  const scroll = React.useRef<ScrollViewInstance | null>(null);
+  const content = React.useRef<ViewRef>(null);
+  const contentTop = React.useRef(0);
+  const offsets = React.useRef<Record<string, number>>({});
+  const [active, setActive] = React.useState<string | null>(null);
+  const registry = React.useMemo<JumpRegistry>(
+    () => ({
+      content,
+      report: (key, y) => {
+        offsets.current[key] = y;
+      },
+      forget: (key) => {
+        delete offsets.current[key];
+      },
+    }),
+    []
+  );
+  const jumpTo = (key: string) => {
+    setActive(key);
+    const y = offsets.current[key];
+    if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, contentTop.current + y - 12), animated: true });
+  };
+  const setScrollRef = (node: ScrollViewInstance | null) => {
+    scroll.current = node;
+    if (typeof ref === "function") ref(node);
+    else if (ref) ref.current = node;
+  };
+
   return (
-    // The scroll view itself is blue so an iOS pull-down shows the band continuing; the
-    // cream page is painted well past the bottom (padding/negative margin) for the same
-    // reason at the other end.
+    // The scroll view itself carries the band's top colour so an iOS pull-down shows the
+    // band continuing; the cream page is painted well past the bottom (padding/negative
+    // margin) for the same reason at the other end.
     <ScrollView
+      ref={setScrollRef}
       className="flex-1"
-      style={{ backgroundColor: band ? colors.primary : colors.background }}
+      style={{ backgroundColor: band ? bandGradient(hub)[0] : colors.background }}
       contentContainerStyle={{ flexGrow: 1 }}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
@@ -287,13 +324,101 @@ export function Screen({
             {bandContent}
           </HeaderBand>
         ) : null}
-        <View className={cn("px-5 gap-7", contentClassName)} style={{ marginTop: band ? (lift ? -32 : 20) : 0 }}>
-          {children}
+        <View
+          ref={content}
+          className={cn("px-5 gap-7", contentClassName)}
+          style={{ marginTop: band ? (lift ? -32 : 20) : 0 }}
+          onLayout={(e) => {
+            contentTop.current = e.nativeEvent.layout.y;
+            onContentLayout?.(e);
+          }}
+        >
+          <JumpContext.Provider value={jumpLinks ? registry : null}>
+            {jumpLinks && jumpLinks.length > 0 ? (
+              // On a lifted page the first block is the card that floats over the band edge,
+              // so the chips go under it; otherwise they lead.
+              (() => {
+                const kids = React.Children.toArray(children);
+                const chips = <JumpChips key="__jump" links={jumpLinks} active={active} onPress={jumpTo} />;
+                return lift && kids.length > 0 ? [kids[0], chips, ...kids.slice(1)] : [chips, ...kids];
+              })()
+            ) : (
+              children
+            )}
+          </JumpContext.Provider>
         </View>
       </View>
     </ScrollView>
   );
+});
+
+/** One entry in a screen's jump-link row; `key` matches a `Section`'s `id`. */
+export type JumpLink = { key: string; label: string; icon?: IconName };
+
+type ViewRef = React.ComponentRef<typeof View>;
+type JumpRegistry = {
+  content: React.RefObject<ViewRef | null>;
+  report: (key: string, y: number) => void;
+  forget: (key: string) => void;
+};
+const JumpContext = React.createContext<JumpRegistry | null>(null);
+
+/**
+ * Section chips (jump links), as on the Google screen: white pills on the page, filled
+ * primaryDeep once you're in that section. `Screen` renders them from `jumpLinks`; screens
+ * that own their ScrollView can place them by hand.
+ */
+export function JumpChips({ links, active, onPress }: { links: JumpLink[]; active: string | null; onPress: (key: string) => void }) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={{ marginHorizontal: -GUTTER }}
+      contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 8, paddingVertical: 6 }}
+    >
+      {links.map((l) => {
+        const on = active === l.key;
+        return (
+          <Button
+            key={l.key}
+            variant="ghost"
+            className={
+              on
+                ? "h-9 rounded-full px-4 py-0 gap-1.5 bg-primaryDeep active:bg-primaryDark"
+                : "h-9 rounded-full px-4 py-0 gap-1.5 bg-surface active:bg-muted"
+            }
+            onPress={() => onPress(l.key)}
+            accessibilityState={{ selected: on }}
+          >
+            {l.icon ? <Ionicons name={l.icon} size={18} color={on ? colors.white : colors.textMuted} /> : null}
+            <Text className={on ? "text-sm font-semibold text-white" : "text-sm font-semibold text-text"}>{l.label}</Text>
+          </Button>
+        );
+      })}
+    </ScrollView>
+  );
 }
+
+type ScreenProps = ScrollViewProps & {
+  hub?: boolean;
+  title?: string;
+  subtitle?: string;
+  eyebrow?: string;
+  headerRight?: React.ReactNode;
+  /** Card rendered inside the band; the page content overlaps the band edge. */
+  hero?: React.ReactNode;
+  /** Anything else drawn on the band (a segmented control, a promo). */
+  bandContent?: React.ReactNode;
+  /** Pull the first content block up over the band edge (default on hub screens). */
+  overlap?: boolean;
+  band?: boolean;
+  contentClassName?: string;
+  children: React.ReactNode;
+  /** Layout of the content block under the band — its `y` is where the sections start. */
+  onContentLayout?: (e: LayoutChangeEvent) => void;
+  /** Chips above the content that scroll to the `Section` whose `id` matches each key. */
+  jumpLinks?: JumpLink[];
+};
 
 /** Extra cream painted below a page so bottom overscroll never shows the blue scroll view. */
 export const OVERSCROLL = 600;
@@ -308,25 +433,39 @@ export function Page({ children, style }: { children: React.ReactNode; style?: V
 }
 
 export function Section({
+  id,
   title,
   subtitle,
   count,
   action,
   children,
 }: {
+  /** Target for a `Screen` jump link with the same key. */
+  id?: string;
   title: string;
   subtitle?: string;
   count?: number;
   action?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const jump = React.useContext(JumpContext);
+  const box = React.useRef<ViewRef>(null);
+  // Measured against the content block (not the parent), so a wrapped section still lands.
+  const measure = () => {
+    const target = jump?.content.current;
+    if (!id || !jump || !box.current || !target) return;
+    box.current.measureLayout(target, (_x: number, y: number) => jump.report(id, y));
+  };
+  React.useEffect(() => () => void (id && jump?.forget(id)), [id, jump]);
   return (
-    <View>
-      <View className="flex-row items-center justify-between mb-3 min-h-[28px]">
+    <View ref={box} onLayout={id && jump ? measure : undefined}>
+      {/* The heading carries 12px above it as well as below, so a section reads with the
+          same breathing room as the Google screen's sections (28px gap + 12px here). */}
+      <View className="flex-row items-center justify-between pt-3 mb-3 min-h-[28px]">
         <View className="flex-row items-center gap-2 flex-1">
           <Text className="text-lg font-bold">{title}</Text>
           {count ? (
-            <View className="bg-primary rounded-full min-w-[22px] h-[22px] px-1.5 items-center justify-center">
+            <View className="bg-primaryDeep rounded-full min-w-[22px] h-[22px] px-1.5 items-center justify-center">
               <Text className="text-xs font-bold text-white">{count}</Text>
             </View>
           ) : null}
@@ -344,10 +483,10 @@ export function Section({
 }
 
 /** Text-style button for section headers ("See all", "Edit", …): small blue label. */
-export function LinkButton({ label, onPress }: { label: string; onPress: () => void }) {
+export function LinkButton({ label, onPress, bold }: { label: string; onPress: () => void; bold?: boolean }) {
   return (
     <Button variant="link" size="sm" className="px-0 h-7" onPress={onPress}>
-      <Text className="text-primary font-semibold text-sm">{label}</Text>
+      <Text className={cn("text-primaryDeep text-sm", bold ? "font-bold" : "font-semibold")}>{label}</Text>
     </Button>
   );
 }
@@ -383,7 +522,7 @@ export function Card({
         "rounded-card p-4",
         white && "bg-surface",
         t === "tint" && "bg-primaryTint",
-        t === "primary" && "bg-primary",
+        t === "primary" && "bg-primaryDeep",
         t === "accent" && "bg-peach",
         t === "warning" && "bg-coral",
         t === "success" && "bg-green",
@@ -441,7 +580,20 @@ export function IconCircle({
 }
 
 /** Rounded-square icon tile used at the start of list rows (the sample's logo tiles). */
-export function IconTile({ icon, tone = "primary", size = 44, label }: { icon?: IconName; tone?: Tone; size?: number; label?: string }) {
+export function IconTile({
+  icon,
+  tone = "primary",
+  size = 44,
+  label,
+  rotate,
+}: {
+  icon?: IconName;
+  tone?: Tone;
+  size?: number;
+  label?: string;
+  /** Degrees to turn the glyph (Ionicons has no diagonal arrows, so 45 makes one). */
+  rotate?: number;
+}) {
   const c = toneColors(tone);
   return (
     <View
@@ -453,7 +605,12 @@ export function IconTile({ icon, tone = "primary", size = 44, label }: { icon?: 
           {label}
         </Text>
       ) : icon ? (
-        <Ionicons name={icon} size={Math.round(size * 0.46)} color={c.fg} />
+        <Ionicons
+          name={icon}
+          size={Math.round(size * 0.46)}
+          color={c.fg}
+          style={rotate ? { transform: [{ rotate: `${rotate}deg` }] } : undefined}
+        />
       ) : null}
     </View>
   );
@@ -475,7 +632,8 @@ export function Avatar({ name, size = 44, tone = "primary", ring }: { name: stri
       className="items-center justify-center"
       accessibilityLabel={name}
     >
-      <Text className="font-bold" style={{ color: c.fg, fontSize: Math.round(size * 0.36) }}>
+      {/* DM Sans clips ascenders without a generous line height (>= 1.35x). */}
+      <Text className="font-bold" style={{ color: c.fg, fontSize: Math.round(size * 0.36), lineHeight: Math.round(size * 0.36 * 1.4) }}>
         {initialsOf(name)}
       </Text>
     </View>
@@ -499,7 +657,7 @@ export function InfoBanner({
       <Ionicons
         name={icon ?? (warn ? "warning-outline" : "information-circle-outline")}
         size={18}
-        color={warn ? colors.coral : colors.primary}
+        color={warn ? colors.coral : colors.primaryDeep}
       />
       <Text className={cn("text-sm flex-1 leading-5", warn ? "text-coral" : "text-text")}>{text}</Text>
     </View>
@@ -701,7 +859,7 @@ export function BarChart({
         {labels.map((l, i) => (
           <Text
             key={`${l}-${i}`}
-            className={cn("flex-1 text-center text-[11px] leading-4", highlight === i ? "text-primary font-bold" : "text-textMuted")}
+            className={cn("flex-1 text-center text-[11px] leading-4", highlight === i ? "text-primaryDeep font-bold" : "text-textMuted")}
             numberOfLines={2}
           >
             {l}
@@ -727,6 +885,7 @@ export function ListRow({
   last,
   chevron = !!onPress,
   destructive,
+  titleLines = 1,
 }: {
   icon?: IconName;
   iconTone?: Tone;
@@ -739,6 +898,8 @@ export function ListRow({
   last?: boolean;
   chevron?: boolean;
   destructive?: boolean;
+  /** Lines the title may wrap to before truncating (default 1; 0 = never truncate). */
+  titleLines?: number;
 }) {
   const body = (
     <>
@@ -750,7 +911,7 @@ export function ListRow({
         </View>
       ) : null}
       <View className="flex-1">
-        <Text className={cn("text-[15px] font-semibold", destructive && "text-coral")} numberOfLines={1}>
+        <Text className={cn("text-[15px] font-semibold leading-[21px]", destructive && "text-coral")} numberOfLines={titleLines || undefined}>
           {title}
         </Text>
         {subtitle ? (
@@ -847,17 +1008,17 @@ export function Segmented<K extends string>({
       {options.map(([key, label]) => {
         const on = value === key;
         return (
-          // The selected pill is a real blue (`default`) button so it stays periwinkle while
+          // The selected pill is a real blue (`default`) button so it stays brand teal while
           // pressed; the others are ghost with no press fill so only the pill reads as a button.
           <Button
             key={key}
             size="sm"
             variant={on && !onBand ? "default" : "ghost"}
-            className={cn("flex-1 px-1 h-9", on ? (onBand ? "bg-white active:bg-white" : "active:bg-primary") : "active:bg-transparent")}
+            className={cn("flex-1 px-1 h-9", on ? (onBand ? "bg-white active:bg-white" : "active:bg-primaryDeep") : "active:bg-transparent")}
             onPress={() => onChange(key)}
             accessibilityState={{ selected: on }}
           >
-            <Text numberOfLines={1} className={cn("text-[13px] font-semibold", on ? (onBand ? "text-primary" : "text-white") : onBand ? "text-white" : "text-textMuted")}>
+            <Text numberOfLines={1} className={cn("text-[13px] font-semibold", on ? (onBand ? "text-primaryDeep" : "text-white") : onBand ? "text-white" : "text-textMuted")}>
               {label}
             </Text>
           </Button>
@@ -905,6 +1066,71 @@ export function Chips<K extends string>({
 }
 
 /**
+ * A white card you tap: the one shape behind every "pick one of these" and "open this" list
+ * — role and platform pickers, `PickerSheet` options, FAQ rows, the deals breakdown, a
+ * scheduled post. It carries the card look (surface, radius, shadow, press state) and, when
+ * `selected` is passed, a brand ring around the chosen one; leave `selected` off entirely
+ * for a card that is merely tappable. `column` stacks the content instead of running it in a
+ * row (an FAQ question over its answer), `pad` retunes the padding, and `flat` drops the
+ * shadow for cards inside an already-raised surface. Anything more specific — a hub entry, a
+ * list row — has its own component; reach for those first.
+ */
+export function OptionCard({
+  selected,
+  onPress,
+  column,
+  pad = "p-4",
+  flat,
+  className,
+  style,
+  children,
+  ...props
+}: Omit<React.ComponentProps<typeof Button>, "variant" | "size" | "style"> & {
+  selected?: boolean;
+  column?: boolean;
+  pad?: string;
+  flat?: boolean;
+  /** Extra style merged over the card shadow — a plain object, as everywhere else here. */
+  style?: ViewStyle;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      onPress={onPress}
+      className={cn(
+        "h-auto gap-0 rounded-card bg-surface border-2 active:bg-surface active:opacity-80",
+        column ? "flex-col items-stretch justify-start" : "flex-row items-center justify-start",
+        pad,
+        selected ? "border-primaryDeep" : "border-transparent",
+        className
+      )}
+      style={flat ? style : style ? [shadows.card, style] : shadows.card}
+      {...props}
+    >
+      {children}
+    </Button>
+  );
+}
+
+/**
+ * The tick at the end of an `OptionCard` row. `ring` (the default) is an empty outline until
+ * it is checked, for one-of-these lists; `fill` sits in a grey disc instead, for toggles.
+ */
+export function CheckCircle({ on, variant = "ring", className }: { on?: boolean; variant?: "ring" | "fill"; className?: string }) {
+  return (
+    <View
+      className={cn(
+        "w-6 h-6 rounded-full items-center justify-center ml-3",
+        variant === "ring" ? cn("border-2", on ? "bg-primaryDeep border-primaryDeep" : "border-border") : on ? "bg-primaryDeep" : "bg-muted",
+        className
+      )}
+    >
+      {on ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
+    </View>
+  );
+}
+
+/**
  * Hub entry for one feature area: coloured icon tile, title, one-line description, live
  * metric. Tappable, so it's a card; pass `last` on the final one to drop the gap below it.
  */
@@ -926,12 +1152,7 @@ export function FeatureCard({
   last?: boolean;
 }) {
   return (
-    <Button
-      variant="ghost"
-      className={cn("h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-4 active:bg-surface active:opacity-80", !last && "mb-3")}
-      style={shadows.card}
-      onPress={onPress}
-    >
+    <OptionCard className={cn(!last && "mb-3")} onPress={onPress}>
       <View className="mr-4">
         <IconTile icon={icon} tone={tone} size={48} />
       </View>
@@ -945,7 +1166,7 @@ export function FeatureCard({
         ) : null}
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: 8 }} />
-    </Button>
+    </OptionCard>
   );
 }
 
@@ -1001,6 +1222,11 @@ export function platformLabel(p: SocialPlatform) {
   return PLATFORM[p].label;
 }
 
+/** The platform's Ionicons glyph, for places that take an icon name (e.g. `PickerSheet`). */
+export function platformIconName(p: SocialPlatform): IconName {
+  return PLATFORM[p].icon;
+}
+
 export function PlatformIcon({ platform, size = 16 }: { platform: SocialPlatform; size?: number }) {
   const p = PLATFORM[platform];
   return <Ionicons name={p.icon} size={size} color={p.color} accessibilityLabel={p.label} />;
@@ -1034,8 +1260,8 @@ export function useHeaderButton(
     navigation.setOptions({
       headerRight: () => (
         <Button size="sm" variant="ghost" className="h-9 px-3.5 bg-white active:bg-white/90" onPress={() => handler.current()} accessibilityLabel={label}>
-          {icon ? <Ionicons name={icon} size={16} color={colors.primary} /> : null}
-          <Text className="text-primary">{label}</Text>
+          {icon ? <Ionicons name={icon} size={16} color={colors.primaryDeep} /> : null}
+          <Text className="text-primaryDeep">{label}</Text>
         </Button>
       ),
     });

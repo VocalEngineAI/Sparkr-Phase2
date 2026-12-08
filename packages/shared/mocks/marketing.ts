@@ -9,6 +9,7 @@ import type {
   GooglePost,
   GoogleReputation,
   GoogleReview,
+  HiredInfluencer,
   InfluencerPerformance,
   InfluencerProfile,
   OfferPerformance,
@@ -215,6 +216,15 @@ export const mockAnalyticsKpis: PerformanceHighlight[] = [
   { id: "k_6", label: "Members via links", value: "57", changePct: 22 },
 ];
 
+/** Hired per campaign; handles match the post reviews and performance rows. */
+export const mockHiredInfluencers: HiredInfluencer[] = [
+  { id: "hi_1", campaignTitle: "Winter Roll Launch", handle: "@sushiwithsam", name: "Sam Nakamura" },
+  { id: "hi_2", campaignTitle: "Winter Roll Launch", handle: "@ramenandrolls", name: "Priya Desai" },
+  { id: "hi_3", campaignTitle: "Omakase Night", handle: "@eats.with.lina", name: "Lina Park" },
+  { id: "hi_4", campaignTitle: "Omakase Night", handle: "@nycbites", name: "Marco Reyes" },
+  { id: "hi_5", campaignTitle: "Summer Sake Patio", handle: "@nycbites", name: "Marco Reyes" },
+];
+
 export const mockInfluencerPerformance: InfluencerPerformance[] = [
   { id: "ip_1", handle: "@sushiwithsam", code: "SAM10", visits: 19, redemptions: 46, newMembers: 21, offerSales: 1180 },
   { id: "ip_2", handle: "@eats.with.lina", code: "LINA", visits: 14, redemptions: 38, newMembers: 17, offerSales: 960 },
@@ -375,6 +385,7 @@ export const mockSocialAccounts: SocialAccount[] = [
 export const mockSocialPosts: ScheduledSocialPost[] = [
   {
     id: "sp_1",
+    mediaId: "lib_dining",
     platforms: ["instagram", "facebook"],
     caption: "Winter roll: torched yellowtail, yuzu kosho, crispy shallot. Available all December. #nycsushi #omakase",
     when: "Today · 6:00 PM",
@@ -383,6 +394,7 @@ export const mockSocialPosts: ScheduledSocialPost[] = [
   },
   {
     id: "sp_2",
+    mediaId: "lib_clip_1",
     platforms: ["tiktok"],
     caption: "60 seconds behind the counter with Chef Tang 🔪 #sushitok",
     when: "Tomorrow · 12:30 PM",
@@ -391,6 +403,7 @@ export const mockSocialPosts: ScheduledSocialPost[] = [
   },
   {
     id: "sp_3",
+    mediaId: "lib_tripod",
     platforms: ["instagram", "facebook", "rednote"],
     caption: "Omakase Night is 70% sold. Grab the last seats in the app.",
     when: "Thu · 5:00 PM",
@@ -399,6 +412,7 @@ export const mockSocialPosts: ScheduledSocialPost[] = [
   },
   {
     id: "sp_4",
+    mediaId: "lib_dance",
     platforms: ["instagram", "facebook"],
     caption: "Happy hour is back: $5 hand rolls, 4–6 PM.",
     when: "Mon · 3:30 PM",
@@ -409,6 +423,7 @@ export const mockSocialPosts: ScheduledSocialPost[] = [
   },
   {
     id: "sp_5",
+    mediaId: "lib_clip_2",
     platforms: ["tiktok"],
     caption: "Slicing bluefin for tonight's omakase.",
     when: "Sat · 7:00 PM",
@@ -423,12 +438,16 @@ export const mockSocialPosts: ScheduledSocialPost[] = [
 
 export const mockSmsCredits = { sms: 742, mms: 180, bundleSize: 1000 };
 
+// Newest first. Every message the business has sent, scheduled or drafted; the Messaging
+// screen reads them as one chat per audience. Sent counts are opted-in members at send time.
 export const mockSmsCampaigns: SmsCampaign[] = [
   {
     id: "sms_1",
     name: "We miss you · 10% off",
+    message: "Hey {first name}, we miss you at Tang Sushie! Here's 10% off your next visit, valid 14 days. Reply STOP to opt out.",
     kind: "mms",
     audience: "Not seen in 3 months",
+    audienceId: "seg_3",
     status: "sent",
     when: "Nov 22",
     recipients: 214,
@@ -438,8 +457,10 @@ export const mockSmsCampaigns: SmsCampaign[] = [
   {
     id: "sms_2",
     name: "Happy hour reminder",
+    message: "Tang Sushie: $5 hand rolls are back, weekdays 4–6 PM. Show this text for a free miso soup. Reply STOP to opt out.",
     kind: "sms",
-    audience: "All opted-in members",
+    audience: "SMS opted in",
+    audienceId: "seg_7",
     status: "sent",
     when: "Nov 18",
     recipients: 986,
@@ -447,10 +468,25 @@ export const mockSmsCampaigns: SmsCampaign[] = [
     clicks: 118,
   },
   {
+    id: "sms_8",
+    name: "Thanksgiving hours",
+    message: "Tang Sushie is open Thanksgiving 12–8 PM, with a $48 omakase special. Members skip the line. Reply STOP to opt out.",
+    kind: "sms",
+    audience: "SMS opted in",
+    audienceId: "seg_7",
+    status: "sent",
+    when: "Nov 25",
+    recipients: 986,
+    delivered: 968,
+    clicks: 204,
+  },
+  {
     id: "sms_3",
     name: "Omakase Night · last seats",
+    message: "Omakase Night is Friday Dec 5 and 6 seats are left. Our regulars book first: tap to reserve. Reply STOP to opt out.",
     kind: "sms",
-    audience: "Gold & Silver members",
+    audience: "Top spenders",
+    audienceId: "seg_8",
     status: "scheduled",
     when: "Dec 2 · 11:00 AM",
     recipients: 342,
@@ -458,11 +494,76 @@ export const mockSmsCampaigns: SmsCampaign[] = [
   {
     id: "sms_4",
     name: "Lunar New Year preview",
+    message: "{first name}, you're invited to our Lunar New Year tasting on Jan 28 before it opens to everyone. Reply YES to hold a seat.",
     kind: "mms",
     audience: "Hand-picked (24)",
     status: "draft",
     when: "Not scheduled",
     recipients: 24,
+  },
+  {
+    id: "sms_9",
+    name: "Birthday dessert",
+    message: "Happy birthday from Tang Sushie! 🎂 Enjoy a free dessert on us any day this week, just show this text. Reply STOP to opt out.",
+    kind: "sms",
+    audience: "Birthdays this month",
+    audienceId: "seg_1",
+    status: "sent",
+    when: "Nov 1",
+    recipients: 58,
+    delivered: 58,
+    clicks: 22,
+  },
+  {
+    id: "sms_5",
+    name: "Omakase Night · November",
+    message: "Omakase Night returns Friday Nov 7: 12 courses, 12 seats, $120. Our regulars book first. Reply STOP to opt out.",
+    kind: "sms",
+    audience: "Top spenders",
+    audienceId: "seg_8",
+    status: "sent",
+    when: "Nov 3",
+    recipients: 338,
+    delivered: 334,
+    clicks: 61,
+  },
+  {
+    id: "sms_6",
+    name: "Second visit · free miso",
+    message: "Thanks for trying Tang Sushie! Come back this month and the miso soup is on us. Show this text at the counter. Reply STOP to opt out.",
+    kind: "sms",
+    audience: "New but not returned",
+    audienceId: "seg_5",
+    status: "sent",
+    when: "Oct 28",
+    recipients: 119,
+    delivered: 116,
+    clicks: 27,
+  },
+  {
+    id: "sms_7",
+    name: "Chef's table invite",
+    message: "{first name}, Chef Tang is hosting a 10-seat tasting on Oct 24 and would love you there. Reply YES and we'll hold a seat.",
+    kind: "mms",
+    audience: "Hand-picked (24)",
+    status: "sent",
+    when: "Oct 15",
+    recipients: 24,
+    delivered: 24,
+    clicks: 17,
+  },
+  {
+    id: "sms_10",
+    name: "We miss you · October",
+    message: "It's been a while! Tang Sushie's new fall menu is on, and your first hand roll is free this week. Reply STOP to opt out.",
+    kind: "sms",
+    audience: "Not seen in 3 months",
+    audienceId: "seg_3",
+    status: "sent",
+    when: "Oct 9",
+    recipients: 231,
+    delivered: 224,
+    clicks: 19,
   },
 ];
 
@@ -709,4 +810,25 @@ export const mockBusinessPosts: BusinessPost[] = [
     saves: 58,
     views: 1990,
   },
+  {
+    id: "bp_5",
+    caption: "Friday at the counter: twelve seats, one chef, sake on tap.",
+    kind: "video",
+    time: "2 weeks ago",
+    likes: 298,
+    saves: 74,
+    views: 4410,
+    linkedVoucher: "Omakase for two",
+  },
+  { id: "bp_6", caption: "Uni from Hokkaido landed this morning. Ask for it by the piece.", kind: "photo", time: "2 weeks ago", likes: 207, saves: 83, views: 3120 },
+  { id: "bp_7", caption: "Rolling 200 hand rolls for the office party down the block.", kind: "video", time: "3 weeks ago", likes: 176, saves: 29, views: 2860 },
+  { id: "bp_8", caption: "Chirashi bowl, lunch only. Twelve kinds of fish over warm rice.", kind: "photo", time: "3 weeks ago", likes: 162, saves: 71, views: 2240 },
+  { id: "bp_9", caption: "New sake flight: three pours from Niigata, $18.", kind: "photo", time: "1 month ago", likes: 128, saves: 44, views: 1870, linkedVoucher: "Sake flight for two" },
+  { id: "bp_10", caption: "Mochi ice cream is back for the season — black sesame first.", kind: "photo", time: "1 month ago", likes: 243, saves: 52, views: 3310 },
+  { id: "bp_11", caption: "A quiet Tuesday at the counter, salmon belly on the board.", kind: "photo", time: "1 month ago", likes: 95, saves: 21, views: 1420 },
+  { id: "bp_12", caption: "Knife work: 40 seconds, one yellowtail.", kind: "video", time: "5 weeks ago", likes: 388, saves: 102, views: 7230 },
+  { id: "bp_13", caption: "Thank you for 1,000 members on Sparkr. Free miso this week for every member.", kind: "photo", time: "6 weeks ago", likes: 412, saves: 38, views: 5120 },
+  { id: "bp_14", caption: "Tamago, the way my grandmother made it.", kind: "photo", time: "2 months ago", likes: 167, saves: 60, views: 2010 },
+  { id: "bp_15", caption: "Weekend brunch set: miso soup, grilled mackerel, rice, pickles.", kind: "photo", time: "2 months ago", likes: 139, saves: 77, views: 1930 },
+  { id: "bp_16", caption: "First snow on 6th Street. Hot sake all night.", kind: "photo", time: "2 months ago", likes: 221, saves: 33, views: 2690 },
 ];

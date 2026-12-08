@@ -57,7 +57,7 @@ export default function CapturePhotoScreen({ navigation, route }: Props) {
           <PrimaryButton label="Open settings" onPress={() => Linking.openSettings()} />
         )}
         <Pressable onPress={() => navigation.goBack()} className="self-center mt-6" hitSlop={8}>
-          <Text className="text-sm font-bold text-primary">Not now</Text>
+          <Text className="text-sm font-bold text-primaryDeep">Not now</Text>
         </Pressable>
       </View>
     );

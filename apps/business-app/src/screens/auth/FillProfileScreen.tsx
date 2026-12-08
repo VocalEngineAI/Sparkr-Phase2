@@ -83,7 +83,7 @@ export default function FillProfileScreen({ navigation, route }: Props) {
                 resizeMode="cover"
               />
             ) : (
-              <Ionicons name="person" size={56} color={colors.primary} />
+              <Ionicons name="person" size={56} color={colors.primaryDeep} />
             )}
           </View>
           <View className="absolute right-0 bottom-1 w-9 h-9 rounded-full bg-peach border-2 border-surface items-center justify-center">

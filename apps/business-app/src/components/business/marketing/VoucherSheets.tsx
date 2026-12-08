@@ -303,7 +303,7 @@ export function GiftCardSheet({
         />
         {chosen && valid ? (
           <View className="flex-row items-center gap-2 mt-4">
-            <Ionicons name="card-outline" size={16} color={colors.primary} />
+            <Ionicons name="card-outline" size={16} color={colors.primaryDeep} />
             <Text className="text-sm text-textMuted flex-1">
               You receive {money(chosen * (1 - VOUCHER_FEE), true)} per card after Sparkr's 5% fee. Spendable only in store at Tang Sushie.
             </Text>

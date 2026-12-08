@@ -77,7 +77,7 @@ export default function CreateAccountScreen({ navigation, route }: Props) {
 
       <Text className="text-[11px] text-textMuted text-center leading-4 mt-4 px-2">
         By clicking this button, you agree with our{" "}
-        <Text className="text-[11px] text-primary font-semibold">Terms and Conditions</Text>
+        <Text className="text-[11px] text-primaryDeep font-semibold">Terms and Conditions</Text>
       </Text>
     </AuthShell>
   );

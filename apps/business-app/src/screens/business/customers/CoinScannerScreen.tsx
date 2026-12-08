@@ -4,10 +4,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockCoinSettings, mockCustomers, type Customer } from "@sparkr/shared";
 import QrScanner from "../../../components/business/QrScanner";
-import TierBadge from "../../../components/business/TierBadge";
-import { Button, money, Segmented, Text } from "../../../components/business/kit";
+import { Button, Card, money, Segmented, Text } from "../../../components/business/kit";
 import Field from "../../../components/business/Field";
 import { useToast } from "../../../components/business/Toast";
+import { parseMemberCode } from "../../../lib/memberQr";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
 
 // Cashier flow (Feature 14): scan the member's card QR → enter the bill → add coins at the
@@ -18,8 +18,10 @@ export default function CoinScannerScreen({ navigation }: CustomersScreenProps<"
   const [member, setMember] = useState<Customer | null>(null);
   const [unknown, setUnknown] = useState<string | null>(null);
 
+  // A scanned card holds "sparkr://member/<id>"; a typed code is the id or the email.
   const lookup = (code: string) => {
-    const c = mockCustomers.find((x) => x.id === code || x.email === code.toLowerCase());
+    const id = parseMemberCode(code);
+    const c = mockCustomers.find((x) => x.id === id || x.email === id.toLowerCase());
     if (c) setMember(c);
     else setUnknown(code);
   };
@@ -41,7 +43,7 @@ export default function CoinScannerScreen({ navigation }: CustomersScreenProps<"
         member ? (
           <CoinPanel member={member} onDone={reset} />
         ) : unknown ? (
-          <View className="bg-surface rounded-card p-5">
+          <Card className="p-5">
             <View className="flex-row items-center gap-2">
               <Ionicons name="alert-circle" size={22} color={colors.warning} />
               <Text className="font-bold text-lg">Not a Tang Sushie member</Text>
@@ -52,7 +54,7 @@ export default function CoinScannerScreen({ navigation }: CustomersScreenProps<"
             <Button className="mt-4" onPress={reset}>
               <Text>Scan again</Text>
             </Button>
-          </View>
+          </Card>
         ) : undefined
       }
     />
@@ -85,13 +87,12 @@ function CoinPanel({ member, onDone }: { member: Customer; onDone: () => void })
   };
 
   return (
-    <View className="bg-surface rounded-card p-5">
+    <Card className="p-5">
       <View className="flex-row items-center justify-between">
         <View>
           <Text className="font-bold text-lg">{member.name}</Text>
           <Text className="text-sm text-textMuted">{member.coins} coins available</Text>
         </View>
-        <TierBadge tier={member.tier} />
       </View>
 
       <Segmented
@@ -129,6 +130,6 @@ function CoinPanel({ member, onDone }: { member: Customer; onDone: () => void })
           <Text>{mode === "earn" ? `Add ${earned}` : `Redeem ${redeemable}`}</Text>
         </Button>
       </View>
-    </View>
+    </Card>
   );
 }

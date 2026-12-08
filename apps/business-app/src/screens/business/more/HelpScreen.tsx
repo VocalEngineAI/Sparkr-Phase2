@@ -1,45 +1,51 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@sparkr/ui";
-import { mockFaqs } from "@sparkr/shared";
-import { Button, ListCard, ListRow, notYet, Screen, Section, shadows, Text } from "../../../components/business/kit";
-import { cn } from "../../../lib/utils";
+import { colors, radii } from "@sparkr/ui";
+import { mockFaqs, mockGuideArticles, type GuideArticle } from "@sparkr/shared";
+import { Button, ListCard, ListRow, notYet, OptionCard, Screen, Section, Text } from "../../../components/business/kit";
+import { DisputeSheet, GuideArticleSheet, ReportProblemSheet } from "../../../components/business/more/HelpSheets";
 
 // Business user guide (slide 27), FAQs, disputes (slide 43: either side can raise one if
-// terms weren't met), and contact.
+// terms weren't met), a problem report, and contact. The articles live in @sparkr/shared;
+// the sheets in components/business/more/HelpSheets.
 
-const GUIDE = [
-  ["megaphone-outline", "Running your first influencer campaign"],
-  ["ribbon-outline", "Setting up memberships, tiers and rewards"],
-  ["cash-outline", "Sparkr Coins at the counter"],
-  ["calendar-outline", "Reservations, deposits and no-shows"],
-  ["ticket-outline", "Selling event tickets"],
-] as const;
+const GUIDE_ICONS = ["megaphone-outline", "ribbon-outline", "cash-outline", "calendar-outline", "ticket-outline"] as const;
 
 export default function HelpScreen() {
   const [open, setOpen] = useState<string | null>(null);
+  const [article, setArticle] = useState<GuideArticle | null>(null);
+  const [disputeOpen, setDisputeOpen] = useState(false);
+  const [problemOpen, setProblemOpen] = useState(false);
 
   return (
-    <Screen>
-      <Section title="Business user guide">
+    <Screen jumpLinks={[{ key: "guide", label: "Guide", icon: "book-outline" }, { key: "faqs", label: "FAQs", icon: "help-circle-outline" }, { key: "problem", label: "Report a problem", icon: "bug-outline" }, { key: "contact", label: "Contact", icon: "chatbubbles-outline" }]}>
+      <Section id="guide" title="Business user guide">
         <ListCard>
-          {GUIDE.map(([icon, title], i) => (
-            <ListRow key={title} icon={icon} title={title} onPress={() => notYet(title, "Guide article.")} last={i === GUIDE.length - 1} />
+          {mockGuideArticles.map((a, i) => (
+            <ListRow
+              key={a.id}
+              icon={GUIDE_ICONS[i % GUIDE_ICONS.length]}
+              title={a.title}
+              titleLines={2}
+              onPress={() => setArticle(a)}
+              last={i === mockGuideArticles.length - 1}
+            />
           ))}
         </ListCard>
       </Section>
 
-      <Section title="FAQs">
+      <Section id="faqs" title="FAQs">
         <View className="gap-3">
           {mockFaqs.map((f) => {
             const expanded = open === f.id;
             return (
-              <Button
+              // Tile radius, not the full card radius: the big corners ate into the question text.
+              <OptionCard
                 key={f.id}
-                variant="ghost"
-                className={cn("h-auto flex-col items-stretch rounded-card bg-surface p-4 active:bg-surface active:opacity-80 border-2", expanded ? "border-primary" : "border-transparent")}
-                style={shadows.card}
+                column
+                selected={expanded}
+                style={{ borderRadius: radii.tile }}
                 onPress={() => setOpen(expanded ? null : f.id)}
                 accessibilityState={{ expanded }}
               >
@@ -48,25 +54,25 @@ export default function HelpScreen() {
                   <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={18} color={colors.textMuted} />
                 </View>
                 {expanded ? <Text className="text-sm text-textMuted leading-5 mt-2">{f.answer}</Text> : null}
-              </Button>
+              </OptionCard>
             );
           })}
         </View>
       </Section>
 
-      <Section title="Something went wrong?">
+      <Section id="problem" title="Something went wrong?">
         <ListCard>
           <ListRow
             icon="alert-circle-outline"
             title="Raise a dispute"
             subtitle="If an influencer didn't meet the campaign terms"
-            onPress={() => notYet("Raise a dispute", "Pick the campaign and tell Sparkr what happened. The admin team reviews every dispute.")}
+            onPress={() => setDisputeOpen(true)}
           />
-          <ListRow icon="bug-outline" title="Report a problem" onPress={() => notYet("Report a problem")} last />
+          <ListRow icon="bug-outline" title="Report a problem" subtitle="Something broken or not behaving" onPress={() => setProblemOpen(true)} last />
         </ListCard>
       </Section>
 
-      <Section title="Contact Sparkr">
+      <Section id="contact" title="Contact Sparkr">
         <View className="flex-row gap-3">
           {/* Support address isn't decided yet, so this stays a placeholder. */}
           <Button variant="outline" className="flex-1" onPress={() => notYet("Email support")}>
@@ -79,6 +85,10 @@ export default function HelpScreen() {
           </Button>
         </View>
       </Section>
+
+      <GuideArticleSheet article={article} onClose={() => setArticle(null)} />
+      <DisputeSheet visible={disputeOpen} onClose={() => setDisputeOpen(false)} />
+      <ReportProblemSheet visible={problemOpen} onClose={() => setProblemOpen(false)} />
     </Screen>
   );
 }

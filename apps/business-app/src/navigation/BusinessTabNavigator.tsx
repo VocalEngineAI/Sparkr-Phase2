@@ -32,7 +32,7 @@ import CustomerDetailScreen from "../screens/business/customers/CustomerDetailSc
 import SegmentsScreen from "../screens/business/customers/SegmentsScreen";
 import ImportCustomersScreen from "../screens/business/customers/ImportCustomersScreen";
 import MembershipCardsScreen from "../screens/business/customers/MembershipCardsScreen";
-import MembershipTiersScreen from "../screens/business/customers/MembershipTiersScreen";
+import MemberPromotionsScreen from "../screens/business/customers/MemberPromotionsScreen";
 import CoinsScreen from "../screens/business/customers/CoinsScreen";
 import CoinScannerScreen from "../screens/business/customers/CoinScannerScreen";
 import CustomerActivityScreen from "../screens/business/customers/CustomerActivityScreen";
@@ -47,6 +47,8 @@ import ReservationChatScreen from "../screens/business/bookings/ReservationChatS
 import NewEventScreen from "../screens/business/bookings/NewEventScreen";
 import { BookingsProvider } from "../context/BookingsContext";
 import { MarketingProvider } from "../context/MarketingContext";
+import { MemberPromotionsProvider } from "../context/MemberPromotionsContext";
+import { WalletProvider } from "../context/WalletContext";
 
 import MoreHubScreen from "../screens/business/more/MoreHubScreen";
 import WalletScreen from "../screens/business/more/WalletScreen";
@@ -65,7 +67,7 @@ export const stackOptions: NativeStackNavigationOptions = {
   headerTintColor: colors.onPrimary,
   headerTitleStyle: { fontFamily: "DMSans_700Bold", fontSize: 17, color: colors.onPrimary },
   headerBackButtonDisplayMode: "minimal",
-  headerStyle: { backgroundColor: colors.primary },
+  headerStyle: { backgroundColor: colors.primaryDeep },
   contentStyle: { backgroundColor: colors.background },
   ...pushTransition,
 };
@@ -90,6 +92,7 @@ function MarketingStack() {
         <Marketing.Screen name="Messaging" component={MessagingScreen} options={{ title: "SMS & Picture Messages" }} />
         <Marketing.Screen name="Vouchers" component={VouchersScreen} options={{ title: "Vouchers & Gift Cards" }} />
         <Marketing.Screen name="Deals" component={DealsScreen} options={{ title: "Happy Hours & Deals" }} />
+        <Marketing.Screen name="MemberPromotions" component={MemberPromotionsScreen} options={{ title: "Member Promotions" }} />
         <Marketing.Screen name="Posts" component={PostsScreen} options={{ title: "Business Posts" }} />
       </Marketing.Navigator>
     </MarketingProvider>
@@ -106,7 +109,7 @@ function CustomersStack() {
       <Customers.Screen name="Segments" component={SegmentsScreen} options={{ title: "Customer Segments" }} />
       <Customers.Screen name="ImportCustomers" component={ImportCustomersScreen} options={{ title: "Import Customers" }} />
       <Customers.Screen name="MembershipCards" component={MembershipCardsScreen} options={{ title: "Memberships & Cards" }} />
-      <Customers.Screen name="MembershipTiers" component={MembershipTiersScreen} options={{ title: "Membership Tiers" }} />
+      <Customers.Screen name="MemberPromotions" component={MemberPromotionsScreen} options={{ title: "Member Promotions" }} />
       <Customers.Screen name="Coins" component={CoinsScreen} options={{ title: "Coins & Rewards" }} />
       <Customers.Screen name="CoinScanner" component={CoinScannerScreen} options={scanner} />
       <Customers.Screen name="CustomerActivity" component={CustomerActivityScreen} options={{ title: "Customer Activity" }} />
@@ -170,7 +173,7 @@ export function TabIcon({ icon, focused }: { icon: IconName; focused: boolean })
         backgroundColor: focused ? colors.primaryTint : "transparent",
       }}
     >
-      <Ionicons name={icon} size={22} color={focused ? colors.primary : colors.textMuted} />
+      <Ionicons name={icon} size={22} color={focused ? colors.primaryDeep : colors.textMuted} />
     </View>
   );
 }
@@ -179,7 +182,7 @@ export function TabIcon({ icon, focused }: { icon: IconName; focused: boolean })
 export const tabBarOptions = {
   headerShown: false,
   tabBarShowLabel: false,
-  tabBarActiveTintColor: colors.primary,
+  tabBarActiveTintColor: colors.primaryDeep,
   tabBarInactiveTintColor: colors.textMuted,
   // No explicit height: the navigator adds the home-indicator inset to its default height,
   // and a fixed height would replace that.
@@ -199,20 +202,26 @@ const Tab = createBottomTabNavigator<BusinessTabParamList>();
 
 export default function BusinessTabNavigator() {
   return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        ...tabBarOptions,
-        tabBarIcon: ({ focused }) => {
-          const [active, inactive] = TAB_ICONS[route.name];
-          return <TabIcon icon={focused ? active : inactive} focused={focused} />;
-        },
-      })}
-    >
-      <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Marketing" component={MarketingStack} />
-      <Tab.Screen name="Customers" component={CustomersStack} />
-      <Tab.Screen name="Bookings" component={BookingsStack} />
-      <Tab.Screen name="More" component={MoreStack} />
-    </Tab.Navigator>
+    // The wallet wraps every tab: Home shows the balance, the Wallet screen moves it.
+    <WalletProvider>
+      {/* Member offers live in both Marketing and Customers. */}
+      <MemberPromotionsProvider>
+      <Tab.Navigator
+        screenOptions={({ route }) => ({
+          ...tabBarOptions,
+          tabBarIcon: ({ focused }) => {
+            const [active, inactive] = TAB_ICONS[route.name];
+            return <TabIcon icon={focused ? active : inactive} focused={focused} />;
+          },
+        })}
+      >
+        <Tab.Screen name="Home" component={HomeScreen} />
+        <Tab.Screen name="Marketing" component={MarketingStack} />
+        <Tab.Screen name="Customers" component={CustomersStack} />
+        <Tab.Screen name="Bookings" component={BookingsStack} />
+        <Tab.Screen name="More" component={MoreStack} />
+      </Tab.Navigator>
+      </MemberPromotionsProvider>
+    </WalletProvider>
   );
 }

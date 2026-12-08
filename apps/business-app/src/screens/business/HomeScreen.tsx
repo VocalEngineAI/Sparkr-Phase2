@@ -37,7 +37,9 @@ import {
   tileTone,
   type IconName,
   type Tone,
+  type JumpLink,
 } from "../../components/business/kit";
+import { useWallet } from "../../context/WalletContext";
 import { cn } from "../../lib/utils";
 import type { HomeScreenProps } from "../../navigation/businessTypes";
 
@@ -67,18 +69,32 @@ const go = {
   wallet: (n: Nav) => n.navigate("More", { screen: "Wallet", initial: false }),
 };
 
-export default function HomeScreen({ navigation }: HomeScreenProps) {
-  const [actions, setActions] = useState(mockActionRequired);
+// Jump links above the page; "attention" only shows while there is something to act on.
+const HOME_LINKS: JumpLink[] = [
+  { key: "attention", label: "Attention", icon: "alert-circle-outline" },
+  { key: "quick", label: "Quick actions", icon: "flash-outline" },
+  { key: "performance", label: "Performance", icon: "stats-chart-outline" },
+  { key: "activity", label: "Activity", icon: "time-outline" },
+  { key: "upcoming", label: "Coming up", icon: "calendar-outline" },
+];
 
-  const dismiss = (id: string) => setActions((list) => list.filter((a) => a.id !== id));
+export default function HomeScreen({ navigation }: HomeScreenProps) {
+  const [dismissed, setDismissed] = useState(mockActionRequired);
+  const { dues } = useWallet();
+  // The campaign-payment nag clears itself once the payment has gone out of the wallet.
+  const actions = dismissed.filter((a) => a.kind !== "campaign_payment" || dues.length > 0);
+
+  const dismiss = (id: string) => setDismissed((list) => list.filter((a) => a.id !== id));
   const openAction = (item: ActionRequiredItem) => {
     if (item.kind === "arrival_check") go.reservations(navigation);
-    else if (item.kind === "wallet_low") go.wallet(navigation);
+    // Both wallet nags are settled on the Wallet screen: top up, or pay what's due there.
+    else if (item.kind === "wallet_low" || item.kind === "campaign_payment") go.wallet(navigation);
     else go.campaigns(navigation);
   };
 
   return (
     <Screen
+      jumpLinks={HOME_LINKS.filter((l) => l.key !== "attention" || actions.length > 0)}
       hub
       eyebrow={`${greeting()},`}
       title={mockBusiness.ownerFirstName}
@@ -88,7 +104,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       <OverviewCard />
 
       {actions.length > 0 ? (
-        <Section title="Needs your attention" count={actions.length}>
+        <Section id="attention" title="Needs your attention" count={actions.length}>
           <View className="gap-3">
             {actions.map((item) => (
               <ActionCard key={item.id} item={item} onDone={() => dismiss(item.id)} onOpen={() => openAction(item)} />
@@ -97,17 +113,17 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         </Section>
       ) : null}
 
-      <Section title="Quick actions">
+      <Section id="quick" title="Quick actions">
         <QuickActions navigation={navigation} />
       </Section>
 
-      <Section title="Performance" subtitle="Last 7 days">
+      <Section id="performance" title="Performance" subtitle="Last 7 days">
         <StatStrip items={mockPerformanceHighlights} />
       </Section>
 
       <Upcoming navigation={navigation} />
 
-      <Section title="Recent activity">
+      <Section id="activity" title="Recent activity">
         <RecentActivity />
       </Section>
     </Screen>
@@ -134,7 +150,7 @@ function HeaderRight({ alertCount }: { alertCount: number }) {
         {alertCount > 0 ? (
           <View
             pointerEvents="none"
-            className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-coral items-center justify-center border-2 border-primary"
+            className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-coral items-center justify-center border-2 border-primaryDeep"
           >
             <Text className="text-[10px] font-bold text-white">{alertCount}</Text>
           </View>
@@ -146,11 +162,13 @@ function HeaderRight({ alertCount }: { alertCount: number }) {
 }
 
 function BalanceCard({ onTopUp }: { onTopUp: () => void }) {
+  // Same wallet the Wallet screen spends from, so a top-up there shows up here.
+  const { balance } = useWallet();
   return (
     <Card className="flex-row items-center">
       <View className="flex-1">
         <Text className="text-xs text-textMuted">Wallet balance</Text>
-        <Text className="text-[28px] leading-9 font-extrabold mt-0.5">{money(mockBusiness.walletBalance, true)}</Text>
+        <Text className="text-[28px] leading-9 font-extrabold mt-0.5">{money(balance, true)}</Text>
         <Text className="text-xs text-textMuted mt-0.5">
           {mockBusinessOverview.activeCampaigns} campaigns · {mockBusinessOverview.activeDeals} deals live
         </Text>
@@ -288,6 +306,7 @@ function Upcoming({ navigation }: { navigation: Nav }) {
 
   return (
     <Section
+      id="upcoming"
       title="Coming up"
       action={<LinkButton label="See all" onPress={() => (tab === "reservations" ? go.reservations(navigation) : go.events(navigation))} />}
     >
@@ -314,8 +333,8 @@ function ReservationRow({ r, last }: { r: Reservation; last: boolean }) {
   return (
     <View className={cn("flex-row items-center py-3.5", !last && "border-b border-border")}>
       <View className="w-14 h-14 rounded-2xl bg-primaryTint items-center justify-center mr-3">
-        <Text className="font-bold text-primary">{r.time.replace(/ (AM|PM)$/, "")}</Text>
-        <Text className="text-[10px] text-primary">{r.time.match(/(AM|PM)$/)?.[0]}</Text>
+        <Text className="font-bold text-primaryDeep">{r.time.replace(/ (AM|PM)$/, "")}</Text>
+        <Text className="text-[10px] text-primaryDeep">{r.time.match(/(AM|PM)$/)?.[0]}</Text>
       </View>
       <View className="flex-1">
         <View className="flex-row items-center gap-1.5 flex-wrap">

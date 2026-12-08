@@ -1,9 +1,9 @@
 import React from "react";
 import { Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, shadows } from "@sparkr/ui";
+import { colors } from "@sparkr/ui";
 import { BottomSheet } from "./BottomSheet";
-import { Button, IconTile, Text, type IconName, type Tone } from "./kit";
+import { CheckCircle, IconTile, OptionCard, Text, type IconName, type Tone } from "./kit";
 import { cn } from "../../lib/utils";
 
 // The app's "choose one" pattern, replacing system alerts: a bottom sheet listing the
@@ -52,15 +52,10 @@ export function PickerSheet<K extends string>({
           const selected = multi ? values!.includes(o.key) : value === o.key;
           const fg = o.destructive ? colors.coral : colors.text;
           return (
-            <Button
+            <OptionCard
               key={o.key}
-              variant="ghost"
-              className={cn(
-                "h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-4 border-2 active:bg-surface active:opacity-80",
-                selected ? "border-primary" : "border-transparent",
-                i < options.length - 1 && "mb-2.5"
-              )}
-              style={shadows.card}
+              selected={selected}
+              className={cn(i < options.length - 1 && "mb-2.5")}
               onPress={() => {
                 if (multi) onToggle?.(o.key);
                 else {
@@ -83,18 +78,11 @@ export function PickerSheet<K extends string>({
                 {o.description ? <Text className="text-[13px] text-textMuted mt-0.5 leading-[18px]">{o.description}</Text> : null}
               </View>
               {value !== undefined || multi ? (
-                <View
-                  className={cn(
-                    "w-6 h-6 rounded-full items-center justify-center ml-3 border-2",
-                    selected ? "bg-primary border-primary" : "border-border"
-                  )}
-                >
-                  {selected ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
-                </View>
+                <CheckCircle on={selected} />
               ) : (
                 <Ionicons name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: 8 }} />
               )}
-            </Button>
+            </OptionCard>
           );
         })}
       </View>

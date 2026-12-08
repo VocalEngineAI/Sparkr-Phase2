@@ -29,7 +29,7 @@ function html(r: Report) {
     .join("");
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     body { font-family: -apple-system, Helvetica, Arial, sans-serif; color: ${colors.ink}; padding: 32px 36px; }
-    .band { background: ${colors.blue}; color: #fff; border-radius: 20px; padding: 24px 28px; }
+    .band { background: linear-gradient(135deg, ${colors.primary}, ${colors.deepBlue}); color: #fff; border-radius: 20px; padding: 24px 28px; }
     .band h1 { margin: 0; font-size: 24px; }
     .band p { margin: 6px 0 0; opacity: .85; font-size: 13px; }
     h2 { font-size: 15px; margin: 28px 0 8px; }

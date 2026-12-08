@@ -31,7 +31,7 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
   const [topUps, setTopUps] = useState(true);
 
   return (
-    <Screen>
+    <Screen jumpLinks={[{ key: "rate", label: "Reward rate", icon: "star-outline" }, { key: "expiry", label: "Expiry", icon: "hourglass-outline" }, { key: "topups", label: "Top-ups", icon: "wallet-outline" }, { key: "ledger", label: "Ledger", icon: "list-outline" }]}>
       <Card tone="primary">
         <Text className="text-sm text-primaryLight">Coins outstanding</Text>
         <Text className="text-3xl font-extrabold text-white mt-1">
@@ -53,7 +53,7 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
         ]}
       />
 
-      <Section title="Reward rate">
+      <Section id="rate" title="Reward rate">
         <View>
           <View className="flex-row gap-2">
             {RATES.map((r) => (
@@ -75,7 +75,7 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
         </View>
       </Section>
 
-      <Section title="Expiry">
+      <Section id="expiry" title="Expiry">
         <ListCard>
           <ListRow icon="hourglass-outline" title="Coins expire after 1 year" subtitle="From the day they're earned" chevron={false} />
           <SwitchRow
@@ -89,7 +89,7 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
         </ListCard>
       </Section>
 
-      <Section title="Customer wallet top-ups">
+      <Section id="topups" title="Customer wallet top-ups">
         <ListCard className="mb-3">
           <SwitchRow
             icon="wallet-outline"
@@ -113,7 +113,7 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
         ) : null}
       </Section>
 
-      <Section title="Coin ledger">
+      <Section id="ledger" title="Coin ledger">
         <ListCard>
           {mockCoinLedger.map((l, i) => (
             <ListRow

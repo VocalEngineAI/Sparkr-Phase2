@@ -2,14 +2,17 @@ export declare const palette: {
   cream: string;
   white: string;
   tint: string;
-  blue: string;
-  blueDark: string;
-  blueTint: string;
-  blueMuted: string;
+  teal: string;
+  tealDeep: string;
+  tealDark: string;
+  tealTint: string;
+  tealMuted: string;
+  cyan: string;
+  deepBlue: string;
+  gold: string;
+  goldTint: string;
   coral: string;
   coralTint: string;
-  peach: string;
-  peachTint: string;
   green: string;
   greenTint: string;
   ink: string;
@@ -19,6 +22,7 @@ export declare const palette: {
 
 export declare const colors: typeof palette & {
   primary: string;
+  primaryDeep: string;
   primaryDark: string;
   primaryTint: string;
   primaryLight: string;
@@ -35,6 +39,12 @@ export declare const colors: typeof palette & {
   text: string;
   textMuted: string;
   border: string;
+  blue: string;
+  blueDark: string;
+  blueTint: string;
+  blueMuted: string;
+  peach: string;
+  peachTint: string;
   linen: string;
   navy: string;
   amber: string;

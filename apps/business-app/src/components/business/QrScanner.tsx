@@ -6,6 +6,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { Button } from "../ui/button";
+import { Card } from "./kit";
 import Field from "./Field";
 import { Text } from "../ui/text";
 
@@ -58,11 +59,11 @@ export default function QrScanner({ title, subtitle, onClose, onScan, paused, re
     </View>
   );
 
-  if (!permission) return <View className="flex-1 bg-primary" />;
+  if (!permission) return <View className="flex-1 bg-primaryDeep" />;
 
   if (!permission.granted) {
     return (
-      <View className="flex-1 bg-primary">
+      <View className="flex-1 bg-primaryDeep">
         <StatusBar style="light" />
         {header}
         <View className="flex-1 justify-center px-6">
@@ -82,7 +83,7 @@ export default function QrScanner({ title, subtitle, onClose, onScan, paused, re
   }
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-primary" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView className="flex-1 bg-primaryDeep" behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <StatusBar style="light" />
       <CameraView
         style={StyleSheet.absoluteFill}
@@ -104,7 +105,7 @@ export default function QrScanner({ title, subtitle, onClose, onScan, paused, re
         {result ? (
           result
         ) : manual ? (
-          <View className="bg-surface rounded-card p-4">
+          <Card>
             <Field
               label="Code"
               hint={manualPlaceholder}
@@ -130,7 +131,7 @@ export default function QrScanner({ title, subtitle, onClose, onScan, paused, re
                 <Text>Look up</Text>
               </Button>
             </View>
-          </View>
+          </Card>
         ) : (
           <Button variant="secondary" size="lg" onPress={() => setManual(true)}>
             <Ionicons name="keypad-outline" size={18} color={colors.text} />

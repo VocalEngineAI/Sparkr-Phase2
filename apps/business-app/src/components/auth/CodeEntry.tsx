@@ -17,7 +17,7 @@ export function CodeBoxes({ length, value, masked }: { length: number; value: st
         return (
           <View
             key={i}
-            className={cn("w-16 h-16 rounded-2xl bg-surface items-center justify-center border-2", current ? "border-primary" : "border-transparent")}
+            className={cn("w-16 h-16 rounded-2xl bg-surface items-center justify-center border-2", current ? "border-primaryDeep" : "border-transparent")}
             style={shadows.card}
           >
             {digit ? (

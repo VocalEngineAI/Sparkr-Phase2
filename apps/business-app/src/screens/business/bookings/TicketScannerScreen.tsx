@@ -4,12 +4,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockEvents, mockTickets, type Ticket } from "@sparkr/shared";
 import QrScanner from "../../../components/business/QrScanner";
-import { Button, Text } from "../../../components/business/kit";
+import { Button, Card, Text } from "../../../components/business/kit";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 
 // Event entry (slide 53): staff scan the ticket QR; a valid ticket is marked as used so it
 // can only be used once. Demo codes: SPK-OMK-1001, SPK-OMK-1002 (valid), SPK-OMK-1003
-// (already used), SPK-SAKE-2001 (Sake Tasting).
+// (valid), SPK-HRW-4001 (already used, Hand Roll Workshop), SPK-SAKE-2001 (Sake Tasting).
 
 type Result =
   | { kind: "valid"; ticket: Ticket }
@@ -79,7 +79,7 @@ function ResultPanel({
         : `${result.ticket.holder} · ${ticketEvent?.title ?? ""}`;
 
   return (
-    <View className="bg-surface rounded-card p-5">
+    <Card className="p-5">
       <View className="flex-row items-center gap-3">
         <Ionicons
           name={ok ? "checkmark-circle" : "close-circle"}
@@ -108,6 +108,6 @@ function ResultPanel({
           </Button>
         )}
       </View>
-    </View>
+    </Card>
   );
 }
