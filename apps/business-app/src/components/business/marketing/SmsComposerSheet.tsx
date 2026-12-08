@@ -11,10 +11,18 @@ import { PickerSheet, SelectField } from "../Picker";
 import { pickMedia } from "../../../lib/media";
 import { cn } from "../../../lib/utils";
 
-// Features 4–5: one new message to a segment of opted-in customers, as a plain text or a
-// picture message (the team photo with each customer's first name written on the sign by
-// AI). Pick the audience, write or AI-draft the copy, then send now or schedule it (hourly
-// up to monthly repeats). Credits are checked here; the screen owns the balances.
+// Features 4–5: one new message to opted-in customers, as a plain text or a picture message
+// (the team photo with each customer's first name written on the sign by AI). Send it to
+// everyone (deals, promotions) or to one or more segments, write or AI-draft the copy, then
+// send now or schedule it (daily up to monthly repeats). Credits are checked here; the
+// screen owns the balances.
+
+/** The "everyone opted in" segment: broadcasts (deals, promotions) go to it. */
+const EVERYONE = "seg_7";
+const everyone = mockSegments.find((s) => s.id === EVERYONE)!;
+/** Everyone first, then the segments in their saved order. */
+const AUDIENCES = [everyone, ...mockSegments.filter((s) => s.id !== EVERYONE)];
+const audienceLabel = (s: (typeof mockSegments)[number]) => (s.id === EVERYONE ? "Everyone opted in" : s.name);
 
 let nextId = 1;
 
@@ -80,7 +88,7 @@ export function SmsComposerSheet({
   onSchedule: (campaign: SmsCampaign) => void;
 }) {
   const [kind, setKind] = useState<SmsCampaign["kind"]>("sms");
-  const [audienceId, setAudienceId] = useState<string | null>(null);
+  const [audienceIds, setAudienceIds] = useState<string[]>([]);
   const [audienceOpen, setAudienceOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [drafts, setDrafts] = useState(0);
@@ -95,7 +103,7 @@ export function SmsComposerSheet({
   useEffect(() => {
     if (!visible) return;
     setKind(initialKind ?? "sms");
-    setAudienceId(initialAudienceId ?? null);
+    setAudienceIds(initialAudienceId ? [initialAudienceId] : []);
     setMessage("");
     setDrafts(0);
     setPhoto(null);
@@ -108,10 +116,26 @@ export function SmsComposerSheet({
     setTouched(false);
   }, [visible, initialAudienceId, initialKind]);
 
-  const audience = mockSegments.find((s) => s.id === audienceId);
+  const chosen = AUDIENCES.filter((s) => audienceIds.includes(s.id));
+  const audience = chosen.length ? chosen : null;
+  const several = chosen.length > 1;
+  const audienceName = chosen.length <= 2 ? chosen.map(audienceLabel).join(" + ") : `${audienceLabel(chosen[0])} + ${chosen.length - 1} more`;
   const picture = kind === "mms";
   const available = picture ? credits.mms : credits.sms;
-  const needed = audience?.count ?? 0;
+  // Members in several segments get it once, and nobody beyond everyone opted in. The real
+  // de-duplicated count comes from the backend; until then, the sum capped at everyone.
+  const needed = Math.min(
+    chosen.reduce((n, s) => n + s.count, 0),
+    everyone.count
+  );
+
+  /** Everyone already covers every segment, so picking it clears the rest and vice versa. */
+  const toggleAudience = (id: string) =>
+    setAudienceIds((list) => {
+      if (list.includes(id)) return list.filter((x) => x !== id);
+      if (id === EVERYONE) return [EVERYONE];
+      return [...list.filter((x) => x !== EVERYONE), id];
+    });
   const short = needed > available;
   const parts = picture ? 1 : Math.max(1, Math.ceil(message.length / 160));
   const valid = !!audience && !!message.trim() && (!picture || !!photo) && !short;
@@ -139,8 +163,8 @@ export function SmsComposerSheet({
     name: nameFrom(message),
     message: message.trim(),
     kind,
-    audience: audience!.name,
-    audienceId: audience!.id,
+    audience: chosen.length === 1 ? chosen[0].name : audienceName,
+    audienceId: chosen.length === 1 ? chosen[0].id : undefined,
     status,
     when,
     recipients: needed,
@@ -157,8 +181,8 @@ export function SmsComposerSheet({
     Alert.alert(
       `Send to ${needed.toLocaleString("en-US")} customers now?`,
       picture
-        ? `${audience.name}. Each picture carries the customer's first name on your photo and uses ${needed} picture credits.`
-        : `${audience.name}. Uses ${needed * parts} of your ${available.toLocaleString("en-US")} SMS credits.`,
+        ? `${audienceName}. Each picture carries the customer's first name on your photo and uses ${needed} picture credits.`
+        : `${audienceName}. Uses ${needed * parts} of your ${available.toLocaleString("en-US")} SMS credits.`,
       [
         { text: "Cancel", style: "cancel" },
         { text: "Send", onPress: () => onSend(build("sent")) },
@@ -198,7 +222,8 @@ export function SmsComposerSheet({
         />
 
         <View>
-          <SelectField label="Send to" value={audience ? `${audience.name} · ${audience.count.toLocaleString("en-US")}` : undefined} onPress={() => setAudienceOpen(true)} />
+          <SelectField label="Send to" value={audience ? `${audienceName} · ${needed.toLocaleString("en-US")}` : undefined} onPress={() => setAudienceOpen(true)} />
+          {several ? <Text className="text-xs text-textMuted mt-1.5">Members in more than one segment get it once.</Text> : null}
           {touched && !audience ? <Text className="text-xs text-coral mt-1.5">Choose who gets it.</Text> : null}
         </View>
 
@@ -271,18 +296,15 @@ export function SmsComposerSheet({
         visible={audienceOpen}
         onClose={() => setAudienceOpen(false)}
         title="Send to"
-        subtitle="Saved segments. Only opted-in members are counted."
-        options={mockSegments.map((s) => ({
+        subtitle="Everyone for deals and promotions, or pick one or more segments. Only opted-in members are counted."
+        options={AUDIENCES.map((s) => ({
           key: s.id,
-          label: `${s.name} · ${s.count.toLocaleString("en-US")}`,
-          description: s.description,
+          label: `${audienceLabel(s)} · ${s.count.toLocaleString("en-US")}`,
+          description: s.id === EVERYONE ? "Deals, promotions and news for all SMS subscribers" : s.description,
           tone: s.count > available ? ("warning" as const) : ("primary" as const),
         }))}
-        value={audienceId}
-        onSelect={(id) => {
-          setAudienceId(id);
-          setAudienceOpen(false);
-        }}
+        values={audienceIds}
+        onToggle={toggleAudience}
       />
 
       <DatePickerSheet visible={sheet === "date"} onClose={() => setSheet(null)} title="Send on" value={date} minDate={isoDate(new Date())} onSelect={setDate} />

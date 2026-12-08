@@ -2,35 +2,31 @@ import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "
 import { Alert, RefreshControl, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
-import { colors, shadows } from "@sparkr/ui";
+import { colors } from "@sparkr/ui";
 import { mockBusiness, mockSocialAccounts, mockSocialPosts, type ScheduledSocialPost, type SocialAccount, type SocialPlatform } from "@sparkr/shared";
-import { bandGradient, Button, HeaderBand, OVERSCROLL, Page, platformIconName, platformLabel, Segmented, Text } from "../../../components/business/kit";
+import { bandGradient, Button, HeaderBand, HeaderPillButton, OVERSCROLL, Page, platformIconName, platformLabel, Segmented, Text } from "../../../components/business/kit";
 import { G, GButton, GIconButton, GNotice, GText, Reveal } from "../../../components/business/google";
 import { BottomSheet } from "../../../components/business/BottomSheet";
 import { ContentPlanner, SocialPostCard, type ComposePrefill } from "../../../components/business/marketing/ContentPlanner";
-import { MediaDock, MediaGrid } from "../../../components/business/marketing/MediaLibrary";
 import { byTime, dayLabel, timeOf } from "../../../components/business/marketing/plannerDates";
 import { PlatformCheckRow, ProfileAvatar, SocialComposerSheet } from "../../../components/business/marketing/SocialComposerSheet";
 import { PickerSheet } from "../../../components/business/Picker";
 import { useToast } from "../../../components/business/Toast";
-import { pickMedia } from "../../../lib/media";
-import { MEDIA_LIBRARY, type LibraryMedia } from "../../../lib/sampleMedia";
+import type { LibraryMedia } from "../../../lib/sampleMedia";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 
 // Social media management, laid out like Later's app:
 //  · a profile switcher across the top (All, then each connected profile; tap the selected
 //    one again for its options), which filters everything below;
-//  · three tabs — Calendar (the visual planner, with the media library docked at the bottom:
-//    pick media, tap a day), Media (the full library grid) and Posts (the queue, by day);
-//  · a floating "Create post" button opening the post editor (profiles as avatars, media,
-//    caption with the AI writer, post now or schedule at a best time).
-// Business posting only — influencers can't post through this. Accounts, posts and the
-// library are screen state on sample data; connecting a profile stands in for its OAuth.
+//  · two tabs — Calendar (the visual planner) and Posts (the queue, by day);
+//  · "New" in the header (top right, as on every feature screen) opening the post editor
+//    (profiles as avatars, media, caption with the AI writer, post now or schedule).
+// Business posting only — influencers can't post through this. Accounts and posts
+// are screen state on sample data; connecting a profile stands in for its OAuth.
 
-type Tab = "calendar" | "media" | "posts";
+type Tab = "calendar" | "posts";
 type Profile = SocialPlatform | "all";
 type Composer = { open: boolean; caption?: string; platforms?: SocialPlatform[]; media?: LibraryMedia; schedule?: { offset: number; time?: string } };
-type MediaFilter = "all" | "photo" | "video" | "unused";
 
 export default function SocialScreen({ navigation }: MarketingScreenProps<"Social">) {
   const insets = useSafeAreaInsets();
@@ -39,22 +35,17 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
 
   const [accounts, setAccounts] = useState<SocialAccount[]>(mockSocialAccounts);
   const [posts, setPosts] = useState<ScheduledSocialPost[]>(mockSocialPosts);
-  const [uploads, setUploads] = useState<LibraryMedia[]>([]);
   const [defaults, setDefaults] = useState<SocialPlatform[]>(["instagram", "facebook"]);
 
   const [tab, setTab] = useState<Tab>("calendar");
   const [profile, setProfile] = useState<Profile>("all");
   const [queue, setQueue] = useState<"scheduled" | "posted">("scheduled");
-  const [mediaFilter, setMediaFilter] = useState<MediaFilter>("all");
 
-  const [placing, setPlacing] = useState<LibraryMedia | null>(null);
   const [moving, setMoving] = useState<ScheduledSocialPost | null>(null);
   const [focus, setFocus] = useState<{ offset: number; n: number } | undefined>(undefined);
-  const [dockHeight, setDockHeight] = useState(0);
 
   const [composer, setComposer] = useState<Composer>({ open: false });
   const [actionFor, setActionFor] = useState<ScheduledSocialPost | null>(null);
-  const [mediaFor, setMediaFor] = useState<LibraryMedia | null>(null);
   const [managing, setManaging] = useState<SocialPlatform | null>(null);
   const [profilesOpen, setProfilesOpen] = useState(false);
   const [defaultsOpen, setDefaultsOpen] = useState(false);
@@ -65,13 +56,8 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
   // Derived
   const connected = accounts.filter((a) => a.connected);
   const liveDefaults = defaults.filter((p) => connected.some((a) => a.platform === p));
-  const library = useMemo(() => [...uploads, ...MEDIA_LIBRARY], [uploads]);
   const shown = useMemo(() => (profile === "all" ? posts : posts.filter((p) => p.platforms.includes(profile))), [posts, profile]);
-  const usedIds = useMemo(() => new Set(posts.filter((p) => p.status === "scheduled" && p.mediaId).map((p) => p.mediaId!)), [posts]);
   const managed = accounts.find((a) => a.platform === managing);
-  const filteredLibrary = library.filter((m) =>
-    mediaFilter === "all" ? true : mediaFilter === "unused" ? !usedIds.has(m.id) : m.kind === mediaFilter
-  );
 
   // Queue grouped by day: soonest first for scheduled, newest first for published.
   const groups = useMemo(() => {
@@ -94,17 +80,6 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
 
   const openComposer = (c: Omit<Composer, "open"> = {}) => setComposer({ open: true, ...c });
   const compose = ({ media, offset, time }: ComposePrefill) => openComposer({ media, schedule: offset !== undefined ? { offset, time } : undefined });
-
-  const upload = async () => {
-    const picked = await pickMedia({ video: true });
-    if (!picked) return;
-    const item: LibraryMedia = { id: `lib_up_${Date.now()}`, kind: picked.kind, label: picked.kind === "video" ? "Your video" : "Your photo", uri: picked.uri };
-    setUploads((list) => [item, ...list]);
-    if (tab === "calendar") {
-      setPlacing(item);
-      toast.info("Added to your library", "Now tap a day to schedule it.");
-    } else toast.success("Added to your library");
-  };
 
   /** Reschedule: same time, new day. */
   const move = (p: ScheduledSocialPost, offset: number) => {
@@ -198,14 +173,21 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
+  // "New" sits top right like every other feature screen, with the overflow menu beside it.
+  const openComposerRef = useRef(openComposer);
+  openComposerRef.current = openComposer;
   useLayoutEffect(() => {
     navigation.setOptions({
-      headerRight: () => <GIconButton icon="more-vert" label="More options" color="#FFFFFF" onPress={() => setMenuOpen(true)} />,
+      headerRight: () => (
+        <View className="flex-row items-center gap-1">
+          <HeaderPillButton label="New" icon="add" onPress={() => openComposerRef.current()} />
+          <GIconButton icon="more-vert" label="More options" color={colors.white} onPress={() => setMenuOpen(true)} />
+        </View>
+      ),
     });
   }, [navigation]);
 
-  const onCalendar = tab === "calendar";
-  const bottomSpace = (onCalendar ? dockHeight : insets.bottom) + 96;
+  const bottomSpace = insets.bottom + 24;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -254,7 +236,6 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
               className="mt-4"
               options={[
                 ["calendar", "Calendar"],
-                ["media", "Media"],
                 ["posts", "Posts"],
               ]}
               value={tab}
@@ -266,8 +247,8 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
             {tab === "calendar" ? (
               <ContentPlanner
                 posts={shown}
-                placing={placing}
-                onPlacingChange={setPlacing}
+                placing={null}
+                onPlacingChange={() => {}}
                 moving={moving}
                 focus={focus}
                 onCancelMove={() => setMoving(null)}
@@ -275,35 +256,6 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
                 onCompose={compose}
                 onPostPress={setActionFor}
               />
-            ) : tab === "media" ? (
-              <View style={{ gap: 14 }}>
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
-                  <View style={{ flex: 1 }}>
-                    <GText variant="section">Media library</GText>
-                    <GText variant="caption">Everything you can post. Tap an item to schedule or post it.</GText>
-                  </View>
-                </View>
-                <Segmented
-                  options={[
-                    ["all", "All"],
-                    ["photo", "Photos"],
-                    ["video", "Videos"],
-                    ["unused", "Unused"],
-                  ]}
-                  value={mediaFilter}
-                  onChange={setMediaFilter}
-                />
-                {filteredLibrary.length || mediaFilter === "all" ? (
-                  <MediaGrid library={filteredLibrary} usedIds={usedIds} onPress={setMediaFor} onUpload={upload} />
-                ) : (
-                  <View style={{ alignItems: "center", paddingVertical: 24, gap: 6 }}>
-                    <MaterialIcons name="photo-library" size={32} color={G.textSecondary} />
-                    <GText variant="body" color={G.textSecondary}>
-                      Nothing here yet.
-                    </GText>
-                  </View>
-                )}
-              </View>
             ) : (
               <View style={{ gap: 14 }}>
                 <Segmented
@@ -344,21 +296,6 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
         </Page>
       </ScrollView>
 
-      {/* Docked media library (Calendar tab) */}
-      {onCalendar ? (
-        <View onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)} style={{ position: "absolute", left: 0, right: 0, bottom: 0 }} pointerEvents="box-none">
-          <MediaDock library={library} placing={placing} usedIds={usedIds} onPick={setPlacing} onUpload={upload} />
-        </View>
-      ) : null}
-
-      {/* Create post */}
-      <View style={{ position: "absolute", right: 20, bottom: (onCalendar ? dockHeight : insets.bottom) + 16 }} pointerEvents="box-none">
-        <Button className="h-14 px-6 gap-2" style={shadows.card} onPress={() => openComposer()} accessibilityLabel="Create post">
-          <MaterialIcons name="add" size={22} color={colors.onPrimary} />
-          <Text>Create post</Text>
-        </Button>
-      </View>
-
       <SocialComposerSheet
         visible={composer.open}
         accounts={accounts}
@@ -367,7 +304,6 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
         initialCaption={composer.caption}
         initialMedia={composer.media}
         initialSchedule={composer.schedule}
-        library={library}
         onConnect={connect}
         onClose={() => setComposer({ open: false })}
         onSubmit={submit}
@@ -394,37 +330,9 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
           if (!p) return;
           if (k === "now") postNow(p);
           else if (k === "move") {
-            setPlacing(null);
             setMoving(p);
             showTab("calendar");
           } else setTimeout(() => deletePost(p), 250);
-        }}
-      />
-
-      {/* One library item's menu */}
-      <PickerSheet
-        visible={!!mediaFor}
-        onClose={() => setMediaFor(null)}
-        title={mediaFor?.label || "Media"}
-        subtitle={mediaFor && usedIds.has(mediaFor.id) ? "Already in a planned post" : mediaFor?.kind === "video" ? "Video" : "Photo"}
-        options={[
-          { key: "schedule", label: "Schedule on the calendar", description: "Then tap a day. We'll suggest the best time.", icon: "calendar-outline" as const },
-          { key: "post", label: "Create a post with it", description: "Opens the post editor with this media.", icon: "create-outline" as const },
-          ...(mediaFor?.id.startsWith("lib_up_") ? [{ key: "remove", label: "Remove from library", icon: "trash-outline" as const, destructive: true }] : []),
-        ]}
-        onSelect={(k) => {
-          const m = mediaFor;
-          setMediaFor(null);
-          if (!m) return;
-          if (k === "schedule") {
-            setMoving(null);
-            setPlacing(m);
-            showTab("calendar");
-          } else if (k === "post") setTimeout(() => openComposer({ media: m }), 250);
-          else {
-            setUploads((list) => list.filter((x) => x.id !== m.id));
-            toast.show("Removed from library", "neutral");
-          }
         }}
       />
 

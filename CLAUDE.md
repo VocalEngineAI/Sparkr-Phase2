@@ -118,9 +118,9 @@ first run — only do that if asked.
 - **Tiers are for businesses, not customers.** Customers have no Bronze/Silver/Gold or any
   other tier: every member of a business gets the same card and the same offers. Tiers will be
   business plans that unlock different features; they are not designed yet, so don't build
-  them or add customer tiers back. Member Promotions holds the member offers; the same screen is
-  registered in both the Marketing and Customers stacks, with its offers in
-  `context/MemberPromotionsContext.tsx` so both tabs (and both hubs' counts) stay in step.
+  them or add customer tiers back. Member Promotions holds the member offers; it lives in the Marketing
+  stack only (not Customers), with its offers in `context/MemberPromotionsContext.tsx`.
+  Customer segments live with SMS on Marketing → SMS & Segments, not under Customers.
 - **Business tabs** are Home · Marketing · Customers · Bookings · More. Every tab except
   Home is a native stack: a hub screen (`*HubScreen`, no header, large title, list of
   `FeatureCard`s) → feature screens under the native header. Param lists and screen-prop
@@ -192,8 +192,19 @@ first run — only do that if asked.
   `map/MapPreview` (keyless Google Maps embed + "Open in Maps").
 - **Platform splits** use the `.web.tsx` suffix (e.g. `map/MapFrame.tsx` uses WebView,
   `MapFrame.web.tsx` an iframe). Keep the web build working — `npm run web` is a supported target.
-- The influencer side is mostly placeholders (`screens/influencer/`) until Phase 1 business
-  screens are done.
+- **Influencer side** (`screens/influencer/`, `components/influencer/`) is built from the same
+  business kit and rules. Tabs: Home · Discover · Campaigns · Inbox · More (types in
+  `navigation/influencerTypes.ts`); every tab but Home is a native stack with a hub.
+  `CampaignDetail` is registered in Discover and Campaigns; chats live in the Inbox stack and
+  are opened cross-tab. All state (pipeline stages invited → applied → hired → scheduled →
+  posted → completed, chats, wallet, event codes, disputes) is in
+  `context/InfluencerContext.tsx` on the `mockCreator*` / `mockPromoEvents` data in
+  `packages/shared` (demo creator Sam Nakamura, @sushiwithsam, hired by Tang Sushie with code
+  SAM10). `components/influencer/common.tsx` has `CampaignCard`, `STAGES`, `eligibility`
+  (verified platforms + follower minimum) and the "YYYY-MM-DD" date helpers;
+  `sheets.tsx` the apply / book visit / submit live links / dispute / filters / cash-out
+  sheets; `AccountSheet` links a social account (also used by the influencer-only
+  `auth/LinkSocialsScreen` step after Fill Profile).
 
 ## Docs index
 

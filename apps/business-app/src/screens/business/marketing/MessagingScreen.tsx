@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
-import { mockSmsAutomations, mockSmsCampaigns, mockSmsCredits, type SmsCampaign } from "@sparkr/shared";
+import { mockCustomers, mockSegments, mockSmsCampaigns, mockSmsCredits, type Customer, type SmsCampaign } from "@sparkr/shared";
 import {
   Avatar,
   Badge,
@@ -8,32 +8,35 @@ import {
   Card,
   compact,
   EmptyState,
+  IconCircle,
   InfoBanner,
   LinkButton,
   ListCard,
   ListRow,
   money,
+  OptionCard,
   Screen,
   Section,
   Segmented,
-  SwitchRow,
   Text,
   useHeaderButton,
+  type IconName,
 } from "../../../components/business/kit";
 import { SmsComposerSheet } from "../../../components/business/marketing/SmsComposerSheet";
 import { contactsOf, SmsThreadViewer } from "../../../components/business/marketing/SmsThreadViewer";
 import { useToast } from "../../../components/business/Toast";
-import type { MarketingScreenProps } from "../../../navigation/businessTypes";
+import type { MarketingScreenProps, MessagingTab } from "../../../navigation/businessTypes";
 
-// Features 4–5: mass SMS to opted-in customers by segment, AI copy, automated triggers, and
-// personalised picture messages (AI writes each customer's first name on a real team photo).
-// Bundles of 500 / 1,000 or pay per message. Credits, sends and schedules are screen state on
-// sample data; Twilio sub-accounts and billing come with the backend.
-//
-// Laid out like a messaging app: the credits card pulled up over the blue band, then the
-// audiences the business has messaged as conversations (avatar, last message, when). Tapping
-// one opens the chat with that audience; "View all" opens the whole thread with the audiences
-// as contacts across the top. New messages are written in a sheet (header "New").
+// Features 4–5 + Feature 10 segments, on one page because every message goes to a segment:
+//  · Messages — the conversations. Broadcasts (deals, promotions, news) go to everyone opted
+//    in; segmented messages go to one group (birthdays, not seen in 3 / 6 months, …).
+//  · Segments — the saved groups with their member counts. Tap one to see who's in it and
+//    message it; "New" in the header then starts with that segment picked. A message can go
+//    to several segments at once (picked in the composer).
+// Credits sit on top, pulled up over the band. Bundles of 500 / 1,000 or pay per message.
+// Credits, sends and schedules are screen state on sample data; Twilio sub-accounts,
+// billing and the real segment filters come with the backend. Customers → Customer Segments
+// opens this screen on the Segments tab.
 
 /** Message bundles (slide 44): final pricing to be confirmed with the client. */
 const BUNDLES = [
@@ -41,18 +44,55 @@ const BUNDLES = [
   { count: 1000, price: 18 },
 ];
 
-type Tab = "messages" | "automations";
+/** The "everyone opted in" segment: the audience for broadcasts. */
+const EVERYONE = "seg_7";
 
-export default function MessagingScreen({ navigation }: MarketingScreenProps<"Messaging">) {
-  const [tab, setTab] = useState<Tab>("messages");
-  const [automations, setAutomations] = useState(mockSmsAutomations);
+const ICONS: Record<string, IconName> = {
+  seg_1: "gift-outline",
+  seg_2: "time-outline",
+  seg_3: "time-outline",
+  seg_4: "time-outline",
+  seg_5: "person-outline",
+  seg_6: "pricetag-outline",
+  seg_7: "megaphone-outline",
+  seg_8: "trending-up-outline",
+};
+
+// Which demo members fall in each segment (the real filter runs server-side later).
+const MATCH: Record<string, (c: Customer) => boolean> = {
+  seg_1: (c) => c.birthday.startsWith("Dec"),
+  seg_2: (c) => /month|months/.test(c.lastVisit),
+  seg_3: (c) => /[3-9] months/.test(c.lastVisit),
+  seg_4: (c) => /[6-9] months/.test(c.lastVisit),
+  seg_5: (c) => c.visits <= 1,
+  seg_6: (c) => c.visits >= 10,
+  seg_7: (c) => c.smsOptIn,
+  seg_8: (c) => c.spend12m >= 750,
+};
+
+const PREVIEW_LIMIT = 3;
+
+/** Broadcast audience first, then the segments in their saved order. */
+const SEGMENTS = [...mockSegments.filter((s) => s.id === EVERYONE), ...mockSegments.filter((s) => s.id !== EVERYONE)];
+
+export default function MessagingScreen({ navigation, route }: MarketingScreenProps<"Messaging">) {
+  const [tab, setTab] = useState<MessagingTab>(route.params?.tab ?? "messages");
   const [credits, setCredits] = useState(mockSmsCredits);
   const [campaigns, setCampaigns] = useState<SmsCampaign[]>(mockSmsCampaigns);
+  const [segmentId, setSegmentId] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const [composer, setComposer] = useState<{ open: boolean; audienceId?: string }>({ open: false });
   const [thread, setThread] = useState<{ open: boolean; contact: string | null }>({ open: false, contact: null });
   const toast = useToast();
 
-  useHeaderButton(navigation, { label: "New", icon: "add", onPress: () => setComposer({ open: true }) });
+  // Opened again from Customers → Customer Segments while already in the stack.
+  const paramTab = route.params?.tab;
+  React.useEffect(() => {
+    if (paramTab) setTab(paramTab);
+  }, [paramTab]);
+
+  // On the Segments tab, "New" starts with the open segment picked.
+  useHeaderButton(navigation, { label: "New", icon: "add", onPress: () => setComposer({ open: true, audienceId: tab === "segments" ? (segmentId ?? undefined) : undefined }) });
 
   const contacts = contactsOf(campaigns);
   const delivered = campaigns.reduce((n, c) => n + (c.delivered ?? 0), 0);
@@ -74,14 +114,18 @@ export default function MessagingScreen({ navigation }: MarketingScreenProps<"Me
     setCampaigns((list) => [c, ...list]);
     setCredits((b) => (c.kind === "mms" ? { ...b, mms: b.mms - c.recipients } : { ...b, sms: b.sms - c.recipients }));
     setComposer({ open: false });
+    setTab("messages");
     toast.success(`Sent to ${c.recipients.toLocaleString("en-US")} customers`, c.kind === "mms" ? "Each picture is personalised as it goes out." : "Delivery and taps show in the chat as they come in.");
   };
 
   const scheduled = (c: SmsCampaign) => {
     setCampaigns((list) => [c, ...list]);
     setComposer({ open: false });
+    setTab("messages");
     toast.success(`Scheduled for ${c.when}`, `${c.recipients.toLocaleString("en-US")} customers · credits are used when it sends.`);
   };
+
+  const openCustomer = (customerId: string) => navigation.getParent()?.navigate("Customers", { screen: "CustomerDetail", params: { customerId }, initial: false });
 
   // The sheet lives inside the chat modal while that is open (iOS shows one modal tree at a
   // time) and on the screen otherwise.
@@ -97,7 +141,7 @@ export default function MessagingScreen({ navigation }: MarketingScreenProps<"Me
   );
 
   return (
-    <Screen jumpLinks={[{ key: "conversations", label: "Conversations", icon: "chatbubbles-outline" }, { key: "triggers", label: "Triggers", icon: "flash-outline" }]} overlap>
+    <Screen overlap>
       {/* Credits, pulled up over the blue band's tail like the Posts profile card. */}
       <Card>
         <View className="flex-row justify-around">
@@ -120,7 +164,7 @@ export default function MessagingScreen({ navigation }: MarketingScreenProps<"Me
         <Segmented
           options={[
             ["messages", "Messages"],
-            ["automations", "Automations"],
+            ["segments", "Segments"],
           ]}
           value={tab}
           onChange={setTab}
@@ -154,22 +198,73 @@ export default function MessagingScreen({ navigation }: MarketingScreenProps<"Me
             ) : (
               <EmptyState icon="chatbubbles-outline" title="No messages yet" detail="Tap New to write your first one." />
             )}
+            <Text className="text-xs text-textMuted mt-2">
+              Send deals and promotions to everyone opted in, or pick a segment, like birthdays this month or customers not seen in 3 or 6 months.
+            </Text>
           </Section>
         ) : (
-          <Section id="triggers" title="Automated triggers">
-            <ListCard>
-              {automations.map((a, i) => (
-                <SwitchRow
-                  key={a.id}
-                  title={a.name}
-                  description={`${a.description}${a.enabled ? ` · ${a.sentThisMonth} sent this month` : ""}`}
-                  value={a.enabled}
-                  onValueChange={(v) => setAutomations((list) => list.map((x) => (x.id === a.id ? { ...x, enabled: v } : x)))}
-                  last={i === automations.length - 1}
-                />
-              ))}
-            </ListCard>
-            <Text className="text-xs text-textMuted mt-2">Triggers only message customers who opted in to SMS, and use SMS credits per send.</Text>
+          <Section id="segments" title="Segments" subtitle="Tap a segment to see who's in it and message it.">
+            <View className="gap-3">
+              {SEGMENTS.map((s) => {
+                const open = s.id === segmentId;
+                const members = open ? mockCustomers.filter(MATCH[s.id] ?? (() => false)) : [];
+                const shown = showAll ? members : members.slice(0, PREVIEW_LIMIT);
+                return (
+                  <OptionCard
+                    key={s.id}
+                    column
+                    selected={open}
+                    onPress={() => {
+                      setSegmentId(open ? null : s.id);
+                      setShowAll(false);
+                    }}
+                    accessibilityState={{ expanded: open }}
+                  >
+                    <View className="flex-row items-center">
+                      <View className="mr-3">
+                        <IconCircle icon={ICONS[s.id] ?? "people-outline"} tone={s.id === EVERYONE ? "accent" : "primary"} filled={open} size={40} />
+                      </View>
+                      <View className="flex-1">
+                        <Text className="font-semibold text-base">{s.id === EVERYONE ? "Everyone opted in" : s.name}</Text>
+                        <Text className="text-sm text-textMuted">{s.id === EVERYONE ? "Deals, promotions and news for all SMS subscribers" : s.description}</Text>
+                      </View>
+                      <Text className="text-lg font-extrabold ml-2">{s.count.toLocaleString("en-US")}</Text>
+                    </View>
+
+                    {open ? (
+                      <View className="mt-3 pt-1">
+                        {members.length ? (
+                          <ListCard>
+                            {shown.map((c, i) => (
+                              <ListRow
+                                key={c.id}
+                                title={c.name}
+                                subtitle={`Last visit ${c.lastVisit.toLowerCase()} · ${c.smsOptIn ? "gets SMS" : "no SMS consent"}`}
+                                onPress={() => openCustomer(c.id)}
+                                last={i === shown.length - 1}
+                              />
+                            ))}
+                          </ListCard>
+                        ) : (
+                          <Text className="text-sm text-textMuted">No demo members in this segment.</Text>
+                        )}
+                        <View className="flex-row items-center justify-between mt-3">
+                          {members.length > PREVIEW_LIMIT ? (
+                            <LinkButton label={showAll ? "Show less" : `Show all ${members.length}`} onPress={() => setShowAll((v) => !v)} />
+                          ) : (
+                            <View />
+                          )}
+                          <Button size="sm" onPress={() => setComposer({ open: true, audienceId: s.id })}>
+                            <Text>Message {s.count.toLocaleString("en-US")}</Text>
+                          </Button>
+                        </View>
+                      </View>
+                    ) : null}
+                  </OptionCard>
+                );
+              })}
+            </View>
+            <Text className="text-xs text-textMuted mt-2">Counts include only members who opted in to SMS. Members without consent are always skipped.</Text>
           </Section>
         )}
       </View>

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Platform, Share, View } from "react-native";
+import { Platform, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
@@ -7,11 +7,11 @@ import { colors } from "@sparkr/ui";
 import { mockBusiness, mockCustomers, mockImports, mockImportSampleCsv, type CustomerImport } from "@sparkr/shared";
 import {
   Avatar,
-  Badge,
   Button,
   Card,
   CheckCircle,
   IconCircle,
+  IconTile,
   InfoBanner,
   LinkButton,
   ListCard,
@@ -21,7 +21,7 @@ import {
   Screen,
   Section,
   Segmented,
-  StatGrid,
+  shadows,
   SwitchRow,
   Text,
   tileTone,
@@ -44,12 +44,18 @@ import {
   type ColumnMap,
   type ImportField,
 } from "../../../lib/csvImport";
+import { downloadCsv } from "../../../lib/exportFile";
+import { cn } from "../../../lib/utils";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
 
 // Feature 11: CSV from any rewards tool → match its columns → check every row → optional free
 // welcome message (SMS or email, one channel per customer, first send free up to the cap).
 // Imported customers are matched by email or phone; anyone already a member is skipped so their
 // coins aren't touched. Every imported customer gets the same membership card. No manual entry.
+//
+// Laid out as four steps with a tracker floating over the band (File · Columns · Review ·
+// Welcome): an upload panel until a file is chosen, then each step below the last as it
+// becomes possible, so the page reads top to bottom like a checklist.
 
 const FREE_WELCOME_CAP = 500;
 const SMS_FOOTER = " Reply STOP to opt out.";
@@ -114,22 +120,7 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
     }
   };
 
-  const shareTemplate = async () => {
-    if (Platform.OS === "web") {
-      // Web: download it as a file.
-      const doc = (globalThis as { document?: any }).document;
-      const url = URL.createObjectURL(new Blob([TEMPLATE_CSV], { type: "text/csv" }));
-      const a = doc?.createElement("a");
-      if (a) {
-        a.href = url;
-        a.download = "sparkr_customers_template.csv";
-        a.click();
-      }
-      URL.revokeObjectURL(url);
-      return;
-    }
-    await Share.share({ title: "Sparkr customer template", message: TEMPLATE_CSV }).catch(() => {});
-  };
+  const getTemplate = () => downloadCsv("sparkr_customers_template.csv", TEMPLATE_CSV, "Sparkr customer template").catch(() => {});
 
   const columnsOk = !!map && hasNameColumn(map) && (map.phone !== null || map.email !== null);
   const checked = useMemo(() => (file && map && columnsOk ? checkRows(file.rows, map, mockCustomers) : []), [file, map, columnsOk]);
@@ -174,56 +165,98 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
   const list = view === "ready" ? ready : skipped;
   const shown = showAll ? list : list.slice(0, PREVIEW_ROWS);
 
+  const step = !file ? 0 : !columnsOk ? 1 : ready.length === 0 ? 2 : 3;
+  const matchedCount = fields.filter((f) => map?.[f] !== null && map?.[f] !== undefined).length;
+
   return (
-    <Screen>
+    <Screen hero={<StepTracker step={step} />}>
       {!file ? (
-        <Section title="1. Choose your file">
-          <Text className="text-sm leading-5">
-            Export your customers as a CSV from your current rewards app, POS or spreadsheet. Column names don't need to match; you'll
-            check them next.
-          </Text>
-          <View className="flex-row flex-wrap gap-2 mt-3">
-            {["Name", "Phone", "Email", "Birthday", "Coin balance"].map((c) => (
-              <Badge key={c} label={c} />
-            ))}
-          </View>
-          <Button className="mt-4" size="lg" onPress={chooseFile} disabled={loading}>
-            <Ionicons name="document-attach-outline" size={18} color={colors.onPrimary} />
-            <Text>{loading ? "Reading file…" : "Choose CSV file"}</Text>
-          </Button>
-          <View className="flex-row justify-between mt-1">
-            <LinkButton label="Try a sample file" onPress={() => load(mockImportSampleCsv.fileName, mockImportSampleCsv.text)} />
-            <LinkButton label={Platform.OS === "web" ? "Download template" : "Get a template"} onPress={shareTemplate} />
-          </View>
-        </Section>
+        <>
+          {/* Upload panel */}
+          <Card className="p-5">
+            <View className="rounded-2xl border-2 border-dashed border-primaryLight bg-primaryTint items-center px-5 py-7">
+              <View className="w-[72px] h-[72px] rounded-full bg-surface items-center justify-center" style={shadows.card}>
+                <Ionicons name="cloud-upload" size={34} color={colors.primaryDeep} />
+              </View>
+              <Text className="text-lg font-bold mt-4 text-center">Bring your customers to Sparkr</Text>
+              <Text className="text-sm text-textMuted text-center mt-1.5 leading-5">
+                Upload a CSV from your rewards app, POS or spreadsheet. Column names don't need to match.
+              </Text>
+              <Button className="mt-5 self-stretch" size="lg" onPress={chooseFile} disabled={loading}>
+                <Ionicons name={loading ? "hourglass-outline" : "document-attach-outline"} size={18} color={colors.onPrimary} />
+                <Text>{loading ? "Reading file…" : "Choose CSV file"}</Text>
+              </Button>
+              <Text className="text-xs text-textMuted mt-3">.csv · Excel, Google Sheets, Square, Toast and more</Text>
+            </View>
+            <View className="flex-row gap-2 mt-4">
+              <Button variant="secondary" size="sm" className="flex-1" onPress={() => load(mockImportSampleCsv.fileName, mockImportSampleCsv.text)}>
+                <Ionicons name="flask-outline" size={15} color={colors.primaryDeep} />
+                <Text>Try a sample</Text>
+              </Button>
+              <Button variant="outline" size="sm" className="flex-1" onPress={getTemplate}>
+                <Ionicons name="download-outline" size={15} color={colors.primaryDeep} />
+                <Text>Get template</Text>
+              </Button>
+            </View>
+          </Card>
+
+          <Section title="What comes across">
+            <View className="flex-row justify-between">
+              {CARRIED.map((c, i) => (
+                <View key={c.label} className="items-center w-[19%]">
+                  <IconTile icon={c.icon} tone={tileTone(i)} size={46} />
+                  <Text className="text-[11px] text-textMuted mt-1.5 text-center" numberOfLines={1}>
+                    {c.label}
+                  </Text>
+                </View>
+              ))}
+            </View>
+            <Text className="text-xs text-textMuted mt-4 leading-4">
+              Past visits and redemptions stay behind. Anyone already a member is skipped, so their coins don't change.
+            </Text>
+          </Section>
+        </>
       ) : (
         <>
+          {/* The chosen file */}
           <Card>
             <View className="flex-row items-center">
-              <IconCircle icon="document-text" tone="primary" size={44} />
+              <IconTile icon="document-text" tone="primary" size={48} />
               <View className="flex-1 mx-3">
                 <Text className="font-bold" numberOfLines={1}>
                   {file.name}
                 </Text>
-                <Text className="text-xs text-textMuted mt-0.5">
-                  {file.rows.length} {file.rows.length === 1 ? "row" : "rows"} · {file.headers.length} columns
-                </Text>
+                <View className="flex-row items-center gap-1 mt-0.5">
+                  <Ionicons name="checkmark-circle" size={13} color={colors.green} />
+                  <Text className="text-xs text-textMuted">
+                    {file.rows.length} {file.rows.length === 1 ? "row" : "rows"} · {file.headers.length} columns
+                  </Text>
+                </View>
               </View>
               <LinkButton label="Change" onPress={chooseFile} />
             </View>
           </Card>
 
-          <Section title="2. Match columns" subtitle="We matched what we could. Tap a field to change its column.">
+          <Section
+            title="Match columns"
+            subtitle={`${matchedCount} of ${fields.length} found`}
+          >
+            <Text className="text-sm text-textMuted leading-5 -mt-1 mb-1">We matched what we could. Tap a field to pick a different column.</Text>
             {fields.map((f) => {
               const col = map?.[f] ?? null;
               const sample = col !== null ? file.rows.find((r) => r[col])?.[col] : undefined;
               return (
-                <SelectField
-                  key={f}
-                  label={FIELD_LABEL[f]}
-                  value={col !== null ? `${file.headers[col]}${sample ? `  ·  e.g. ${sample}` : ""}` : "Not in file"}
-                  onPress={() => setEditing(f)}
-                />
+                <View key={f} className="flex-row items-end gap-3">
+                  <View className="pb-3">
+                    <IconCircle icon={col !== null ? "checkmark" : "remove"} tone={col !== null ? "success" : "neutral"} filled={col !== null} size={26} />
+                  </View>
+                  <SelectField
+                    className="flex-1"
+                    label={FIELD_LABEL[f]}
+                    value={col !== null ? `${file.headers[col]}${sample ? `  ·  e.g. ${sample}` : ""}` : "Not in file"}
+                    onPress={() => setEditing(f)}
+                  />
+                </View>
               );
             })}
             {!columnsOk ? (
@@ -241,21 +274,36 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
           </Section>
 
           {columnsOk ? (
-            <Section title="3. Check customers">
-              <StatGrid
-                items={[
-                  { label: "Ready to import", value: String(ready.length), tone: "success" },
-                  { label: "Already members", value: String(count("member")), hint: "Skipped, coins unchanged" },
-                  { label: "Repeated rows", value: String(count("duplicate")), hint: "Same phone or email" },
-                  { label: "Can't import", value: String(count("error")), tone: count("error") ? "warning" : undefined },
-                ]}
-              />
-              {coinsIn > 0 ? (
-                <Text className="text-xs text-textMuted mt-3 leading-4">
-                  {coinsIn.toLocaleString("en-US")} coins (worth {money(coinsIn)}) come across with them and can be spent at {mockBusiness.name}{" "}
-                  straight away.
-                </Text>
-              ) : null}
+            <Section title="Review customers">
+              <Card>
+                <View className="flex-row items-end justify-between">
+                  <View>
+                    <Text className="text-xs text-textMuted">Ready to import</Text>
+                    <Text className="text-[32px] leading-10 font-extrabold">{ready.length}</Text>
+                  </View>
+                  <Text className="text-sm text-textMuted mb-1.5">of {checked.length} rows</Text>
+                </View>
+                <SplitBar parts={OUTCOMES.map((o) => ({ value: count(o.status), color: o.color }))} />
+                <View className="flex-row flex-wrap mt-3 gap-y-2">
+                  {OUTCOMES.map((o) => (
+                    <View key={o.status} className="w-1/2 flex-row items-center gap-2">
+                      <View className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: o.color }} />
+                      <Text className="text-[13px] text-textMuted flex-1" numberOfLines={1}>
+                        {o.label}
+                      </Text>
+                      <Text className="text-[13px] font-bold mr-3">{count(o.status)}</Text>
+                    </View>
+                  ))}
+                </View>
+                {coinsIn > 0 ? (
+                  <View className="flex-row items-center gap-2 mt-4 rounded-2xl bg-peachTint p-3">
+                    <CoinPill coins={coinsIn} className="bg-surface" />
+                    <Text className="text-xs flex-1 leading-4">
+                      Worth {money(coinsIn)}, spendable at {mockBusiness.name} straight away.
+                    </Text>
+                  </View>
+                ) : null}
+              </Card>
 
               <Segmented
                 options={[
@@ -267,10 +315,10 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
                   setView(v);
                   setShowAll(false);
                 }}
-                className="mt-4 mb-1"
+                className="mt-5 mb-1"
               />
               {list.length === 0 ? (
-                <Text className="text-sm text-textMuted py-4">{view === "ready" ? "No rows can be imported yet." : "Nothing skipped."}</Text>
+                <Text className="text-sm text-textMuted py-4">{view === "ready" ? "No rows can be imported yet." : "Nothing skipped. Every row is good to go."}</Text>
               ) : (
                 <ListCard>
                   {shown.map((r, i) =>
@@ -280,7 +328,7 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
                         tile={<Avatar name={r.name} size={38} tone={tileTone(i)} />}
                         title={r.name}
                         subtitle={[r.phone ?? r.email, r.birthday, r.issues[0]].filter(Boolean).join(" · ")}
-                        right={<CoinPill coins={r.coins} />}
+                        right={r.coins ? <CoinPill coins={r.coins} /> : undefined}
                         chevron={false}
                         last={i === shown.length - 1}
                       />
@@ -305,7 +353,7 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
           ) : null}
 
           {columnsOk && ready.length > 0 ? (
-            <Section title="4. Welcome message">
+            <Section title="Welcome message">
               <ListCard>
                 <SwitchRow
                   icon="chatbubble-ellipses-outline"
@@ -343,6 +391,17 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
                         : "An unsubscribe link is added at the bottom."
                     }
                   />
+
+                  {/* What it looks like on their phone */}
+                  {message.trim() ? (
+                    <View className="mt-4 rounded-2xl bg-muted p-4">
+                      <Text className="text-[11px] font-semibold text-textMuted mb-2">PREVIEW</Text>
+                      <View className={cn("self-start max-w-[88%] rounded-2xl rounded-bl-md px-3.5 py-2.5", channel === "sms" ? "bg-surface" : "bg-surface w-full max-w-full")}>
+                        {channel === "email" ? <Text className="text-xs font-bold mb-1">Welcome to {mockBusiness.name} on Sparkr</Text> : null}
+                        <Text className="text-sm leading-5">{channel === "sms" ? smsText : message.trim()}</Text>
+                      </View>
+                    </View>
+                  ) : null}
 
                   {reach < ready.length ? (
                     <Text className="text-xs text-textMuted mt-3 leading-4">
@@ -383,6 +442,7 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
               ) : null}
 
               <Button className="mt-5" size="lg" onPress={importNow} disabled={!canImport}>
+                <Ionicons name="people" size={18} color={colors.onPrimary} />
                 <Text>
                   Import {ready.length} {ready.length === 1 ? "customer" : "customers"}
                 </Text>
@@ -395,14 +455,14 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
         </>
       )}
 
-      <Section id="past" title="Past imports">
+      <Section id="past" title="Past imports" count={imports.length}>
         <ListCard>
           {imports.map((imp, i) => {
             const channelName = imp.welcomeChannel === "sms" ? "texts" : "emails";
             return (
               <ListRow
                 key={imp.id}
-                icon="document-text-outline"
+                tile={<IconTile icon={imp.justNow ? "checkmark-done" : "document-text-outline"} tone={imp.justNow ? "success" : "neutral"} size={40} />}
                 title={imp.fileName}
                 subtitle={
                   imp.justNow
@@ -416,8 +476,6 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
           })}
         </ListCard>
       </Section>
-
-      <InfoBanner text="Everyone you import gets the same membership card. Names, contact details, birthdays and coin balances come across; past visits and redemptions don't." />
 
       <PickerSheet
         visible={editing !== null}
@@ -437,5 +495,72 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
         }}
       />
     </Screen>
+  );
+}
+
+/** The fields a file can carry, shown on the upload panel. */
+const CARRIED: { label: string; icon: IconName }[] = [
+  { label: "Name", icon: "person" },
+  { label: "Phone", icon: "call" },
+  { label: "Email", icon: "mail" },
+  { label: "Birthday", icon: "gift" },
+  { label: "Coins", icon: "cash" },
+];
+
+/** How each row came out, in the review's bar and legend. */
+const OUTCOMES: { status: CheckedRow["status"]; label: string; color: string }[] = [
+  { status: "ready", label: "Ready", color: colors.green },
+  { status: "member", label: "Already members", color: colors.primaryDeep },
+  { status: "duplicate", label: "Repeated rows", color: colors.textMuted },
+  { status: "error", label: "Can't import", color: colors.coral },
+];
+
+const STEPS = ["File", "Columns", "Review", "Welcome"];
+
+/** The four steps, floating over the band: done ones ticked, the current one filled. */
+function StepTracker({ step }: { step: number }) {
+  return (
+    <Card>
+      <View className="flex-row items-start">
+        {STEPS.map((label, i) => {
+          const done = i < step;
+          const current = i === step;
+          return (
+            <React.Fragment key={label}>
+              <View className="items-center w-[60px]">
+                <View
+                  className={cn(
+                    "w-8 h-8 rounded-full items-center justify-center",
+                    done ? "bg-green" : current ? "bg-primaryDeep" : "bg-muted"
+                  )}
+                >
+                  {done ? (
+                    <Ionicons name="checkmark" size={17} color={colors.white} />
+                  ) : (
+                    <Text className={cn("text-sm font-bold", current ? "text-white" : "text-textMuted")}>{i + 1}</Text>
+                  )}
+                </View>
+                <Text className={cn("text-[11px] mt-1.5", current ? "font-bold" : "text-textMuted")}>{label}</Text>
+              </View>
+              {i < STEPS.length - 1 ? <View className={cn("flex-1 h-[2px] mt-4 rounded-full", i < step ? "bg-green" : "bg-muted")} /> : null}
+            </React.Fragment>
+          );
+        })}
+      </View>
+    </Card>
+  );
+}
+
+/** One bar split by share, for the review summary. Empty parts take no room. */
+function SplitBar({ parts }: { parts: { value: number; color: string }[] }) {
+  const total = parts.reduce((n, p) => n + p.value, 0) || 1;
+  return (
+    <View className="flex-row h-3 rounded-full overflow-hidden bg-muted mt-3 gap-[2px]">
+      {parts
+        .filter((p) => p.value > 0)
+        .map((p, i) => (
+          <View key={i} style={{ flex: p.value / total, backgroundColor: p.color }} />
+        ))}
+    </View>
   );
 }

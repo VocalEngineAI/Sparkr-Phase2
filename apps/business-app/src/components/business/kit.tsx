@@ -1242,6 +1242,19 @@ export function PlatformRow({ platforms, size = 15 }: { platforms: SocialPlatfor
   );
 }
 
+/**
+ * The compact white pill that sits on the blue native header's right side. `useHeaderButton`
+ * renders it; use it directly only when a header needs it beside another control.
+ */
+export function HeaderPillButton({ label, icon, onPress }: { label: string; icon?: IconName; onPress: () => void }) {
+  return (
+    <Button size="sm" variant="ghost" className="h-9 px-3.5 bg-white active:bg-white/90" onPress={onPress} accessibilityLabel={label}>
+      {icon ? <Ionicons name={icon} size={16} color={colors.primaryDeep} /> : null}
+      <Text className="text-primaryDeep">{label}</Text>
+    </Button>
+  );
+}
+
 /** Adds a compact white pill to the blue native header's right side. */
 export function useHeaderButton(
   navigation: { setOptions: (options: { headerRight?: () => React.ReactNode }) => void },
@@ -1258,12 +1271,7 @@ export function useHeaderButton(
       return;
     }
     navigation.setOptions({
-      headerRight: () => (
-        <Button size="sm" variant="ghost" className="h-9 px-3.5 bg-white active:bg-white/90" onPress={() => handler.current()} accessibilityLabel={label}>
-          {icon ? <Ionicons name={icon} size={16} color={colors.primaryDeep} /> : null}
-          <Text className="text-primaryDeep">{label}</Text>
-        </Button>
-      ),
+      headerRight: () => <HeaderPillButton label={label} icon={icon} onPress={() => handler.current()} />,
     });
   }, [navigation, label, icon, !options]);
 }

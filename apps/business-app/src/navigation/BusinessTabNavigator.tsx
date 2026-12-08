@@ -29,7 +29,6 @@ import PostsScreen from "../screens/business/marketing/PostsScreen";
 import CustomersHubScreen from "../screens/business/customers/CustomersHubScreen";
 import CustomerDatabaseScreen from "../screens/business/customers/CustomerDatabaseScreen";
 import CustomerDetailScreen from "../screens/business/customers/CustomerDetailScreen";
-import SegmentsScreen from "../screens/business/customers/SegmentsScreen";
 import ImportCustomersScreen from "../screens/business/customers/ImportCustomersScreen";
 import MembershipCardsScreen from "../screens/business/customers/MembershipCardsScreen";
 import MemberPromotionsScreen from "../screens/business/customers/MemberPromotionsScreen";
@@ -89,7 +88,7 @@ function MarketingStack() {
         <Marketing.Screen name="Analytics" component={AnalyticsScreen} options={{ title: "Analytics & ROI" }} />
         <Marketing.Screen name="Google" component={GoogleScreen} options={{ title: "Google Management" }} />
         <Marketing.Screen name="Social" component={SocialScreen} options={{ title: "Social Media" }} />
-        <Marketing.Screen name="Messaging" component={MessagingScreen} options={{ title: "SMS & Picture Messages" }} />
+        <Marketing.Screen name="Messaging" component={MessagingScreen} options={{ title: "SMS & Segments" }} />
         <Marketing.Screen name="Vouchers" component={VouchersScreen} options={{ title: "Vouchers & Gift Cards" }} />
         <Marketing.Screen name="Deals" component={DealsScreen} options={{ title: "Happy Hours & Deals" }} />
         <Marketing.Screen name="MemberPromotions" component={MemberPromotionsScreen} options={{ title: "Member Promotions" }} />
@@ -106,10 +105,8 @@ function CustomersStack() {
       <Customers.Screen name="CustomersHub" component={CustomersHubScreen} options={hub} />
       <Customers.Screen name="CustomerDatabase" component={CustomerDatabaseScreen} options={{ title: "Customer Database" }} />
       <Customers.Screen name="CustomerDetail" component={CustomerDetailScreen} options={{ title: "Member" }} />
-      <Customers.Screen name="Segments" component={SegmentsScreen} options={{ title: "Customer Segments" }} />
       <Customers.Screen name="ImportCustomers" component={ImportCustomersScreen} options={{ title: "Import Customers" }} />
       <Customers.Screen name="MembershipCards" component={MembershipCardsScreen} options={{ title: "Memberships & Cards" }} />
-      <Customers.Screen name="MemberPromotions" component={MemberPromotionsScreen} options={{ title: "Member Promotions" }} />
       <Customers.Screen name="Coins" component={CoinsScreen} options={{ title: "Coins & Rewards" }} />
       <Customers.Screen name="CoinScanner" component={CoinScannerScreen} options={scanner} />
       <Customers.Screen name="CustomerActivity" component={CustomerActivityScreen} options={{ title: "Customer Activity" }} />

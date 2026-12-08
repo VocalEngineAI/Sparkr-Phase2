@@ -9,3 +9,4 @@ export * from "./types/marketing";
 export * from "./types/customers";
 export * from "./types/bookings";
 export * from "./types/account";
+export * from "./types/influencer";

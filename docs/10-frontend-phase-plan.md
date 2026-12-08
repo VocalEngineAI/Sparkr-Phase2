@@ -33,7 +33,8 @@ reviewed independently. Full feature definitions are in [03](03-business-app-fea
   composer & scheduling, SMS send/schedule/bundles, picture messages, report export)
 - [ ] Remaining business wizards (promo codes, phone booking entry, member promotions,
   profile photos/gallery, account settings)
-- [ ] Influencer side screens
+- [x] Influencer side screens (Home, Discover, My Campaigns, campaign detail, Inbox/chat,
+  wallet, linked accounts, creator profile, event promotion, disputes, sign-up account linking)
 
 ## Phase 1 — Business & Influencer App (mobile)
 

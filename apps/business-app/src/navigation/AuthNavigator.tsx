@@ -9,6 +9,7 @@ import ForgotPasswordScreen from "../screens/auth/ForgotPasswordScreen";
 import ResetPasswordScreen from "../screens/auth/ResetPasswordScreen";
 import FillProfileScreen from "../screens/auth/FillProfileScreen";
 import CapturePhotoScreen from "../screens/auth/CapturePhotoScreen";
+import LinkSocialsScreen from "../screens/auth/LinkSocialsScreen";
 import { modalTransition, pushTransition } from "./transitions";
 
 export type AuthRole = "business" | "influencer";
@@ -24,12 +25,13 @@ export type AuthStackParamList = {
   ResetPassword: { role: AuthRole; email: string };
   FillProfile: { role: AuthRole; email: string; photoUri?: string };
   CapturePhoto: { role: AuthRole; email: string }; // echoed back to FillProfile with the photo
+  LinkSocials: { email: string }; // influencer sign-up only: link accounts after the profile
 };
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();
 
 // Signed-out flow: welcome reel → pick account type → sign up → verify email → profile
-// (→ camera for the photo) → signed in. Login branches off from sign-up.
+// (→ camera for the photo) → influencers link their socials → signed in. Login branches off from sign-up.
 export default function AuthNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false, ...pushTransition }}>
@@ -41,6 +43,7 @@ export default function AuthNavigator() {
       <Stack.Screen name="VerifyEmail" component={VerifyEmailScreen} />
       <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
       <Stack.Screen name="FillProfile" component={FillProfileScreen} />
+      <Stack.Screen name="LinkSocials" component={LinkSocialsScreen} />
       <Stack.Screen
         name="CapturePhoto"
         component={CapturePhotoScreen}

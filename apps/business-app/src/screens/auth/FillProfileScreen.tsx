@@ -51,6 +51,8 @@ export default function FillProfileScreen({ navigation, route }: Props) {
         `Enter your ${isBusiness ? "business name" : "full name"}.`,
       );
     setError(null);
+    // Influencers have one more step: link their social accounts (Feature 20).
+    if (!isBusiness) return navigation.navigate("LinkSocials", { email: email.trim() || signupEmail });
     // Frontend-only: nothing is stored yet. The profile is the last sign-up step, so the
     // congratulations card shows here and signs the user in after a moment.
     setDone(true);

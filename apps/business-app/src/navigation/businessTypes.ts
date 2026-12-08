@@ -6,6 +6,9 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 // features, then one screen per feature. Kept in its own file so screens can import the
 // types without importing the navigators (which import the screens).
 
+/** The tabs on SMS & Segments; Customers → Customer Segments opens it on "segments". */
+export type MessagingTab = "messages" | "segments";
+
 export type MarketingStackParamList = {
   MarketingHub: undefined;
   Campaigns: undefined;
@@ -13,7 +16,7 @@ export type MarketingStackParamList = {
   Analytics: undefined;
   Google: undefined;
   Social: undefined;
-  Messaging: undefined;
+  Messaging: { tab?: MessagingTab } | undefined;
   Vouchers: undefined;
   Deals: undefined;
   MemberPromotions: undefined;
@@ -24,10 +27,8 @@ export type CustomersStackParamList = {
   CustomersHub: undefined;
   CustomerDatabase: undefined;
   CustomerDetail: { customerId: string };
-  Segments: undefined;
   ImportCustomers: undefined;
   MembershipCards: undefined;
-  MemberPromotions: undefined;
   Coins: undefined;
   CoinScanner: undefined;
   CustomerActivity: undefined;

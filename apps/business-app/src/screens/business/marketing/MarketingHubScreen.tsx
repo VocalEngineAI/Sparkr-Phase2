@@ -41,8 +41,8 @@ const FEATURES: {
   {
     route: "Messaging",
     icon: "chatbubbles",
-    title: "SMS & Picture Messages",
-    description: "SMS campaigns, AI messaging, MMS and automated triggers.",
+    title: "SMS & Segments",
+    description: "Message everyone or chosen segments by SMS or picture message, with AI copy.",
   },
   {
     route: "Vouchers",

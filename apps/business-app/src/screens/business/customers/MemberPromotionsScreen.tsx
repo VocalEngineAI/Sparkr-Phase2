@@ -10,7 +10,7 @@ import { KIND, KINDS, promoStatus, type PromoStatus } from "../../../components/
 import { PromoCard } from "../../../components/business/promotions/PromoCard";
 import { PromoEditorSheet } from "../../../components/business/promotions/PromoEditorSheet";
 import { useMemberPromotions } from "../../../context/MemberPromotionsContext";
-import type { CustomersScreenProps, MarketingScreenProps } from "../../../navigation/businessTypes";
+import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 
 // Feature 13: member offers — daily, weekly, time-specific, holiday and birthday. Every member
 // sees the same offers on their card in the app (no customer tiers) and uses them in store by
@@ -27,10 +27,10 @@ const EMPTY: Record<Tab, { icon: React.ComponentProps<typeof Ionicons>["name"]; 
   off: { icon: "pause-circle-outline", title: "Nothing switched off", detail: "Offers you pause or that have ended show up here." },
 };
 
-// Registered in both the Marketing and the Customers stacks; the offers come from one context.
+// Lives in the Marketing stack; the offers come from MemberPromotionsContext (the hub counts them).
 export default function MemberPromotionsScreen({
   navigation,
-}: CustomersScreenProps<"MemberPromotions"> | MarketingScreenProps<"MemberPromotions">) {
+}: MarketingScreenProps<"MemberPromotions">) {
   const toast = useToast();
   const { promos, setPromos } = useMemberPromotions();
   const [tab, setTab] = useState<Tab>("live");
