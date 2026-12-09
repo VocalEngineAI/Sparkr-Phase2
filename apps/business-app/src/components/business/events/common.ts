@@ -41,12 +41,13 @@ export function daysUntil(e: BusinessEvent, now = new Date()) {
   return Math.round((dayOf(e.date).getTime() - dayOf(isoOf(now)).getTime()) / 86_400_000);
 }
 
-export type EventPhase = "draft" | "upcoming" | "today" | "live" | "past";
+export type EventPhase = "draft" | "upcoming" | "today" | "live" | "past" | "cancelled";
 
 /** Where the event is: a draft, on sale ahead of the day, today, happening now, or over.
  *  Worked out from the date, so a published event moves to Past on its own once it's done. */
 export function eventPhase(e: BusinessEvent, now = new Date()): EventPhase {
   if (e.status === "draft") return "draft";
+  if (e.status === "cancelled") return "cancelled";
   if (e.status === "past") return "past";
   const days = daysUntil(e, now);
   if (days < 0) return "past";
@@ -65,6 +66,7 @@ export function countdown(e: BusinessEvent, now = new Date()) {
   const days = daysUntil(e, now);
   const { month, day } = dateParts(e);
   const date = `${month.charAt(0)}${month.slice(1).toLowerCase()} ${day}`;
+  if (phase === "cancelled") return "Cancelled";
   if (phase === "past") {
     const ago = -days;
     return ago <= 0 ? "Earlier today" : ago === 1 ? "Yesterday" : ago < 14 ? `${ago} days ago` : ago < 60 ? `${Math.round(ago / 7)} weeks ago` : date;
@@ -80,7 +82,7 @@ export function countdown(e: BusinessEvent, now = new Date()) {
 export type SalesState = "sold_out" | "selling" | "not_on_sale";
 
 export function salesState(e: BusinessEvent): SalesState {
-  if (e.status === "draft") return "not_on_sale";
+  if (e.status === "draft" || e.status === "cancelled") return "not_on_sale";
   if (e.ticketsTotal > 0 && e.ticketsSold >= e.ticketsTotal) return "sold_out";
   return "selling";
 }
@@ -93,3 +95,9 @@ export function moneyOf(e: BusinessEvent, commission = 0) {
   const fee = gross * SPARKR_TICKET_FEE;
   return { gross, fee, commission, net: gross - fee - commission };
 }
+
+/** Over, one way or another: a past or cancelled event is a read-only record. */
+export const isClosed = (e: BusinessEvent) => {
+  const p = eventPhase(e);
+  return p === "past" || p === "cancelled";
+};

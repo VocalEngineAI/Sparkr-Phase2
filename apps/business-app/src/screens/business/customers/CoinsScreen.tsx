@@ -31,17 +31,23 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
   const [topUps, setTopUps] = useState(true);
 
   return (
-    <Screen jumpLinks={[{ key: "rate", label: "Reward rate", icon: "star-outline" }, { key: "expiry", label: "Expiry", icon: "hourglass-outline" }, { key: "topups", label: "Top-ups", icon: "wallet-outline" }, { key: "ledger", label: "Ledger", icon: "list-outline" }]}>
-      <Card tone="primary">
-        <Text className="text-sm text-primaryLight">Coins outstanding</Text>
-        <Text className="text-3xl font-extrabold text-white mt-1">
+    // The balance card floats over the band edge (white, so it reads against the blue), the
+    // two tiles follow, then the jump links.
+    <Screen
+      overlap
+      jumpLinks={[{ key: "rate", label: "Reward rate", icon: "star-outline" }, { key: "expiry", label: "Expiry", icon: "hourglass-outline" }, { key: "topups", label: "Top-ups", icon: "wallet-outline" }, { key: "ledger", label: "Ledger", icon: "list-outline" }]}
+    >
+      <View className="gap-7">
+      <Card>
+        <Text className="text-sm text-textMuted">Coins outstanding</Text>
+        <Text className="text-3xl font-extrabold mt-1">
           {mockBusiness.coinsOutstanding.toLocaleString("en-US")}
         </Text>
-        <Text className="text-xs text-primaryLight mt-1">
+        <Text className="text-xs text-textMuted mt-1">
           Worth {money(mockBusiness.coinsOutstanding)} at Tang Sushie only · can't be cashed out
         </Text>
-        <Button variant="secondary" className="mt-4" onPress={() => navigation.navigate("CoinScanner")}>
-          <Ionicons name="qr-code-outline" size={18} color={colors.text} />
+        <Button className="mt-4" onPress={() => navigation.navigate("CoinScanner")}>
+          <Ionicons name="qr-code-outline" size={18} color={colors.onPrimary} />
           <Text>Scan customer QR</Text>
         </Button>
       </Card>
@@ -52,6 +58,7 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
           { label: "Redeemed this month", value: mockCoinSettings.redeemedThisMonth.toLocaleString("en-US") },
         ]}
       />
+      </View>
 
       <Section id="rate" title="Reward rate">
         <View>
@@ -115,7 +122,7 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
 
       <Section id="ledger" title="Coin ledger">
         <ListCard>
-          {mockCoinLedger.map((l, i) => (
+          {mockCoinLedger.map((l) => (
             <ListRow
               key={l.id}
               icon={l.kind === "earn" ? "add-circle-outline" : l.kind === "redeem" ? "remove-circle-outline" : "hourglass-outline"}
@@ -129,7 +136,8 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
                 </Text>
               }
               chevron={false}
-              last={i === mockCoinLedger.length - 1}
+              // No hairlines between ledger rows: spacing alone separates them.
+              last
             />
           ))}
         </ListCard>

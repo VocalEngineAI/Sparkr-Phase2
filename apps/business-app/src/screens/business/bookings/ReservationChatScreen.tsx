@@ -3,7 +3,6 @@ import { KeyboardAvoidingView, Platform, ScrollView, View, type ScrollViewInstan
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import { mockReservations } from "@sparkr/shared";
 import Field from "../../../components/business/Field";
 import { Avatar, Badge, Button, EmptyState, Text } from "../../../components/business/kit";
 import { useBookings } from "../../../context/BookingsContext";
@@ -25,8 +24,8 @@ const QUICK_REPLIES = [
 const GUEST_REPLY = "Thanks for letting us know!";
 
 export default function ReservationChatScreen({ route, navigation }: BookingsScreenProps<"ReservationChat">) {
-  const r = mockReservations.find((x) => x.id === route.params.reservationId);
-  const { messages, sendMessage } = useBookings();
+  const { reservations, messages, sendMessage } = useBookings();
+  const r = reservations.find((x) => x.id === route.params.reservationId);
   const [draft, setDraft] = useState("");
   const scroll = useRef<ScrollViewInstance>(null);
   const replied = useRef(false);

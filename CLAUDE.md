@@ -174,12 +174,35 @@ first run — only do that if asked.
   influencer profiles and change requests are sheets in `components/business/marketing/`.
   Media picking goes through `lib/media.ts` (expo-image-picker); the Analytics report PDF
   and text share through `lib/report.ts` (expo-print + expo-sharing). Wizards elsewhere
-  (promo codes, phone bookings, member promotions, profile photos, settings) still call
-  `notYet()` with a description of the flow. `NewEventScreen` (Bookings) is the other built
-  create flow.
-  Events use `components/business/events/` (`common.ts`: phase from the event's `date`, countdown,
-  money split; `EventCard` with its `DateTile`/`StatusChip`), so a published event moves to Past
-  on its own once its date has gone.
+  (phone bookings, member promotions, profile photos, settings) still call
+  `notYet()` with a description of the flow.
+  **Events & Tickets** (`components/business/events/`) are business-facing and follow proposal
+  slides 48–51; the layout follows a dark "Explore events" reference the client gave, redrawn
+  on the cream page: `EventsScreen` opens on `NextUpCard` (the next event floating over the
+  band on its own photo, with countdown, sales bar and the door scanner), then jump links and
+  `Section`s like every other page: Popular, a horizontal carousel of the top three other
+  events on sale as `PosterCard`s (cover photo, white `DateTile`, status and title over a
+  scrim); the venues as selectable tiles that narrow the page; and Upcoming / Drafts / Past
+  pill tabs of `EventTile`s (photo on top, details below, 16px corners, no border rim). No
+  search bar, date line, filter sheet or "for you" banner: this is the business's own list,
+  not a discovery feed.
+  `EventDetailScreen` opens on `HeroPoster` + title and pill jump links, with Scan tickets /
+  Share (or Publish for a draft), then Sales, the first guests (View all → `EventGuestsScreen`:
+  search, filter, check in by name), Location, promo codes (each a tappable card with an
+  edit / pause / delete menu) and influencer promotion (switch + commission subtitle,
+  approve / decline requests, approved codes with referrals). The header's **Manage** menu
+  (`PickerSheet`) edits, exports a sales PDF (`lib/report.ts`), takes an unsold event off
+  sale, cancels a published one (status `cancelled`, kept as a record) or deletes a draft.
+  All poster pieces live in `EventPoster.tsx`; an event with no photo gets the brand gradient.
+  `NewEventSheet` creates **and edits** an event (title, description, photos, date, times,
+  venue/branch (`branchId`), address, price, quantity; draft or publish with the 10% fee shown;
+  quantity can't drop below tickets sold) and `requirePayouts()` blocks publishing until
+  `mockBusiness.payoutsConnected` (Stripe Connect). `PromoCodeSheet` adds / edits a code
+  (percent/fixed, use limit, ISO expiry, `active`), `InfluencerOfferSheet` sets the commission
+  per ticket (`openToInfluencers` / `influencerCommission`). Promo codes and `eventInfluencers`
+  (with `status: requested | approved`) live in `BookingsContext`. `common.ts` has the phase
+  from the event's `date`, `isClosed` (past or cancelled), countdown and money split, so a
+  published event moves to Past on its own.
   Customers → Import Customers is also real: it picks a CSV (expo-document-picker, read with
   expo-file-system's `File`), and `lib/csvImport.ts` parses it, matches the file's columns to
   Sparkr fields, and sorts every row into ready / already a member / repeated / can't import.

@@ -6,6 +6,8 @@ export type Business = {
   category: BusinessCategory;
   cuisine?: string;
   ownerName: string;
+  /** Stripe Connect is linked, so voucher, gift card and ticket money can be paid out. */
+  payoutsConnected: boolean;
   ownerFirstName: string;
   /** The owner's login email and mobile — the account, not the business's public contact. */
   ownerEmail: string;

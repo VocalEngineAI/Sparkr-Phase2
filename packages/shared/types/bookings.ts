@@ -39,7 +39,6 @@ export type WaitlistEntry = {
   id: string;
   name: string;
   partySize: number;
-  quotedWait: string;
   joined: string;
 };
 
@@ -73,12 +72,21 @@ export type BusinessEvent = {
   venue: string;
   /** Street address, optional; when set the event shows a map and directions. */
   address?: string;
-  status: "published" | "draft" | "past";
+  /** The branch it's at, when picked from the business's locations (chains). */
+  branchId?: string;
+  /** `cancelled`: called off by the business after publishing; kept as a record. */
+  status: "published" | "draft" | "past" | "cancelled";
   ticketsSold: number;
   ticketsTotal: number;
   ticketPrice: number;
   /** Ticket check-ins at the door so far. */
   checkedIn: number;
+  /** Event photos (remote for the demo data, local URIs once picked); the first is the cover. */
+  photos?: string[];
+  /** Influencer promotion (slide 50): whether influencers can ask to promote the event, and
+   *  the commission the business pays per ticket sold through an influencer's code or link. */
+  openToInfluencers?: boolean;
+  influencerCommission?: number;
 };
 
 export type PromoCode = {
@@ -89,7 +97,10 @@ export type PromoCode = {
   amount: number;
   uses: number;
   limit: number;
+  /** Last day it works, "YYYY-MM-DD". */
   expires: string;
+  /** Paused codes stay listed but don't work at checkout. */
+  active: boolean;
 };
 
 /** An influencer promoting an event for commission on referred tickets (slide 50). */
@@ -97,9 +108,14 @@ export type EventInfluencer = {
   id: string;
   eventId: string;
   handle: string;
+  /** Unique referral code; empty until the business approves the request. */
   code: string;
   ticketsSold: number;
   commissionPerTicket: number;
+  /** `requested`: asked to promote and waiting on the business. Declined ones are removed. */
+  status: "requested" | "approved";
+  followers?: string;
+  requestedAt?: string;
 };
 
 export type Ticket = {

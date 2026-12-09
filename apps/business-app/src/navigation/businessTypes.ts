@@ -31,7 +31,6 @@ export type CustomersStackParamList = {
   MembershipCards: undefined;
   Coins: undefined;
   CoinScanner: undefined;
-  CustomerActivity: undefined;
 };
 
 export type BookingsStackParamList = {
@@ -40,8 +39,8 @@ export type BookingsStackParamList = {
   ReservationChat: { reservationId: string };
   ReservationSettings: undefined;
   Events: undefined;
-  NewEvent: undefined;
   EventDetail: { eventId: string };
+  EventGuests: { eventId: string };
   TicketScanner: { eventId?: string } | undefined;
 };
 

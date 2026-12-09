@@ -34,16 +34,15 @@ import MembershipCardsScreen from "../screens/business/customers/MembershipCards
 import MemberPromotionsScreen from "../screens/business/customers/MemberPromotionsScreen";
 import CoinsScreen from "../screens/business/customers/CoinsScreen";
 import CoinScannerScreen from "../screens/business/customers/CoinScannerScreen";
-import CustomerActivityScreen from "../screens/business/customers/CustomerActivityScreen";
 
 import BookingsHubScreen from "../screens/business/bookings/BookingsHubScreen";
 import ReservationsScreen from "../screens/business/bookings/ReservationsScreen";
 import ReservationSettingsScreen from "../screens/business/bookings/ReservationSettingsScreen";
 import EventsScreen from "../screens/business/bookings/EventsScreen";
 import EventDetailScreen from "../screens/business/bookings/EventDetailScreen";
+import EventGuestsScreen from "../screens/business/bookings/EventGuestsScreen";
 import TicketScannerScreen from "../screens/business/bookings/TicketScannerScreen";
 import ReservationChatScreen from "../screens/business/bookings/ReservationChatScreen";
-import NewEventScreen from "../screens/business/bookings/NewEventScreen";
 import { BookingsProvider } from "../context/BookingsContext";
 import { MarketingProvider } from "../context/MarketingContext";
 import { MemberPromotionsProvider } from "../context/MemberPromotionsContext";
@@ -103,13 +102,12 @@ function CustomersStack() {
   return (
     <Customers.Navigator screenOptions={stackOptions}>
       <Customers.Screen name="CustomersHub" component={CustomersHubScreen} options={hub} />
-      <Customers.Screen name="CustomerDatabase" component={CustomerDatabaseScreen} options={{ title: "Customer Database" }} />
+      <Customers.Screen name="CustomerDatabase" component={CustomerDatabaseScreen} options={{ title: "Customer Data" }} />
       <Customers.Screen name="CustomerDetail" component={CustomerDetailScreen} options={{ title: "Member" }} />
       <Customers.Screen name="ImportCustomers" component={ImportCustomersScreen} options={{ title: "Import Customers" }} />
-      <Customers.Screen name="MembershipCards" component={MembershipCardsScreen} options={{ title: "Memberships & Cards" }} />
+      <Customers.Screen name="MembershipCards" component={MembershipCardsScreen} options={{ title: "Member Card" }} />
       <Customers.Screen name="Coins" component={CoinsScreen} options={{ title: "Coins & Rewards" }} />
       <Customers.Screen name="CoinScanner" component={CoinScannerScreen} options={scanner} />
-      <Customers.Screen name="CustomerActivity" component={CustomerActivityScreen} options={{ title: "Customer Activity" }} />
     </Customers.Navigator>
   );
 }
@@ -124,8 +122,8 @@ function BookingsStack() {
         <Bookings.Screen name="ReservationChat" component={ReservationChatScreen} options={{ title: "Message guest" }} />
         <Bookings.Screen name="ReservationSettings" component={ReservationSettingsScreen} options={{ title: "Booking Settings" }} />
         <Bookings.Screen name="Events" component={EventsScreen} options={{ title: "Events & Tickets" }} />
-        <Bookings.Screen name="NewEvent" component={NewEventScreen} options={{ title: "New event" }} />
         <Bookings.Screen name="EventDetail" component={EventDetailScreen} options={{ title: "Event" }} />
+        <Bookings.Screen name="EventGuests" component={EventGuestsScreen} options={{ title: "Guest list" }} />
         <Bookings.Screen name="TicketScanner" component={TicketScannerScreen} options={scanner} />
       </Bookings.Navigator>
     </BookingsProvider>

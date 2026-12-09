@@ -1,29 +1,28 @@
 import React, { useState } from "react";
-import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@sparkr/ui";
-import { mockEventInfluencers, type BusinessEvent } from "@sparkr/shared";
-import { Button, Card, EmptyState, InfoBanner, money, ProgressBar, Screen, Segmented, StatGrid, Text, useHeaderButton } from "../../../components/business/kit";
-import { countdown, eventPhase, moneyOf, soldPct, timeRange } from "../../../components/business/events/common";
-import { EventCard, StatusChip } from "../../../components/business/events/EventCard";
+import { ScrollView, View } from "react-native";
+import { type BusinessEvent } from "@sparkr/shared";
+import { Button, EmptyState, IconTile, LinkButton, OptionCard, Screen, Section, Segmented, Text, useHeaderButton, type JumpLink } from "../../../components/business/kit";
+import { eventPhase } from "../../../components/business/events/common";
+import { EventTile, NextUpCard, PosterCard, venueShort } from "../../../components/business/events/EventPoster";
+import { NewEventSheet } from "../../../components/business/events/NewEventSheet";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 import { useBookings } from "../../../context/BookingsContext";
 
-// Events & tickets (slides 48–49). The next event sits on top with its countdown, sales and
-// a one-tap door scanner; then the numbers across all events, and Upcoming / Drafts / Past
-// tabs of event cards. Where an event sits comes from its date, so a published event moves
-// to Past by itself once it's over. Sparkr takes 10% of every ticket sale.
+// Events & tickets (slides 48–51), business side, laid out after the reference's "Explore
+// events" screen: the next event floats over the band on its own photo with the door scanner
+// one tap away; then a carousel of poster cards for the rest of what's on sale; the venues as
+// category tiles (tap one to narrow the page to it); then Upcoming / Drafts / Past tabs of
+// photo cards. Where an event sits comes from its date, so a published event moves to Past on
+// its own once it's over. Create, publish, promo codes, influencer promotion and the sales dashboard live on
+// each event's page. Sparkr takes 10% of every ticket sale.
 
 export { SPARKR_TICKET_FEE } from "../../../components/business/events/common";
 
 type Tab = "upcoming" | "draft" | "past";
 const tabOf = (e: BusinessEvent): Tab => {
   const p = eventPhase(e);
-  return p === "draft" ? "draft" : p === "past" ? "past" : "upcoming";
+  return p === "draft" ? "draft" : p === "past" || p === "cancelled" ? "past" : "upcoming";
 };
-
-const commissionOf = (id: string) =>
-  mockEventInfluencers.filter((i) => i.eventId === id).reduce((n, i) => n + i.ticketsSold * i.commissionPerTicket, 0);
 
 const EMPTY: Record<Tab, { title: string; detail: string }> = {
   upcoming: { title: "Nothing on sale", detail: "Create an event and publish it to start selling tickets in the Sparkr app." },
@@ -33,99 +32,124 @@ const EMPTY: Record<Tab, { title: string; detail: string }> = {
 
 export default function EventsScreen({ navigation }: BookingsScreenProps<"Events">) {
   const { events } = useBookings();
+  const [venue, setVenue] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("upcoming");
+  const [newVisible, setNewVisible] = useState(false);
 
-  useHeaderButton(navigation, { label: "New", icon: "add", onPress: () => navigation.navigate("NewEvent") });
-
-  const byTab = (t: Tab) => events.filter((e) => tabOf(e) === t);
-  const upcoming = byTab("upcoming").sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
-  const past = byTab("past").sort((a, b) => b.date.localeCompare(a.date));
-  const drafts = byTab("draft").sort((a, b) => a.date.localeCompare(b.date));
-  const shown = tab === "upcoming" ? upcoming : tab === "draft" ? drafts : past;
-  const next = upcoming[0];
-
-  const sold = upcoming.reduce((n, e) => n + e.ticketsSold, 0);
-  const toSell = upcoming.reduce((n, e) => n + Math.max(0, e.ticketsTotal - e.ticketsSold), 0);
-  const earned = [...upcoming, ...past].reduce((n, e) => n + moneyOf(e, commissionOf(e.id)).net, 0);
-  const pastSold = past.reduce((n, e) => n + e.ticketsSold, 0);
-  const showUp = pastSold ? Math.round((past.reduce((n, e) => n + e.checkedIn, 0) / pastSold) * 100) : null;
+  useHeaderButton(navigation, { label: "New", icon: "add", onPress: () => setNewVisible(true) });
 
   const open = (e: BusinessEvent) => navigation.navigate("EventDetail", { eventId: e.id });
 
+  const byDate = (a: BusinessEvent, b: BusinessEvent) => (a.date + a.startTime).localeCompare(b.date + b.startTime);
+  const filtered = venue ? events.filter((e) => e.venue === venue) : events;
+  const onSale = filtered.filter((e) => ["upcoming", "today", "live"].includes(eventPhase(e))).sort(byDate);
+  const byTab = (t: Tab) => filtered.filter((e) => tabOf(e) === t);
+  const upcoming = byTab("upcoming").sort(byDate);
+  const drafts = byTab("draft").sort(byDate);
+  const past = byTab("past").sort((a, b) => b.date.localeCompare(a.date));
+  const listed = tab === "upcoming" ? upcoming : tab === "draft" ? drafts : past;
+
+  // Venues as the reference's category tiles; tapping one filters the page to it.
+  const venues = Array.from(new Set(events.map((e) => e.venue))).map((v) => ({ venue: v, count: events.filter((e) => e.venue === v).length }));
+
+  // The next event is the hero; Popular is the top three on sale, by sell-through.
+  const next = events.filter((e) => ["upcoming", "today", "live"].includes(eventPhase(e))).sort(byDate)[0];
+  const carousel = [...onSale].sort((a, b) => b.ticketsSold / b.ticketsTotal - a.ticketsSold / a.ticketsTotal).slice(0, 3);
+
+  const jumpLinks: JumpLink[] = [
+    ...(carousel.length ? [{ key: "popular", label: "Popular", icon: "flame-outline" as const }] : []),
+    ...(venues.length > 1 ? [{ key: "venues", label: "Venues", icon: "storefront-outline" as const }] : []),
+    { key: "events", label: "Events", icon: "ticket-outline" },
+  ];
+
   return (
+    // Like the Wallet: the hero sits inside the band and the page starts below the band edge,
+    // so the jump links lead the content instead of crowding the card.
     <Screen
+      jumpLinks={jumpLinks}
+      overlap={false}
       hero={
         next ? (
-          <Card>
-            <View className="flex-row items-center justify-between">
-              <Text className="text-[11px] font-bold tracking-[1.5px] text-primaryDeep">NEXT UP · {countdown(next).toUpperCase()}</Text>
-              <StatusChip e={next} />
-            </View>
-            <Text className="text-xl font-extrabold mt-2" numberOfLines={2}>
-              {next.title}
-            </Text>
-            <Text className="text-sm text-textMuted mt-0.5" numberOfLines={1}>
-              {next.when.split(" · ")[0]} · {timeRange(next)}
-            </Text>
-            <ProgressBar pct={soldPct(next)} className="mt-3" />
-            <Text className="text-xs text-textMuted mt-1.5">
-              <Text className="text-xs font-bold text-text">{next.ticketsSold}</Text> of {next.ticketsTotal} tickets sold ·{" "}
-              {money(moneyOf(next, commissionOf(next.id)).net)} yours so far
-            </Text>
-            <View className="flex-row gap-2 mt-4">
-              <Button className="flex-1" onPress={() => navigation.navigate("TicketScanner", { eventId: next.id })}>
-                <Ionicons name="qr-code-outline" size={17} color={colors.onPrimary} />
-                <Text>Scan tickets</Text>
-              </Button>
-              <Button variant="secondary" className="flex-1" onPress={() => open(next)}>
-                <Text>View event</Text>
-              </Button>
-            </View>
-          </Card>
+          <NextUpCard e={next} onScan={() => navigation.navigate("TicketScanner", { eventId: next.id })} />
         ) : undefined
       }
     >
-      <StatGrid
-        items={[
-          { label: "Tickets sold", value: String(sold), hint: "Upcoming events" },
-          { label: "Still to sell", value: String(toSell), hint: `Across ${upcoming.length} ${upcoming.length === 1 ? "event" : "events"}` },
-          { label: "Your earnings", value: money(earned), hint: "After Sparkr's 10%", tone: "success" },
-          { label: "Show-up rate", value: showUp === null ? "–" : `${showUp}%`, hint: "Past events" },
-        ]}
-      />
+      {carousel.length ? (
+        <Section id="popular" title="Popular">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
+            {carousel.map((e) => (
+              <PosterCard key={e.id} e={e} onPress={() => open(e)} />
+            ))}
+          </ScrollView>
+        </Section>
+      ) : null}
 
-      <Segmented
-        options={[
-          ["upcoming", `Upcoming (${upcoming.length})`],
-          ["draft", `Drafts (${drafts.length})`],
-          ["past", `Past (${past.length})`],
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
+      {venues.length > 1 ? (
+        <Section id="venues" title="Venues">
+          <View className="flex-row flex-wrap justify-between">
+            {venues.map(({ venue: v, count }, i) => {
+              const on = venue === v;
+              return (
+                <OptionCard
+                  key={v}
+                  selected={on}
+                  pad="p-3"
+                  className="mb-2.5"
+                  style={{ width: "48.5%" }}
+                  onPress={() => setVenue(on ? null : v)}
+                  accessibilityLabel={`${venueShort(v)}, ${count} events${on ? ", selected" : ""}`}
+                >
+                  <IconTile icon="storefront-outline" tone={i % 2 ? "accent" : "primary"} size={40} />
+                  <View className="flex-1 ml-2.5">
+                    <Text className="text-sm font-bold" numberOfLines={1}>
+                      {venueShort(v)}
+                    </Text>
+                    <Text className="text-[11px] text-textMuted">
+                      {count} {count === 1 ? "event" : "events"}
+                    </Text>
+                  </View>
+                </OptionCard>
+              );
+            })}
+          </View>
+        </Section>
+      ) : null}
 
-      {shown.length === 0 ? (
-        <View>
-          <EmptyState icon="ticket-outline" title={EMPTY[tab].title} detail={EMPTY[tab].detail} />
-          {tab !== "past" ? (
-            <Button className="self-center px-5 -mt-4" onPress={() => navigation.navigate("NewEvent")}>
-              <Ionicons name="add" size={18} color={colors.onPrimary} />
-              <Text>Create an event</Text>
-            </Button>
-          ) : null}
+      <Section
+        id="events"
+        title={venue ? `Events at ${venueShort(venue)}` : "All events"}
+        action={venue ? <LinkButton label="All venues" onPress={() => setVenue(null)} /> : undefined}
+      >
+        <View className="mb-4">
+          <Segmented
+            options={[
+              ["upcoming", `Upcoming (${upcoming.length})`],
+              ["draft", `Drafts (${drafts.length})`],
+              ["past", `Past (${past.length})`],
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
         </View>
-      ) : (
-        <View className="gap-3">
-          {shown.map((e) => (
-            <EventCard key={e.id} e={e} commission={commissionOf(e.id)} onPress={() => open(e)} />
-          ))}
-        </View>
-      )}
+        {listed.length === 0 ? (
+          <View>
+            <EmptyState icon="ticket-outline" title={venue ? `Nothing here at ${venueShort(venue)}` : EMPTY[tab].title} detail={venue ? "Pick another venue or show all venues." : EMPTY[tab].detail} />
+            {venue || tab === "past" ? null : (
+              <Button className="self-center px-5 -mt-4" onPress={() => setNewVisible(true)}>
+                <Text>Create an event</Text>
+              </Button>
+            )}
+          </View>
+        ) : (
+          <View className="gap-5">
+            {listed.map((e) => (
+              <EventTile key={e.id} e={e} onPress={() => open(e)} />
+            ))}
+          </View>
+        )}
+      </Section>
 
-      <InfoBanner
-        icon="card-outline"
-        text="Customers buy tickets in the Sparkr app and the money goes to you through Stripe Connect. Sparkr takes 10% of every ticket sale. Drafts stay private until you publish."
-      />
+      <NewEventSheet visible={newVisible} onClose={() => setNewVisible(false)} onCreated={(eventId) => navigation.navigate("EventDetail", { eventId })} />
     </Screen>
   );
 }
