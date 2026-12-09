@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React from "react";
 import { Alert, View } from "react-native";
-import { mockReservationSettings, type ReservationSettings } from "@sparkr/shared";
+import type { ReservationSettings } from "@sparkr/shared";
 import {
   Button,
   InfoBanner,
@@ -13,6 +13,7 @@ import {
   Text,
 } from "../../../components/business/kit";
 import { useToast } from "../../../components/business/Toast";
+import { useBookings } from "../../../context/BookingsContext";
 
 // Feature 16 setup: capacity (tables, seats, slot length), waitlist on/off, deposits
 // (party-size threshold, fixed or per person), cancellation deadline/penalty, no-show
@@ -48,9 +49,9 @@ function Stepper({
 }
 
 export default function ReservationSettingsScreen() {
-  const [s, setS] = useState<ReservationSettings>(mockReservationSettings);
+  const { settings: s, updateSettings } = useBookings();
   const toast = useToast();
-  const set = <K extends keyof ReservationSettings>(k: K) => (v: ReservationSettings[K]) => setS((p) => ({ ...p, [k]: v }));
+  const set = <K extends keyof ReservationSettings>(k: K) => (v: ReservationSettings[K]) => updateSettings({ [k]: v });
 
   // Same warning as on each booking, shown when deposits are switched on (slide 33).
   const toggleDeposits = (on: boolean) => {
@@ -72,13 +73,6 @@ export default function ReservationSettingsScreen() {
           <Stepper label="Tables" value={s.tables} onChange={set("tables")} min={1} />
           <Stepper label="Seats" value={s.seats} onChange={set("seats")} min={1} step={2} />
           <Stepper label="Slot length" value={s.slotMinutes} onChange={set("slotMinutes")} min={30} step={15} format={(v) => `${v} min`} />
-          <SwitchRow
-            title="Digital waitlist"
-            description="Guests join the waitlist in the Sparkr app"
-            value={s.waitlistEnabled}
-            onValueChange={set("waitlistEnabled")}
-            last
-          />
         </ListCard>
         <Text className="text-xs text-textMuted mt-2">
           Any Sparkr user can book a free slot with no approval and gets a confirmation and SMS reminder.
@@ -96,7 +90,7 @@ export default function ReservationSettingsScreen() {
           />
           {s.depositsEnabled ? (
             <>
-              <Stepper label="From party size" value={s.depositThreshold} onChange={set("depositThreshold")} min={1} />
+              <Stepper label="Minimum persons" value={s.depositThreshold} onChange={set("depositThreshold")} min={1} />
               <Stepper label="Amount" value={s.depositAmount} onChange={set("depositAmount")} min={5} step={5} format={(v) => money(v)} />
             </>
           ) : null}
@@ -114,7 +108,7 @@ export default function ReservationSettingsScreen() {
             />
             <InfoBanner
               tone="warning"
-              text={`Parties of ${s.depositThreshold}+ pay ${money(s.depositAmount)} ${s.depositMode === "per_person" ? "per person" : "per booking"}. Your restaurant is responsible for managing each deposit against the final bill.`}
+              text={`Bookings of ${s.depositThreshold}+ persons pay ${money(s.depositAmount)} ${s.depositMode === "per_person" ? "per person" : "per booking"}. Your restaurant is responsible for managing each deposit against the final bill.`}
             />
           </>
         ) : null}
@@ -142,10 +136,6 @@ export default function ReservationSettingsScreen() {
           />
         </ListCard>
       </Section>
-
-      <Text className="text-xs text-textMuted leading-4">
-        Not included: floor-plan designer, OpenTable sync, or automatic deposit refunds.
-      </Text>
 
       <Button size="lg" onPress={() => toast.success("Booking settings saved")}>
         <Text>Save settings</Text>

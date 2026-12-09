@@ -2,66 +2,77 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import { mockEvents, mockTickets, type Ticket } from "@sparkr/shared";
+import type { BusinessEvent, Ticket } from "@sparkr/shared";
 import QrScanner from "../../../components/business/QrScanner";
 import { Button, Card, Text } from "../../../components/business/kit";
+import { eventPhase } from "../../../components/business/events/common";
+import { useBookings } from "../../../context/BookingsContext";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 
 // Event entry (slide 53): staff scan the ticket QR; a valid ticket is marked as used so it
-// can only be used once. Demo codes: SPK-OMK-1001, SPK-OMK-1002 (valid), SPK-OMK-1003
-// (valid), SPK-HRW-4001 (already used, Hand Roll Workshop), SPK-SAKE-2001 (Sake Tasting).
+// can only be used once. Tickets live in BookingsContext, so an admitted guest shows as
+// checked in on the event's guest list. Opened for one event (from its detail, or picked on
+// the hub) a ticket for another event is turned away; opened for all events it isn't.
+// Demo codes: SPK-OMK-1001, SPK-OMK-1002 (valid), SPK-OMK-1003 (valid), SPK-HRW-4001
+// (already used, Hand Roll Workshop), SPK-SAKE-2001 (Sake Tasting).
 
 type Result =
   | { kind: "valid"; ticket: Ticket }
   | { kind: "used"; ticket: Ticket }
   | { kind: "other_event"; ticket: Ticket }
+  | { kind: "ended"; ticket: Ticket }
   | { kind: "unknown"; code: string };
 
 export default function TicketScannerScreen({ route, navigation }: BookingsScreenProps<"TicketScanner">) {
   const eventId = route.params?.eventId;
-  const event = mockEvents.find((e) => e.id === eventId);
-  // Local copy so "mark as used" sticks for this session.
-  const [tickets, setTickets] = useState(mockTickets);
+  const { events, tickets, admitTicket } = useBookings();
+  const event = events.find((e) => e.id === eventId);
   const [result, setResult] = useState<Result | null>(null);
-  const [admitted, setAdmitted] = useState(0);
 
   const lookup = (code: string) => {
     const ticket = tickets.find((t) => t.code.toUpperCase() === code.toUpperCase());
     if (!ticket) return setResult({ kind: "unknown", code });
     if (eventId && ticket.eventId !== eventId) return setResult({ kind: "other_event", ticket });
-    setResult(ticket.status === "used" ? { kind: "used", ticket } : { kind: "valid", ticket });
+    if (ticket.status === "used") return setResult({ kind: "used", ticket });
+    const ticketEvent = events.find((e) => e.id === ticket.eventId);
+    if (ticketEvent && eventPhase(ticketEvent) === "past") return setResult({ kind: "ended", ticket });
+    setResult({ kind: "valid", ticket });
   };
 
   const admit = (t: Ticket) => {
-    const time = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-    setTickets((list) => list.map((x) => (x.code === t.code ? { ...x, status: "used", usedAt: time } : x)));
-    setAdmitted((n) => n + 1);
+    admitTicket(t.code);
     setResult(null);
   };
 
   return (
     <QrScanner
       title="Ticket scanner"
-      subtitle={event ? `${event.title} · ${admitted} admitted` : `All events · ${admitted} admitted`}
+      subtitle={event ? event.title : "All events"}
       onClose={() => navigation.goBack()}
       onScan={lookup}
       paused={!!result}
       manualPlaceholder="Ticket code, e.g. SPK-OMK-1001"
-      result={result ? <ResultPanel result={result} onAdmit={admit} onDismiss={() => setResult(null)} /> : undefined}
+      result={
+        result ? (
+          <ResultPanel result={result} events={events} onAdmit={admit} onDismiss={() => setResult(null)} />
+        ) : undefined
+      }
     />
   );
 }
 
 function ResultPanel({
   result,
+  events,
   onAdmit,
   onDismiss,
 }: {
   result: Result;
+  events: BusinessEvent[];
   onAdmit: (t: Ticket) => void;
   onDismiss: () => void;
 }) {
-  const ticketEvent = "ticket" in result ? mockEvents.find((e) => e.id === result.ticket.eventId) : undefined;
+  const ticketEvent = "ticket" in result ? events.find((e) => e.id === result.ticket.eventId) : undefined;
   const ok = result.kind === "valid";
   const title =
     result.kind === "valid"
@@ -70,7 +81,9 @@ function ResultPanel({
         ? "Already used"
         : result.kind === "other_event"
           ? "Different event"
-          : "Ticket not found";
+          : result.kind === "ended"
+            ? "Event has ended"
+            : "Ticket not found";
   const detail =
     result.kind === "unknown"
       ? `“${result.code}” isn't a Sparkr ticket.`

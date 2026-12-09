@@ -992,6 +992,7 @@ export function Segmented<K extends string>({
   onChange,
   className,
   onBand,
+  disabledKeys,
 }: {
   options: readonly (readonly [K, string])[];
   value: K;
@@ -999,6 +1000,8 @@ export function Segmented<K extends string>({
   className?: string;
   /** Drawn on the blue band: translucent track, white selected pill with blue text. */
   onBand?: boolean;
+  /** Options shown but not selectable, e.g. a day-only choice on a future date. */
+  disabledKeys?: K[];
 }) {
   return (
     <View
@@ -1007,6 +1010,7 @@ export function Segmented<K extends string>({
     >
       {options.map(([key, label]) => {
         const on = value === key;
+        const off = !!disabledKeys?.includes(key);
         return (
           // The selected pill is a real blue (`default`) button so it stays brand teal while
           // pressed; the others are ghost with no press fill so only the pill reads as a button.
@@ -1014,9 +1018,10 @@ export function Segmented<K extends string>({
             key={key}
             size="sm"
             variant={on && !onBand ? "default" : "ghost"}
-            className={cn("flex-1 px-1 h-9", on ? (onBand ? "bg-white active:bg-white" : "active:bg-primaryDeep") : "active:bg-transparent")}
-            onPress={() => onChange(key)}
-            accessibilityState={{ selected: on }}
+            className={cn("flex-1 px-1 h-9", on ? (onBand ? "bg-white active:bg-white" : "active:bg-primaryDeep") : "active:bg-transparent", off && "opacity-40")}
+            onPress={() => !off && onChange(key)}
+            disabled={off}
+            accessibilityState={{ selected: on, disabled: off }}
           >
             <Text numberOfLines={1} className={cn("text-[13px] font-semibold", on ? (onBand ? "text-primaryDeep" : "text-white") : onBand ? "text-white" : "text-textMuted")}>
               {label}

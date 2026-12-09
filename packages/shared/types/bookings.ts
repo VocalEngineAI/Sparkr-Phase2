@@ -39,7 +39,6 @@ export type WaitlistEntry = {
   id: string;
   name: string;
   partySize: number;
-  quotedWait: string;
   joined: string;
 };
 

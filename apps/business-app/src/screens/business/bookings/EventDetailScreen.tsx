@@ -5,7 +5,6 @@ import { colors, radii, shadows } from "@sparkr/ui";
 import {
   mockEventInfluencers,
   mockPromoCodes,
-  mockTickets,
 } from "@sparkr/shared";
 import {
   Avatar,
@@ -54,7 +53,7 @@ export default function EventDetailScreen({
   route,
   navigation,
 }: BookingsScreenProps<"EventDetail">) {
-  const { events, updateEvent } = useBookings();
+  const { events, updateEvent, tickets } = useBookings();
   const toast = useToast();
   const e = events.find((x) => x.id === route.params.eventId);
   const [promoteOpen, setPromoteOpen] = useState(
@@ -68,7 +67,7 @@ export default function EventDetailScreen({
   const draft = phase === "draft";
   const codes = mockPromoCodes.filter((p) => p.eventId === e.id);
   const influencers = mockEventInfluencers.filter((i) => i.eventId === e.id);
-  const guests = mockTickets.filter((t) => t.eventId === e.id);
+  const guests = tickets.filter((t) => t.eventId === e.id);
   const commission = influencers.reduce(
     (n, i) => n + i.ticketsSold * i.commissionPerTicket,
     0,

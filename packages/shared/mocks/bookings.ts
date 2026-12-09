@@ -107,8 +107,8 @@ export const mockReservationMessages: ReservationMessage[] = [
 ];
 
 export const mockWaitlist: WaitlistEntry[] = [
-  { id: "wl_1", name: "Okafor", partySize: 3, quotedWait: "20 min", joined: "8m ago" },
-  { id: "wl_2", name: "Bianchi", partySize: 2, quotedWait: "35 min", joined: "3m ago" },
+  { id: "wl_1", name: "Okafor", partySize: 3, joined: "8m ago" },
+  { id: "wl_2", name: "Bianchi", partySize: 2, joined: "35m ago" },
 ];
 
 export const mockReservationSettings: ReservationSettings = {
