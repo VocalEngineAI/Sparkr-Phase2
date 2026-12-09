@@ -1,15 +1,13 @@
 import React from "react";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@sparkr/ui";
 import { useCustomers } from "../../../context/CustomersContext";
-import { Button, Card, FeatureCard, IconCircle, Screen, Text, tileTone, type IconName } from "../../../components/business/kit";
+import { Card, FeatureCard, IconCircle, Screen, Text, tileTone, type IconName } from "../../../components/business/kit";
 import type { CustomersScreenProps, CustomersStackParamList } from "../../../navigation/businessTypes";
 
 // Customers: relationships, memberships and loyalty (Features 10–14).
 // Segments live with SMS under Marketing, and Member Promotions under Marketing only.
 const FEATURES: {
-  route: Exclude<keyof CustomersStackParamList, "CustomersHub" | "CustomerDetail" | "CoinScanner">;
+  route: Exclude<keyof CustomersStackParamList, "CustomersHub" | "CustomerDetail" | "CoinSettings">;
   icon: IconName;
   title: string;
   description: string;
@@ -18,6 +16,7 @@ const FEATURES: {
   { route: "ImportCustomers", icon: "cloud-upload", title: "Import Customers", description: "Upload CSV files and send welcome messages." },
   { route: "MembershipCards", icon: "card", title: "Member Card", description: "Your business-branded membership card." },
   { route: "Coins", icon: "cash", title: "Coins & Rewards", description: "Configure earning rates, redemption and expiry." },
+  { route: "CoinScanner", icon: "qr-code", title: "Coin Scanner", description: "Scan a member's card to add or redeem coins." },
 ];
 
 export default function CustomersHubScreen({ navigation }: CustomersScreenProps<"CustomersHub">) {
@@ -35,12 +34,6 @@ export default function CustomersHubScreen({ navigation }: CustomersScreenProps<
       hub
       title="Customers"
       subtitle="Members, memberships and loyalty"
-      headerRight={
-        <Button size="sm" variant="ghost" className="h-9 bg-white active:bg-white/90 mb-1" onPress={() => navigation.navigate("CoinScanner")}>
-          <Ionicons name="qr-code-outline" size={16} color={colors.primaryDeep} />
-          <Text className="text-primaryDeep">Scan</Text>
-        </Button>
-      }
       hero={
         <Card>
           <View className="flex-row justify-around">

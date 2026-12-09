@@ -30,6 +30,7 @@ export type CustomersStackParamList = {
   ImportCustomers: undefined;
   MembershipCards: undefined;
   Coins: undefined;
+  CoinSettings: undefined;
   CoinScanner: undefined;
 };
 

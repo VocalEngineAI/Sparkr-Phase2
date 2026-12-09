@@ -33,6 +33,7 @@ import ImportCustomersScreen from "../screens/business/customers/ImportCustomers
 import MembershipCardsScreen from "../screens/business/customers/MembershipCardsScreen";
 import MemberPromotionsScreen from "../screens/business/customers/MemberPromotionsScreen";
 import CoinsScreen from "../screens/business/customers/CoinsScreen";
+import CoinSettingsScreen from "../screens/business/customers/CoinSettingsScreen";
 import CoinScannerScreen from "../screens/business/customers/CoinScannerScreen";
 
 import BookingsHubScreen from "../screens/business/bookings/BookingsHubScreen";
@@ -109,6 +110,7 @@ function CustomersStack() {
       <Customers.Screen name="ImportCustomers" component={ImportCustomersScreen} options={{ title: "Import Customers" }} />
       <Customers.Screen name="MembershipCards" component={MembershipCardsScreen} options={{ title: "Member Card" }} />
       <Customers.Screen name="Coins" component={CoinsScreen} options={{ title: "Coins & Rewards" }} />
+      <Customers.Screen name="CoinSettings" component={CoinSettingsScreen} options={{ title: "Coin Settings" }} />
       <Customers.Screen name="CoinScanner" component={CoinScannerScreen} options={scanner} />
     </Customers.Navigator>
     </CustomersProvider>

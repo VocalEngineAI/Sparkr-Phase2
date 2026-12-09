@@ -3,38 +3,23 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockBusiness, mockCoinSettings, type CoinLedgerEntry } from "@sparkr/shared";
-import {
-  Button,
-  Card,
-  IconTile,
-  InfoBanner,
-  ListCard,
-  ListRow,
-  money,
-  Screen,
-  Section,
-  Segmented,
-  StatGrid,
-  SwitchRow,
-  Text,
-  useHeaderButton,
-} from "../../../components/business/kit";
+import { Button, Card, IconTile, money, Screen, Section, StatGrid, Text, useHeaderButton } from "../../../components/business/kit";
 import { Coin } from "../../../components/business/Coin";
-import { PickerSheet } from "../../../components/business/Picker";
+import { BottomSheet } from "../../../components/business/BottomSheet";
+import { DatePickerSheet, formatDate, isoDate } from "../../../components/business/DateTimeSheets";
+import { SelectField } from "../../../components/business/Picker";
 import { useToast } from "../../../components/business/Toast";
-import { downloadCsv, toCsv } from "../../../lib/exportFile";
-import { downloadReportPdf } from "../../../lib/report";
+import { downloadReportPdf, type Report } from "../../../lib/report";
 import { cn } from "../../../lib/utils";
 import { useCustomers } from "../../../context/CustomersContext";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
 
-// Feature 14: business-only coins (1 coin = $1 here), configurable reward rate, cashier
-// QR scan to earn/redeem, part-payment, 1-year expiry with SMS reminder, full ledger.
-// Plus the optional customer wallet top-up packages (slide 36), paid straight to the
-// business — Sparkr never holds the funds (packages come later). "Statement" in the header
-// exports the ledger as a PDF or a spreadsheet.
-
-const RATES = [5, 10, 15, 20];
+// Feature 14, the day-to-day view: coins outstanding with the statement one tap away (the
+// cashier scanner is on the hub header and the member card),
+// this month's issued and redeemed, and the full ledger grouped by day like the Wallet's
+// transactions, with a Statement (pick the dates, get a PDF, as on the Wallet). How the programme works — the
+// reward rate, expiry, wallet top-ups — is behind the Settings button in the header
+// (CoinSettingsScreen), the way Reservations keeps its settings.
 
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -52,10 +37,9 @@ const LEDGER_KIND: Record<CoinLedgerEntry["kind"], { icon: "add" | "remove" | "h
 };
 
 export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins">) {
-  const { coinSettings, updateCoinSettings, coinsOutstanding, ledger } = useCustomers();
-  const toast = useToast();
+  const { coinSettings, coinsOutstanding, ledger } = useCustomers();
   const [statementOpen, setStatementOpen] = useState(false);
-  useHeaderButton(navigation, { label: "Statement", icon: "document-text-outline", onPress: () => setStatementOpen(true) });
+  useHeaderButton(navigation, { label: "Settings", icon: "settings-outline", onPress: () => navigation.navigate("CoinSettings") });
 
   // The ledger grouped by day, newest first, like the Wallet's transactions.
   const days = ledger.reduce<{ day: string; items: CoinLedgerEntry[] }[]>((acc, l) => {
@@ -66,125 +50,31 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
     return acc;
   }, []);
 
-  const exportLedger = async (format: "pdf" | "csv") => {
-    if (!ledger.length) return toast.info("Nothing to export", "No coin movements yet.");
-    const today = new Date().toISOString().slice(0, 10);
-    try {
-      if (format === "csv") {
-        await downloadCsv(
-          `${mockBusiness.name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_coin_ledger_${today}.csv`,
-          toCsv(["Date", "Time", "Member", "Movement", "Coins", "Bill"], ledger.map((l) => [l.date, l.time, l.customer, LEDGER_KIND[l.kind].label, `${l.kind === "earn" ? "+" : "-"}${l.coins}`, l.bill ? String(l.bill) : ""])),
-          "Coin ledger"
-        );
-      } else {
-        await downloadReportPdf({
-          business: mockBusiness.name,
-          title: "Coin ledger",
-          period: `${ledger.length} ${ledger.length === 1 ? "movement" : "movements"} · ${coinsOutstanding.toLocaleString("en-US")} coins outstanding`,
-          sections: days.map((d) => ({
-            title: d.day,
-            rows: d.items.map((l) => [`${l.customer} · ${LEDGER_KIND[l.kind].label}${l.bill ? ` on a ${money(l.bill)} bill` : ""}`, `${l.kind === "earn" ? "+" : "−"}${l.coins} coins`] as [string, string]),
-          })),
-        });
-      }
-    } catch {
-      toast.error("Couldn't export", "Try again in a moment.");
-    }
-  };
-  const { rewardRatePct: rate, expiryMonths, expiryReminder: reminder, topUpsEnabled: topUps } = coinSettings;
-  const setRate = (rewardRatePct: number) => updateCoinSettings({ rewardRatePct });
-  const setReminder = (expiryReminder: boolean) => updateCoinSettings({ expiryReminder });
-  const setTopUps = (topUpsEnabled: boolean) => updateCoinSettings({ topUpsEnabled });
-
   return (
-    // The balance card floats over the band edge (white, so it reads against the blue), the
-    // two tiles follow, then the jump links.
-    <Screen
-      overlap
-      jumpLinks={[{ key: "rate", label: "Reward rate", icon: "star-outline" }, { key: "expiry", label: "Expiry", icon: "hourglass-outline" }, { key: "topups", label: "Top-ups", icon: "wallet-outline" }, { key: "ledger", label: "Ledger", icon: "list-outline" }]}
-    >
+    // The balance card floats over the band edge (white, so it reads against the blue).
+    <Screen overlap>
       <View className="gap-7">
-      <Card>
-        <Text className="text-sm text-textMuted">Coins outstanding</Text>
-        <Text className="text-3xl font-extrabold mt-1">
-          {coinsOutstanding.toLocaleString("en-US")}
-        </Text>
-        <Text className="text-xs text-textMuted mt-1">
-          Worth {money(coinsOutstanding)} at Tang Sushie only · can't be cashed out
-        </Text>
-        <Button className="mt-4" onPress={() => navigation.navigate("CoinScanner")}>
-          <Ionicons name="qr-code-outline" size={18} color={colors.onPrimary} />
-          <Text>Scan customer QR</Text>
-        </Button>
-      </Card>
+        <Card>
+          <Text className="text-sm text-textMuted">Coins outstanding</Text>
+          <Text className="text-3xl font-extrabold mt-1">{coinsOutstanding.toLocaleString("en-US")}</Text>
+          <Text className="text-xs text-textMuted mt-1">
+            Worth {money(coinsOutstanding)} at Tang Sushie only · {coinSettings.rewardRatePct}% reward rate
+          </Text>
+          <Button className="mt-4" onPress={() => setStatementOpen(true)}>
+            <Ionicons name="document-text-outline" size={18} color={colors.onPrimary} />
+            <Text>Download statement</Text>
+          </Button>
+        </Card>
 
-      <StatGrid
-        items={[
-          { label: "Issued this month", value: mockCoinSettings.issuedThisMonth.toLocaleString("en-US") },
-          { label: "Redeemed this month", value: mockCoinSettings.redeemedThisMonth.toLocaleString("en-US") },
-        ]}
-      />
+        <StatGrid
+          items={[
+            { label: "Issued this month", value: mockCoinSettings.issuedThisMonth.toLocaleString("en-US") },
+            { label: "Redeemed this month", value: mockCoinSettings.redeemedThisMonth.toLocaleString("en-US") },
+          ]}
+        />
       </View>
 
-      <Section id="rate" title="Reward rate">
-        <View>
-          <View className="flex-row gap-2">
-            {RATES.map((r) => (
-              <Button
-                key={r}
-                size="sm"
-                variant={rate === r ? "default" : "secondary"}
-                className="flex-1"
-                onPress={() => setRate(r)}
-                accessibilityState={{ selected: rate === r }}
-              >
-                <Text>{r}%</Text>
-              </Button>
-            ))}
-          </View>
-          <Text className="text-sm text-textMuted mt-3">
-            A $100 purchase earns {rate} coins (${rate}). Coins can pay part of a bill, e.g. $20 in coins + $30 in money on a $50 bill.
-          </Text>
-        </View>
-      </Section>
-
-      <Section id="expiry" title="Expiry">
-        {/* How long coins last, from the day they're earned (a year is the proposal's default). */}
-        <Segmented
-          options={[
-            ["6", "6 months"],
-            ["12", "1 year"],
-            ["18", "18 months"],
-            ["24", "2 years"],
-          ]}
-          value={String(expiryMonths)}
-          onChange={(m) => updateCoinSettings({ expiryMonths: Number(m) })}
-          className="mb-3"
-        />
-        <ListCard>
-          <ListRow icon="hourglass-outline" title={`Coins expire after ${expiryMonths === 12 ? "1 year" : expiryMonths === 24 ? "2 years" : `${expiryMonths} months`}`} subtitle="From the day they're earned" chevron={false} />
-          <SwitchRow
-            icon="chatbubble-outline"
-            title="SMS expiry reminder"
-            description="14 days before coins expire"
-            value={reminder}
-            onValueChange={setReminder}
-            last
-          />
-        </ListCard>
-      </Section>
-
-      <Section id="topups" title="Customer wallet top-ups">
-        <SwitchRow
-          title="Let members top up a wallet"
-          description="Balance can only be spent at Tang Sushie. Payment goes straight to you."
-          value={topUps}
-          onValueChange={setTopUps}
-          last
-        />
-      </Section>
-
-      <Section id="ledger" title="Coin ledger">
+      <Section title="Coin ledger">
         {/* Plain ledger like the Wallet's transactions: a small grey day label, then that day's
             movements. The tile says what happened (earned, redeemed, expired) and the amount
             carries the coin instead of a dollar sign. */}
@@ -207,7 +97,16 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
                         <Text className="text-[15px] font-semibold leading-[21px]" numberOfLines={1}>
                           {l.customer}
                         </Text>
-                        <Text className="text-xs text-textMuted leading-4">{l.time}</Text>
+                        {/* Where the coins came from (or went) and when. */}
+                        <Text className="text-xs text-textMuted leading-4" numberOfLines={1}>
+                          {l.time}
+                          {" · "}
+                          {l.kind === "earn"
+                            ? `Earned on a ${money(l.bill ?? 0)} bill`
+                            : l.kind === "redeem"
+                              ? `Redeemed on a ${money(l.bill ?? l.coins)} bill`
+                              : "Expired unused"}
+                        </Text>
                       </View>
                       <View className="ml-3 flex-row items-center gap-1">
                         <Text className={cn("text-[15px] font-bold", inward ? "text-green" : "text-text")}>
@@ -225,23 +124,99 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
         )}
       </Section>
 
-      <PickerSheet
-        visible={statementOpen}
-        onClose={() => setStatementOpen(false)}
-        title="Coin statement"
-        subtitle={`${ledger.length} ${ledger.length === 1 ? "movement" : "movements"} in the ledger.`}
-        options={[
-          { key: "pdf", label: "PDF statement", description: "Ready to print, email or keep on file.", icon: "document-text-outline", tone: "accent" },
-          { key: "csv", label: "Spreadsheet (CSV)", description: "Opens in Excel, Numbers or Google Sheets.", icon: "grid-outline" },
-        ]}
-        onSelect={(k) => {
-          setStatementOpen(false);
-          // Let the sheet close before the system share sheet opens.
-          setTimeout(() => exportLedger(k as "pdf" | "csv"), 250);
-        }}
-      />
-
-      <InfoBanner text="Coins can't be bought with money, used at other businesses, or refunded." />
+      <CoinStatementSheet visible={statementOpen} onClose={() => setStatementOpen(false)} />
     </Screen>
+  );
+}
+
+/**
+ * "Statement" on the ledger: pick a from / to date, get a PDF of the coin movements in that
+ * window (rendered on the device by lib/report), the same as the Wallet's account statement.
+ */
+function CoinStatementSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { ledger, coinsOutstanding } = useCustomers();
+  const today = isoDate(new Date());
+  const monthStart = isoDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [from, setFrom] = useState(monthStart);
+  const [to, setTo] = useState(today);
+  const [picking, setPicking] = useState<"from" | "to" | null>(null);
+  const [printing, setPrinting] = useState(false);
+  const toast = useToast();
+
+  const invalid = from > to;
+  const period = `${formatDate(from)} – ${formatDate(to)}`;
+  const inRange = ledger.filter((l) => l.date >= from && l.date <= to);
+
+  const report = (): Report => {
+    const earned = inRange.filter((l) => l.kind === "earn").reduce((n, l) => n + l.coins, 0);
+    const redeemed = inRange.filter((l) => l.kind === "redeem").reduce((n, l) => n + l.coins, 0);
+    const expired = inRange.filter((l) => l.kind === "expire").reduce((n, l) => n + l.coins, 0);
+    return {
+      business: mockBusiness.name,
+      title: "Coin statement",
+      period,
+      sections: [
+        {
+          title: "Summary",
+          rows: [
+            ["Coins earned", `+${earned}`],
+            ["Coins redeemed", `−${redeemed} (${money(redeemed)} off bills)`],
+            ["Coins expired", `−${expired}`],
+            ["Coins outstanding today", coinsOutstanding.toLocaleString("en-US")],
+          ],
+        },
+        {
+          title: inRange.length > 0 ? "Movements" : "No movements in this period",
+          rows: inRange.map(
+            (l) =>
+              [
+                `${formatDate(l.date)} ${l.time} · ${l.customer} · ${LEDGER_KIND[l.kind].label}${l.bill ? ` on a ${money(l.bill)} bill` : ""}`,
+                `${l.kind === "earn" ? "+" : "−"}${l.coins} coins`,
+              ] as [string, string]
+          ),
+        },
+      ],
+    };
+  };
+
+  const print = async () => {
+    setPrinting(true);
+    try {
+      await downloadReportPdf(report());
+      onClose();
+    } catch {
+      toast.error("Couldn't create the PDF", "Try again in a moment.");
+    } finally {
+      setPrinting(false);
+    }
+  };
+
+  return (
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title="Coin statement"
+      subtitle="Choose the dates to include"
+      footer={
+        <Button onPress={print} disabled={invalid || printing}>
+          <Text>{printing ? "Preparing PDF…" : "Download PDF"}</Text>
+        </Button>
+      }
+    >
+      <SelectField label="From" value={formatDate(from)} onPress={() => setPicking("from")} />
+      <SelectField label="To" value={formatDate(to)} onPress={() => setPicking("to")} className="mt-2" />
+      <Text className={`text-xs mt-3 leading-4 ${invalid ? "text-coral" : "text-textMuted"}`}>
+        {invalid ? "The start date has to come before the end date." : `${inRange.length} ${inRange.length === 1 ? "movement" : "movements"} in this range.`}
+      </Text>
+
+      {/* The calendar stacks inside this sheet (iOS shows one modal tree at a time) */}
+      <DatePickerSheet
+        visible={picking !== null}
+        onClose={() => setPicking(null)}
+        title={picking === "to" ? "Statement to" : "Statement from"}
+        value={picking === "to" ? to : from}
+        onSelect={(iso) => (picking === "to" ? setTo(iso) : setFrom(iso))}
+      />
+    </BottomSheet>
   );
 }
