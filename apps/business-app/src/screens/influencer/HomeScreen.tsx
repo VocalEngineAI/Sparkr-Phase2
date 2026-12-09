@@ -16,7 +16,6 @@ import {
   money,
   Screen,
   Section,
-  StatGrid,
   Text,
   tileTone,
   type IconName,
@@ -33,7 +32,7 @@ type Nav = InfluencerHomeProps["navigation"];
 // Influencer home (Feature 21), built like the business home: blue band with greeting and
 // avatar, the balance card floating over its edge, an overview of the pipeline, then what
 // needs doing (respond to invites, book visits, post and submit links, revisions), quick
-// actions, upcoming visits, AI-recommended campaigns and earnings at a glance.
+// actions, upcoming visits, and AI-recommended campaigns.
 
 function greeting() {
   const h = new Date().getHours();
@@ -83,11 +82,10 @@ const LINKS: JumpLink[] = [
   { key: "attention", label: "To do", icon: "alert-circle-outline" },
   { key: "upcoming", label: "Coming up", icon: "calendar-outline" },
   { key: "foryou", label: "For you", icon: "sparkles-outline" },
-  { key: "earnings", label: "Earnings", icon: "wallet-outline" },
 ];
 
 export default function InfluencerHomeScreen({ navigation }: InfluencerHomeProps) {
-  const { profile, campaigns, threads, balance, pending, payouts } = useInfluencer();
+  const { profile, campaigns, threads, balance } = useInfluencer();
   const actions = actionsFor(campaigns);
   const unread = threads.reduce((n, t) => n + t.unread, 0);
   const visits = campaigns
@@ -98,8 +96,6 @@ export default function InfluencerHomeScreen({ navigation }: InfluencerHomeProps
     .sort((a, b) => b.match - a.match)
     .slice(0, 3);
   const count = (...s: CreatorCampaign["stage"][]) => campaigns.filter((c) => s.includes(c.stage)).length;
-  const earned = payouts.filter((p) => p.kind !== "withdrawal" && p.status === "paid").reduce((n, p) => n + p.net, 0);
-  const redemptions = campaigns.reduce((n, c) => n + (c.redemptions ?? 0), 0);
 
   return (
     <Screen
@@ -125,11 +121,12 @@ export default function InfluencerHomeScreen({ navigation }: InfluencerHomeProps
       hero={
         <Card className="flex-row items-center">
           <View className="flex-1">
-            <Text className="text-xs text-textMuted">Available balance</Text>
+            {/* The SPARKR mark the Wallet screen's bank card carries. */}
+            <View className="flex-row items-center gap-1.5">
+              <Text className="text-[13px] font-extrabold italic tracking-[1.5px] text-primaryDeep">SPARKR</Text>
+              <Text className="text-xs text-textMuted">· Available balance</Text>
+            </View>
             <Text className="text-[28px] leading-9 font-extrabold mt-0.5">{money(balance, true)}</Text>
-            <Text className="text-xs text-textMuted mt-0.5">
-              <Text className="text-xs font-bold text-peach">{money(pending, true)}</Text> on the way
-            </Text>
           </View>
           <Button size="sm" onPress={() => go.wallet(navigation)}>
             <Ionicons name="wallet-outline" size={16} color={colors.white} />
@@ -249,17 +246,6 @@ export default function InfluencerHomeScreen({ navigation }: InfluencerHomeProps
             <CampaignCard key={c.id} c={c} onPress={() => go.discoverCampaign(navigation, c.id)} />
           ))}
         </View>
-      </Section>
-
-      <Section id="earnings" title="Earnings" action={<LinkButton label="Wallet" onPress={() => go.wallet(navigation)} />}>
-        <StatGrid
-          items={[
-            { label: "Paid out to you", value: money(earned), hint: "Campaigns and events", tone: "success" },
-            { label: "On the way", value: money(pending), hint: "After approval, within 72h" },
-            { label: "Code redemptions", value: String(redemptions), hint: "Followers who used your codes" },
-            { label: "Posted on time", value: `${profile.onTimePct}%`, hint: `${profile.pastCollabs} past collabs` },
-          ]}
-        />
       </Section>
     </Screen>
   );

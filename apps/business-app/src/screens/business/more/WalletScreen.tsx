@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, shadows } from "@sparkr/ui";
 import { mockBusiness, mockWalletTopUps, splitPayout, type PaymentMethod, type WalletDue, type WalletTransaction } from "@sparkr/shared";
+import { BankCard } from "../../../components/business/BankCard";
 import { BottomSheet } from "../../../components/business/BottomSheet";
 import { DatePickerSheet, formatDate, isoDate } from "../../../components/business/DateTimeSheets";
 import Field from "../../../components/business/Field";
@@ -656,31 +656,5 @@ function Row({ label, value, bold }: { label: string; value: string; bold?: bool
 
 /** The sample's gradient bank card: the balance, the cardholder (business + owner) and the brand mark. */
 function BalanceCard({ balance }: { balance: number }) {
-  return (
-    <LinearGradient
-      colors={[colors.peach, colors.coral]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={[{ borderRadius: 24, padding: 20, minHeight: 170, justifyContent: "space-between", overflow: "hidden" }, shadows.raised]}
-    >
-      {/* soft circles, like the print on the sample card */}
-      <View style={{ position: "absolute", right: -30, top: -40, width: 150, height: 150, borderRadius: 75, backgroundColor: "rgba(255,255,255,0.18)" }} />
-      <View style={{ position: "absolute", right: 40, bottom: -60, width: 120, height: 120, borderRadius: 60, backgroundColor: "rgba(255,255,255,0.12)" }} />
-      <View className="flex-row items-start justify-between">
-        <View>
-          <Text className="text-xs text-white/80">Wallet balance</Text>
-          <Text className="text-[30px] leading-10 font-extrabold text-white mt-0.5">{money(balance, true)}</Text>
-        </View>
-        <Ionicons name="wallet" size={26} color="rgba(255,255,255,0.9)" />
-      </View>
-      {/* Cardholder line, where a bank card prints the name */}
-      <View className="flex-row items-end justify-between">
-        <View>
-          <Text className="text-sm font-bold text-white tracking-[1px]">{mockBusiness.name.toUpperCase()}</Text>
-          <Text className="text-xs text-white/80 mt-0.5">{mockBusiness.ownerName}</Text>
-        </View>
-        <Text className="text-lg font-extrabold text-white tracking-[2px] italic">SPARKR</Text>
-      </View>
-    </LinearGradient>
-  );
+  return <BankCard label="Wallet balance" balance={balance} holder={mockBusiness.name} holderDetail={mockBusiness.ownerName} />;
 }

@@ -180,6 +180,7 @@ export function HeaderBand({
   hero,
   children,
   compact,
+  lifted,
   style,
 }: {
   hub?: boolean;
@@ -191,6 +192,8 @@ export function HeaderBand({
   children?: React.ReactNode;
   /** Short tail with no copy, for stack screens whose content starts right away. */
   compact?: boolean;
+  /** The page's first block is pulled up over the band edge (`Screen`'s LIFT): leave room for it. */
+  lifted?: boolean;
   style?: ViewStyle;
 }) {
   const insets = useSafeAreaInsets();
@@ -202,7 +205,7 @@ export function HeaderBand({
       style={[
         {
           paddingTop: hub ? insets.top + 12 : hasCopy || children ? 8 : 0,
-          paddingBottom: hero ? 56 : compact ? 28 : hasCopy ? 28 : 24,
+          paddingBottom: (hero ? 56 : compact ? 28 : hasCopy ? 28 : 24) + (lifted && !hero ? LIFT : 0),
           paddingHorizontal: GUTTER,
           minHeight: compact ? 52 : undefined,
         },
@@ -320,6 +323,7 @@ export const Screen = React.forwardRef<ScrollViewInstance, ScreenProps>(function
             headerRight={headerRight}
             hero={hero}
             compact={!hub && !title && !hero && !bandContent}
+            lifted={lift}
           >
             {bandContent}
           </HeaderBand>
@@ -327,7 +331,7 @@ export const Screen = React.forwardRef<ScrollViewInstance, ScreenProps>(function
         <View
           ref={content}
           className={cn("px-5 gap-7", contentClassName)}
-          style={{ marginTop: band ? (lift ? -32 : 20) : 0 }}
+          style={{ marginTop: band ? (lift ? -LIFT : 20) : 0 }}
           onLayout={(e) => {
             contentTop.current = e.nativeEvent.layout.y;
             onContentLayout?.(e);
@@ -422,6 +426,10 @@ type ScreenProps = ScrollViewProps & {
 
 /** Extra cream painted below a page so bottom overscroll never shows the blue scroll view. */
 export const OVERSCROLL = 600;
+/** How far a lifted page's first block rides up over the band's bottom edge. */
+const LIFT = 32;
+/** Space a horizontal scroller needs under its cards so `shadows.card` isn't clipped. */
+export const SHADOW_ROOM = 24;
 
 /** Page wrapper for screens that own their ScrollView; pairs with a blue `ScrollView`. */
 export function Page({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
@@ -1034,7 +1042,8 @@ export function Chips<K extends string>({
   value,
   onChange,
 }: {
-  options: readonly (readonly [K, string])[];
+  /** `[key, label]`, or `[key, label, count]` to show a count bubble in the pill. */
+  options: readonly (readonly [K, string] | readonly [K, string, number])[];
   value: K;
   onChange: (k: K) => void;
 }) {
@@ -1043,9 +1052,12 @@ export function Chips<K extends string>({
       horizontal
       showsHorizontalScrollIndicator={false}
       className="-mx-5"
-      contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 8 }}
+      // Room inside the scroller for the pills' shadow (a horizontal ScrollView clips it),
+      // given back with negative margins so the row keeps its place in the layout.
+      style={{ marginTop: -4, marginBottom: -SHADOW_ROOM }}
+      contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 8, paddingTop: 4, paddingBottom: SHADOW_ROOM }}
     >
-      {options.map(([key, label]) => {
+      {options.map(([key, label, count]) => {
         const on = value === key;
         return (
           <Button
@@ -1058,6 +1070,11 @@ export function Chips<K extends string>({
             accessibilityState={{ selected: on }}
           >
             <Text className={cn("text-[13px]", !on && "text-textMuted")}>{label}</Text>
+            {count !== undefined ? (
+              <View className={cn("min-w-[20px] h-5 px-1.5 rounded-full items-center justify-center", on ? "bg-white/25" : "bg-muted")}>
+                <Text className={cn("text-[11px] font-bold", on ? "text-white" : "text-textMuted")}>{count}</Text>
+              </View>
+            ) : null}
           </Button>
         );
       })}

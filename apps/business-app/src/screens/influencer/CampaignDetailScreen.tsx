@@ -22,7 +22,7 @@ import {
   type IconName,
 } from "../../components/business/kit";
 import { useToast } from "../../components/business/Toast";
-import { CATEGORY, compactFollowers, daysUntil, dayLabel, eligibility, payLabel, relDays, stageMeta, visitLabel } from "../../components/influencer/common";
+import { CATEGORY, compactFollowers, daysUntil, dayLabel, eligibility, milesBetween, milesLabel, payLabel, relDays, stageMeta, visitLabel } from "../../components/influencer/common";
 import { ApplySheet, BookVisitSheet, DisputeSheet, SubmitLinksSheet } from "../../components/influencer/sheets";
 import { netPay, useInfluencer } from "../../context/InfluencerContext";
 import { cn } from "../../lib/utils";
@@ -101,7 +101,7 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
             </View>
             <View className="flex-1">
               <Text className="text-xs text-textMuted">
-                {c.category} · {c.neighborhood} · {c.distanceMi} mi
+                {c.category} · {c.neighborhood} · {milesLabel(milesBetween(ctx.profile.home.location, c.location))}
               </Text>
               <Text className="text-xl font-extrabold leading-7">{c.title}</Text>
             </View>
@@ -410,11 +410,26 @@ function NextStep({
           {/verified|Link/.test(eligibleReason) ? <LinkButton label="Linked accounts" onPress={onAccounts} /> : null}
         </View>
       );
+    // A card like every other step, so it floats over the band edge instead of a bare button
+    // sitting half on the band.
     return (
-      <Button size="lg" onPress={onApply}>
-        <Ionicons name="paper-plane-outline" size={18} color={colors.onPrimary} />
-        <Text>Apply now</Text>
-      </Button>
+      <Card>
+        <View className="flex-row">
+          <View className="mr-3">
+            <IconTile icon="paper-plane-outline" tone="primary" size={44} />
+          </View>
+          <View className="flex-1">
+            <Text className="font-bold text-base">You qualify for this campaign</Text>
+            <Text className="text-[13px] text-textMuted mt-0.5 leading-[18px]">
+              {c.slotsLeft} of {c.slotsTotal} slots left · {c.business} reviews applications and replies in Inbox.
+            </Text>
+          </View>
+        </View>
+        <Button className="mt-4" onPress={onApply}>
+          <Ionicons name="paper-plane-outline" size={18} color={colors.onPrimary} />
+          <Text>Apply now</Text>
+        </Button>
+      </Card>
     );
   }
 

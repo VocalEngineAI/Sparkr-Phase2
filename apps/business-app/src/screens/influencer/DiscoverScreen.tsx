@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import type { CreatorCampaign } from "@sparkr/shared";
-import { Badge, Button, Card, Chips, EmptyState, FeatureCard, GUTTER, Screen, Section, Text } from "../../components/business/kit";
+import { mockCreatorAreas, type CreatorCampaign } from "@sparkr/shared";
+import { Button, Card, Chips, EmptyState, FeatureCard, GUTTER, LinkButton, SHADOW_ROOM, Screen, Section, Text } from "../../components/business/kit";
 import { Input } from "../../components/ui/input";
-import { CampaignCard, daysUntil, eligibility } from "../../components/influencer/common";
+import { CampaignCard, daysUntil, eligibility, milesBetween } from "../../components/influencer/common";
 import { activeFilterCount, DEFAULT_FILTERS, FiltersSheet, type DiscoverFilters } from "../../components/influencer/sheets";
 import { netPay, useInfluencer } from "../../context/InfluencerContext";
 import type { DiscoverScreenProps } from "../../navigation/influencerTypes";
@@ -18,12 +18,17 @@ import type { DiscoverScreenProps } from "../../navigation/influencerTypes";
 
 export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"DiscoverHub">) {
   const { profile, campaigns, toggleSave } = useInfluencer();
+  // Featured cards fill the row but leave the next one peeking, so the carousel reads as one.
+  const featuredWidth = Math.min(useWindowDimensions().width - GUTTER * 2 - 28, 360);
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<DiscoverFilters>(DEFAULT_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const open = campaigns.filter((c) => !c.stage);
   const nFilters = activeFilterCount(filters);
+  // Distances are measured from the filter's search centre, or the creator's own location.
+  const place = filters.near ?? profile.home;
+  const dist = (c: CreatorCampaign) => milesBetween(place.location, c.location);
   const searching = !!query.trim() || nFilters > 0;
 
   const results = useMemo(() => {
@@ -33,7 +38,7 @@ export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"Disc
       if (filters.category !== "all" && c.category !== filters.category) return false;
       if (filters.pay !== "any" && c.type !== filters.pay) return false;
       if (filters.platform !== "any" && !c.platforms.includes(filters.platform)) return false;
-      if (filters.distance !== "any" && c.distanceMi > Number(filters.distance)) return false;
+      if (filters.radiusMi !== null && dist(c) > filters.radiusMi) return false;
       if (filters.eligibleOnly && !eligibility(c, profile).ok) return false;
       if (filters.endingSoon && daysUntil(c.endsIso) > 30) return false;
       return true;
@@ -41,10 +46,11 @@ export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"Disc
     const by: Record<DiscoverFilters["sort"], (a: CreatorCampaign, b: CreatorCampaign) => number> = {
       match: (a, b) => Number(!!b.featured) - Number(!!a.featured) || b.match - a.match,
       pay: (a, b) => netPay(b) + b.credit - (netPay(a) + a.credit),
-      distance: (a, b) => a.distanceMi - b.distanceMi,
+      distance: (a, b) => dist(a) - dist(b),
       ending: (a, b) => a.endsIso.localeCompare(b.endsIso),
     };
     return list.sort(by[filters.sort]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, query, filters, profile]);
 
   const featured = open.filter((c) => c.featured);
@@ -58,11 +64,17 @@ export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"Disc
     <Screen
       hub
       title="Discover"
-      subtitle={`Campaigns near ${profile.city}, ${profile.region}`}
-      hero={
-        <Card className="flex-row items-center gap-3">
+      subtitle={
+        filters.near || filters.radiusMi !== null
+          ? `Campaigns ${filters.radiusMi !== null ? `within ${filters.radiusMi} mi of` : "near"} ${!filters.near ? "you" : filters.near.label === "Dropped pin" ? "your pin" : filters.near.label}`
+          : `Campaigns near ${profile.city}, ${profile.region}`
+      }
+    >
+      {/* First block on a hub floats over the band edge, like the sample's balance card. */}
+      <View className="gap-4">
+        <Card className="flex-row items-center gap-3 p-3">
           <View className="flex-1">
-            <Input value={query} onChangeText={setQuery} placeholder="Search places, dishes, areas" className="pl-11" autoCorrect={false} returnKeyType="search" />
+            <Input value={query} onChangeText={setQuery} placeholder="Search places, dishes, areas" className="pl-11 bg-muted border-transparent rounded-full" autoCorrect={false} returnKeyType="search" />
             <View className="absolute left-4 top-0 bottom-0 justify-center" pointerEvents="none">
               <Ionicons name="search" size={18} color={colors.textMuted} />
             </View>
@@ -78,42 +90,39 @@ export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"Disc
             ) : null}
           </View>
         </Card>
-      }
-    >
-      <Chips
-        options={[
-          ["all", "All"],
-          ["Restaurant", "Restaurants"],
-          ["Cafe", "Cafés"],
-          ["Bar", "Bars"],
-          ["Nail salon", "Nail salons"],
-          ["Spa", "Spas"],
-        ]}
-        value={filters.category}
-        onChange={(category) => setFilters((f) => ({ ...f, category }))}
-      />
+
+        <Chips
+          options={[
+            ["all", "All"],
+            ["Restaurant", "Restaurants"],
+            ["Cafe", "Cafés"],
+            ["Bar", "Bars"],
+            ["Nail salon", "Nail salons"],
+            ["Spa", "Spas"],
+          ]}
+          value={filters.category}
+          onChange={(category) => setFilters((f) => ({ ...f, category }))}
+        />
+      </View>
 
       {searching ? (
         <Section
           title="Results"
           count={results.length}
           action={
-            <Button
-              variant="ghost"
-              size="sm"
+            <LinkButton
+              label="Clear"
               onPress={() => {
                 setQuery("");
                 setFilters(DEFAULT_FILTERS);
               }}
-            >
-              <Text className="text-primaryDeep">Clear</Text>
-            </Button>
+            />
           }
         >
           {results.length ? (
             <View className="gap-3">
               {results.map((c) => (
-                <CampaignCard key={c.id} c={c} onPress={() => detail(c)} onToggleSave={() => toggleSave(c.id)} />
+                <CampaignCard key={c.id} c={c} distanceMi={dist(c)} onPress={() => detail(c)} onToggleSave={() => toggleSave(c.id)} />
               ))}
             </View>
           ) : (
@@ -123,11 +132,11 @@ export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"Disc
       ) : (
         <>
           {featured.length ? (
-            <Section title="Featured" subtitle="Promoted by the business">
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 12, paddingBottom: 6 }}>
+            <Section title="Featured">
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5" style={{ marginBottom: -SHADOW_ROOM }} contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 12, paddingBottom: SHADOW_ROOM }}>
                 {featured.map((c) => (
-                  <View key={c.id} style={{ width: 300 }}>
-                    <CampaignCard c={c} onPress={() => detail(c)} onToggleSave={() => toggleSave(c.id)} />
+                  <View key={c.id} style={{ width: featuredWidth }}>
+                    <CampaignCard c={c} hideLocation onPress={() => detail(c)} onToggleSave={() => toggleSave(c.id)} />
                   </View>
                 ))}
               </ScrollView>
@@ -135,13 +144,9 @@ export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"Disc
           ) : null}
 
           <Section title="Recommended for you">
-            <View className="flex-row items-center gap-2 -mt-1 mb-3">
-              <Badge label="AI" tone="success" icon="sparkles" />
-              <Text className="text-xs text-textMuted flex-1">Matched to “{profile.title}” and busy businesses first.</Text>
-            </View>
             <View className="gap-3">
               {recommended.map((c) => (
-                <CampaignCard key={c.id} c={c} onPress={() => detail(c)} onToggleSave={() => toggleSave(c.id)} />
+                <CampaignCard key={c.id} c={c} hideLocation onPress={() => detail(c)} onToggleSave={() => toggleSave(c.id)} />
               ))}
             </View>
           </Section>
@@ -158,7 +163,7 @@ export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"Disc
           <Section title="All campaigns" count={results.length}>
             <View className="gap-3">
               {results.map((c) => (
-                <CampaignCard key={c.id} c={c} onPress={() => detail(c)} onToggleSave={() => toggleSave(c.id)} />
+                <CampaignCard key={c.id} c={c} distanceMi={dist(c)} onPress={() => detail(c)} onToggleSave={() => toggleSave(c.id)} />
               ))}
             </View>
           </Section>
@@ -169,6 +174,9 @@ export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"Disc
         visible={filtersOpen}
         value={filters}
         region={`${profile.city}, ${profile.region}`}
+        home={profile.home}
+        areas={mockCreatorAreas}
+        campaigns={open}
         onClose={() => setFiltersOpen(false)}
         onApply={(f) => {
           setFilters(f);

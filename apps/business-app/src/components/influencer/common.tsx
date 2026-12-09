@@ -2,11 +2,10 @@ import React from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import { PLATFORM_DELIVERABLES, type CreatorCampaign, type CreatorCategory, type CreatorProfile, type CreatorStage } from "@sparkr/shared";
+import { PLATFORM_DELIVERABLES, type CreatorCampaign, type CreatorCategory, type CreatorProfile, type CreatorStage, type GeoPoint } from "@sparkr/shared";
 import { Badge, Button, IconTile, money, OptionCard, PlatformRow, Text, type IconName, type Tone } from "../business/kit";
 import { formatMinutes } from "../business/DateTimeSheets";
 import { netPay } from "../../context/InfluencerContext";
-import { cn } from "../../lib/utils";
 
 // Building blocks for the influencer screens, on top of the business kit so both roles share
 // one visual language: campaign cards, the pipeline stages, eligibility and date helpers.
@@ -19,16 +18,22 @@ export const CATEGORY: Record<CreatorCategory, { icon: IconName; tone: Tone }> =
   Spa: { icon: "leaf", tone: "success" },
 };
 
-/** The pipeline, in order (Feature 22). */
+/**
+ * The pipeline as the creator sees it, in order (Feature 22). "Hired" isn't shown on its own:
+ * a hired creator's next step is booking the visit, so it reads as Scheduled everywhere (the
+ * card's status line still says "book your visit"). The data keeps the `hired` stage because
+ * it drives that step.
+ */
 export const STAGES: { key: CreatorStage; label: string; icon: IconName; tone: Tone }[] = [
   { key: "invited", label: "Invited", icon: "mail-unread-outline", tone: "accent" },
   { key: "applied", label: "Applied", icon: "paper-plane-outline", tone: "neutral" },
-  { key: "hired", label: "Hired", icon: "checkmark-circle-outline", tone: "success" },
   { key: "scheduled", label: "Scheduled", icon: "calendar-outline", tone: "primary" },
   { key: "posted", label: "Posted", icon: "images-outline", tone: "primary" },
   { key: "completed", label: "Completed", icon: "trophy-outline", tone: "success" },
 ];
-export const stageMeta = (s: CreatorStage) => STAGES.find((x) => x.key === s)!;
+/** The stage a campaign is shown under: `hired` folds into `scheduled`. */
+export const shownStage = (s: CreatorStage): CreatorStage => (s === "hired" ? "scheduled" : s);
+export const stageMeta = (s: CreatorStage) => STAGES.find((x) => x.key === shownStage(s))!;
 
 // ---------------------------------------------------------------------------
 // Dates ("YYYY-MM-DD" strings, like the business side)
@@ -63,6 +68,24 @@ export function relDays(iso: string) {
 }
 
 export const visitLabel = (c: CreatorCampaign) => (c.visit ? `${dayLabel(c.visit.iso)} · ${formatMinutes(c.visit.minutes)}` : "");
+
+// ---------------------------------------------------------------------------
+// Distance
+// ---------------------------------------------------------------------------
+
+/** Straight-line miles between two points (haversine). */
+export function milesBetween(a: GeoPoint, b: GeoPoint) {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 3958.8 * 2 * Math.asin(Math.sqrt(h));
+}
+
+/** "0.4 mi", "2.3 mi", "12 mi" */
+export function milesLabel(mi: number) {
+  return `${mi < 10 ? Math.round(mi * 10) / 10 : Math.round(mi)} mi`;
+}
 
 // ---------------------------------------------------------------------------
 // Money & eligibility
@@ -108,9 +131,15 @@ export function CampaignCard({
   onPress,
   onToggleSave,
   showStage,
+  distanceMi,
+  hideLocation,
   className,
 }: {
   c: CreatorCampaign;
+  /** Miles from wherever the creator is searching; shown after the neighbourhood. */
+  distanceMi?: number;
+  /** Just the business name on top; the neighbourhood and distance wait for the detail screen. */
+  hideLocation?: boolean;
   onPress: () => void;
   onToggleSave?: () => void;
   showStage?: boolean;
@@ -126,7 +155,8 @@ export function CampaignCard({
         </View>
         <View className="flex-1">
           <Text className="text-xs text-textMuted" numberOfLines={1}>
-            {c.business} · {c.neighborhood}
+            {c.business}
+            {hideLocation ? "" : ` · ${c.neighborhood}${distanceMi !== undefined ? ` · ${milesLabel(distanceMi)}` : ""}`}
           </Text>
           <Text className="text-base font-bold leading-[22px]" numberOfLines={2}>
             {c.title}
@@ -146,16 +176,17 @@ export function CampaignCard({
       </View>
 
       <View className="flex-row items-center justify-between mt-3">
-        <Text className="text-[15px] font-extrabold text-primaryDeep">{payLabel(c)}</Text>
+        {/* Credit only on the card; the cash payment (after Sparkr's fee) is on the detail screen. */}
+        <Text className="text-[15px] font-extrabold text-primaryDeep">{money(c.credit)} credit</Text>
         <PlatformRow platforms={c.platforms} size={16} />
       </View>
 
-      <View className="flex-row flex-wrap items-center gap-2 mt-3">
+      {/* Badge on the left, what it is and how many slots are left on the right. */}
+      <View className="flex-row items-center gap-2 mt-3">
         {showStage && stage ? <Badge label={stage.label} tone={stage.tone} icon={stage.icon} /> : null}
-        {!showStage && c.featured ? <Badge label="Featured" tone="accent" icon="star" /> : null}
         {!showStage ? <Badge label={`${c.match}% match`} tone="success" icon="sparkles" /> : null}
-        <Text className={cn("text-xs text-textMuted flex-1")} numberOfLines={1}>
-          {showStage && c.stageNote ? c.stageNote : `${c.type === "paid" ? "Paid" : "Barter"} · ${c.slotsLeft} of ${c.slotsTotal} slots left`}
+        <Text className="flex-1 text-xs text-textMuted text-right" numberOfLines={1}>
+          {showStage && c.stageNote ? c.stageNote : `${c.type === "paid" ? "Paid" : "Barter"} · ${c.slotsLeft} ${c.slotsLeft === 1 ? "slot" : "slots"} left`}
         </Text>
       </View>
     </OptionCard>
