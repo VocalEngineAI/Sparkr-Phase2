@@ -2,7 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import { mockBusiness, mockSegments } from "@sparkr/shared";
+import { useCustomers } from "../../../context/CustomersContext";
 import { Button, Card, FeatureCard, IconCircle, Screen, Text, tileTone, type IconName } from "../../../components/business/kit";
 import type { CustomersScreenProps, CustomersStackParamList } from "../../../navigation/businessTypes";
 
@@ -21,12 +21,13 @@ const FEATURES: {
 ];
 
 export default function CustomersHubScreen({ navigation }: CustomersScreenProps<"CustomersHub">) {
-  const optedIn = mockSegments.find((s) => s.id === "seg_7")?.count ?? 0;
+  const { customers, memberCount, coinsOutstanding } = useCustomers();
+  const optInPct = customers.length ? Math.round((customers.filter((c) => c.smsOptIn).length / customers.length) * 100) : 0;
 
   const stats = [
-    { label: "Members", value: mockBusiness.memberCount.toLocaleString("en-US"), icon: "people" as IconName, tone: "primary" as const },
-    { label: "SMS opt-in", value: `${Math.round((optedIn / mockBusiness.memberCount) * 100)}%`, icon: "chatbubble" as IconName, tone: "accent" as const },
-    { label: "Coins out", value: mockBusiness.coinsOutstanding.toLocaleString("en-US"), icon: "cash" as IconName, tone: "warning" as const },
+    { label: "Members", value: memberCount.toLocaleString("en-US"), icon: "people" as IconName, tone: "primary" as const },
+    { label: "SMS opt-in", value: `${optInPct}%`, icon: "chatbubble" as IconName, tone: "accent" as const },
+    { label: "Coins out", value: coinsOutstanding.toLocaleString("en-US"), icon: "cash" as IconName, tone: "warning" as const },
   ];
 
   return (

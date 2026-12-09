@@ -205,7 +205,19 @@ first run — only do that if asked.
   published event moves to Past on its own.
   Customers → Import Customers is also real: it picks a CSV (expo-document-picker, read with
   expo-file-system's `File`), and `lib/csvImport.ts` parses it, matches the file's columns to
-  Sparkr fields, and sorts every row into ready / already a member / repeated / can't import.
+  Sparkr fields, and sorts every row into ready / already a member (named) / repeated / can't
+  import; any row can be corrected in a sheet before importing, and the welcome-message
+  switch asks for consent in an alert. **The Customers tab shares one store**,
+  `context/CustomersContext.tsx` (mounted round the Customers stack like Bookings): the member
+  list (imports land in it; the member page's Edit sheet changes birthday, SMS consent and a
+  `note`), `coinSettings` (reward rate, expiry months, reminder, top-ups: the cashier scanner
+  awards at this rate and `recordCoins` moves the balance, ledger, coin history and activity;
+  wallet top-up is an opt-in switch only for now, packages come later; the Coins & Rewards
+  header exports the ledger as a PDF or CSV statement),
+  the member `card` setup (fields, join details, `logoUri`, `color` from `CARD_COLORS` in
+  `MembershipCard.tsx`), and `memberCount` / `coinsOutstanding` for the hub, derived from the
+  mock totals plus whatever changed since launch. Customer Data is the plain member list;
+  a member's visits and coin history are on their page, not a separate Activity screen.
 - **Other shared business components** (in `src/components/business/`): `BottomSheet` (modal
   sheet with a keyboard-safe `footer`; base for sheets/pickers), `DateTimeSheets` (date via
   `react-native-calendars`, time via hour·minute·AM/PM columns, both opened from a

@@ -1,16 +1,11 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors, shadows } from "@sparkr/ui";
-import {
-  mockCustomerActivity,
-  mockCustomerCoinHistory,
-  mockCustomers,
-  type CustomerActivity,
-  type CustomerCoinEntry,
-} from "@sparkr/shared";
+import { type Customer, type CustomerActivity, type CustomerCoinEntry } from "@sparkr/shared";
 import {
   Badge,
+  Button,
   Card,
   EmptyState,
   IconTile,
@@ -19,11 +14,17 @@ import {
   money,
   Screen,
   Section,
+  SwitchRow,
   Text,
+  useHeaderButton,
   type IconName,
   type Tone,
 } from "../../../components/business/kit";
+import { BottomSheet } from "../../../components/business/BottomSheet";
 import { Coin } from "../../../components/business/Coin";
+import Field from "../../../components/business/Field";
+import { useToast } from "../../../components/business/Toast";
+import { useCustomers } from "../../../context/CustomersContext";
 import { cn } from "../../../lib/utils";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
 
@@ -56,13 +57,21 @@ const ACTIVITY_ICON: Partial<Record<CustomerActivity["kind"], { icon: IconName; 
 };
 
 
-export default function CustomerDetailScreen({ route }: CustomersScreenProps<"CustomerDetail">) {
-  const c = mockCustomers.find((x) => x.id === route.params.customerId);
+export default function CustomerDetailScreen({ route, navigation }: CustomersScreenProps<"CustomerDetail">) {
+  const { customers, updateCustomer, coinHistory, activity: allActivity } = useCustomers();
+  const toast = useToast();
+  const [editOpen, setEditOpen] = useState(false);
+  const c = customers.find((x) => x.id === route.params.customerId);
+
+  // Edit: birthday, SMS consent and a note. Name and contact come from the member's own
+  // Sparkr account (or the import), so they aren't changed here.
+  useHeaderButton(navigation, c ? { label: "Edit", icon: "create-outline", onPress: () => setEditOpen(true) } : null);
+
   if (!c) return <EmptyState icon="person-outline" title="Member not found" />;
 
   // Coin movements are shown in the coin history, so only the rest goes under Activity.
-  const activity = mockCustomerActivity.filter((a) => a.customer === c.name && ACTIVITY_ICON[a.kind]);
-  const coins = mockCustomerCoinHistory.filter((e) => e.customerId === c.id);
+  const activity = allActivity.filter((a) => a.customer === c.name && ACTIVITY_ICON[a.kind]);
+  const coins = coinHistory.filter((e) => e.customerId === c.id);
   const totals = {
     earned: coins.filter((e) => COIN_KIND[e.kind].sign > 0).reduce((n, e) => n + e.coins, 0),
     redeemed: coins.filter((e) => e.kind === "redeem").reduce((n, e) => n + e.coins, 0),
@@ -103,8 +112,10 @@ export default function CustomerDetailScreen({ route }: CustomersScreenProps<"Cu
 
       <Section id="contact" title="Contact">
         <ListCard>
-          <ListRow icon="call-outline" title={c.phone} subtitle="Used for SMS only, never shown on the card" chevron={false} />
-          <ListRow icon="mail-outline" title={c.email} chevron={false} last />
+          <ListRow icon="call-outline" title={c.phone || "No phone"} subtitle="Used for SMS only, never shown on the card" chevron={false} />
+          <ListRow icon="mail-outline" title={c.email || "No email"} chevron={false} />
+          <ListRow icon="gift-outline" title={c.birthday && c.birthday !== "—" ? c.birthday : "No birthday"} subtitle="Birthday" chevron={false} last={!c.note} />
+          {c.note ? <ListRow icon="document-text-outline" title={c.note} subtitle="Note" chevron={false} last /> : null}
         </ListCard>
       </Section>
 
@@ -161,7 +172,77 @@ export default function CustomerDetailScreen({ route }: CustomersScreenProps<"Cu
           </ListCard>
         </Section>
       ) : null}
+
+      <EditMemberSheet
+        visible={editOpen}
+        member={c}
+        onClose={() => setEditOpen(false)}
+        onSave={(patch) => {
+          updateCustomer(c.id, patch);
+          toast.success("Member updated", c.name);
+        }}
+      />
     </Screen>
+  );
+}
+
+/** Correct what the business keeps on a member: birthday, SMS consent and a private note. */
+function EditMemberSheet({
+  visible,
+  member,
+  onClose,
+  onSave,
+}: {
+  visible: boolean;
+  member: Customer;
+  onClose: () => void;
+  onSave: (patch: Partial<Customer>) => void;
+}) {
+  const [birthday, setBirthday] = useState("");
+  const [smsOptIn, setSmsOptIn] = useState(false);
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    if (!visible) return;
+    setBirthday(member.birthday === "—" ? "" : member.birthday);
+    setSmsOptIn(member.smsOptIn);
+    setNote(member.note ?? "");
+  }, [visible, member]);
+
+  const save = () => {
+    onSave({ birthday: birthday.trim() || "—", smsOptIn, note: note.trim() || undefined });
+    onClose();
+  };
+
+  return (
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title={member.name}
+      subtitle="Edit what you keep on this member."
+      footer={
+        <>
+          <Button variant="ghost" onPress={onClose}>
+            <Text>Cancel</Text>
+          </Button>
+          <Button className="px-5" onPress={save}>
+            <Text>Save</Text>
+          </Button>
+        </>
+      }
+    >
+      <View className="gap-4 pb-2">
+        <Field label="Birthday" hint="Mar 14" value={birthday} onChangeText={setBirthday} helper="Month and day, as shown on the card. The year isn't kept." />
+        <SwitchRow
+          title="SMS consent"
+          description={smsOptIn ? "They agreed to texts from you. Switch off if they ask to stop." : "No consent recorded. Only switch on if they agreed to texts."}
+          value={smsOptIn}
+          onValueChange={setSmsOptIn}
+          last
+        />
+        <Field label="Note" hint="Allergies, preferences, how they found you…" value={note} onChangeText={setNote} multiline />
+      </View>
+    </BottomSheet>
   );
 }
 

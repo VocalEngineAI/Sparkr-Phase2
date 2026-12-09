@@ -44,6 +44,7 @@ import EventGuestsScreen from "../screens/business/bookings/EventGuestsScreen";
 import TicketScannerScreen from "../screens/business/bookings/TicketScannerScreen";
 import ReservationChatScreen from "../screens/business/bookings/ReservationChatScreen";
 import { BookingsProvider } from "../context/BookingsContext";
+import { CustomersProvider } from "../context/CustomersContext";
 import { MarketingProvider } from "../context/MarketingContext";
 import { MemberPromotionsProvider } from "../context/MemberPromotionsContext";
 import { WalletProvider } from "../context/WalletContext";
@@ -100,6 +101,7 @@ function MarketingStack() {
 const Customers = createNativeStackNavigator<CustomersStackParamList>();
 function CustomersStack() {
   return (
+    <CustomersProvider>
     <Customers.Navigator screenOptions={stackOptions}>
       <Customers.Screen name="CustomersHub" component={CustomersHubScreen} options={hub} />
       <Customers.Screen name="CustomerDatabase" component={CustomerDatabaseScreen} options={{ title: "Customer Data" }} />
@@ -109,6 +111,7 @@ function CustomersStack() {
       <Customers.Screen name="Coins" component={CoinsScreen} options={{ title: "Coins & Rewards" }} />
       <Customers.Screen name="CoinScanner" component={CoinScannerScreen} options={scanner} />
     </Customers.Navigator>
+    </CustomersProvider>
   );
 }
 

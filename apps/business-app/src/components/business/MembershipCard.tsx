@@ -1,9 +1,10 @@
 import React from "react";
-import { View } from "react-native";
+import { Image, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import QRCode from "react-native-qrcode-svg";
 import { colors, shadows } from "@sparkr/ui";
 import { Coin } from "./Coin";
+import { mix } from "./kit";
 import { Text } from "../ui/text";
 import { cn } from "../../lib/utils";
 
@@ -14,7 +15,6 @@ import { cn } from "../../lib/utils";
 // reads, drawn dark on a white pad with a quiet zone so phone cameras pick it up.
 
 const CARD = {
-  gradient: [colors.cyan, colors.primary, colors.deepBlue] as [string, string, string],
   ink: colors.onPrimary, // main text
   soft: "rgba(255,255,255,0.8)", // secondary text
   sheen: "rgba(255,255,255,0.18)",
@@ -22,6 +22,15 @@ const CARD = {
 };
 
 export type CardFields = { name: boolean; birthday: boolean; coins: boolean; qr: boolean };
+
+/** The colour a business picks for its card: a short ramp each, all from the theme. */
+export type CardColor = "teal" | "coral" | "green" | "ink";
+export const CARD_COLORS: Record<CardColor, { label: string; gradient: [string, string, string] }> = {
+  teal: { label: "Sparkr teal", gradient: [colors.cyan, colors.primary, colors.deepBlue] },
+  coral: { label: "Coral", gradient: [colors.peach, colors.coral, mix(colors.coral, colors.ink, 0.3)] },
+  green: { label: "Green", gradient: [mix(colors.green, colors.cyan, 0.35), colors.green, mix(colors.green, colors.ink, 0.35)] },
+  ink: { label: "Ink", gradient: [colors.slate, colors.ink, colors.ink] },
+};
 
 export default function MembershipCard({
   businessName,
@@ -32,6 +41,8 @@ export default function MembershipCard({
   memberNo,
   qrValue,
   fields,
+  logoUri,
+  color = "teal",
 }: {
   businessName: string;
   memberName: string;
@@ -42,12 +53,15 @@ export default function MembershipCard({
   /** What the QR encodes: the member's code from memberQrValue(). */
   qrValue: string;
   fields: CardFields;
+  /** The business's logo, when it has added one. */
+  logoUri?: string;
+  color?: CardColor;
 }) {
   const m = CARD;
   return (
     <View style={[{ borderRadius: 22 }, shadows.raised]}>
       <LinearGradient
-        colors={m.gradient}
+        colors={CARD_COLORS[color].gradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{ borderRadius: 22, minHeight: 214, padding: 20, overflow: "hidden", borderWidth: 1, borderColor: m.edge }}
@@ -68,7 +82,8 @@ export default function MembershipCard({
 
         {/* top: logo + business */}
         <View className="flex-row items-center justify-between">
-          <View className="flex-row items-center flex-1">
+          <View className="flex-row items-center gap-2.5 flex-1">
+            {logoUri ? <Image source={{ uri: logoUri }} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.white }} /> : null}
             <View className="flex-1">
               <Text className="font-bold text-[15px]" style={{ color: m.ink }} numberOfLines={1}>
                 {businessName}

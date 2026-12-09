@@ -164,11 +164,11 @@ export type RowEdits = Record<number, Partial<Record<ImportField, string>>>;
 export function checkRows(
   rows: string[][],
   map: ColumnMap,
-  existing: { phone: string; email: string }[],
+  existing: { phone: string; email: string; name?: string }[],
   edits: RowEdits = {}
 ): CheckedRow[] {
-  const memberPhones = new Set(existing.map((c) => normalizePhone(c.phone)).filter(Boolean));
-  const memberEmails = new Set(existing.map((c) => c.email.toLowerCase()));
+  const memberPhones = new Map(existing.map((c) => [normalizePhone(c.phone), c.name] as const));
+  const memberEmails = new Map(existing.map((c) => [c.email.toLowerCase(), c.name] as const));
   const seenPhones = new Set<string>();
   const seenEmails = new Set<string>();
   // An edit replaces the file's cell for that row, even when the field has no column.
@@ -208,8 +208,9 @@ export function checkRows(
       return { ...base, status: "error", issues: [why ? `${why}, and no other contact` : "No phone or email, so they can't be matched or contacted"] };
     }
 
+    const matched = (phone && memberPhones.has(phone) ? memberPhones.get(phone) : undefined) ?? (email && memberEmails.has(email) ? memberEmails.get(email) : undefined);
     if ((phone && memberPhones.has(phone)) || (email && memberEmails.has(email)))
-      return { ...base, status: "member", issues: ["Already a member, coins not changed"] };
+      return { ...base, status: "member", issues: [matched ? `Already a member as ${matched}, coins not changed` : "Already a member, coins not changed"] };
 
     const repeat = (phone && seenPhones.has(phone)) || (email && seenEmails.has(email));
     if (phone) seenPhones.add(phone);

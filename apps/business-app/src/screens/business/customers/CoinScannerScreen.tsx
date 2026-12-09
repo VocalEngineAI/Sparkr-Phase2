@@ -2,26 +2,29 @@ import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import { mockCoinSettings, mockCustomers, type Customer } from "@sparkr/shared";
+import { type Customer } from "@sparkr/shared";
 import QrScanner from "../../../components/business/QrScanner";
 import { Button, Card, money, Segmented, Text } from "../../../components/business/kit";
 import Field from "../../../components/business/Field";
 import { useToast } from "../../../components/business/Toast";
 import { parseMemberCode } from "../../../lib/memberQr";
+import { useCustomers } from "../../../context/CustomersContext";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
 
 // Cashier flow (Feature 14): scan the member's card QR → enter the bill → add coins at the
-// reward rate, or redeem coins toward the bill. Every action is confirmed.
+// reward rate, or redeem coins toward the bill. Every action is confirmed, then recorded:
+// the member's balance, the coin ledger, their coin history and their visits all move.
 // Demo: the member QR encodes the customer id (e.g. "c_1"); any other code is unknown.
 
 export default function CoinScannerScreen({ navigation }: CustomersScreenProps<"CoinScanner">) {
+  const { customers, coinSettings, recordCoins } = useCustomers();
   const [member, setMember] = useState<Customer | null>(null);
   const [unknown, setUnknown] = useState<string | null>(null);
 
   // A scanned card holds "sparkr://member/<id>"; a typed code is the id or the email.
   const lookup = (code: string) => {
     const id = parseMemberCode(code);
-    const c = mockCustomers.find((x) => x.id === id || x.email === id.toLowerCase());
+    const c = customers.find((x) => x.id === id || x.email === id.toLowerCase());
     if (c) setMember(c);
     else setUnknown(code);
   };
@@ -41,7 +44,7 @@ export default function CoinScannerScreen({ navigation }: CustomersScreenProps<"
       manualPlaceholder="Member code, e.g. c_1"
       result={
         member ? (
-          <CoinPanel member={member} onDone={reset} />
+          <CoinPanel member={member} rate={coinSettings.rewardRatePct} onConfirm={(kind, coins, bill) => recordCoins(member.id, kind, coins, bill)} onDone={reset} />
         ) : unknown ? (
           <Card className="p-5">
             <View className="flex-row items-center gap-2">
@@ -61,12 +64,22 @@ export default function CoinScannerScreen({ navigation }: CustomersScreenProps<"
   );
 }
 
-function CoinPanel({ member, onDone }: { member: Customer; onDone: () => void }) {
+function CoinPanel({
+  member,
+  rate,
+  onConfirm,
+  onDone,
+}: {
+  member: Customer;
+  rate: number;
+  onConfirm: (kind: "earn" | "redeem", coins: number, bill: number) => void;
+  onDone: () => void;
+}) {
   const [mode, setMode] = useState<"earn" | "redeem">("earn");
   const [bill, setBill] = useState("");
   const toast = useToast();
   const amount = Number(bill.replace(/[^0-9.]/g, "")) || 0;
-  const earned = Math.floor((amount * mockCoinSettings.rewardRatePct) / 100);
+  const earned = Math.floor((amount * rate) / 100);
   const redeemable = Math.min(member.coins, Math.floor(amount));
 
   const confirm = () => {
@@ -79,6 +92,7 @@ function CoinPanel({ member, onDone }: { member: Customer; onDone: () => void })
       {
         text: "Confirm",
         onPress: () => {
+          onConfirm(mode, mode === "earn" ? earned : redeemable, amount);
           toast.success(mode === "earn" ? `${earned} coins added` : `${redeemable} coins redeemed`, member.name);
           onDone();
         },
@@ -118,8 +132,10 @@ function CoinPanel({ member, onDone }: { member: Customer; onDone: () => void })
         {amount === 0
           ? "Enter the bill total."
           : mode === "earn"
-            ? `${mockCoinSettings.rewardRatePct}% reward rate → ${earned} coins`
-            : `Use ${redeemable} coins · customer pays ${money(amount - redeemable, true)}`}
+            ? `${rate}% reward rate → ${earned} coins`
+            : redeemable < Math.floor(amount)
+              ? `Only ${member.coins} coins available · use ${redeemable}, customer pays ${money(amount - redeemable, true)}`
+              : `Use ${redeemable} coins · customer pays ${money(amount - redeemable, true)}`}
       </Text>
 
       <View className="flex-row gap-2 mt-4">
