@@ -1,12 +1,16 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
 import {
+  mockEventInfluencers,
   mockEvents,
+  mockPromoCodes,
   mockReservationMessages,
   mockReservations,
   mockReservationSettings,
   mockTickets,
   mockWaitlist,
   type BusinessEvent,
+  type EventInfluencer,
+  type PromoCode,
   type Reservation,
   type ReservationMessage,
   type ReservationSettings,
@@ -27,6 +31,17 @@ type BookingsStore = {
   events: BusinessEvent[];
   addEvent: (event: Omit<BusinessEvent, "id">) => BusinessEvent;
   updateEvent: (id: string, patch: Partial<BusinessEvent>) => void;
+  /** Drop a draft (and its codes). Published events are cancelled, not removed. */
+  removeEvent: (id: string) => void;
+  /** Promo codes across events (slide 49): percent or fixed off, a use limit and an expiry. */
+  promoCodes: PromoCode[];
+  addPromoCode: (code: Omit<PromoCode, "id" | "uses">) => PromoCode;
+  updatePromoCode: (id: string, patch: Partial<PromoCode>) => void;
+  removePromoCode: (id: string) => void;
+  /** Influencers promoting (or asking to promote) events (slide 50). */
+  eventInfluencers: EventInfluencer[];
+  /** Approve gives the influencer their unique code; decline removes the request. */
+  respondToInfluencer: (id: string, decision: "approve" | "decline") => void;
   tickets: Ticket[];
   /** Door entry: mark the ticket used now and count the check-in on its event. */
   admitTicket: (code: string) => void;
@@ -53,6 +68,8 @@ export function nowLabel() {
 
 export function BookingsProvider({ children }: { children: React.ReactNode }) {
   const [events, setEvents] = useState<BusinessEvent[]>(mockEvents);
+  const [promoCodes, setPromoCodes] = useState<PromoCode[]>(mockPromoCodes);
+  const [eventInfluencers, setEventInfluencers] = useState<EventInfluencer[]>(mockEventInfluencers);
   const [tickets, setTickets] = useState<Ticket[]>(mockTickets);
   const [messages, setMessages] = useState<ReservationMessage[]>(mockReservationMessages);
   const [reservations, setReservations] = useState<Reservation[]>(mockReservations);
@@ -68,6 +85,41 @@ export function BookingsProvider({ children }: { children: React.ReactNode }) {
   const updateEvent = useCallback((id: string, patch: Partial<BusinessEvent>) => {
     setEvents((list) => list.map((e) => (e.id === id ? { ...e, ...patch } : e)));
   }, []);
+
+  const removeEvent = useCallback((id: string) => {
+    setEvents((list) => list.filter((e) => e.id !== id));
+    setPromoCodes((list) => list.filter((p) => p.eventId !== id));
+    setEventInfluencers((list) => list.filter((i) => i.eventId !== id));
+  }, []);
+
+  const addPromoCode = useCallback((code: Omit<PromoCode, "id" | "uses">) => {
+    const created = { ...code, id: newId("pc"), uses: 0 };
+    setPromoCodes((list) => [...list, created]);
+    return created;
+  }, []);
+
+  const updatePromoCode = useCallback((id: string, patch: Partial<PromoCode>) => {
+    setPromoCodes((list) => list.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+  }, []);
+
+  const removePromoCode = useCallback((id: string) => {
+    setPromoCodes((list) => list.filter((p) => p.id !== id));
+  }, []);
+
+  const respondToInfluencer = useCallback((id: string, decision: "approve" | "decline") => {
+    setEventInfluencers((list) =>
+      decision === "decline"
+        ? list.filter((i) => i.id !== id)
+        : list.map((i) => {
+            if (i.id !== id) return i;
+            // The unique code: the handle's first letters + the event's, e.g. TAST-OMK.
+            const who = i.handle.replace(/[^a-z0-9]/gi, "").slice(0, 4).toUpperCase();
+            const event = events.find((e) => e.id === i.eventId);
+            const what = (event?.title ?? "EVT").replace(/[^a-z0-9]/gi, "").slice(0, 3).toUpperCase();
+            return { ...i, status: "approved", code: `${who}-${what}` };
+          })
+    );
+  }, [events]);
 
   const admitTicket = useCallback((code: string) => {
     const ticket = tickets.find((t) => t.code === code);
@@ -109,6 +161,13 @@ export function BookingsProvider({ children }: { children: React.ReactNode }) {
       events,
       addEvent,
       updateEvent,
+      removeEvent,
+      promoCodes,
+      addPromoCode,
+      updatePromoCode,
+      removePromoCode,
+      eventInfluencers,
+      respondToInfluencer,
       tickets,
       admitTicket,
       messages,
@@ -122,7 +181,7 @@ export function BookingsProvider({ children }: { children: React.ReactNode }) {
       settings,
       updateSettings,
     }),
-    [events, addEvent, updateEvent, tickets, admitTicket, messages, sendMessage, reservations, addReservation, updateReservation, waitlist, addToWaitlist, removeFromWaitlist, settings, updateSettings]
+    [events, addEvent, updateEvent, removeEvent, promoCodes, addPromoCode, updatePromoCode, removePromoCode, eventInfluencers, respondToInfluencer, tickets, admitTicket, messages, sendMessage, reservations, addReservation, updateReservation, waitlist, addToWaitlist, removeFromWaitlist, settings, updateSettings]
   );
   return <BookingsContext.Provider value={value}>{children}</BookingsContext.Provider>;
 }

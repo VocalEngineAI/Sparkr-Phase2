@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import { type Reservation } from "@sparkr/shared";
+import { type Reservation, type WaitlistEntry } from "@sparkr/shared";
 import { BookingSheet, type BookingDraft } from "../../../components/business/bookings/BookingSheet";
 import { WaitlistSheet, type WaitlistDraft } from "../../../components/business/bookings/WaitlistSheet";
 import { DatePickerSheet, formatDate, formatMinutes, isoDate } from "../../../components/business/DateTimeSheets";
@@ -120,6 +120,27 @@ export default function ReservationsScreen({ navigation }: BookingsScreenProps<"
     toast.success("Added to waitlist", `${created.name}, party of ${created.partySize}.`);
   };
 
+  // Seating is the happy path and happens on the spot; removing a party who is still
+  // waiting is a decision, so it asks first (the entry is gone for good once removed).
+  const seatFromWaitlist = (w: WaitlistEntry) => {
+    removeFromWaitlist(w.id);
+    toast.success("Seated", `${w.name}, party of ${w.partySize}.`);
+  };
+
+  const confirmRemoveFromWaitlist = (w: WaitlistEntry) => {
+    Alert.alert("Remove from waitlist?", `${w.name}, party of ${w.partySize}, joined ${w.joined}. They lose their place in line.`, [
+      { text: "Keep", style: "cancel" },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: () => {
+          removeFromWaitlist(w.id);
+          toast.info("Removed from waitlist", `${w.name}, party of ${w.partySize}.`);
+        },
+      },
+    ]);
+  };
+
   const saveEdit = (draft: BookingDraft) => {
     if (!editTarget) return;
     const time = formatMinutes(draft.time);
@@ -212,10 +233,10 @@ export default function ReservationsScreen({ navigation }: BookingsScreenProps<"
                       Joined {w.joined}
                     </Text>
                     <Actions>
-                      <Button variant="ghost" size="sm" onPress={() => removeFromWaitlist(w.id)}>
+                      <Button variant="ghost" size="sm" onPress={() => confirmRemoveFromWaitlist(w)}>
                         <Text>Remove</Text>
                       </Button>
-                      <Button size="sm" onPress={() => removeFromWaitlist(w.id)}>
+                      <Button size="sm" onPress={() => seatFromWaitlist(w)}>
                         <Text>Seat</Text>
                       </Button>
                     </Actions>

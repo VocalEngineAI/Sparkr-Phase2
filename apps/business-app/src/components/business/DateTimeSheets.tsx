@@ -42,6 +42,7 @@ export function DatePickerSheet({
   title = "Pick a date",
   value,
   minDate,
+  maxDate,
   onSelect,
 }: {
   visible: boolean;
@@ -50,6 +51,7 @@ export function DatePickerSheet({
   /** "YYYY-MM-DD" */
   value: string;
   minDate?: string;
+  maxDate?: string;
   onSelect: (iso: string) => void;
 }) {
   return (
@@ -57,6 +59,7 @@ export function DatePickerSheet({
       <Calendar
         current={value || undefined}
         minDate={minDate}
+        maxDate={maxDate}
         enableSwipeMonths
         firstDay={0}
         onDayPress={(day) => {

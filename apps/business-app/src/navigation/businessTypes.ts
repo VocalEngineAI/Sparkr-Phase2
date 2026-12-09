@@ -41,6 +41,7 @@ export type BookingsStackParamList = {
   ReservationSettings: undefined;
   Events: undefined;
   EventDetail: { eventId: string };
+  EventGuests: { eventId: string };
   TicketScanner: { eventId?: string } | undefined;
 };
 

@@ -137,11 +137,15 @@ export const mockEvents: BusinessEvent[] = [
     endTime: "22:30",
     venue: "Tang Sushie · Grand St",
     address: "214 Grand St, New York, NY",
+    branchId: "br_1",
     status: "published",
     ticketsSold: 26,
     ticketsTotal: 30,
     ticketPrice: 95,
     checkedIn: 0,
+    photos: ["https://images.unsplash.com/photo-1553621042-f6e147245754?w=900&h=600&q=70&auto=format&fit=crop"],
+    openToInfluencers: true,
+    influencerCommission: 8,
   },
   {
     id: "evt_2",
@@ -158,6 +162,27 @@ export const mockEvents: BusinessEvent[] = [
     ticketsTotal: 40,
     ticketPrice: 35,
     checkedIn: 0,
+    photos: ["https://images.unsplash.com/photo-1516100882582-96c3a05fe590?w=900&h=600&q=70&auto=format&fit=crop"],
+    openToInfluencers: true,
+    influencerCommission: 4,
+  },
+  {
+    id: "evt_5",
+    title: "New Year's Eve Countdown Omakase",
+    description: "A late seating with a midnight toast: 10 courses, champagne and sake pairings, and the countdown at the counter.",
+    when: "Thu, Dec 31 · 9:30 PM – 12:30 AM",
+    date: "2026-12-31",
+    startTime: "21:30",
+    endTime: "23:55",
+    venue: "Tang Sushie · Grand St",
+    address: "214 Grand St, New York, NY",
+    status: "published",
+    ticketsSold: 31,
+    ticketsTotal: 36,
+    ticketPrice: 145,
+    checkedIn: 0,
+    photos: ["https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=900&h=600&q=70&auto=format&fit=crop"],
+    openToInfluencers: false,
   },
   {
     id: "evt_3",
@@ -174,6 +199,7 @@ export const mockEvents: BusinessEvent[] = [
     ticketsTotal: 60,
     ticketPrice: 78,
     checkedIn: 0,
+    photos: ["https://images.unsplash.com/photo-1555244162-803834f70033?w=900&h=600&q=70&auto=format&fit=crop"],
   },
   {
     id: "evt_4",
@@ -190,19 +216,22 @@ export const mockEvents: BusinessEvent[] = [
     ticketsTotal: 24,
     ticketPrice: 55,
     checkedIn: 23,
+    photos: ["https://images.unsplash.com/photo-1617196034796-73dfa7b1fd56?w=900&h=600&q=70&auto=format&fit=crop"],
   },
 ];
 
 export const mockPromoCodes: PromoCode[] = [
-  { id: "pc_1", eventId: "evt_1", code: "EARLYBIRD", discountType: "percent", amount: 15, uses: 8, limit: 10, expires: "Dec 5" },
-  { id: "pc_2", eventId: "evt_1", code: "MEMBER10", discountType: "fixed", amount: 10, uses: 9, limit: 30, expires: "Dec 12" },
-  { id: "pc_3", eventId: "evt_2", code: "SAKE5", discountType: "fixed", amount: 5, uses: 2, limit: 20, expires: "Dec 17" },
+  { id: "pc_1", eventId: "evt_1", code: "EARLYBIRD", discountType: "percent", amount: 15, uses: 8, limit: 10, expires: "2026-12-05", active: true },
+  { id: "pc_2", eventId: "evt_1", code: "MEMBER10", discountType: "fixed", amount: 10, uses: 9, limit: 30, expires: "2026-12-12", active: true },
+  { id: "pc_3", eventId: "evt_2", code: "SAKE5", discountType: "fixed", amount: 5, uses: 2, limit: 20, expires: "2026-12-17", active: true },
 ];
 
 export const mockEventInfluencers: EventInfluencer[] = [
-  { id: "ei_1", eventId: "evt_1", handle: "@nycbites", code: "NYCB-OMK", ticketsSold: 7, commissionPerTicket: 8 },
-  { id: "ei_2", eventId: "evt_1", handle: "@eats.with.lina", code: "LINA-OMK", ticketsSold: 4, commissionPerTicket: 8 },
-  { id: "ei_3", eventId: "evt_2", handle: "@sakesamurai", code: "SAKE-SAM", ticketsSold: 3, commissionPerTicket: 4 },
+  { id: "ei_1", eventId: "evt_1", handle: "@nycbites", code: "NYCB-OMK", ticketsSold: 7, commissionPerTicket: 8, status: "approved", followers: "42K" },
+  { id: "ei_2", eventId: "evt_1", handle: "@eats.with.lina", code: "LINA-OMK", ticketsSold: 4, commissionPerTicket: 8, status: "approved", followers: "27K" },
+  { id: "ei_3", eventId: "evt_2", handle: "@sakesamurai", code: "SAKE-SAM", ticketsSold: 3, commissionPerTicket: 4, status: "approved", followers: "12K" },
+  { id: "ei_4", eventId: "evt_1", handle: "@tastebudtom", code: "", ticketsSold: 0, commissionPerTicket: 8, status: "requested", followers: "9.4K", requestedAt: "Dec 8" },
+  { id: "ei_5", eventId: "evt_2", handle: "@brooklynbites", code: "", ticketsSold: 0, commissionPerTicket: 4, status: "requested", followers: "18K", requestedAt: "Dec 9" },
 ];
 
 /** Tickets the scanner can look up. QR codes encode `code`. */

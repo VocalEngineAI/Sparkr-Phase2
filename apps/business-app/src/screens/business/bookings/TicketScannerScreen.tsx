@@ -5,7 +5,7 @@ import { colors } from "@sparkr/ui";
 import type { BusinessEvent, Ticket } from "@sparkr/shared";
 import QrScanner from "../../../components/business/QrScanner";
 import { Button, Card, Text } from "../../../components/business/kit";
-import { eventPhase } from "../../../components/business/events/common";
+import { isClosed } from "../../../components/business/events/common";
 import { useBookings } from "../../../context/BookingsContext";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 
@@ -35,7 +35,7 @@ export default function TicketScannerScreen({ route, navigation }: BookingsScree
     if (eventId && ticket.eventId !== eventId) return setResult({ kind: "other_event", ticket });
     if (ticket.status === "used") return setResult({ kind: "used", ticket });
     const ticketEvent = events.find((e) => e.id === ticket.eventId);
-    if (ticketEvent && eventPhase(ticketEvent) === "past") return setResult({ kind: "ended", ticket });
+    if (ticketEvent && isClosed(ticketEvent)) return setResult({ kind: "ended", ticket });
     setResult({ kind: "valid", ticket });
   };
 
