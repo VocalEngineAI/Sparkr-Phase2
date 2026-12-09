@@ -43,7 +43,6 @@ import EventsScreen from "../screens/business/bookings/EventsScreen";
 import EventDetailScreen from "../screens/business/bookings/EventDetailScreen";
 import TicketScannerScreen from "../screens/business/bookings/TicketScannerScreen";
 import ReservationChatScreen from "../screens/business/bookings/ReservationChatScreen";
-import NewEventScreen from "../screens/business/bookings/NewEventScreen";
 import { BookingsProvider } from "../context/BookingsContext";
 import { MarketingProvider } from "../context/MarketingContext";
 import { MemberPromotionsProvider } from "../context/MemberPromotionsContext";
@@ -124,7 +123,6 @@ function BookingsStack() {
         <Bookings.Screen name="ReservationChat" component={ReservationChatScreen} options={{ title: "Message guest" }} />
         <Bookings.Screen name="ReservationSettings" component={ReservationSettingsScreen} options={{ title: "Booking Settings" }} />
         <Bookings.Screen name="Events" component={EventsScreen} options={{ title: "Events & Tickets" }} />
-        <Bookings.Screen name="NewEvent" component={NewEventScreen} options={{ title: "New event" }} />
         <Bookings.Screen name="EventDetail" component={EventDetailScreen} options={{ title: "Event" }} />
         <Bookings.Screen name="TicketScanner" component={TicketScannerScreen} options={scanner} />
       </Bookings.Navigator>

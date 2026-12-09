@@ -6,6 +6,7 @@ import { mockEventInfluencers, type BusinessEvent } from "@sparkr/shared";
 import { Button, Card, EmptyState, InfoBanner, money, ProgressBar, Screen, Segmented, StatGrid, Text, useHeaderButton } from "../../../components/business/kit";
 import { countdown, eventPhase, moneyOf, soldPct, timeRange } from "../../../components/business/events/common";
 import { EventCard, StatusChip } from "../../../components/business/events/EventCard";
+import { NewEventSheet } from "../../../components/business/events/NewEventSheet";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 import { useBookings } from "../../../context/BookingsContext";
 
@@ -34,8 +35,9 @@ const EMPTY: Record<Tab, { title: string; detail: string }> = {
 export default function EventsScreen({ navigation }: BookingsScreenProps<"Events">) {
   const { events } = useBookings();
   const [tab, setTab] = useState<Tab>("upcoming");
+  const [newVisible, setNewVisible] = useState(false);
 
-  useHeaderButton(navigation, { label: "New", icon: "add", onPress: () => navigation.navigate("NewEvent") });
+  useHeaderButton(navigation, { label: "New", icon: "add", onPress: () => setNewVisible(true) });
 
   const byTab = (t: Tab) => events.filter((e) => tabOf(e) === t);
   const upcoming = byTab("upcoming").sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
@@ -108,7 +110,7 @@ export default function EventsScreen({ navigation }: BookingsScreenProps<"Events
         <View>
           <EmptyState icon="ticket-outline" title={EMPTY[tab].title} detail={EMPTY[tab].detail} />
           {tab !== "past" ? (
-            <Button className="self-center px-5 -mt-4" onPress={() => navigation.navigate("NewEvent")}>
+            <Button className="self-center px-5 -mt-4" onPress={() => setNewVisible(true)}>
               <Ionicons name="add" size={18} color={colors.onPrimary} />
               <Text>Create an event</Text>
             </Button>
@@ -125,6 +127,12 @@ export default function EventsScreen({ navigation }: BookingsScreenProps<"Events
       <InfoBanner
         icon="card-outline"
         text="Customers buy tickets in the Sparkr app and the money goes to you through Stripe Connect. Sparkr takes 10% of every ticket sale. Drafts stay private until you publish."
+      />
+
+      <NewEventSheet
+        visible={newVisible}
+        onClose={() => setNewVisible(false)}
+        onCreated={(eventId) => navigation.navigate("EventDetail", { eventId })}
       />
     </Screen>
   );

@@ -175,8 +175,8 @@ first run — only do that if asked.
   Media picking goes through `lib/media.ts` (expo-image-picker); the Analytics report PDF
   and text share through `lib/report.ts` (expo-print + expo-sharing). Wizards elsewhere
   (promo codes, phone bookings, member promotions, profile photos, settings) still call
-  `notYet()` with a description of the flow. `NewEventScreen` (Bookings) is the other built
-  create flow.
+  `notYet()` with a description of the flow. New events are created from a sheet
+  (`NewEventSheet`, in `components/business/events/`), opened from `EventsScreen`.
   Events use `components/business/events/` (`common.ts`: phase from the event's `date`, countdown,
   money split; `EventCard` with its `DateTile`/`StatusChip`), so a published event moves to Past
   on its own once its date has gone.

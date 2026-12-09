@@ -1,22 +1,23 @@
 import React, { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
 import { mockBranches, type Branch, type BusinessEvent } from "@sparkr/shared";
-import Field from "../../../components/business/Field";
-import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "../../../components/business/DateTimeSheets";
-import { Button, Card, InfoBanner, money, Screen, Section, Text } from "../../../components/business/kit";
-import MapPreview from "../../../components/business/map/MapPreview";
-import { SelectField } from "../../../components/business/Picker";
-import { useToast } from "../../../components/business/Toast";
+import { BottomSheet } from "../BottomSheet";
+import Field from "../Field";
+import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "../DateTimeSheets";
+import { Button, Card, InfoBanner, money, Text } from "../kit";
+import MapPreview from "../map/MapPreview";
+import { SelectField } from "../Picker";
+import { useToast } from "../Toast";
 import { useBookings } from "../../../context/BookingsContext";
-import type { BookingsScreenProps } from "../../../navigation/businessTypes";
-import { SPARKR_TICKET_FEE } from "../../../components/business/events/common";
+import { SPARKR_TICKET_FEE } from "./common";
 
-// Create an event with tickets (slides 48–49): title, description, date, start and end
-// time, venue name and optional street address, ticket price and how many tickets are on
-// sale. Date opens a calendar and times open a time picker (DateTimeSheets). An address
-// shows a live map preview, and the event page then shows the map with directions. Save as
-// a private draft or publish straight to the customer app. Promo codes and influencer
-// promotion are added from the event's page afterwards.
+// Create an event with tickets (slides 48–49), as a sheet like the rest of the app's
+// create/edit flows: title, description, date, start and end time, venue name and optional
+// street address, ticket price and how many tickets are on sale. Date opens a calendar and
+// times open a time picker (DateTimeSheets). An address shows a live map preview, and the
+// event page then shows the map with directions. Save as a private draft or publish straight
+// to the customer app. Promo codes and influencer promotion are added from the event's page
+// afterwards.
 
 type Errors = Partial<Record<"title" | "venue" | "end" | "price" | "quantity", string>>;
 type Sheet = "date" | "start" | "end" | null;
@@ -24,18 +25,22 @@ type Sheet = "date" | "start" | "end" | null;
 const LATEST = 23 * 60 + 55;
 const hm = (mins: number) => `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
 
-export default function NewEventScreen({ navigation }: BookingsScreenProps<"NewEvent">) {
+export function NewEventSheet({
+  visible,
+  onClose,
+  onCreated,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  /** Fires after the event is saved, with the new event's id, so the caller can open it. */
+  onCreated: (eventId: string) => void;
+}) {
   const { addEvent } = useBookings();
   const toast = useToast();
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  // Default a week out, giving time to sell tickets.
-  const [date, setDate] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 7);
-    return isoDate(d);
-  });
+  const [date, setDate] = useState(() => isoDate(new Date()));
   const [start, setStart] = useState(19 * 60); // 7:00 PM
   const [end, setEnd] = useState(22 * 60); // 10:00 PM
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -45,6 +50,25 @@ export default function NewEventScreen({ navigation }: BookingsScreenProps<"NewE
   const [price, setPrice] = useState("");
   const [quantity, setQuantity] = useState("");
   const [errors, setErrors] = useState<Errors>({});
+
+  // Reset to a blank form (default a week out, giving time to sell tickets) each time the
+  // sheet opens.
+  useEffect(() => {
+    if (!visible) return;
+    setTitle("");
+    setDescription("");
+    const d = new Date();
+    d.setDate(d.getDate() + 7);
+    setDate(isoDate(d));
+    setStart(19 * 60);
+    setEnd(22 * 60);
+    setVenue("");
+    setAddress("");
+    setMapAddress("");
+    setPrice("");
+    setQuantity("");
+    setErrors({});
+  }, [visible]);
 
   const priceNum = Number(price.replace(/[^0-9.]/g, ""));
   const qtyNum = Number(quantity.replace(/[^0-9]/g, ""));
@@ -98,7 +122,8 @@ export default function NewEventScreen({ navigation }: BookingsScreenProps<"NewE
       checkedIn: 0,
     });
     toast.success(status === "published" ? "Event published" : "Draft saved", status === "published" ? "Tickets are on sale in the customer app." : undefined);
-    navigation.replace("EventDetail", { eventId: created.id });
+    onClose();
+    onCreated(created.id);
   };
 
   const publish = () => {
@@ -119,28 +144,45 @@ export default function NewEventScreen({ navigation }: BookingsScreenProps<"NewE
   };
 
   return (
-    <Screen jumpLinks={[{ key: "details", label: "Details", icon: "create-outline" }, { key: "date", label: "Date & time", icon: "calendar-outline" }, { key: "venue", label: "Venue", icon: "location-outline" }, { key: "tickets", label: "Tickets", icon: "ticket-outline" }]}>
-      <Section id="details" title="Event details">
-        <View className="gap-4">
+    <>
+      <BottomSheet
+        visible={visible}
+        onClose={onClose}
+        title="New event"
+        subtitle="Sell tickets to it in the Sparkr app."
+        footer={
+          <>
+            <Button variant="ghost" onPress={onClose}>
+              <Text>Cancel</Text>
+            </Button>
+            <Button variant="outline" onPress={saveDraft}>
+              <Text>Save draft</Text>
+            </Button>
+            <Button className="px-5" onPress={publish}>
+              <Text>Publish</Text>
+            </Button>
+          </>
+        }
+      >
+        <View className="gap-4 pb-2">
           <Field label="Event name" hint="e.g. Omakase Night" value={title} onChangeText={setTitle} error={errors.title} />
           <Field label="Description" hint="What guests get, menu, dress code…" value={description} onChangeText={setDescription} multiline />
-        </View>
-      </Section>
 
-      <Section id="date" title="Date & time">
-        <View className="gap-4">
           <SelectField label="Date" value={formatDate(date)} onPress={() => setSheet("date")} />
           <View className="flex-row gap-5">
             <SelectField className="flex-1" label="Starts" value={formatMinutes(start)} onPress={() => setSheet("start")} />
             <SelectField className="flex-1" label="Ends" value={formatMinutes(end)} onPress={() => setSheet("end")} />
           </View>
           {errors.end ? <Text className="text-xs text-coral -mt-2">{errors.end}</Text> : null}
-        </View>
-      </Section>
 
-      <Section id="venue" title="Venue">
-        <View className="gap-4">
           <Field label="Venue name" hint="e.g. Tang Sushie, or a rooftop bar" value={venue} onChangeText={setVenue} error={errors.venue} />
+          <View className="flex-row flex-wrap gap-2 -mt-1">
+            {mockBranches.map((b) => (
+              <Button key={b.id} size="sm" variant="secondary" onPress={() => fillFromBranch(b)}>
+                <Text numberOfLines={1}>Use {b.name.replace("Tang Sushie · ", "")}</Text>
+              </Button>
+            ))}
+          </View>
           <Field
             label="Address (optional)"
             hint="Street, city"
@@ -149,19 +191,8 @@ export default function NewEventScreen({ navigation }: BookingsScreenProps<"NewE
             onChangeText={setAddress}
             helper="Add an address to show the event on the map with directions."
           />
-          <View className="flex-row flex-wrap gap-2">
-            {mockBranches.map((b) => (
-              <Button key={b.id} size="sm" variant="secondary" onPress={() => fillFromBranch(b)}>
-                <Text numberOfLines={1}>Use {b.name.replace("Tang Sushie · ", "")}</Text>
-              </Button>
-            ))}
-          </View>
           {mapAddress ? <MapPreview address={mapAddress} /> : null}
-        </View>
-      </Section>
 
-      <Section id="tickets" title="Tickets">
-        <View className="gap-4">
           <Field
             label="Ticket price"
             hint="0.00"
@@ -180,37 +211,28 @@ export default function NewEventScreen({ navigation }: BookingsScreenProps<"NewE
             error={errors.quantity}
             helper="Sales stop automatically when this many are sold."
           />
-        </View>
-        {priceNum > 0 ? (
-          <Card tone="tint" className="mt-4 p-3">
-            <View className="flex-row justify-between">
-              <Text className="text-sm text-textMuted">You receive per ticket</Text>
-              <Text className="text-sm font-bold">{money(priceNum - fee, true)}</Text>
-            </View>
-            <View className="flex-row justify-between mt-1">
-              <Text className="text-sm text-textMuted">Sparkr fee (10%)</Text>
-              <Text className="text-sm">{money(fee, true)}</Text>
-            </View>
-            {qtyNum > 0 ? (
-              <View className="flex-row justify-between mt-1">
-                <Text className="text-sm text-textMuted">If it sells out</Text>
-                <Text className="text-sm font-bold">{money((priceNum - fee) * qtyNum)}</Text>
+          {priceNum > 0 ? (
+            <Card tone="tint" className="p-3">
+              <View className="flex-row justify-between">
+                <Text className="text-sm text-textMuted">You receive per ticket</Text>
+                <Text className="text-sm font-bold">{money(priceNum - fee, true)}</Text>
               </View>
-            ) : null}
-          </Card>
-        ) : null}
-      </Section>
+              <View className="flex-row justify-between mt-1">
+                <Text className="text-sm text-textMuted">Sparkr fee (10%)</Text>
+                <Text className="text-sm">{money(fee, true)}</Text>
+              </View>
+              {qtyNum > 0 ? (
+                <View className="flex-row justify-between mt-1">
+                  <Text className="text-sm text-textMuted">If it sells out</Text>
+                  <Text className="text-sm font-bold">{money((priceNum - fee) * qtyNum)}</Text>
+                </View>
+              ) : null}
+            </Card>
+          ) : null}
 
-      <InfoBanner text="Drafts stay private until you publish. You can add promo codes and open the event to influencers from its page." />
-
-      <View className="gap-3">
-        <Button size="lg" onPress={publish}>
-          <Text>Publish event</Text>
-        </Button>
-        <Button size="lg" variant="outline" onPress={saveDraft}>
-          <Text>Save as draft</Text>
-        </Button>
-      </View>
+          <InfoBanner text="Drafts stay private until you publish. You can add promo codes and open the event to influencers from its page." />
+        </View>
+      </BottomSheet>
 
       <DatePickerSheet
         visible={sheet === "date"}
@@ -231,6 +253,6 @@ export default function NewEventScreen({ navigation }: BookingsScreenProps<"NewE
           setErrors((e) => ({ ...e, end: undefined }));
         }}
       />
-    </Screen>
+    </>
   );
 }
