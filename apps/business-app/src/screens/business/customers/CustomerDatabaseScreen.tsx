@@ -9,46 +9,40 @@ import { CoinPill, CoinStack } from "../../../components/business/Coin";
 import { Input } from "../../../components/ui/input";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
 
-// Feature 10: every member in one list — joiners appear automatically, no manual entry.
-// A coin summary card sits on top (coins members hold, what they're worth, the biggest
-// holder), and every member shows their coin balance as a coin pill. Messaging members is
-// done by segment (Customer Segments), not from this list.
+// Feature 10: every member in one list — joiners appear automatically, no manual entry. A
+// coin summary card floats over the band edge (coins members hold, what they're worth, the
+// biggest holder), then a search and the members, each with their coin balance. A member's
+// own visits and coin history are on their page. Messaging members is done by segment
+// (Marketing → SMS & Segments), not from here.
 
 export default function CustomerDatabaseScreen({ navigation }: CustomersScreenProps<"CustomerDatabase">) {
   const [query, setQuery] = useState("");
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return mockCustomers.filter(
-      (c) =>
-        !q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || c.phone.includes(q)
-    );
+    return mockCustomers.filter((c) => !q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || c.phone.includes(q));
   }, [query]);
 
   const topHolder = mockCustomers.reduce((best, c) => (c.coins > best.coins ? c : best), mockCustomers[0]);
   const average = Math.round(mockBusiness.coinsOutstanding / mockBusiness.memberCount);
 
   return (
-    <Screen>
+    // The coin card floats over the band edge, like the Wallet's balance card.
+    <Screen overlap>
       <CoinSummary total={mockBusiness.coinsOutstanding} average={average} topName={topHolder.name} topCoins={topHolder.coins} />
 
       <View className="gap-3">
         <View>
-          <Input
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search name, email or phone"
-            className="pl-11"
-            autoCorrect={false}
-            returnKeyType="search"
-          />
+          <Input value={query} onChangeText={setQuery} placeholder="Search name, email or phone" className="pl-11" autoCorrect={false} returnKeyType="search" />
           <View className="absolute left-4 top-0 bottom-0 justify-center" pointerEvents="none">
             <Ionicons name="search" size={18} color={colors.textMuted} />
           </View>
         </View>
-        <Text className="text-xs text-textMuted">
-          {mockBusiness.memberCount.toLocaleString("en-US")} members · showing {results.length}
-        </Text>
+        {query.trim() ? (
+          <Text className="text-xs text-textMuted">
+            {results.length} of {mockBusiness.memberCount.toLocaleString("en-US")} members
+          </Text>
+        ) : null}
       </View>
 
       {results.length === 0 ? (
@@ -60,7 +54,6 @@ export default function CustomerDatabaseScreen({ navigation }: CustomersScreenPr
               key={c.id}
               tile={<Avatar name={c.name} size={42} tone={tileTone(i)} />}
               title={c.name}
-              subtitle={`${c.visits} ${c.visits === 1 ? "visit" : "visits"}`}
               right={<CoinPill coins={c.coins} />}
               onPress={() => navigation.navigate("CustomerDetail", { customerId: c.id })}
               last={i === results.length - 1}

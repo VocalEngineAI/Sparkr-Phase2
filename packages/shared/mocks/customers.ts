@@ -344,6 +344,11 @@ export const mockTopUpPackages: TopUpPackage[] = [
 
 export const mockCustomerActivity: CustomerActivity[] = [
   { id: "ca_1", customer: "Maya Rodriguez", kind: "coins_earned", detail: "Earned 9 coins on a $92 bill", time: "12m ago" },
+  // Maya's non-coin history, so a member page shows what Visits & activity looks like.
+  { id: "ca_m1", customer: "Maya Rodriguez", kind: "visit", detail: "Dinner for 2 · Grand St", time: "Dec 3" },
+  { id: "ca_m2", customer: "Maya Rodriguez", kind: "voucher", detail: "Used a $25 gift card", time: "Nov 21" },
+  { id: "ca_m3", customer: "Maya Rodriguez", kind: "visit", detail: "Lunch · Williamsburg", time: "Nov 8" },
+  { id: "ca_m4", customer: "Maya Rodriguez", kind: "joined", detail: "Joined at the counter", time: "Oct 2" },
   { id: "ca_2", customer: "Kevin Park", kind: "joined", detail: "Joined via @sushiwithsam's link", time: "40m ago" },
   { id: "ca_3", customer: "Jordan Lee", kind: "redeemed", detail: "Paid $20 of a $64 bill with coins", time: "2h ago" },
   { id: "ca_4", customer: "Priya Shah", kind: "visit", detail: "Checked in at Grand St", time: "3h ago" },

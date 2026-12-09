@@ -31,7 +31,6 @@ export type CustomersStackParamList = {
   MembershipCards: undefined;
   Coins: undefined;
   CoinScanner: undefined;
-  CustomerActivity: undefined;
 };
 
 export type BookingsStackParamList = {

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Platform, View } from "react-native";
+import { Alert, Platform, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
@@ -9,7 +9,6 @@ import {
   Avatar,
   Button,
   Card,
-  CheckCircle,
   IconCircle,
   IconTile,
   InfoBanner,
@@ -17,7 +16,6 @@ import {
   ListCard,
   ListRow,
   money,
-  OptionCard,
   Screen,
   Section,
   Segmented,
@@ -43,7 +41,9 @@ import {
   type CheckedRow,
   type ColumnMap,
   type ImportField,
+  type RowEdits,
 } from "../../../lib/csvImport";
+import { BottomSheet } from "../../../components/business/BottomSheet";
 import { downloadCsv } from "../../../lib/exportFile";
 import { cn } from "../../../lib/utils";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
@@ -77,8 +77,10 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
   const [map, setMap] = useState<ColumnMap | null>(null);
   const [editing, setEditing] = useState<ImportField | null>(null);
   const [view, setView] = useState<"ready" | "skipped">("ready");
+  const [edits, setEdits] = useState<RowEdits>({});
+  const [fixing, setFixing] = useState<CheckedRow | null>(null);
   const [showAll, setShowAll] = useState(false);
-  const [welcome, setWelcome] = useState(true);
+  const [welcome, setWelcome] = useState(false);
   const [channel, setChannel] = useState<"sms" | "email">("sms");
   const [consent, setConsent] = useState(false);
   const [message, setMessage] = useState(
@@ -123,11 +125,10 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
   const getTemplate = () => downloadCsv("sparkr_customers_template.csv", TEMPLATE_CSV, "Sparkr customer template").catch(() => {});
 
   const columnsOk = !!map && hasNameColumn(map) && (map.phone !== null || map.email !== null);
-  const checked = useMemo(() => (file && map && columnsOk ? checkRows(file.rows, map, mockCustomers) : []), [file, map, columnsOk]);
+  const checked = useMemo(() => (file && map && columnsOk ? checkRows(file.rows, map, mockCustomers, edits) : []), [file, map, columnsOk, edits]);
   const ready = checked.filter((r) => r.status === "ready");
   const skipped = checked.filter((r) => r.status !== "ready");
   const count = (s: CheckedRow["status"]) => checked.filter((r) => r.status === s).length;
-  const coinsIn = ready.reduce((n, r) => n + r.coins, 0);
 
   const smsReach = ready.filter((r) => r.phone).length;
   const emailReach = ready.filter((r) => r.email).length;
@@ -244,7 +245,6 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
             <Text className="text-sm text-textMuted leading-5 -mt-1 mb-1">We matched what we could. Tap a field to pick a different column.</Text>
             {fields.map((f) => {
               const col = map?.[f] ?? null;
-              const sample = col !== null ? file.rows.find((r) => r[col])?.[col] : undefined;
               return (
                 <View key={f} className="flex-row items-end gap-3">
                   <View className="pb-3">
@@ -253,7 +253,7 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
                   <SelectField
                     className="flex-1"
                     label={FIELD_LABEL[f]}
-                    value={col !== null ? `${file.headers[col]}${sample ? `  ·  e.g. ${sample}` : ""}` : "Not in file"}
+                    value={col !== null ? file.headers[col] || `Column ${col + 1}` : "Not in file"}
                     onPress={() => setEditing(f)}
                   />
                 </View>
@@ -275,36 +275,6 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
 
           {columnsOk ? (
             <Section title="Review customers">
-              <Card>
-                <View className="flex-row items-end justify-between">
-                  <View>
-                    <Text className="text-xs text-textMuted">Ready to import</Text>
-                    <Text className="text-[32px] leading-10 font-extrabold">{ready.length}</Text>
-                  </View>
-                  <Text className="text-sm text-textMuted mb-1.5">of {checked.length} rows</Text>
-                </View>
-                <SplitBar parts={OUTCOMES.map((o) => ({ value: count(o.status), color: o.color }))} />
-                <View className="flex-row flex-wrap mt-3 gap-y-2">
-                  {OUTCOMES.map((o) => (
-                    <View key={o.status} className="w-1/2 flex-row items-center gap-2">
-                      <View className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: o.color }} />
-                      <Text className="text-[13px] text-textMuted flex-1" numberOfLines={1}>
-                        {o.label}
-                      </Text>
-                      <Text className="text-[13px] font-bold mr-3">{count(o.status)}</Text>
-                    </View>
-                  ))}
-                </View>
-                {coinsIn > 0 ? (
-                  <View className="flex-row items-center gap-2 mt-4 rounded-2xl bg-peachTint p-3">
-                    <CoinPill coins={coinsIn} className="bg-surface" />
-                    <Text className="text-xs flex-1 leading-4">
-                      Worth {money(coinsIn)}, spendable at {mockBusiness.name} straight away.
-                    </Text>
-                  </View>
-                ) : null}
-              </Card>
-
               <Segmented
                 options={[
                   ["ready", `Ready (${ready.length})`],
@@ -315,21 +285,22 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
                   setView(v);
                   setShowAll(false);
                 }}
-                className="mt-5 mb-1"
+                className="mb-4"
               />
               {list.length === 0 ? (
                 <Text className="text-sm text-textMuted py-4">{view === "ready" ? "No rows can be imported yet." : "Nothing skipped. Every row is good to go."}</Text>
               ) : (
                 <ListCard>
                   {shown.map((r, i) =>
+                    // Tap any row to correct it; a fixed skipped row moves to Ready by itself.
                     r.status === "ready" ? (
                       <ListRow
                         key={r.line}
                         tile={<Avatar name={r.name} size={38} tone={tileTone(i)} />}
                         title={r.name}
-                        subtitle={[r.phone ?? r.email, r.birthday, r.issues[0]].filter(Boolean).join(" · ")}
+                        subtitle={[r.phone ?? r.email, r.birthday, edits[r.line] ? "edited" : r.issues[0]].filter(Boolean).join(" · ")}
                         right={r.coins ? <CoinPill coins={r.coins} /> : undefined}
-                        chevron={false}
+                        onPress={() => setFixing(r)}
                         last={i === shown.length - 1}
                       />
                     ) : (
@@ -339,7 +310,7 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
                         iconTone={SKIP_STYLE[r.status].tone}
                         title={r.name}
                         subtitle={`Line ${r.line} · ${r.issues[0]}`}
-                        chevron={false}
+                        onPress={() => setFixing(r)}
                         last={i === shown.length - 1}
                       />
                     )
@@ -356,11 +327,30 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
             <Section title="Welcome message">
               <ListCard>
                 <SwitchRow
-                  icon="chatbubble-ellipses-outline"
                   title="Send a welcome message"
-                  description="Tells them they're a member and how to see their card. One message each, by text or email."
                   value={welcome}
-                  onValueChange={setWelcome}
+                  // Switching it on asks for consent first (texting without it can break US law).
+                  onValueChange={(v) => {
+                    if (!v) {
+                      setWelcome(false);
+                      setConsent(false);
+                      return;
+                    }
+                    Alert.alert(
+                      "Did they agree to hear from you?",
+                      `Only message customers who opted in to hear from ${mockBusiness.name}. Texting without consent can break US law (TCPA). They'll be marked as opted in.`,
+                      [
+                        { text: "Not sure", style: "cancel" },
+                        {
+                          text: "Yes, they agreed",
+                          onPress: () => {
+                            setWelcome(true);
+                            setConsent(true);
+                          },
+                        },
+                      ]
+                    );
+                  }}
                   last
                 />
               </ListCard>
@@ -373,11 +363,8 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
                       ["email", `Email · ${emailReach}`],
                     ]}
                     value={channel}
-                    onChange={(c) => {
-                      setChannel(c);
-                      setConsent(false);
-                    }}
-                    className="mt-4 mb-1"
+                    onChange={setChannel}
+                    className="mt-4 mb-4"
                   />
                   <Field
                     label="Message"
@@ -403,41 +390,18 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
                     </View>
                   ) : null}
 
-                  {reach < ready.length ? (
-                    <Text className="text-xs text-textMuted mt-3 leading-4">
-                      {ready.length - reach} {ready.length - reach === 1 ? "customer has" : "customers have"} no{" "}
-                      {channel === "sms" ? "phone number" : "email"}, so they won't get a welcome. Their card is still created.
-                    </Text>
-                  ) : null}
-                  <View className="mt-2">
-                    {reach <= FREE_WELCOME_CAP ? (
+                  {reach > FREE_WELCOME_CAP ? (
+                    <View className="mt-3">
                       <Text className="text-xs text-textMuted leading-4">
-                        Free: your first welcome send covers up to {FREE_WELCOME_CAP} customers.
+                        The first {FREE_WELCOME_CAP} are free. The other {reach - FREE_WELCOME_CAP} use message credits.
                       </Text>
-                    ) : (
-                      <>
-                        <Text className="text-xs text-textMuted leading-4">
-                          The first {FREE_WELCOME_CAP} are free. The other {reach - FREE_WELCOME_CAP} use message credits.
-                        </Text>
-                        <LinkButton
-                          label="Buy a message bundle"
-                          onPress={() => navigation.getParent()?.navigate("Marketing", { screen: "Messaging", initial: false })}
-                        />
-                      </>
-                    )}
-                  </View>
-
-                  <OptionCard selected={consent} onPress={() => setConsent((v) => !v)} className="mt-4">
-                    <View className="flex-1">
-                      <Text className="font-semibold">These customers agreed to hear from {mockBusiness.name}</Text>
-                      <Text className="text-xs text-textMuted mt-1 leading-4">
-                        {channel === "sms"
-                          ? "Only text people who opted in to your messages. Texting without consent can break US law (TCPA). They'll be marked as SMS opted in."
-                          : "Only email people who agreed to hear from you."}
-                      </Text>
+                      <LinkButton
+                        label="Buy a message bundle"
+                        onPress={() => navigation.getParent()?.navigate("Marketing", { screen: "Messaging", initial: false })}
+                      />
                     </View>
-                    <CheckCircle on={consent} />
-                  </OptionCard>
+                  ) : null}
+
                 </>
               ) : null}
 
@@ -447,9 +411,6 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
                   Import {ready.length} {ready.length === 1 ? "customer" : "customers"}
                 </Text>
               </Button>
-              {welcome && !consent ? (
-                <Text className="text-xs text-textMuted text-center mt-2">Confirm consent above, or switch the welcome message off.</Text>
-              ) : null}
             </Section>
           ) : null}
         </>
@@ -477,15 +438,23 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
         </ListCard>
       </Section>
 
+      <RowEditSheet
+        row={fixing}
+        edits={fixing ? edits[fixing.line] : undefined}
+        onClose={() => setFixing(null)}
+        onSave={(values) => {
+          if (!fixing) return;
+          setEdits((all) => ({ ...all, [fixing.line]: values }));
+          setFixing(null);
+        }}
+      />
+
       <PickerSheet
         visible={editing !== null}
         onClose={() => setEditing(null)}
         title={editing ? `Column for ${FIELD_LABEL[editing].toLowerCase()}` : ""}
         options={[
-          ...(file?.headers ?? []).map((h, i) => {
-            const sample = file?.rows.find((r) => r[i])?.[i];
-            return { key: String(i), label: h || `Column ${i + 1}`, description: sample ? `e.g. ${sample}` : "Empty column" };
-          }),
+          ...(file?.headers ?? []).map((h, i) => ({ key: String(i), label: h || `Column ${i + 1}` })),
           { key: "none", label: "Not in file" },
         ]}
         value={editing && map ? (map[editing] === null ? "none" : String(map[editing])) : null}
@@ -505,14 +474,6 @@ const CARRIED: { label: string; icon: IconName }[] = [
   { label: "Email", icon: "mail" },
   { label: "Birthday", icon: "gift" },
   { label: "Coins", icon: "cash" },
-];
-
-/** How each row came out, in the review's bar and legend. */
-const OUTCOMES: { status: CheckedRow["status"]; label: string; color: string }[] = [
-  { status: "ready", label: "Ready", color: colors.green },
-  { status: "member", label: "Already members", color: colors.primaryDeep },
-  { status: "duplicate", label: "Repeated rows", color: colors.textMuted },
-  { status: "error", label: "Can't import", color: colors.coral },
 ];
 
 const STEPS = ["File", "Columns", "Review", "Welcome"];
@@ -551,16 +512,73 @@ function StepTracker({ step }: { step: number }) {
   );
 }
 
-/** One bar split by share, for the review summary. Empty parts take no room. */
-function SplitBar({ parts }: { parts: { value: number; color: string }[] }) {
-  const total = parts.reduce((n, p) => n + p.value, 0) || 1;
+/**
+ * Correct one row before it's imported: name, phone, email, birthday and coins, prefilled with
+ * what the file says (or what was typed last time). Saving re-checks the row, so a fixed
+ * "can't import" row moves to Ready and a bad phone number is caught again.
+ */
+function RowEditSheet({
+  row,
+  edits,
+  onClose,
+  onSave,
+}: {
+  row: CheckedRow | null;
+  edits?: Partial<Record<ImportField, string>>;
+  onClose: () => void;
+  onSave: (values: Partial<Record<ImportField, string>>) => void;
+}) {
+  const [values, setValues] = useState<Partial<Record<ImportField, string>>>({});
+  const [error, setError] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!row) return;
+    setValues({
+      name: edits?.name ?? (row.name === "No name" ? "" : row.name),
+      phone: edits?.phone ?? row.phone ?? "",
+      email: edits?.email ?? row.email ?? "",
+      birthday: edits?.birthday ?? row.birthday ?? "",
+      coins: edits?.coins ?? String(row.coins),
+    });
+    setError(null);
+  }, [row, edits]);
+
+  const set = (f: ImportField) => (v: string) => {
+    setValues((x) => ({ ...x, [f]: v }));
+    setError(null);
+  };
+
+  const save = () => {
+    if (!values.name?.trim()) return setError("A name is needed");
+    if (!values.phone?.trim() && !values.email?.trim()) return setError("A phone or an email is needed to match and contact them");
+    onSave(values);
+  };
+
   return (
-    <View className="flex-row h-3 rounded-full overflow-hidden bg-muted mt-3 gap-[2px]">
-      {parts
-        .filter((p) => p.value > 0)
-        .map((p, i) => (
-          <View key={i} style={{ flex: p.value / total, backgroundColor: p.color }} />
-        ))}
-    </View>
+    <BottomSheet
+      visible={!!row}
+      onClose={onClose}
+      title={row ? `Line ${row.line}` : ""}
+      subtitle={row && row.status !== "ready" ? row.issues[0] : "Edit the details before importing."}
+      footer={
+        <>
+          <Button variant="ghost" onPress={onClose}>
+            <Text>Cancel</Text>
+          </Button>
+          <Button className="px-5" onPress={save}>
+            <Text>Save</Text>
+          </Button>
+        </>
+      }
+    >
+      <View className="gap-4 pb-2">
+        <Field label="Name" value={values.name ?? ""} onChangeText={set("name")} autoCapitalize="words" />
+        <Field label="Phone" hint="(212) 555-0100" value={values.phone ?? ""} onChangeText={set("phone")} keyboardType="phone-pad" />
+        <Field label="Email" hint="name@example.com" value={values.email ?? ""} onChangeText={set("email")} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+        <Field label="Birthday" hint="Mar 14" value={values.birthday ?? ""} onChangeText={set("birthday")} helper="Month and day; the year isn't kept." />
+        <Field label="Coin balance" hint="0" value={values.coins ?? ""} onChangeText={set("coins")} keyboardType="number-pad" />
+        {error ? <Text className="text-xs text-coral">{error}</Text> : null}
+      </View>
+    </BottomSheet>
   );
 }

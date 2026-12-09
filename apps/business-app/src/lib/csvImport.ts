@@ -158,39 +158,49 @@ function parseCoins(raw: string): number | null {
  * already a member (matched by phone or email; their coins aren't touched), a repeat of an
  * earlier row, or can't be imported.
  */
+/** What the user typed over a row in the review step, keyed by file line, raw as typed. */
+export type RowEdits = Record<number, Partial<Record<ImportField, string>>>;
+
 export function checkRows(
   rows: string[][],
   map: ColumnMap,
-  existing: { phone: string; email: string }[]
+  existing: { phone: string; email: string }[],
+  edits: RowEdits = {}
 ): CheckedRow[] {
   const memberPhones = new Set(existing.map((c) => normalizePhone(c.phone)).filter(Boolean));
   const memberEmails = new Set(existing.map((c) => c.email.toLowerCase()));
   const seenPhones = new Set<string>();
   const seenEmails = new Set<string>();
-  const cell = (r: string[], f: ImportField) => (map[f] === null ? "" : (r[map[f]!] ?? "").trim());
+  // An edit replaces the file's cell for that row, even when the field has no column.
+  const cell = (r: string[], f: ImportField, line: number) => {
+    const typed = edits[line]?.[f];
+    if (typed !== undefined) return typed.trim();
+    return map[f] === null ? "" : (r[map[f]!] ?? "").trim();
+  };
 
   return rows.map((r, i) => {
+    const line = i + 2;
     const issues: string[] = [];
-    const name = (cell(r, "name") || [cell(r, "firstName"), cell(r, "lastName")].filter(Boolean).join(" ")).replace(/\s+/g, " ");
+    const name = (cell(r, "name", line) || [cell(r, "firstName", line), cell(r, "lastName", line)].filter(Boolean).join(" ")).replace(/\s+/g, " ");
 
-    const rawPhone = cell(r, "phone");
+    const rawPhone = cell(r, "phone", line);
     const phone = rawPhone ? normalizePhone(rawPhone) : null;
     if (rawPhone && !phone) issues.push(`Phone "${rawPhone}" isn't a valid number`);
 
-    const rawEmail = cell(r, "email");
+    const rawEmail = cell(r, "email", line);
     const email = rawEmail ? normalizeEmail(rawEmail) : null;
     if (rawEmail && !email) issues.push(`Email "${rawEmail}" isn't valid`);
 
-    const rawBirthday = cell(r, "birthday");
+    const rawBirthday = cell(r, "birthday", line);
     const birthday = rawBirthday ? normalizeBirthday(rawBirthday) : null;
     if (rawBirthday && !birthday) issues.push(`Birthday "${rawBirthday}" not recognised, left blank`);
 
-    const rawCoins = cell(r, "coins");
+    const rawCoins = cell(r, "coins", line);
     const parsed = parseCoins(rawCoins);
     if (parsed === null) issues.push(`Coin balance "${rawCoins}" isn't a number, set to 0`);
     const coins = parsed ?? 0;
 
-    const base = { line: i + 2, name: name || "No name", phone: phone ?? undefined, email: email ?? undefined, birthday: birthday ?? undefined, coins };
+    const base = { line, name: name || "No name", phone: phone ?? undefined, email: email ?? undefined, birthday: birthday ?? undefined, coins };
 
     if (!name) return { ...base, status: "error", issues: ["No name"] };
     if (!phone && !email) {
