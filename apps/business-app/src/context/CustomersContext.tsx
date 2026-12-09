@@ -6,10 +6,12 @@ import {
   mockCustomerActivity,
   mockCustomerCoinHistory,
   mockCustomers,
+  mockSegments,
   type CoinLedgerEntry,
   type Customer,
   type CustomerActivity,
   type CustomerCoinEntry,
+  type CustomerSegment,
 } from "@sparkr/shared";
 import type { CardColor, CardFields } from "../components/business/MembershipCard";
 
@@ -55,6 +57,13 @@ type CustomersStore = {
   activity: CustomerActivity[];
   /** The counter: add coins earned on a bill, or redeem coins toward one. */
   recordCoins: (customerId: string, kind: "earn" | "redeem", coins: number, bill: number) => void;
+  segments: CustomerSegment[];
+  /** customerId[] currently in each segment; undefined means the segment keeps its mock count until edited. */
+  segmentMembers: Record<string, string[]>;
+  addSegment: (name: string, description: string) => CustomerSegment;
+  updateSegment: (id: string, patch: { name: string; description: string }) => void;
+  deleteSegment: (id: string) => void;
+  setSegmentMembers: (id: string, customerIds: string[]) => void;
 };
 
 const CustomersContext = createContext<CustomersStore | null>(null);
@@ -83,6 +92,8 @@ export function CustomersProvider({ children }: { children: React.ReactNode }) {
   const [ledger, setLedger] = useState<CoinLedgerEntry[]>(mockCoinLedger);
   const [coinHistory, setCoinHistory] = useState<CustomerCoinEntry[]>(mockCustomerCoinHistory);
   const [activity, setActivity] = useState<CustomerActivity[]>(mockCustomerActivity);
+  const [segments, setSegments] = useState<CustomerSegment[]>(mockSegments);
+  const [segmentMembers, setSegmentMembersState] = useState<Record<string, string[]>>({});
 
   const addCustomers = useCallback((list: Omit<Customer, "id">[]) => {
     const created = list.map((c) => ({ ...c, id: newId("c") }));
@@ -97,6 +108,29 @@ export function CustomersProvider({ children }: { children: React.ReactNode }) {
 
   const updateCoinSettings = useCallback((patch: Partial<CoinSettings>) => setCoinSettings((s) => ({ ...s, ...patch })), []);
   const updateCard = useCallback((patch: Partial<CardSetup>) => setCard((s) => ({ ...s, ...patch })), []);
+
+  const addSegment = useCallback((name: string, description: string) => {
+    const created: CustomerSegment = { id: newId("seg"), name, description, count: 0 };
+    setSegments((all) => [created, ...all]);
+    return created;
+  }, []);
+
+  const updateSegment = useCallback((id: string, patch: { name: string; description: string }) => {
+    setSegments((all) => all.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+  }, []);
+
+  const deleteSegment = useCallback((id: string) => {
+    setSegments((all) => all.filter((s) => s.id !== id));
+    setSegmentMembersState((all) => {
+      const { [id]: _, ...rest } = all;
+      return rest;
+    });
+  }, []);
+
+  const setSegmentMembers = useCallback((id: string, customerIds: string[]) => {
+    setSegmentMembersState((all) => ({ ...all, [id]: customerIds }));
+    setSegments((all) => all.map((s) => (s.id === id ? { ...s, count: customerIds.length } : s)));
+  }, []);
 
 
   const recordCoins = useCallback(
@@ -137,8 +171,32 @@ export function CustomersProvider({ children }: { children: React.ReactNode }) {
       coinHistory,
       activity,
       recordCoins,
+      segments,
+      segmentMembers,
+      addSegment,
+      updateSegment,
+      deleteSegment,
+      setSegmentMembers,
     }),
-    [customers, addCustomers, updateCustomer, coinSettings, updateCoinSettings, card, updateCard, ledger, coinHistory, activity, recordCoins]
+    [
+      customers,
+      addCustomers,
+      updateCustomer,
+      coinSettings,
+      updateCoinSettings,
+      card,
+      updateCard,
+      ledger,
+      coinHistory,
+      activity,
+      recordCoins,
+      segments,
+      segmentMembers,
+      addSegment,
+      updateSegment,
+      deleteSegment,
+      setSegmentMembers,
+    ]
   );
   return <CustomersContext.Provider value={value}>{children}</CustomersContext.Provider>;
 }

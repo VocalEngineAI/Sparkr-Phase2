@@ -13,7 +13,7 @@ import type { CustomersScreenProps } from "../../../navigation/businessTypes";
 // coin summary card floats over the band edge (coins members hold, what they're worth, the
 // biggest holder), then a search and the members, each with their coin balance. A member's
 // own visits and coin history are on their page. Messaging members is done by segment
-// (Marketing → SMS & Segments), not from here.
+// (Marketing → SMS), not from here.
 
 export default function CustomerDatabaseScreen({ navigation }: CustomersScreenProps<"CustomerDatabase">) {
   const { customers, memberCount, coinsOutstanding } = useCustomers();

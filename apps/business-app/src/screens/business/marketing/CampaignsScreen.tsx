@@ -29,6 +29,7 @@ import {
   Segmented,
   Text,
   useHeaderButton,
+Avatar, tileTone,
 } from "../../../components/business/kit";
 import { useToast } from "../../../components/business/Toast";
 import { InfluencerSheet, type InfluencerSummary } from "../../../components/business/marketing/InfluencerSheet";
@@ -36,7 +37,7 @@ import { MessageSheet } from "../../../components/business/marketing/MessageShee
 import { PickerSheet } from "../../../components/business/Picker";
 import { useMarketing } from "../../../context/MarketingContext";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
-import { sparkrFeePct } from "./NewCampaignScreen";
+import { CampaignSheet, sparkrFeePct } from "../../../components/business/marketing/CampaignSheet";
 
 // Feature 1: create campaigns, review applications, hire influencers, review live posts.
 // Campaigns live in MarketingContext so the builder screen can add and edit them; posts to
@@ -60,7 +61,8 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
   const [inviting, setInviting] = useState<InfluencerProfile | null>(null); // directory influencer picking a campaign
   const toast = useToast();
 
-  useHeaderButton(navigation, { label: "New", icon: "add", onPress: () => navigation.navigate("NewCampaign") });
+  const [builder, setBuilder] = useState<{ open: boolean; campaignId?: string }>({ open: false });
+  useHeaderButton(navigation, { label: "New", icon: "add", onPress: () => setBuilder({ open: true }) });
 
   const count = (s: Campaign["status"]) => campaigns.filter((c) => c.status === s).length;
   const shown = campaigns.filter((c) => c.status === status);
@@ -137,7 +139,7 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
             <EmptyState icon="megaphone-outline" title="Nothing here yet" />
           ) : (
             shown.map((c) => (
-              <CampaignCard key={c.id} c={c} onPublish={() => publish(c.id)} onEdit={() => navigation.navigate("NewCampaign", { campaignId: c.id })} />
+              <CampaignCard key={c.id} c={c} onPublish={() => publish(c.id)} onEdit={() => setBuilder({ open: true, campaignId: c.id })} />
             ))
           )}
         </View>
@@ -249,6 +251,7 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
         }))}
         onSelect={(id) => inviting && invite(inviting, id)}
       />
+      <CampaignSheet visible={builder.open} campaignId={builder.campaignId} onClose={() => setBuilder((b) => ({ ...b, open: false }))} />
     </Screen>
   );
 }
@@ -360,13 +363,14 @@ function FindInfluencers({ onOpen }: { onOpen: (i: InfluencerProfile) => void })
         <EmptyState icon="search-outline" title="No influencers match" detail="Try a different platform or follower range." />
       ) : (
         <ListCard>
+          {/* Just who they are, how big and where: category, location and past collabs are
+              on their profile, one tap away. */}
           {results.map((i, idx) => (
             <ListRow
               key={i.id}
-              title={i.handle}
-              subtitle={`${i.category} · ${i.location} · ${i.accounts
-                .map((a) => `${compact(a.followers)}`)
-                .join(" / ")} followers`}
+              tile={<Avatar name={i.name} size={40} tone={tileTone(idx)} />}
+              title={i.name}
+              subtitle={`${compact(i.accounts.reduce((n, a) => n + a.followers, 0))} followers`}
               right={<PlatformRow platforms={i.accounts.map((a) => a.platform)} />}
               onPress={() => onOpen(i)}
               last={idx === results.length - 1}

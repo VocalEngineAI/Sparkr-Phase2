@@ -148,6 +148,10 @@ first run — only do that if asked.
   or a native RN control (`Switch`, `TextInput` via ui `Input`) — don't hand-style
   `Pressable`s. A raw `Pressable` is only right for a backdrop scrim, a chart hit target or
   an inline affordance inside a field, and those say so in a comment. Icons come from `@expo/vector-icons` (Ionicons).
+  Happy Hours & Deals is laid out like Member Promotions: `StatGrid`, status `Segmented`,
+  one `deals/DealTicket` per deal (the PromoCard slip + perforation + body shape, coloured by
+  kind), tap → action menu (edit, quick stats, sponsor, delete); `DealCard` remains only as
+  the editor's review preview.
   The Deals (`deals/common.ts` `D`) and Google (`google.tsx` `G`) sub-kits are palettes
   derived from the same theme tokens; don't put raw hex values in screens. Google-styled
   screens use the G kit's own surfaces — `GCard`, and `GTapCard` for a tappable one — rather
@@ -168,10 +172,10 @@ first run — only do that if asked.
   "neutral")`) for non-blocking confirmations. Native `Alert.alert` is only for decisions
   (log out, cancel a booking, disconnect) and for `notYet` placeholders. Form validation
   errors stay inline under the field.
-- **Marketing create/edit flows are built**: the campaign builder is a stack screen
-  (`NewCampaignScreen`, route `NewCampaign { campaignId? }`, campaigns live in
-  `context/MarketingContext.tsx`); vouchers / gift cards, posts, social posts, SMS scheduling,
-  influencer profiles and change requests are sheets in `components/business/marketing/`.
+- **Marketing create/edit flows are built**: the campaign builder (`CampaignSheet`, pass
+  `campaignId` to edit; campaigns live in `context/MarketingContext.tsx`), vouchers / gift
+  cards, posts, social posts, SMS scheduling, influencer profiles and change requests are all
+  sheets in `components/business/marketing/`.
   Media picking goes through `lib/media.ts` (expo-image-picker); the Analytics report PDF
   and text share through `lib/report.ts` (expo-print + expo-sharing). Wizards elsewhere
   (phone bookings, member promotions, profile photos, settings) still call

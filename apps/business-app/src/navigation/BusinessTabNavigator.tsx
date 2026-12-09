@@ -17,7 +17,6 @@ import HomeScreen from "../screens/business/HomeScreen";
 
 import MarketingHubScreen from "../screens/business/marketing/MarketingHubScreen";
 import CampaignsScreen from "../screens/business/marketing/CampaignsScreen";
-import NewCampaignScreen from "../screens/business/marketing/NewCampaignScreen";
 import AnalyticsScreen from "../screens/business/marketing/AnalyticsScreen";
 import GoogleScreen from "../screens/business/marketing/GoogleScreen";
 import SocialScreen from "../screens/business/marketing/SocialScreen";
@@ -35,6 +34,8 @@ import MemberPromotionsScreen from "../screens/business/customers/MemberPromotio
 import CoinsScreen from "../screens/business/customers/CoinsScreen";
 import CoinSettingsScreen from "../screens/business/customers/CoinSettingsScreen";
 import CoinScannerScreen from "../screens/business/customers/CoinScannerScreen";
+import SegmentsScreen from "../screens/business/customers/SegmentsScreen";
+import SegmentDetailScreen from "../screens/business/customers/SegmentDetailScreen";
 
 import BookingsHubScreen from "../screens/business/bookings/BookingsHubScreen";
 import ReservationsScreen from "../screens/business/bookings/ReservationsScreen";
@@ -81,15 +82,10 @@ function MarketingStack() {
       <Marketing.Navigator screenOptions={stackOptions}>
         <Marketing.Screen name="MarketingHub" component={MarketingHubScreen} options={hub} />
         <Marketing.Screen name="Campaigns" component={CampaignsScreen} options={{ title: "Influencer Campaigns" }} />
-        <Marketing.Screen
-          name="NewCampaign"
-          component={NewCampaignScreen}
-          options={({ route }) => ({ title: route.params?.campaignId ? "Edit campaign" : "New campaign" })}
-        />
         <Marketing.Screen name="Analytics" component={AnalyticsScreen} options={{ title: "Analytics & ROI" }} />
         <Marketing.Screen name="Google" component={GoogleScreen} options={{ title: "Google Management" }} />
         <Marketing.Screen name="Social" component={SocialScreen} options={{ title: "Social Media" }} />
-        <Marketing.Screen name="Messaging" component={MessagingScreen} options={{ title: "SMS & Segments" }} />
+        <Marketing.Screen name="Messaging" component={MessagingScreen} options={{ title: "SMS" }} />
         <Marketing.Screen name="Vouchers" component={VouchersScreen} options={{ title: "Vouchers & Gift Cards" }} />
         <Marketing.Screen name="Deals" component={DealsScreen} options={{ title: "Happy Hours & Deals" }} />
         <Marketing.Screen name="MemberPromotions" component={MemberPromotionsScreen} options={{ title: "Member Promotions" }} />
@@ -112,6 +108,8 @@ function CustomersStack() {
       <Customers.Screen name="Coins" component={CoinsScreen} options={{ title: "Coins & Rewards" }} />
       <Customers.Screen name="CoinSettings" component={CoinSettingsScreen} options={{ title: "Coin Settings" }} />
       <Customers.Screen name="CoinScanner" component={CoinScannerScreen} options={scanner} />
+      <Customers.Screen name="Segments" component={SegmentsScreen} options={{ title: "Segments" }} />
+      <Customers.Screen name="SegmentDetail" component={SegmentDetailScreen} options={{ title: "Segment" }} />
     </Customers.Navigator>
     </CustomersProvider>
   );

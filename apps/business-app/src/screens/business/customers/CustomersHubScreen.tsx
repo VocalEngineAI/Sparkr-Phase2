@@ -5,14 +5,15 @@ import { Card, FeatureCard, IconCircle, Screen, Text, tileTone, type IconName } 
 import type { CustomersScreenProps, CustomersStackParamList } from "../../../navigation/businessTypes";
 
 // Customers: relationships, memberships and loyalty (Features 10–14).
-// Segments live with SMS under Marketing, and Member Promotions under Marketing only.
+// Member Promotions lives under Marketing only.
 const FEATURES: {
-  route: Exclude<keyof CustomersStackParamList, "CustomersHub" | "CustomerDetail" | "CoinSettings">;
+  route: Exclude<keyof CustomersStackParamList, "CustomersHub" | "CustomerDetail" | "CoinSettings" | "SegmentDetail">;
   icon: IconName;
   title: string;
   description: string;
 }[] = [
   { route: "CustomerDatabase", icon: "people", title: "Customer Data", description: "All members and their coins." },
+  { route: "Segments", icon: "pie-chart", title: "Segments", description: "Group members for messaging and offers." },
   { route: "ImportCustomers", icon: "cloud-upload", title: "Import Customers", description: "Upload CSV files and send welcome messages." },
   { route: "MembershipCards", icon: "card", title: "Member Card", description: "Your business-branded membership card." },
   { route: "Coins", icon: "cash", title: "Coins & Rewards", description: "Configure earning rates, redemption and expiry." },

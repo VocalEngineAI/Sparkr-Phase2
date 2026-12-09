@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
-import { colors, shadows } from "@sparkr/ui";
+import { colors, shadows, radii } from "@sparkr/ui";
 import type { ScheduledSocialPost } from "@sparkr/shared";
 import { socialPostMedia, type LibraryMedia } from "../../../lib/sampleMedia";
 import { G, GButton, GChip, GText, Reveal } from "../google";
-import { Button, compact, OptionCard, platformLabel, PlatformRow, Segmented } from "../kit";
+import { Button, compact, platformLabel, PlatformRow, Segmented } from "../kit";
 import { MediaThumb } from "./MediaThumb";
 import {
   byTime,
@@ -451,9 +451,14 @@ export function SocialPostCard({ post, onPress, hideWhen }: { post: ScheduledSoc
   const isPosted = post.status === "posted";
   const media = socialPostMedia(post);
   return (
-    <OptionCard
-      className="items-start gap-3"
-      pad="p-3"
+    // A proper card: the radius is set in style (not a class) so the button's pill rounding
+    // can't win and clip the corners, and the content is clipped to the same 24px shape.
+    <View style={[shadows.card, { borderRadius: radii.card }]}>
+    <Button
+      variant="ghost"
+      className="h-auto p-0 flex-row items-start justify-start gap-0 bg-surface active:bg-surface active:opacity-80"
+      style={{ borderRadius: radii.card, overflow: "hidden", padding: 12, columnGap: 12 }}
+      unstable_pressDelay={120}
       onPress={onPress}
       accessibilityLabel={`${isPosted ? "Posted" : "Scheduled"} ${post.when} to ${post.platforms.map(platformLabel).join(", ")}`}
     >
@@ -482,6 +487,7 @@ export function SocialPostCard({ post, onPress, hideWhen }: { post: ScheduledSoc
           </View>
         ) : null}
       </View>
-    </OptionCard>
+    </Button>
+    </View>
   );
 }

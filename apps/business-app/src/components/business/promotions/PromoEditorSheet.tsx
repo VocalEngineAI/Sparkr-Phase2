@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import type { MemberOffer, MemberPromotion, MemberPromotionKind } from "@sparkr/shared";
 import { BottomSheet } from "../BottomSheet";
+import { formatMinutes, TimePickerSheet } from "../DateTimeSheets";
+import { SelectField } from "../Picker";
 import Field from "../Field";
 import { Button, ListCard, Segmented, SwitchRow, Text } from "../kit";
 import { isValidHM } from "../../../lib/dealTime";
@@ -121,6 +123,12 @@ function errorsOf(kind: MemberPromotionKind, f: Form, editing: boolean) {
   return { title: f.title.trim() ? null : "Give the offer a name members will see.", offer, schedule };
 }
 
+const toMins = (hm: string) => {
+  const [h, m] = hm.split(":").map(Number);
+  return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
+};
+const toHM = (mins: number) => `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+
 export function PromoEditorSheet({
   visible,
   kind,
@@ -138,6 +146,7 @@ export function PromoEditorSheet({
   onDelete?: (p: MemberPromotion) => void;
 }) {
   const [form, setForm] = useState<Form>(() => formFor(kind, initial));
+  const [timeFor, setTimeFor] = useState<"startTime" | "endTime" | null>(null);
   const [tried, setTried] = useState(false);
   useEffect(() => {
     if (visible) {
@@ -190,6 +199,7 @@ export function PromoEditorSheet({
   );
 
   return (
+    <>
     <BottomSheet
       visible={visible}
       onClose={onClose}
@@ -310,8 +320,8 @@ export function PromoEditorSheet({
           {hours ? (
             <>
               <View className="flex-row gap-3 mt-3">
-                <Field label="From" hint="12:00" className="flex-1" value={form.startTime} onChangeText={(v) => set("startTime", v)} keyboardType="numbers-and-punctuation" />
-                <Field label="To" hint="15:00" className="flex-1" value={form.endTime} onChangeText={(v) => set("endTime", v)} keyboardType="numbers-and-punctuation" />
+                <SelectField label="From" className="flex-1" value={form.startTime ? formatMinutes(toMins(form.startTime)) : ""} onPress={() => setTimeFor("startTime")} />
+                <SelectField label="To" className="flex-1" value={form.endTime ? formatMinutes(toMins(form.endTime)) : ""} onPress={() => setTimeFor("endTime")} />
               </View>
               <View className="flex-row gap-2 mt-2">
                 <Preset label="Lunch 12–3" onPress={() => (set("startTime", "12:00"), set("endTime", "15:00"))} />
@@ -375,6 +385,16 @@ export function PromoEditorSheet({
         </ListCard>
       </View>
     </BottomSheet>
+
+      {/* The time columns stack inside this sheet (iOS shows one modal tree at a time). */}
+      <TimePickerSheet
+        visible={timeFor !== null}
+        onClose={() => setTimeFor(null)}
+        title={timeFor === "endTime" ? "Ends at" : "Starts at"}
+        value={toMins((timeFor === "endTime" ? form.endTime : form.startTime) || (timeFor === "endTime" ? "15:00" : "12:00"))}
+        onSelect={(mins) => timeFor && set(timeFor, toHM(mins))}
+      />
+    </>
   );
 }
 

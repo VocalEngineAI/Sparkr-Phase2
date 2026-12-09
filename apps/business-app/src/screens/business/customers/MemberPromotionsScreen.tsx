@@ -145,7 +145,7 @@ export default function MemberPromotionsScreen({
         onClose={() => setTypeOpen(false)}
         title="New member offer"
         subtitle="What kind of offer is it?"
-        options={KINDS.map((k) => ({ key: k, label: KIND[k].label, description: KIND[k].description, icon: KIND[k].icon, tone: "primary" as const }))}
+        options={KINDS.map((k) => ({ key: k, label: KIND[k].label, icon: KIND[k].icon, tone: "primary" as const }))}
         onSelect={(k) => {
           setTypeOpen(false);
           // Let the picker close before the editor opens.

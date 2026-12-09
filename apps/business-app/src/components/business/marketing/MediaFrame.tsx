@@ -3,9 +3,10 @@ import { Image, StyleSheet, View, type ImageSourcePropType, type ImageStyle, typ
 import { useVideoPlayer, VideoView, type VideoPlayer, type VideoSource } from "expo-video";
 import type { MediaLayout } from "@sparkr/shared";
 
-// Media shown the way it will be displayed: photos whole, at their own shape (nothing cut
-// off); reels in a 4:5 frame. Media can be zoomed and shifted by the `layout` the business
-// chose in the Adjust step. Everything that shows post media goes through this so the
+// Media shown the way it will be displayed: feed cards and grid tiles use a fixed frame
+// (square for posts, 4:5 for reels) so every post is the same size; with no `aspect` a photo
+// shows whole at its own shape (the composer's preview). Media can be zoomed and shifted by
+// the `layout` the business chose in the Adjust step. Everything that shows post media goes through this so the
 // composer preview, the feed and the full-screen player all agree.
 
 export const POST_ASPECT = 1;
