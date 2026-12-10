@@ -2,14 +2,16 @@ import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import { PLATFORM_DELIVERABLES, type CreatorCampaign, type CreatorCategory, type InfluencerPlatform } from "@sparkr/shared";
+import { PLATFORM_DELIVERABLES, type CreatorCampaign, type CreatorCategory, type CreatorPlace, type InfluencerPlatform } from "@sparkr/shared";
+import Slider from "@react-native-community/slider";
 import { BottomSheet } from "../business/BottomSheet";
 import { DatePickerSheet, formatDate, formatMinutes, TimePickerSheet } from "../business/DateTimeSheets";
 import Field from "../business/Field";
-import { Button, CheckCircle, Chips, InfoBanner, money, OptionCard, PlatformIcon, platformLabel, Segmented, SwitchRow, Text } from "../business/kit";
-import { SelectField } from "../business/Picker";
+import { Badge, Button, CheckCircle, Chips, InfoBanner, money, OptionCard, PlatformIcon, platformLabel, Segmented, SwitchRow, Text } from "../business/kit";
+import RadiusMap from "../business/map/RadiusMap";
+import { PickerSheet, SelectField } from "../business/Picker";
 import { addDaysIso } from "../../context/InfluencerContext";
-import { todayIso } from "./common";
+import { milesBetween, todayIso } from "./common";
 
 // Bottom sheets for the influencer flows. Each one resets when it opens and hands its result
 // to the screen, which owns the state (through InfluencerContext).
@@ -341,18 +343,124 @@ export type DiscoverFilters = {
   category: "all" | CreatorCategory;
   pay: "any" | "paid" | "barter";
   platform: "any" | InfluencerPlatform;
-  distance: "any" | "2" | "5" | "10";
+  /** Where to search around; null = the creator's own location (`profile.home`). */
+  near: CreatorPlace | null;
+  /** Search radius in miles; null = any distance. */
+  radiusMi: number | null;
   /** Minimum followers the campaign asks for, at most this (i.e. ones I can meet). */
   eligibleOnly: boolean;
   endingSoon: boolean;
   sort: "match" | "pay" | "distance" | "ending";
 };
 
-export const DEFAULT_FILTERS: DiscoverFilters = { category: "all", pay: "any", platform: "any", distance: "any", eligibleOnly: false, endingSoon: false, sort: "match" };
+export const DEFAULT_FILTERS: DiscoverFilters = { category: "all", pay: "any", platform: "any", near: null, radiusMi: null, eligibleOnly: false, endingSoon: false, sort: "match" };
 
 export function activeFilterCount(f: DiscoverFilters) {
-  return [f.category !== "all", f.pay !== "any", f.platform !== "any", f.distance !== "any", f.eligibleOnly, f.endingSoon].filter(Boolean).length;
+  return [f.category !== "all", f.pay !== "any", f.platform !== "any", !!f.near || f.radiusMi !== null, f.eligibleOnly, f.endingSoon].filter(Boolean).length;
 }
+
+/** Radius stops for the distance slider, in miles; the last stop (null) is "Any distance". */
+const RADIUS_STOPS: (number | null)[] = [0.5, 1, 2, 3, 5, 10, 15, 25, null];
+const radiusLabel = (mi: number | null) => (mi === null ? "Any distance" : `Within ${mi} mi`);
+
+/**
+ * Location part of the Discover filters: where to search around (the creator's location, an
+ * area, or a spot tapped on the map), a live map of that centre with the radius drawn and
+ * every open campaign pinned, and a distance slider.
+ */
+function LocationFilter({
+  near,
+  radiusMi,
+  home,
+  areas,
+  campaigns,
+  onChange,
+}: {
+  near: CreatorPlace | null;
+  radiusMi: number | null;
+  home: CreatorPlace;
+  areas: CreatorPlace[];
+  campaigns: CreatorCampaign[];
+  onChange: (v: { near?: CreatorPlace | null; radiusMi?: number | null }) => void;
+}) {
+  const [picking, setPicking] = useState(false);
+  const place = near ?? home;
+  const pins = campaigns.map((c) => ({
+    id: c.id,
+    location: c.location,
+    inRange: radiusMi === null || milesBetween(place.location, c.location) <= radiusMi,
+  }));
+  const inRange = pins.filter((p) => p.inRange).length;
+  const stop = Math.max(0, RADIUS_STOPS.indexOf(radiusMi));
+  const dropped = near && near.label === DROPPED_PIN ? near : null;
+
+  return (
+    <View>
+      <SelectField label="Search near" value={place.label} onPress={() => setPicking(true)} />
+
+      <View className="mt-4 rounded-card overflow-hidden bg-muted" style={{ height: 230 }}>
+        <RadiusMap
+          center={place.location}
+          radiusMi={radiusMi}
+          pins={pins}
+          onPick={(location) => onChange({ near: { label: DROPPED_PIN, location } })}
+        />
+      </View>
+      <View className="flex-row items-center gap-1.5 mt-2">
+        <Ionicons name="hand-left-outline" size={13} color={colors.textMuted} />
+        <Text className="text-xs text-textMuted flex-1">Tap the map to search around another spot.</Text>
+      </View>
+
+      <View className="flex-row items-end justify-between mt-5">
+        <Text className="text-[15px] font-semibold">Distance</Text>
+        <Text className="text-[15px] font-bold text-primaryDeep">{radiusLabel(radiusMi)}</Text>
+      </View>
+      <Slider
+        style={{ height: 40, marginHorizontal: -4 }}
+        minimumValue={0}
+        maximumValue={RADIUS_STOPS.length - 1}
+        step={1}
+        value={stop}
+        onValueChange={(i) => onChange({ radiusMi: RADIUS_STOPS[Math.round(i)] })}
+        minimumTrackTintColor={colors.primary}
+        maximumTrackTintColor={colors.border}
+        thumbTintColor={colors.primaryDeep}
+        accessibilityLabel="Search distance"
+      />
+      <View className="flex-row justify-between">
+        <Text className="text-xs text-textMuted">0.5 mi</Text>
+        <Text className="text-xs text-textMuted">Any distance</Text>
+      </View>
+      <View className="mt-3">
+        <Badge
+          label={`${inRange} of ${campaigns.length} campaigns ${radiusMi === null ? "near here" : "in range"}`}
+          tone={inRange ? "primary" : "warning"}
+          icon="location"
+        />
+      </View>
+
+      <PickerSheet
+        visible={picking}
+        onClose={() => setPicking(false)}
+        title="Search near"
+        subtitle="Campaigns are measured from here."
+        options={[
+          { key: home.label, label: home.label, icon: "locate", description: "Where you are now" },
+          ...(dropped ? [{ key: DROPPED_PIN, label: DROPPED_PIN, icon: "pin" as const, description: "The spot you tapped on the map" }] : []),
+          ...areas.map((a) => ({ key: a.label, label: a.label, icon: "location-outline" as const })),
+        ]}
+        value={place.label}
+        onSelect={(key) => {
+          setPicking(false);
+          if (key === home.label) onChange({ near: null });
+          else if (key !== DROPPED_PIN) onChange({ near: areas.find((a) => a.label === key) ?? null });
+        }}
+      />
+    </View>
+  );
+}
+
+const DROPPED_PIN = "Dropped pin";
 
 export function FiltersSheet({
   visible,
@@ -360,12 +468,19 @@ export function FiltersSheet({
   onClose,
   onApply,
   region,
+  home,
+  areas,
+  campaigns,
 }: {
   visible: boolean;
   value: DiscoverFilters;
   onClose: () => void;
   onApply: (f: DiscoverFilters) => void;
   region: string;
+  home: CreatorPlace;
+  areas: CreatorPlace[];
+  /** Open campaigns, for the map pins and the in-range count. */
+  campaigns: CreatorCampaign[];
 }) {
   const [f, setF] = useState(value);
   useEffect(() => {
@@ -391,6 +506,16 @@ export function FiltersSheet({
       }
     >
       <View className="gap-5 pb-2">
+        <Group label="LOCATION">
+          <LocationFilter
+            near={f.near}
+            radiusMi={f.radiusMi}
+            home={home}
+            areas={areas}
+            campaigns={campaigns}
+            onChange={(v) => setF((x) => ({ ...x, ...v }))}
+          />
+        </Group>
         <Group label="SORT BY">
           <Chips
             options={[
@@ -441,18 +566,6 @@ export function FiltersSheet({
             onChange={(v) => set("platform", v)}
           />
         </Group>
-        <Group label="DISTANCE">
-          <Chips
-            options={[
-              ["any", "Any"],
-              ["2", "Within 2 mi"],
-              ["5", "Within 5 mi"],
-              ["10", "Within 10 mi"],
-            ]}
-            value={f.distance}
-            onChange={(v) => set("distance", v)}
-          />
-        </Group>
         <View>
           <SwitchRow title="Only ones I qualify for" description="Your verified platforms and follower counts meet the minimum." value={f.eligibleOnly} onValueChange={(v) => set("eligibleOnly", v)} />
           <SwitchRow title="Ending in the next 30 days" description="Campaign dates close soon." value={f.endingSoon} onValueChange={(v) => set("endingSoon", v)} last />
@@ -471,57 +584,3 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-// ---------------------------------------------------------------------------
-// Cash out
-// ---------------------------------------------------------------------------
-
-export function CashOutSheet({
-  visible,
-  available,
-  method,
-  onClose,
-  onConfirm,
-}: {
-  visible: boolean;
-  available: number;
-  method: string;
-  onClose: () => void;
-  onConfirm: (amount: number) => void;
-}) {
-  const [amount, setAmount] = useState("");
-  useEffect(() => {
-    if (visible) setAmount(available.toFixed(2));
-  }, [visible, available]);
-  const n = Number(amount.replace(/[^0-9.]/g, ""));
-  const error = !n ? "Enter an amount." : n > available ? `You have ${money(available, true)} available.` : n < 10 ? "The minimum is $10." : null;
-
-  return (
-    <BottomSheet
-      visible={visible}
-      onClose={onClose}
-      title="Cash out"
-      subtitle={`${money(available, true)} available`}
-      footer={<SheetFooter onCancel={onClose} label={n && !error ? `Cash out ${money(n, true)}` : "Cash out"} disabled={!!error} onSubmit={() => onConfirm(Math.round(n * 100) / 100)} />}
-    >
-      <View className="gap-4 pb-2">
-        <Field label="Amount" hint="0.00" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" error={amount ? error : null} />
-        <Chips
-          options={[
-            ["all", "All"],
-            ["100", "$100"],
-            ["200", "$200"],
-          ]}
-          value={amount === available.toFixed(2) ? "all" : amount === "100" ? "100" : amount === "200" ? "200" : ("" as "all")}
-          onChange={(v) => setAmount(v === "all" ? available.toFixed(2) : v)}
-        />
-        <View className="flex-row items-center rounded-2xl bg-muted p-4">
-          <Ionicons name="business-outline" size={18} color={colors.primaryDeep} />
-          <View className="flex-1 ml-3">
-            <Text className="font-semibold">{method}</Text>
-            <Text className="text-xs text-textMuted">Arrives in 1–2 business days · no fee</Text>
-          </View>
-        </View>
-      </View>
-    </BottomSheet>
-  );
-}

@@ -10,6 +10,12 @@ export type CreatorCategory = "Restaurant" | "Cafe" | "Bar" | "Nail salon" | "Sp
 /** Where a campaign sits in the influencer's pipeline. Undefined = open in Discover. */
 export type CreatorStage = "invited" | "applied" | "hired" | "scheduled" | "posted" | "completed";
 
+/** A point on the map (WGS84 degrees). */
+export type GeoPoint = { lat: number; lng: number };
+
+/** A named place to search around: the creator's location or an area they pick. */
+export type CreatorPlace = { label: string; location: GeoPoint };
+
 /** A campaign as the influencer sees it: the business's offer plus their own progress on it. */
 export type CreatorCampaign = {
   id: string;
@@ -18,7 +24,8 @@ export type CreatorCampaign = {
   neighborhood: string;
   /** US state or Canadian province code, e.g. "NY". */
   region: string;
-  distanceMi: number;
+  /** Where the business is; distances are measured from wherever the creator searches. */
+  location: GeoPoint;
   title: string;
   description: string;
   type: "paid" | "barter";
@@ -91,6 +98,8 @@ export type CreatorProfile = {
   categories: string[];
   city: string;
   region: string;
+  /** Where Discover searches from by default ("Current location" until GPS is wired up). */
+  home: CreatorPlace;
   /** Sparkr admin approval of the profile. */
   approval: "approved" | "pending" | "rejected";
   accounts: CreatorAccount[];

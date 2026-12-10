@@ -78,8 +78,9 @@ export function InfluencerProvider({ children }: { children: React.ReactNode }) 
   const [campaigns, setCampaigns] = useState(mockCreatorCampaigns);
   const [threads, setThreads] = useState(mockCreatorThreads);
   const [balance, setBalance] = useState(mockCreatorWallet.available);
-  const [pending] = useState(mockCreatorWallet.pending);
   const [payouts, setPayouts] = useState(mockCreatorPayouts);
+  // Earnings not paid out yet, from the payouts themselves so every screen shows the same figure.
+  const pending = payouts.filter((p) => p.kind !== "withdrawal" && p.status !== "paid").reduce((n, p) => n + p.net, 0);
   const [events, setEvents] = useState(mockPromoEvents);
   const [disputes, setDisputes] = useState(mockCreatorDisputes);
 
@@ -117,13 +118,13 @@ export function InfluencerProvider({ children }: { children: React.ReactNode }) 
         const c = campaigns.find((x) => x.id === id);
         if (!c) return;
         const code = codeFor(profile.handle, c.business);
-        patch(id, { stage: "hired", stageNote: "Hired just now · book your visit", code });
+        patch(id, { stage: "hired", stageNote: "Book your visit", code });
         openThread(c, `Thanks for accepting, ${profile.name.split(" ")[0]}! Your code is ${code}. Book a visit whenever suits you.`);
       },
       declineInvite: (id) => patch(id, { stage: undefined, stageNote: undefined }),
       bookVisit: (id, iso, minutes, guests) =>
         patch(id, { stage: "scheduled", stageNote: "Visit booked", visit: { iso, minutes, guests }, postDueIso: addDaysIso(iso, 10) }),
-      cancelVisit: (id) => patch(id, { stage: "hired", stageNote: "Visit cancelled · book a new time", visit: undefined, postDueIso: undefined }),
+      cancelVisit: (id) => patch(id, { stage: "hired", stageNote: "Book your visit", visit: undefined, postDueIso: undefined }),
       submitLinks: (id, links) =>
         patch(id, {
           stage: "posted",
