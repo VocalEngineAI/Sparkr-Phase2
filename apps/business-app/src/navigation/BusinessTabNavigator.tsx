@@ -17,7 +17,6 @@ import HomeScreen from "../screens/business/HomeScreen";
 
 import MarketingHubScreen from "../screens/business/marketing/MarketingHubScreen";
 import CampaignsScreen from "../screens/business/marketing/CampaignsScreen";
-import NewCampaignScreen from "../screens/business/marketing/NewCampaignScreen";
 import AnalyticsScreen from "../screens/business/marketing/AnalyticsScreen";
 import GoogleScreen from "../screens/business/marketing/GoogleScreen";
 import SocialScreen from "../screens/business/marketing/SocialScreen";
@@ -31,9 +30,12 @@ import CustomerDatabaseScreen from "../screens/business/customers/CustomerDataba
 import CustomerDetailScreen from "../screens/business/customers/CustomerDetailScreen";
 import ImportCustomersScreen from "../screens/business/customers/ImportCustomersScreen";
 import MembershipCardsScreen from "../screens/business/customers/MembershipCardsScreen";
-import MemberPromotionsScreen from "../screens/business/customers/MemberPromotionsScreen";
+import MemberPromotionsScreen from "../screens/business/marketing/MemberPromotionsScreen";
 import CoinsScreen from "../screens/business/customers/CoinsScreen";
+import CoinSettingsScreen from "../screens/business/customers/CoinSettingsScreen";
 import CoinScannerScreen from "../screens/business/customers/CoinScannerScreen";
+import SegmentsScreen from "../screens/business/customers/SegmentsScreen";
+import SegmentDetailScreen from "../screens/business/customers/SegmentDetailScreen";
 
 import BookingsHubScreen from "../screens/business/bookings/BookingsHubScreen";
 import ReservationsScreen from "../screens/business/bookings/ReservationsScreen";
@@ -44,6 +46,7 @@ import EventGuestsScreen from "../screens/business/bookings/EventGuestsScreen";
 import TicketScannerScreen from "../screens/business/bookings/TicketScannerScreen";
 import ReservationChatScreen from "../screens/business/bookings/ReservationChatScreen";
 import { BookingsProvider } from "../context/BookingsContext";
+import { CustomersProvider } from "../context/CustomersContext";
 import { MarketingProvider } from "../context/MarketingContext";
 import { MemberPromotionsProvider } from "../context/MemberPromotionsContext";
 import { WalletProvider } from "../context/WalletContext";
@@ -79,11 +82,6 @@ function MarketingStack() {
       <Marketing.Navigator screenOptions={stackOptions}>
         <Marketing.Screen name="MarketingHub" component={MarketingHubScreen} options={hub} />
         <Marketing.Screen name="Campaigns" component={CampaignsScreen} options={{ title: "Influencer Campaigns" }} />
-        <Marketing.Screen
-          name="NewCampaign"
-          component={NewCampaignScreen}
-          options={({ route }) => ({ title: route.params?.campaignId ? "Edit campaign" : "New campaign" })}
-        />
         <Marketing.Screen name="Analytics" component={AnalyticsScreen} options={{ title: "Analytics & ROI" }} />
         <Marketing.Screen name="Google" component={GoogleScreen} options={{ title: "Google Management" }} />
         <Marketing.Screen name="Social" component={SocialScreen} options={{ title: "Social Media" }} />
@@ -107,7 +105,10 @@ function CustomersStack() {
       <Customers.Screen name="ImportCustomers" component={ImportCustomersScreen} options={{ title: "Import Customers" }} />
       <Customers.Screen name="MembershipCards" component={MembershipCardsScreen} options={{ title: "Member Card" }} />
       <Customers.Screen name="Coins" component={CoinsScreen} options={{ title: "Coins & Rewards" }} />
+      <Customers.Screen name="CoinSettings" component={CoinSettingsScreen} options={{ title: "Coin Settings" }} />
       <Customers.Screen name="CoinScanner" component={CoinScannerScreen} options={scanner} />
+      <Customers.Screen name="Segments" component={SegmentsScreen} options={{ title: "Segments" }} />
+      <Customers.Screen name="SegmentDetail" component={SegmentDetailScreen} options={{ title: "Segment" }} />
     </Customers.Navigator>
   );
 }
@@ -197,9 +198,11 @@ const Tab = createBottomTabNavigator<BusinessTabParamList>();
 
 export default function BusinessTabNavigator() {
   return (
-    // The wallet wraps every tab: Home shows the balance, the Wallet screen moves it.
+    // Stores that more than one tab reads wrap the whole navigator: the wallet (Home shows the
+    // balance, Marketing spends from it), the customers (Member Promotions shows how many
+    // members see an offer) and the member offers (the Marketing hub counts what's live).
     <WalletProvider>
-      {/* Member offers live in both Marketing and Customers. */}
+      <CustomersProvider>
       <MemberPromotionsProvider>
       <Tab.Navigator
         screenOptions={({ route }) => ({
@@ -217,6 +220,7 @@ export default function BusinessTabNavigator() {
         <Tab.Screen name="More" component={MoreStack} />
       </Tab.Navigator>
       </MemberPromotionsProvider>
+      </CustomersProvider>
     </WalletProvider>
   );
 }

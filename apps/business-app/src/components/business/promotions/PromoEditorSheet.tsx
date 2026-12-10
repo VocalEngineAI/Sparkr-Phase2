@@ -2,8 +2,10 @@ import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import type { MemberOffer, MemberPromotion, MemberPromotionKind } from "@sparkr/shared";
 import { BottomSheet } from "../BottomSheet";
+import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "../DateTimeSheets";
+import { SelectField } from "../Picker";
 import Field from "../Field";
-import { Button, ListCard, Segmented, SwitchRow, Text } from "../kit";
+import { Button, FieldGroup, ListCard, Preset, Segmented, SwitchRow, Text } from "../kit";
 import { isValidHM } from "../../../lib/dealTime";
 import { fmtDate, KIND, OFFER_TYPES } from "./common";
 import { PromoCard } from "./PromoCard";
@@ -11,8 +13,9 @@ import { PromoCard } from "./PromoCard";
 // Create or edit a member offer, with the card previewed live at the top. The schedule part
 // follows the kind: daily (optional hours), weekly (days, optional hours), time-specific
 // (days + hours), holiday (dates, with presets) or birthday (a window round each member's
-// birthday). Times are typed as HH:MM and dates as YYYY-MM-DD, like the deal editor, since a
-// picker sheet can't open on top of this one.
+// birthday). Hours and dates come from the shared time and date picker sheets, opened from a
+// `SelectField` like everywhere else; they stack inside this sheet. Deleting is the card
+// menu's job, so the footer only saves.
 
 type Form = {
   title: string;
@@ -32,8 +35,7 @@ type Form = {
 };
 
 const DAY_SHORT = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const validDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && iso(new Date(`${s}T12:00:00`)) === s;
+const iso = isoDate;
 
 // Lunar New Year moves; the rest are fixed dates. Next occurrence of each from today.
 const LUNAR_NEW_YEAR: Record<number, string> = { 2026: "02-17", 2027: "02-06", 2028: "01-26", 2029: "02-13" };
@@ -114,12 +116,18 @@ function errorsOf(kind: MemberPromotionKind, f: Form, editing: boolean) {
     else if (f.endTime.padStart(5, "0") <= f.startTime.padStart(5, "0")) schedule = "The end time must be after the start.";
   }
   if (kind === "holiday") {
-    if (!validDate(f.startDate) || !validDate(f.endDate)) schedule = "Enter the dates as YYYY-MM-DD.";
+    if (!f.startDate || !f.endDate) schedule = "Pick the first and last day.";
     else if (f.endDate < f.startDate) schedule = "The last day can't be before the first.";
     else if (!editing && f.endDate < iso(new Date())) schedule = "Those dates have already passed.";
   }
   return { title: f.title.trim() ? null : "Give the offer a name members will see.", offer, schedule };
 }
+
+const toMins = (hm: string) => {
+  const [h, m] = hm.split(":").map(Number);
+  return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
+};
+const toHM = (mins: number) => `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
 
 export function PromoEditorSheet({
   visible,
@@ -127,7 +135,6 @@ export function PromoEditorSheet({
   initial,
   onClose,
   onSave,
-  onDelete,
 }: {
   visible: boolean;
   kind: MemberPromotionKind;
@@ -135,9 +142,10 @@ export function PromoEditorSheet({
   initial?: MemberPromotion;
   onClose: () => void;
   onSave: (p: MemberPromotion) => void;
-  onDelete?: (p: MemberPromotion) => void;
 }) {
   const [form, setForm] = useState<Form>(() => formFor(kind, initial));
+  const [timeFor, setTimeFor] = useState<"startTime" | "endTime" | null>(null);
+  const [dateFor, setDateFor] = useState<"startDate" | "endDate" | null>(null);
   const [tried, setTried] = useState(false);
   useEffect(() => {
     if (visible) {
@@ -177,19 +185,13 @@ export function PromoEditorSheet({
   const preview: MemberPromotion = { ...promo, offer: offerOf(form, true) };
 
   const footer = (
-    <View className="flex-row gap-3">
-      {editing && onDelete ? (
-        <Button variant="outline" className="px-5" onPress={() => onDelete(initial!)}>
-          <Text className="text-coral">Delete</Text>
-        </Button>
-      ) : null}
-      <Button className="flex-1" onPress={save}>
-        <Text>{editing ? "Save changes" : "Publish offer"}</Text>
-      </Button>
-    </View>
+    <Button onPress={save}>
+      <Text>{editing ? "Save changes" : "Publish offer"}</Text>
+    </Button>
   );
 
   return (
+    <>
     <BottomSheet
       visible={visible}
       onClose={onClose}
@@ -209,7 +211,7 @@ export function PromoEditorSheet({
           maxLength={40}
         />
 
-        <Group label="What members get" error={tried ? errors.offer : null}>
+        <FieldGroup label="What members get" error={tried ? errors.offer : null}>
           {/* Wrapped rather than the scrolling Chips row, so all five types are in view. */}
           <View className="flex-row flex-wrap gap-2">
             {OFFER_TYPES.map((o) => {
@@ -259,9 +261,9 @@ export function PromoEditorSheet({
               />
             )}
           </View>
-        </Group>
+        </FieldGroup>
 
-        <Group label="When it runs" error={tried ? errors.schedule : null}>
+        <FieldGroup label="When it runs" error={tried ? errors.schedule : null}>
           {kind === "weekly" || kind === "time_specific" ? (
             <>
               <View className="flex-row gap-1.5">
@@ -310,8 +312,8 @@ export function PromoEditorSheet({
           {hours ? (
             <>
               <View className="flex-row gap-3 mt-3">
-                <Field label="From" hint="12:00" className="flex-1" value={form.startTime} onChangeText={(v) => set("startTime", v)} keyboardType="numbers-and-punctuation" />
-                <Field label="To" hint="15:00" className="flex-1" value={form.endTime} onChangeText={(v) => set("endTime", v)} keyboardType="numbers-and-punctuation" />
+                <SelectField label="From" className="flex-1" value={form.startTime ? formatMinutes(toMins(form.startTime)) : ""} onPress={() => setTimeFor("startTime")} />
+                <SelectField label="To" className="flex-1" value={form.endTime ? formatMinutes(toMins(form.endTime)) : ""} onPress={() => setTimeFor("endTime")} />
               </View>
               <View className="flex-row gap-2 mt-2">
                 <Preset label="Lunch 12–3" onPress={() => (set("startTime", "12:00"), set("endTime", "15:00"))} />
@@ -329,8 +331,8 @@ export function PromoEditorSheet({
                 ))}
               </View>
               <View className="flex-row gap-3 mt-3">
-                <Field label="First day" hint="2026-12-24" className="flex-1" value={form.startDate} onChangeText={(v) => set("startDate", v)} keyboardType="numbers-and-punctuation" />
-                <Field label="Last day" hint="2026-12-24" className="flex-1" value={form.endDate} onChangeText={(v) => set("endDate", v)} keyboardType="numbers-and-punctuation" />
+                <SelectField label="First day" className="flex-1" value={form.startDate ? formatDate(form.startDate) : ""} onPress={() => setDateFor("startDate")} />
+                <SelectField label="Last day" className="flex-1" value={form.endDate ? formatDate(form.endDate) : ""} onPress={() => setDateFor("endDate")} />
               </View>
             </>
           ) : null}
@@ -351,7 +353,7 @@ export function PromoEditorSheet({
               </Text>
             </>
           ) : null}
-        </Group>
+        </FieldGroup>
 
         <Field
           label="Minimum spend"
@@ -375,23 +377,29 @@ export function PromoEditorSheet({
         </ListCard>
       </View>
     </BottomSheet>
-  );
-}
 
-function Group({ label, error, children }: { label: string; error?: string | null; children: React.ReactNode }) {
-  return (
-    <View>
-      <Text className="text-xs font-semibold text-textMuted mb-2">{label.toUpperCase()}</Text>
-      {children}
-      {error ? <Text className="text-xs text-coral mt-2">{error}</Text> : null}
-    </View>
-  );
-}
-
-function Preset({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Button size="sm" variant="secondary" className="h-8 px-3 rounded-full" onPress={onPress}>
-      <Text className="text-xs">{label}</Text>
-    </Button>
+      {/* The time and date pickers stack inside this sheet (iOS shows one modal tree at a time). */}
+      <DatePickerSheet
+        visible={dateFor !== null}
+        onClose={() => setDateFor(null)}
+        title={dateFor === "endDate" ? "Last day" : "First day"}
+        value={(dateFor === "endDate" ? form.endDate : form.startDate) || iso(new Date())}
+        minDate={dateFor === "endDate" ? form.startDate || undefined : editing ? undefined : iso(new Date())}
+        onSelect={(d) => {
+          if (dateFor === "startDate") {
+            set("startDate", d);
+            // A one-day offer stays one day; otherwise only pull the end up if it now falls before the start.
+            if (!form.endDate || form.endDate < d || form.endDate === form.startDate) set("endDate", d);
+          } else if (dateFor === "endDate") set("endDate", d);
+        }}
+      />
+      <TimePickerSheet
+        visible={timeFor !== null}
+        onClose={() => setTimeFor(null)}
+        title={timeFor === "endTime" ? "Ends at" : "Starts at"}
+        value={toMins((timeFor === "endTime" ? form.endTime : form.startTime) || (timeFor === "endTime" ? "15:00" : "12:00"))}
+        onSelect={(mins) => timeFor && set(timeFor, toHM(mins))}
+      />
+    </>
   );
 }

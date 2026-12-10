@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, shadows } from "@sparkr/ui";
 import { mockBusiness, mockWalletTopUps, splitPayout, type PaymentMethod, type WalletDue, type WalletTransaction } from "@sparkr/shared";
@@ -28,6 +28,7 @@ import {
 import { cardLabel, useWallet } from "../../../context/WalletContext";
 import { downloadReportPdf, type Report } from "../../../lib/report";
 import type { MoreScreenProps } from "../../../navigation/businessTypes";
+import type { HelpItem } from "../../../components/business/Help";
 
 // Business wallet (slides 10, 47): non-refundable top-ups fund campaigns, add-ons, SMS
 // bundles, sponsored placements and AI features, and an approved paid campaign has to be
@@ -69,7 +70,6 @@ export default function WalletScreen({ navigation }: MoreScreenProps<"Wallet">) 
   const [paying, setPaying] = useState<WalletDue | null>(null);
   const [detail, setDetail] = useState<WalletTransaction | null>(null);
   const [cardsOpen, setCardsOpen] = useState(false);
-  const [duesHelp, setDuesHelp] = useState(false);
   const [statementOpen, setStatementOpen] = useState(false);
 
   useHeaderButton(navigation, { label: "Statement", icon: "document-text-outline", onPress: () => setStatementOpen(true) });
@@ -112,17 +112,7 @@ export default function WalletScreen({ navigation }: MoreScreenProps<"Wallet">) 
         <Section
             id="due"
             title="Due now"
-            action={
-              <Button
-                variant="ghost"
-                size="icon"
-                className="w-8 h-8 -mr-1"
-                onPress={() => setDuesHelp(true)}
-                accessibilityLabel="How campaign payments work"
-              >
-                <Ionicons name="information-circle-outline" size={22} color={colors.textMuted} />
-              </Button>
-            }
+            help={DUES_HELP}
           >
             <View className="gap-3">
               {dues.map((due) => (
@@ -258,33 +248,17 @@ export default function WalletScreen({ navigation }: MoreScreenProps<"Wallet">) 
 
       <TransactionSheet transaction={detail} onClose={() => setDetail(null)} />
       <CardsSheet visible={cardsOpen} onClose={() => setCardsOpen(false)} />
-      <DuesHelpSheet visible={duesHelp} onClose={() => setDuesHelp(false)} />
       <StatementSheet visible={statementOpen} onClose={() => setStatementOpen(false)} />
     </Screen>
   );
 }
 
 // What the ⓘ next to "Due now" explains: the rules behind these payments (docs/03, docs/08).
-const DUES_HELP: { title: string; text: string }[] = [
+const DUES_HELP: HelpItem[] = [
   { title: "Paid within 72 hours", text: "Once you approve an influencer's post, the campaign is paid from your wallet within 72 hours. Reminders keep coming until it is, and repeat offenders can be disabled." },
   { title: "Sparkr's fee comes out of it", text: "The influencer keeps the rest: 10% on campaigns under $100, 15% from $100 to $300, and 20% above that. Barter campaigns are free." },
   { title: "Top up before it's due", text: "If your balance won't cover a payment, the Pay button waits until you top up. Cancelling a campaign is always free — but a paid post can't be unpaid." },
 ];
-
-function DuesHelpSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  return (
-    <BottomSheet visible={visible} onClose={onClose} title="Campaign payments" subtitle="How this section works">
-      <View className="pb-3">
-        {DUES_HELP.map((h, i) => (
-          <View key={h.title} className={`py-3.5${i > 0 ? " border-t border-border" : ""}`}>
-            <Text className="font-bold">{h.title}</Text>
-            <Text className="text-sm text-textMuted mt-0.5 leading-5">{h.text}</Text>
-          </View>
-        ))}
-      </View>
-    </BottomSheet>
-  );
-}
 
 /** One approved campaign waiting to be paid, with the split the business is paying for. */
 function DueCard({ due, canPay, onPay }: { due: WalletDue; canPay: boolean; onPay: () => void }) {
@@ -368,7 +342,7 @@ function ReviewTopUpSheet({
         onClose={() => setPickerOpen(false)}
         title="Pay with"
         value={method?.id ?? null}
-        options={methods.map((m) => ({ key: m.id, label: cardLabel(m), description: `Expires ${m.expiry}`, icon: "card" as const }))}
+        options={methods.map((m) => ({ key: m.id, label: `${cardLabel(m)} · exp ${m.expiry}`, icon: "card" as const }))}
         onSelect={setMethodId}
       />
     </BottomSheet>
@@ -542,8 +516,18 @@ function CardsSheet({ visible, onClose }: { visible: boolean; onClose: () => voi
           } else if (methods.length === 1) {
             toast.error("Keep one card", "Top-ups need a card on file.");
           } else {
-            removeMethod(acting.id);
-            toast.show(`${cardLabel(acting)} removed`, "neutral");
+            const card = acting;
+            Alert.alert(`Remove ${cardLabel(card)}?`, "It's no longer charged for top-ups. Past receipts keep it.", [
+              { text: "Keep", style: "cancel" },
+              {
+                text: "Remove",
+                style: "destructive",
+                onPress: () => {
+                  removeMethod(card.id);
+                  toast.info(`${cardLabel(card)} removed`);
+                },
+              },
+            ]);
           }
           setActing(null);
         }}

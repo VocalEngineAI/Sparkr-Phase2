@@ -4,10 +4,11 @@ import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import { colors } from "@sparkr/ui";
-import { mockBusiness, mockCustomers, mockImports, mockImportSampleCsv, type CustomerImport } from "@sparkr/shared";
+import { mockBusiness, mockImports, mockImportSampleCsv, type CustomerImport } from "@sparkr/shared";
 import {
   Avatar,
   Button,
+  EmptyState,
   Card,
   IconCircle,
   IconTile,
@@ -15,7 +16,6 @@ import {
   LinkButton,
   ListCard,
   ListRow,
-  money,
   Screen,
   Section,
   Segmented,
@@ -46,7 +46,9 @@ import {
 import { BottomSheet } from "../../../components/business/BottomSheet";
 import { downloadCsv } from "../../../lib/exportFile";
 import { cn } from "../../../lib/utils";
+import { useCustomers } from "../../../context/CustomersContext";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
+import type { HelpItem } from "../../../components/business/Help";
 
 // Feature 11: CSV from any rewards tool → match its columns → check every row → optional free
 // welcome message (SMS or email, one channel per customer, first send free up to the cap).
@@ -72,6 +74,7 @@ const SKIP_STYLE: Record<Exclude<CheckedRow["status"], "ready">, { icon: IconNam
 
 export default function ImportCustomersScreen({ navigation }: CustomersScreenProps<"ImportCustomers">) {
   const toast = useToast();
+  const { customers, addCustomers } = useCustomers();
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [loading, setLoading] = useState(false);
   const [map, setMap] = useState<ColumnMap | null>(null);
@@ -125,7 +128,7 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
   const getTemplate = () => downloadCsv("sparkr_customers_template.csv", TEMPLATE_CSV, "Sparkr customer template").catch(() => {});
 
   const columnsOk = !!map && hasNameColumn(map) && (map.phone !== null || map.email !== null);
-  const checked = useMemo(() => (file && map && columnsOk ? checkRows(file.rows, map, mockCustomers, edits) : []), [file, map, columnsOk, edits]);
+  const checked = useMemo(() => (file && map && columnsOk ? checkRows(file.rows, map, customers, edits) : []), [file, map, columnsOk, customers, edits]);
   const ready = checked.filter((r) => r.status === "ready");
   const skipped = checked.filter((r) => r.status !== "ready");
   const count = (s: CheckedRow["status"]) => checked.filter((r) => r.status === s).length;
@@ -138,6 +141,23 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
 
   const importNow = () => {
     const sent = welcome ? reach : 0;
+    // They land in Customer Data right away, each with the standard card. SMS consent is
+    // recorded only when the welcome went by text with consent confirmed.
+    addCustomers(
+      ready.map((r) => ({
+        name: r.name,
+        phone: r.phone ?? "",
+        email: r.email ?? "",
+        birthday: r.birthday ?? "—",
+        coins: r.coins,
+        lastVisit: "—",
+        visits: 0,
+        joined: "Today",
+        smsOptIn: welcome && consent && channel === "sms" && !!r.phone,
+        source: "import" as const,
+        spend12m: 0,
+      }))
+    );
     setImports((list) => [
       { id: `imp_${Date.now()}`, fileName: file!.name, date: "Today", rows: ready.length, matched: 0, welcomeChannel: channel, welcomeSent: sent, justNow: true },
       ...list,
@@ -201,7 +221,7 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
             </View>
           </Card>
 
-          <Section title="What comes across">
+          <Section title="What comes across" help={CARRY_HELP}>
             <View className="flex-row justify-between">
               {CARRIED.map((c, i) => (
                 <View key={c.label} className="items-center w-[19%]">
@@ -212,9 +232,6 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
                 </View>
               ))}
             </View>
-            <Text className="text-xs text-textMuted mt-4 leading-4">
-              Past visits and redemptions stay behind. Anyone already a member is skipped, so their coins don't change.
-            </Text>
           </Section>
         </>
       ) : (
@@ -288,7 +305,11 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
                 className="mb-4"
               />
               {list.length === 0 ? (
-                <Text className="text-sm text-textMuted py-4">{view === "ready" ? "No rows can be imported yet." : "Nothing skipped. Every row is good to go."}</Text>
+                <EmptyState
+                  icon={view === "ready" ? "cloud-upload-outline" : "checkmark-done-outline"}
+                  title={view === "ready" ? "Nothing ready yet" : "Nothing skipped"}
+                  detail={view === "ready" ? "Fix the skipped rows, or check the column matching above." : "Every row is good to go."}
+                />
               ) : (
                 <ListCard>
                   {shown.map((r, i) =>
@@ -416,7 +437,7 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
         </>
       )}
 
-      <Section id="past" title="Past imports" count={imports.length}>
+      <Section title="Past imports" count={imports.length}>
         <ListCard>
           {imports.map((imp, i) => {
             const channelName = imp.welcomeChannel === "sms" ? "texts" : "emails";
@@ -477,6 +498,12 @@ const CARRIED: { label: string; icon: IconName }[] = [
 ];
 
 const STEPS = ["File", "Columns", "Review", "Welcome"];
+
+const CARRY_HELP: HelpItem[] = [
+  { title: "Comes across", text: "Name, phone, email, birthday and coin balance, matched from your file's columns." },
+  { title: "Stays behind", text: "Past visits and redemptions aren't imported." },
+  { title: "Already a member", text: "Anyone already in Sparkr is skipped, so their coins don't change." },
+];
 
 /** The four steps, floating over the band: done ones ticked, the current one filled. */
 function StepTracker({ step }: { step: number }) {

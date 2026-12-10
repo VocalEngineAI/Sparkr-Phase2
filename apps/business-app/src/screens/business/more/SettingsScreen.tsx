@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockBusiness } from "@sparkr/shared";
@@ -14,9 +14,11 @@ import {
   Section,
   SwitchRow,
   Text,
+  Chips,
 } from "../../../components/business/kit";
 import { BottomSheet } from "../../../components/business/BottomSheet";
 import Field from "../../../components/business/Field";
+import { PickerSheet } from "../../../components/business/Picker";
 import { useToast } from "../../../components/business/Toast";
 
 // Account info, notifications, language (multi-language like One-Tab), and integrations:
@@ -38,7 +40,9 @@ const ACCOUNT_FIELD: Record<AccountKey, { title: string; label: string; hint: st
   phone: { title: "Your phone", label: "Mobile number", hint: "(917) 555-0132", keyboard: "phone-pad" },
 };
 
-export default function SettingsScreen() {
+import type { MoreScreenProps } from "../../../navigation/businessTypes";
+
+export default function SettingsScreen({ navigation }: MoreScreenProps<"Settings">) {
   const toast = useToast();
   const [account, setAccount] = useState({ name: mockBusiness.ownerName, email: mockBusiness.ownerEmail, phone: mockBusiness.ownerPhone });
   const [editing, setEditing] = useState<AccountKey | null>(null);
@@ -106,6 +110,25 @@ export default function SettingsScreen() {
     marketing: false,
   });
   const [lang, setLang] = useState<(typeof LANGUAGES)[number][0]>("en");
+  const [google, setGoogle] = useState(true);
+  const [stripe, setStripe] = useState(true);
+  const [integration, setIntegration] = useState<"google" | "stripe" | null>(null);
+  const disconnect = (which: "google" | "stripe") =>
+    Alert.alert(
+      which === "google" ? "Disconnect Google?" : "Disconnect Stripe?",
+      which === "google" ? "Reviews, posts and performance stop syncing until you connect again. Nothing is deleted on Google." : "Voucher, gift card and ticket sales can't pay out until you connect again.",
+      [
+        { text: "Keep", style: "cancel" },
+        {
+          text: "Disconnect",
+          style: "destructive",
+          onPress: () => {
+            (which === "google" ? setGoogle : setStripe)(false);
+            toast.info(which === "google" ? "Google disconnected" : "Stripe disconnected");
+          },
+        },
+      ]
+    );
   const toggle = (k: keyof typeof notif) => (v: boolean) => setNotif((n) => ({ ...n, [k]: v }));
 
   return (
@@ -131,20 +154,8 @@ export default function SettingsScreen() {
       </Section>
 
       <Section id="language" title="Language">
-        <View className="flex-row flex-wrap gap-2">
-          {LANGUAGES.map(([code, label]) => (
-            <Button
-              key={code}
-              variant={lang === code ? "default" : "outline"}
-              className="rounded-full"
-              size="sm"
-              onPress={() => setLang(code)}
-              accessibilityState={{ selected: lang === code }}
-            >
-              <Text>{label}</Text>
-            </Button>
-          ))}
-        </View>
+        <Chips options={LANGUAGES} value={lang} onChange={setLang} />
+        <Text className="text-xs text-textMuted mt-2">The app and your One-Tab page follow this language.</Text>
       </Section>
 
       <Section id="integrations" title="Integrations">
@@ -153,15 +164,15 @@ export default function SettingsScreen() {
             icon="logo-google"
             title="Google Business Profile"
             subtitle="1 location · AI replies on"
-            right={<Badge label="Connected" tone="success" />}
-            onPress={() => notYet("Google connection", "Reconnect or change linked locations.")}
+            right={<Badge label={google ? "Connected" : "Not connected"} tone={google ? "success" : "neutral"} />}
+            onPress={() => setIntegration("google")}
           />
           <ListRow
             icon="card-outline"
             title="Stripe Connect"
             subtitle="Payouts for vouchers, gift cards and tickets"
-            right={<Badge label="Connected" tone="success" />}
-            onPress={() => notYet("Stripe Connect", "Opens your Stripe dashboard.")}
+            right={<Badge label={stripe ? "Connected" : "Not connected"} tone={stripe ? "success" : "neutral"} />}
+            onPress={() => setIntegration("stripe")}
             last
           />
         </ListCard>
@@ -237,6 +248,40 @@ export default function SettingsScreen() {
           <Field label="Confirm new password" secure value={pw.confirm} onChangeText={(v) => setPw((p) => ({ ...p, confirm: v }))} error={pwError} />
         </View>
       </BottomSheet>
+      {/* One integration's menu */}
+      <PickerSheet
+        visible={!!integration}
+        onClose={() => setIntegration(null)}
+        title={integration === "google" ? "Google Business Profile" : "Stripe Connect"}
+        options={
+          integration === "google"
+            ? google
+              ? [
+                  { key: "open", label: "Manage locations", icon: "storefront-outline" as const },
+                  { key: "disconnect", label: "Disconnect", icon: "unlink-outline" as const, destructive: true },
+                ]
+              : [{ key: "connect", label: "Connect Google", icon: "logo-google" as const }]
+            : stripe
+              ? [
+                  { key: "open", label: "Open Stripe dashboard", icon: "open-outline" as const },
+                  { key: "disconnect", label: "Disconnect", icon: "unlink-outline" as const, destructive: true },
+                ]
+              : [{ key: "connect", label: "Connect Stripe", icon: "card-outline" as const }]
+        }
+        onSelect={(k) => {
+          const which = integration;
+          setIntegration(null);
+          if (!which) return;
+          setTimeout(() => {
+            if (k === "disconnect") disconnect(which);
+            else if (k === "connect") {
+              (which === "google" ? setGoogle : setStripe)(true);
+              toast.success(which === "google" ? "Google connected" : "Stripe connected");
+            } else if (which === "google") navigation.getParent()?.navigate("Marketing", { screen: "Google", initial: false });
+            else notYet("Stripe dashboard", "Opens your Stripe dashboard in the browser.");
+          }, 250);
+        }}
+      />
     </Screen>
   );
 }

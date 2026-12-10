@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import type { GiftCardProduct, Voucher } from "@sparkr/shared";
+import type { Voucher } from "@sparkr/shared";
 import { BottomSheet } from "../BottomSheet";
 import Field from "../Field";
 import { Button, Card, Chips, money, Segmented, Text } from "../kit";
@@ -224,92 +224,3 @@ export function VoucherEditorSheet({
   );
 }
 
-const AMOUNTS = [25, 50, 75, 100, 150, 200, 250, 500];
-
-export function GiftCardSheet({
-  visible,
-  existing,
-  onClose,
-  onSave,
-}: {
-  visible: boolean;
-  /** Amounts already on sale, greyed out. */
-  existing: number[];
-  onClose: () => void;
-  onSave: (card: GiftCardProduct) => void;
-}) {
-  const [amount, setAmount] = useState<number | null>(null);
-  const [custom, setCustom] = useState("");
-  useEffect(() => {
-    if (visible) {
-      setAmount(null);
-      setCustom("");
-    }
-  }, [visible]);
-
-  const customNum = Number(custom.replace(/[^0-9]/g, ""));
-  const chosen = custom ? customNum : amount;
-  const taken = chosen !== null && existing.includes(chosen);
-  const valid = chosen !== null && chosen >= 5 && !taken;
-
-  return (
-    <BottomSheet
-      visible={visible}
-      onClose={onClose}
-      title="New gift card amount"
-      subtitle="Customers buy it in the app and send it to a friend."
-      footer={
-        <>
-          <Button variant="ghost" onPress={onClose}>
-            <Text>Cancel</Text>
-          </Button>
-          <Button className="px-6" disabled={!valid} onPress={() => valid && onSave({ id: `gc_new_${nextId++}`, amount: chosen!, sold: 0, revenue: 0, claimed: 0 })}>
-            <Text>Put on sale</Text>
-          </Button>
-        </>
-      }
-    >
-      <View className="pb-2">
-        <View className="flex-row flex-wrap gap-2">
-          {AMOUNTS.map((a) => {
-            const on = !custom && amount === a;
-            const has = existing.includes(a);
-            return (
-              <Button
-                key={a}
-                variant={on ? "default" : "secondary"}
-                className={cn("w-[22%] h-12", has && "opacity-40")}
-                disabled={has}
-                onPress={() => {
-                  setCustom("");
-                  setAmount(a);
-                }}
-                accessibilityState={{ selected: on, disabled: has }}
-              >
-                <Text className="font-bold">{money(a)}</Text>
-              </Button>
-            );
-          })}
-        </View>
-        <Field
-          className="mt-4"
-          label="Or a custom amount"
-          hint="e.g. 120"
-          prefix={<Text className="text-textMuted">$</Text>}
-          keyboardType="number-pad"
-          value={custom}
-          onChangeText={setCustom}
-          error={taken && custom ? "That amount is already on sale." : custom && customNum < 5 ? "Minimum $5." : null}
-        />
-        {chosen && valid ? (
-          <View className="flex-row items-center gap-2 mt-4">
-            <Ionicons name="card-outline" size={16} color={colors.primaryDeep} />
-            <Text className="text-sm text-textMuted flex-1">
-              You receive {money(chosen * (1 - VOUCHER_FEE), true)} per card after Sparkr's 5% fee. Spendable only in store at Tang Sushie.
-            </Text>
-          </View>
-        ) : null}
-      </View>
-    </BottomSheet>
-  );
-}

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
 import {
   mockApplicants,
   mockInfluencerDirectory,
@@ -11,6 +11,7 @@ import {
 } from "@sparkr/shared";
 import {
   Actions,
+  Avatar,
   Badge,
   Button,
   Card,
@@ -21,6 +22,7 @@ import {
   ListCard,
   ListRow,
   money,
+  OptionCard,
   PlatformIcon,
   PlatformRow,
   ProgressBar,
@@ -28,6 +30,7 @@ import {
   Section,
   Segmented,
   Text,
+  tileTone,
   useHeaderButton,
 } from "../../../components/business/kit";
 import { useToast } from "../../../components/business/Toast";
@@ -36,7 +39,7 @@ import { MessageSheet } from "../../../components/business/marketing/MessageShee
 import { PickerSheet } from "../../../components/business/Picker";
 import { useMarketing } from "../../../context/MarketingContext";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
-import { sparkrFeePct } from "./NewCampaignScreen";
+import { CampaignSheet, sparkrFeePct } from "../../../components/business/marketing/CampaignSheet";
 
 // Feature 1: create campaigns, review applications, hire influencers, review live posts.
 // Campaigns live in MarketingContext so the builder screen can add and edit them; posts to
@@ -51,7 +54,7 @@ const CHANGE_PRESETS = [
 type Profile = { kind: "applicant"; a: CampaignApplicant } | { kind: "directory"; i: InfluencerProfile };
 
 export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Campaigns">) {
-  const { campaigns, updateCampaign } = useMarketing();
+  const { campaigns, updateCampaign, removeCampaign } = useMarketing();
   const [status, setStatus] = useState<Campaign["status"]>("active");
   const [reviews, setReviews] = useState(mockPostReviews);
   const [applicants, setApplicants] = useState(mockApplicants);
@@ -60,7 +63,9 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
   const [inviting, setInviting] = useState<InfluencerProfile | null>(null); // directory influencer picking a campaign
   const toast = useToast();
 
-  useHeaderButton(navigation, { label: "New", icon: "add", onPress: () => navigation.navigate("NewCampaign") });
+  const [builder, setBuilder] = useState<{ open: boolean; campaignId?: string }>({ open: false });
+  const [menuFor, setMenuFor] = useState<Campaign | null>(null);
+  useHeaderButton(navigation, { label: "New", icon: "add", onPress: () => setBuilder({ open: true }) });
 
   const count = (s: Campaign["status"]) => campaigns.filter((c) => c.status === s).length;
   const shown = campaigns.filter((c) => c.status === status);
@@ -91,12 +96,34 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
     toast.success(`${a.handle} hired`, "They get a unique code to share with followers.");
   };
 
-  const decline = (a: CampaignApplicant) => {
-    setApplicants((list) => list.filter((x) => x.id !== a.id));
-    setProfile(null);
-    const c = campaigns.find((x) => x.title === a.campaignTitle);
-    if (c) updateCampaign(c.id, { applicants: Math.max(0, c.applicants - 1) });
-  };
+  const decline = (a: CampaignApplicant) =>
+    Alert.alert(`Decline ${a.handle}?`, "They're told the campaign isn't taking them this time. Their application is removed.", [
+      { text: "Keep", style: "cancel" },
+      {
+        text: "Decline",
+        style: "destructive",
+        onPress: () => {
+          setApplicants((list) => list.filter((x) => x.id !== a.id));
+          setProfile(null);
+          const c = campaigns.find((x) => x.title === a.campaignTitle);
+          if (c) updateCampaign(c.id, { applicants: Math.max(0, c.applicants - 1) });
+          toast.info(`${a.handle} declined`);
+        },
+      },
+    ]);
+
+  const remove = (c: Campaign) =>
+    Alert.alert(`Delete ${c.title}?`, c.status === "active" ? "Influencers can't apply any more. Anyone already hired keeps their booking. This can't be undone." : "The draft is removed. This can't be undone.", [
+      { text: "Keep", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => {
+          removeCampaign(c.id);
+          toast.info("Campaign deleted", `"${c.title}" is gone.`);
+        },
+      },
+    ]);
 
   const invite = (i: InfluencerProfile, campaignId: string) => {
     const c = campaigns.find((x) => x.id === campaignId);
@@ -134,18 +161,27 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
         />
         <View className="gap-3">
           {shown.length === 0 ? (
-            <EmptyState icon="megaphone-outline" title="Nothing here yet" />
+            <EmptyState
+              icon="megaphone-outline"
+              title={status === "active" ? "No campaigns running" : status === "draft" ? "No drafts" : "Nothing finished yet"}
+              detail={status === "completed" ? "Campaigns show up here once their last post is approved." : "Create one and verified influencers can apply."}
+              action={
+                status === "completed" ? undefined : (
+                  <Button className="px-5" onPress={() => setBuilder({ open: true })}>
+                    <Text>New campaign</Text>
+                  </Button>
+                )
+              }
+            />
           ) : (
-            shown.map((c) => (
-              <CampaignCard key={c.id} c={c} onPublish={() => publish(c.id)} onEdit={() => navigation.navigate("NewCampaign", { campaignId: c.id })} />
-            ))
+            shown.map((c) => <CampaignCard key={c.id} c={c} onPress={() => setMenuFor(c)} />)
           )}
         </View>
       </View>
 
       <Section id="reviews" title="Posts to review" count={reviews.length}>
         {reviews.length === 0 ? (
-          <Text className="text-sm text-textMuted">You're all caught up.</Text>
+          <EmptyState icon="checkmark-done-outline" title="You're all caught up" detail="New posts land here, with 7 days to review before they approve themselves." />
         ) : (
           <View className="gap-3">
             {reviews.map((r) => (
@@ -177,7 +213,7 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
 
       <Section id="applicants" title="Applicants" count={applicants.length}>
         {applicants.length === 0 ? (
-          <Text className="text-sm text-textMuted">No new applications.</Text>
+          <EmptyState icon="people-outline" title="No new applications" detail="Influencers who apply to an open campaign show up here." />
         ) : (
           <View className="gap-3">
             {applicants.map((a) => (
@@ -243,21 +279,45 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
         subtitle={openCampaigns.length ? "Which campaign should they apply to?" : "Publish a campaign with open slots first."}
         options={openCampaigns.map((c) => ({
           key: c.id,
-          label: c.title,
-          description: `${c.slotsTotal - c.slotsFilled} open slot${c.slotsTotal - c.slotsFilled === 1 ? "" : "s"} · ${c.type === "paid" ? "Paid" : "Barter"} · ${c.startDate} – ${c.endDate}`,
+          label: `${c.title} · ${c.slotsTotal - c.slotsFilled} open`,
           icon: "megaphone-outline" as const,
         }))}
         onSelect={(id) => inviting && invite(inviting, id)}
       />
+
+      {/* One campaign's menu */}
+      <PickerSheet
+        visible={!!menuFor}
+        onClose={() => setMenuFor(null)}
+        title={menuFor?.title ?? "Campaign"}
+        subtitle={menuFor ? `${menuFor.startDate} – ${menuFor.endDate} · ${menuFor.branch}` : undefined}
+        options={[
+          ...(menuFor?.status === "draft" ? [{ key: "publish", label: "Publish", icon: "paper-plane-outline" as const, tone: "success" as const }] : []),
+          ...(menuFor?.status !== "completed" ? [{ key: "edit", label: "Edit", icon: "create-outline" as const }] : []),
+          { key: "delete", label: "Delete", icon: "trash-outline" as const, destructive: true },
+        ]}
+        onSelect={(k) => {
+          const c = menuFor;
+          setMenuFor(null);
+          if (!c) return;
+          setTimeout(() => {
+            if (k === "publish") publish(c.id);
+            if (k === "edit") setBuilder({ open: true, campaignId: c.id });
+            if (k === "delete") remove(c);
+          }, 250);
+        }}
+      />
+      <CampaignSheet visible={builder.open} campaignId={builder.campaignId} onClose={() => setBuilder((b) => ({ ...b, open: false }))} />
     </Screen>
   );
 }
 
-function CampaignCard({ c, onPublish, onEdit }: { c: Campaign; onPublish: () => void; onEdit: () => void }) {
+/** One campaign. Tappable (the card rule): it opens the campaign's menu — publish, edit, delete. */
+function CampaignCard({ c, onPress }: { c: Campaign; onPress: () => void }) {
   const fee = sparkrFeePct(c.type, c.paymentPerInfluencer);
   const open = c.slotsTotal - c.slotsFilled;
   return (
-    <Card>
+    <OptionCard column onPress={onPress} accessibilityLabel={`${c.title}, ${c.status}, ${c.slotsFilled} of ${c.slotsTotal} slots hired`}>
       <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1">
           <Text className="font-bold text-base">{c.title}</Text>
@@ -297,23 +357,8 @@ function CampaignCard({ c, onPublish, onEdit }: { c: Campaign; onPublish: () => 
         {c.followerOffer ? <Text className="text-xs text-textMuted">Follower offer: {c.followerOffer}</Text> : null}
       </View>
 
-      {c.status === "draft" ? (
-        <Actions>
-          <Button variant="outline" size="sm" onPress={onEdit}>
-            <Text>Edit</Text>
-          </Button>
-          <Button size="sm" onPress={onPublish}>
-            <Text>Publish</Text>
-          </Button>
-        </Actions>
-      ) : c.status === "active" ? (
-        <Actions>
-          <Button variant="outline" size="sm" onPress={onEdit}>
-            <Text>Edit</Text>
-          </Button>
-        </Actions>
-      ) : null}
-    </Card>
+      {c.status === "draft" ? <Text className="text-xs text-primaryDeep font-semibold mt-3">Draft · tap to publish</Text> : null}
+    </OptionCard>
   );
 }
 
@@ -360,13 +405,14 @@ function FindInfluencers({ onOpen }: { onOpen: (i: InfluencerProfile) => void })
         <EmptyState icon="search-outline" title="No influencers match" detail="Try a different platform or follower range." />
       ) : (
         <ListCard>
+          {/* Just who they are, how big and where: category, location and past collabs are
+              on their profile, one tap away. */}
           {results.map((i, idx) => (
             <ListRow
               key={i.id}
-              title={i.handle}
-              subtitle={`${i.category} · ${i.location} · ${i.accounts
-                .map((a) => `${compact(a.followers)}`)
-                .join(" / ")} followers`}
+              tile={<Avatar name={i.name} size={40} tone={tileTone(idx)} />}
+              title={i.name}
+              subtitle={`${compact(i.accounts.reduce((n, a) => n + a.followers, 0))} followers`}
               right={<PlatformRow platforms={i.accounts.map((a) => a.platform)} />}
               onPress={() => onOpen(i)}
               last={idx === results.length - 1}

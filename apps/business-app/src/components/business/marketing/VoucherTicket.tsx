@@ -6,6 +6,7 @@ import { colors, radii, shadows } from "@sparkr/ui";
 import { BottomSheet } from "../BottomSheet";
 import { TextClassContext } from "../../ui/text";
 import { Button, mix, money, Text, TILE_TONES, toneColors } from "../kit";
+import type { HelpItem } from "../Help";
 
 // A voucher drawn as a two-sided coupon ticket. The front shows only what matters at a
 // glance: the value, what the customer pays (or "free") and the name. Tapping flips it
@@ -198,25 +199,10 @@ export function VoucherTicket({
   );
 }
 
-const HELP: { title: string; text: string }[] = [
+export const VOUCHER_HELP: HelpItem[] = [
   { title: "Flip a ticket", text: "Tap a voucher to turn it over for its validity, conditions and sales. Tap again to flip it back." },
   { title: "Edit or pause", text: "Both buttons are on the back of the ticket. A paused voucher fades and stops being offered until you resume it." },
   { title: "Delete", text: "Open Edit on the back of the ticket and use Delete at the bottom of the sheet." },
   { title: "New voucher", text: "Use New in the top-right corner. Paid vouchers are bought upfront; free ones are claimed and redeemed in store." },
 ];
 
-/** The "i" sheet beside the vouchers: how to flip, edit, pause, delete and add. */
-export function VoucherHelpSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  return (
-    <BottomSheet visible={visible} onClose={onClose} title="Vouchers" subtitle="How this section works">
-      <View className="pb-3">
-        {HELP.map((h, i) => (
-          <View key={h.title} className={`py-3.5${i > 0 ? " border-t border-border" : ""}`}>
-            <Text className="font-bold">{h.title}</Text>
-            <Text className="text-sm text-textMuted mt-0.5 leading-5">{h.text}</Text>
-          </View>
-        ))}
-      </View>
-    </BottomSheet>
-  );
-}

@@ -6,7 +6,7 @@ import { colors } from "@sparkr/ui";
 import { mockBusiness, type BusinessPost } from "@sparkr/shared";
 import { Avatar, Badge, Button, Card, compact, mix, Text, TILE_TONES, toneColors } from "../kit";
 import { samplePhoto, sampleReel } from "../../../lib/sampleMedia";
-import { MediaFrame } from "./MediaFrame";
+import { aspectFor, MediaFrame } from "./MediaFrame";
 
 // One post the way it reads in a feed, always the same shape: header (avatar, name, time),
 // the media, a stats row (views, likes, saves) with share, then the caption. The ⋯ menu
@@ -66,9 +66,11 @@ export function PostCard({
         onPress={onOpen}
         accessibilityLabel={reel ? "Play reel" : undefined}
       >
-        {/* Media renders through MediaFrame so the framing chosen in Adjust is what shows. Sample
-            posts use the bundled photos and clips; only media we can't show gets the gradient. */}
-        <MediaFrame uri={p.mediaUri} image={image} clip={clip} kind={p.kind} layout={p.layout}>
+        {/* Media renders through MediaFrame so the framing chosen in Adjust is what shows. Every
+            card is the same size: photos fill a square, reels a 4:5 frame, whatever shape the
+            original is. Sample posts use the bundled photos and clips; only media we can't show
+            gets the gradient. */}
+        <MediaFrame uri={p.mediaUri} image={image} clip={clip} kind={p.kind} layout={p.layout} aspect={aspectFor(p.kind)} fit="cover">
           {placeholder ? (
             <LinearGradient colors={[from, to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
           ) : null}

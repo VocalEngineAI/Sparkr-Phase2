@@ -60,7 +60,7 @@ export default function ChatScreen({ navigation, route }: InboxScreenProps<"Chat
         <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
       </Button>
 
-      <ScrollView ref={scroll} className="flex-1" contentContainerClassName="px-5 py-4 gap-2" keyboardShouldPersistTaps="handled">
+      <ScrollView overScrollMode="never" ref={scroll} className="flex-1" contentContainerClassName="px-5 py-4 gap-2" keyboardShouldPersistTaps="handled">
         {t.messages.map((m) => {
           const mine = m.from === "me";
           return (
@@ -75,7 +75,7 @@ export default function ChatScreen({ navigation, route }: InboxScreenProps<"Chat
       </ScrollView>
 
       <View className="border-t border-border bg-surface pt-2 pb-3">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="px-5 gap-2" keyboardShouldPersistTaps="handled">
+        <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="px-5 gap-2" keyboardShouldPersistTaps="handled">
           {QUICK_REPLIES.map((q) => (
             <Button key={q} variant="secondary" size="sm" onPress={() => send(q)}>
               <Text>{q}</Text>

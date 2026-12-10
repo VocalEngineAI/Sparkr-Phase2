@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { colors } from "@sparkr/ui";
 import { Pressable, View } from "react-native";
 import Svg, { Circle, Line, Path, Polyline, Rect, Text as SvgText } from "react-native-svg";
 import { Text } from "../../ui/text";
@@ -92,7 +93,7 @@ export function LineChart({
             {sel ? (
               <>
                 <Line x1={sel.x} x2={sel.x} y1={top - 4} y2={top + plotH} stroke={D.muted} strokeWidth={1} strokeDasharray="2 3" />
-                <Circle cx={sel.x} cy={sel.y} r={6} fill="#FFFFFF" stroke={color} strokeWidth={2.5} />
+                <Circle cx={sel.x} cy={sel.y} r={6} fill={colors.white} stroke={color} strokeWidth={2.5} />
                 <Callout x={sel.x} width={width} text={format(data[selected!])} color={color} />
               </>
             ) : (
@@ -146,7 +147,7 @@ function Callout({ x, width, text, color }: { x: number; width: number; text: st
   return (
     <>
       <Rect x={left} y={2} width={w} height={20} rx={10} fill={color} />
-      <SvgText x={left + w / 2} y={16} fontSize={11} fill="#FFFFFF" fontFamily="DMSans_600SemiBold" textAnchor="middle">
+      <SvgText x={left + w / 2} y={16} fontSize={11} fill={colors.white} fontFamily="DMSans_600SemiBold" textAnchor="middle">
         {text}
       </SvgText>
     </>

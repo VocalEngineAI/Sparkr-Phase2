@@ -31,6 +31,8 @@ export default function CreateAccountScreen({ navigation, route }: Props) {
 
   return (
     <AuthShell
+      title="Sign up"
+      subtitle={role === "business" ? "Business account" : "Influencer account"}
       onBack={() => navigation.goBack()}
       below={
         <>
@@ -42,11 +44,6 @@ export default function CreateAccountScreen({ navigation, route }: Props) {
         </>
       }
     >
-      <Text className="text-[26px] leading-[34px] font-bold text-center">Sign up</Text>
-      <Text className="text-sm text-textMuted text-center mt-1 mb-4">
-        {role === "business" ? "Business account" : "Influencer account"}
-      </Text>
-
       <IconField
         value={email}
         onChangeText={setEmail}

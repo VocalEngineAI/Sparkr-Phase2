@@ -3,33 +3,35 @@ import { View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, shadows } from "@sparkr/ui";
-import { mockBusiness, mockCustomers } from "@sparkr/shared";
 import { Avatar, EmptyState, ListCard, ListRow, money, Screen, Text, tileTone } from "../../../components/business/kit";
 import { CoinPill, CoinStack } from "../../../components/business/Coin";
 import { Input } from "../../../components/ui/input";
+import { useCustomers } from "../../../context/CustomersContext";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
+import { mockBusiness } from "@sparkr/shared";
 
 // Feature 10: every member in one list — joiners appear automatically, no manual entry. A
 // coin summary card floats over the band edge (coins members hold, what they're worth, the
 // biggest holder), then a search and the members, each with their coin balance. A member's
 // own visits and coin history are on their page. Messaging members is done by segment
-// (Marketing → SMS & Segments), not from here.
+// (Marketing → SMS), not from here.
 
 export default function CustomerDatabaseScreen({ navigation }: CustomersScreenProps<"CustomerDatabase">) {
+  const { customers, memberCount, coinsOutstanding } = useCustomers();
   const [query, setQuery] = useState("");
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return mockCustomers.filter((c) => !q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || c.phone.includes(q));
-  }, [query]);
+    return customers.filter((c) => !q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || c.phone.includes(q));
+  }, [customers, query]);
 
-  const topHolder = mockCustomers.reduce((best, c) => (c.coins > best.coins ? c : best), mockCustomers[0]);
-  const average = Math.round(mockBusiness.coinsOutstanding / mockBusiness.memberCount);
+  const topHolder = customers.reduce((best, c) => (c.coins > best.coins ? c : best), customers[0]);
+  const average = Math.round(coinsOutstanding / Math.max(1, memberCount));
 
   return (
     // The coin card floats over the band edge, like the Wallet's balance card.
     <Screen overlap>
-      <CoinSummary total={mockBusiness.coinsOutstanding} average={average} topName={topHolder.name} topCoins={topHolder.coins} />
+      <CoinSummary total={coinsOutstanding} average={average} topName={topHolder?.name ?? "–"} topCoins={topHolder?.coins ?? 0} />
 
       <View className="gap-3">
         <View>
@@ -40,7 +42,7 @@ export default function CustomerDatabaseScreen({ navigation }: CustomersScreenPr
         </View>
         {query.trim() ? (
           <Text className="text-xs text-textMuted">
-            {results.length} of {mockBusiness.memberCount.toLocaleString("en-US")} members
+            {results.length} of {memberCount.toLocaleString("en-US")} members
           </Text>
         ) : null}
       </View>
@@ -81,7 +83,7 @@ function CoinSummary({ total, average, topName, topCoins }: { total: number; ave
         <View className="flex-1">
           <Text className="text-xs text-white/85">Coins held by members</Text>
           <Text className="text-[32px] leading-10 font-extrabold text-white mt-0.5">{total.toLocaleString("en-US")}</Text>
-          <Text className="text-xs text-white/85">Worth {money(total)} at Tang Sushie</Text>
+          <Text className="text-xs text-white/85">Worth {money(total)} at {mockBusiness.name}</Text>
         </View>
         <CoinStack size={36} />
       </View>

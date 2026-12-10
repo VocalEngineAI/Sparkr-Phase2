@@ -21,6 +21,8 @@ import {
   SwitchRow,
   Text,
   useHeaderButton,
+  EmptyState,
+  Note,
 } from "../../../components/business/kit";
 import { BottomSheet } from "../../../components/business/BottomSheet";
 import Field from "../../../components/business/Field";
@@ -32,6 +34,7 @@ import { pickMedia } from "../../../lib/media";
 import { SAMPLE_PHOTOS } from "../../../lib/sampleMedia";
 import { cn } from "../../../lib/utils";
 import type { MoreScreenProps } from "../../../navigation/businessTypes";
+import type { HelpItem } from "../../../components/business/Help";
 
 // Customer-facing business profile (slide 38). The top card is the profile as customers see
 // it (cover, logo, name, category · rating); below it a strength meter lists what is
@@ -146,7 +149,6 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
   const [special, setSpecial] = useState<SpecialDraft | null>(null);
   const [specialDateOpen, setSpecialDateOpen] = useState(false);
   const [specialTimeFor, setSpecialTimeFor] = useState<"open" | "close" | null>(null);
-  const [offerHelp, setOfferHelp] = useState(false);
   const [photoFor, setPhotoFor] = useState<Photo | null>(null);
   const [timeFor, setTimeFor] = useState<{ day: string; edge: "open" | "close" } | null>(null);
   const [touched, setTouched] = useState(false);
@@ -228,7 +230,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
     const first = hours.find((h) => !h.closed);
     if (!first || !hoursLoc) return;
     updateLoc(hoursLoc.id, (l) => ({ hours: l.hours.map((h) => (h.closed ? h : { ...h, open: first.open, close: first.close })) }));
-    toast.show(`Every open day now ${first.open} – ${first.close}`, "neutral");
+    toast.info(`Every open day now ${first.open} – ${first.close}`);
   };
 
   // Special days (holiday closures, one-off hours) on the location being edited.
@@ -283,7 +285,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
           setLocations((list) => list.filter((l) => l.id !== loc.id));
           if (hoursLocId === loc.id) setHoursLocId(mainLoc?.id ?? "");
           setLocSheet({ open: false });
-          toast.show(`${loc.name} removed`, "neutral");
+          toast.info(`${loc.name} removed`);
         },
       },
     ]);
@@ -360,7 +362,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
 
       {/* Gallery */}
       <Section id="photos" title="Photos">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
+        <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
           <Button
             variant="ghost"
             className="h-[104px] w-[104px] flex-col gap-1 rounded-2xl p-0 bg-primaryTint active:bg-primaryTint active:opacity-80"
@@ -392,7 +394,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
 
       {/* Menu / price list — optional, one photo per page */}
       <Section id="menu" title={MENU_LABEL}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
+        <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
           {menu.length < MENU_PAGE_MAX ? (
             <Button
               variant="ghost"
@@ -448,11 +450,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
       <Section
         id="offer"
         title="What you offer"
-        action={
-          <Button variant="ghost" size="icon" className="w-8 h-8 -mr-1" onPress={() => setOfferHelp(true)} accessibilityLabel="What these are for">
-            <Ionicons name="information-circle-outline" size={22} color={colors.textMuted} />
-          </Button>
-        }
+        help={OFFER_HELP}
       >
         <View className="flex-row flex-wrap gap-2">
           {AMENITIES.map(([key, label, icon]) => {
@@ -518,7 +516,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
         action={<LinkButton label="Manage" onPress={() => navigation.getParent()?.navigate("Marketing", { screen: "Social", initial: false })} />}
       >
         {connectedSocials.length === 0 ? (
-          <Text className="text-sm text-textMuted">No accounts connected yet. Connect them on the Social media screen.</Text>
+          <EmptyState icon="share-social-outline" title="No accounts connected" detail="Connect them under Marketing → Social Media and they show here." />
         ) : (
           <ListCard>
             {connectedSocials.map((a, i) => (
@@ -600,7 +598,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
             ))}
           </View>
         ) : (
-          <Text className="text-sm text-textMuted py-2">None yet — add a holiday closure or a one-off late night.</Text>
+          <EmptyState icon="calendar-outline" title="No special hours" detail="Add a holiday closure or a one-off late night." />
         )}
         <Text className="text-xs text-textMuted mt-2">Special days override the weekly hours on that date.</Text>
       </Section>
@@ -620,7 +618,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
             />
           ))}
         </ListCard>
-        <Text className="text-xs text-textMuted mt-2">Customers see every location on your profile and the map. Campaigns and events are created per location.</Text>
+        <Note>Shown on your profile and the map. Campaigns and events are per location.</Note>
       </Section>
 
       <Button size="lg" onPress={save} disabled={!dirty}>
@@ -629,7 +627,6 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
       </Button>
 
       {/* Sheets */}
-      <OfferHelpSheet visible={offerHelp} onClose={() => setOfferHelp(false)} />
       <BottomSheet
         visible={customOpen}
         onClose={() => setCustomOpen(false)}
@@ -668,7 +665,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
         subtitle="How customers find you when they browse."
         options={[
           ...CATEGORIES.map((c) => ({ key: c as string, label: c })),
-          { key: CUSTOM_CATEGORY, label: "Something else", description: info.category && !isPresetCategory ? `Currently “${info.category}”` : "Type your own", icon: "create-outline" as const },
+          { key: CUSTOM_CATEGORY, label: info.category && !isPresetCategory ? `Something else · ${info.category}` : "Something else", icon: "create-outline" as const },
         ]}
         value={isPresetCategory ? info.category : info.category ? CUSTOM_CATEGORY : null}
         onSelect={(c) => {
@@ -785,19 +782,32 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
         onClose={() => setPhotoFor(null)}
         title="Photo"
         options={[
-          { key: "lead", label: "Make lead photo", description: "Shows first on your profile.", icon: "star-outline" as const },
-          { key: "cover", label: "Use as cover", description: "The wide photo at the top.", icon: "image-outline" as const },
+          { key: "lead", label: "Make lead photo", icon: "star-outline" as const },
+          { key: "cover", label: "Use as cover", icon: "image-outline" as const },
           { key: "remove", label: "Remove photo", icon: "trash-outline" as const, destructive: true },
         ]}
         onSelect={(k) => {
           const p = photoFor;
           setPhotoFor(null);
           if (!p) return;
-          if (k === "lead") setGallery((g) => [p, ...g.filter((x) => x.id !== p.id)]);
-          else if (k === "cover") {
+          if (k === "lead") {
+            setGallery((g) => [p, ...g.filter((x) => x.id !== p.id)]);
+            toast.success("Lead photo updated", "It shows first on your profile.");
+          } else if (k === "cover") {
             setCover(p.source);
-            toast.show("Cover updated", "neutral");
-          } else setGallery((g) => g.filter((x) => x.id !== p.id));
+            toast.success("Cover updated");
+          } else
+            Alert.alert("Remove this photo?", "It comes off your profile. The original stays on your phone.", [
+              { text: "Keep", style: "cancel" },
+              {
+                text: "Remove",
+                style: "destructive",
+                onPress: () => {
+                  setGallery((g) => g.filter((x) => x.id !== p.id));
+                  toast.info("Photo removed");
+                },
+              },
+            ]);
         }}
       />
 
@@ -806,19 +816,35 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
         onClose={() => setMenuFor(null)}
         title={menuFor ? `Page ${menu.findIndex((m) => m.id === menuFor.id) + 1}` : "Page"}
         options={[
-          { key: "first", label: "Move to front", description: "Becomes page 1.", icon: "arrow-up-outline" as const },
-          { key: "replace", label: "Replace photo", description: "Pick a new photo for this page.", icon: "camera-outline" as const },
+          { key: "first", label: "Move to front", icon: "arrow-up-outline" as const },
+          { key: "replace", label: "Replace photo", icon: "camera-outline" as const },
           { key: "remove", label: "Remove page", icon: "trash-outline" as const, destructive: true },
         ]}
         onSelect={async (k) => {
           const p = menuFor;
           setMenuFor(null);
           if (!p) return;
-          if (k === "first") setMenu((list) => [p, ...list.filter((x) => x.id !== p.id)]);
-          else if (k === "replace") {
+          if (k === "first") {
+            setMenu((list) => [p, ...list.filter((x) => x.id !== p.id)]);
+            toast.success("Moved to page 1");
+          } else if (k === "replace") {
             const m = await pickMedia();
-            if (m) setMenu((list) => list.map((x) => (x.id === p.id ? { ...x, source: { uri: m.uri } } : x)));
-          } else setMenu((list) => list.filter((x) => x.id !== p.id));
+            if (m) {
+              setMenu((list) => list.map((x) => (x.id === p.id ? { ...x, source: { uri: m.uri } } : x)));
+              toast.success("Page replaced");
+            }
+          } else
+            Alert.alert("Remove this menu page?", "Customers no longer see it on your profile.", [
+              { text: "Keep", style: "cancel" },
+              {
+                text: "Remove",
+                style: "destructive",
+                onPress: () => {
+                  setMenu((list) => list.filter((x) => x.id !== p.id));
+                  toast.info("Page removed");
+                },
+              },
+            ]);
         }}
       />
 
@@ -840,23 +866,9 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
 }
 
 // What the ⓘ next to "What you offer" explains.
-const OFFER_HELP: { title: string; text: string }[] = [
+const OFFER_HELP: HelpItem[] = [
   { title: "Shown on your profile", text: "Customers see these as badges on your page in the Sparkr app, under your name and rating, so they know before they visit." },
   { title: "They power the filters", text: "When customers browse Discover and the map they can filter by things like outdoor seating, reservations or wheelchair access. Only businesses that have ticked one show up for it." },
   { title: "Only tick what's true", text: "Pick everything you genuinely offer and nothing you don't — a wrong badge is the fastest way to a bad review." },
 ];
 
-function OfferHelpSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  return (
-    <BottomSheet visible={visible} onClose={onClose} title="What you offer" subtitle="How this section works">
-      <View className="pb-3">
-        {OFFER_HELP.map((h, i) => (
-          <View key={h.title} className={`py-3.5${i > 0 ? " border-t border-border" : ""}`}>
-            <Text className="font-bold">{h.title}</Text>
-            <Text className="text-sm text-textMuted mt-0.5 leading-5">{h.text}</Text>
-          </View>
-        ))}
-      </View>
-    </BottomSheet>
-  );
-}

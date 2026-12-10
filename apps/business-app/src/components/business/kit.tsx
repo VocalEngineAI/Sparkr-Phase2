@@ -10,11 +10,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle, Path, Polygon } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
-import { colors, shadows } from "@sparkr/ui";
+import { colors, radii, shadows } from "@sparkr/ui";
 import type { PerformanceHighlight, SocialPlatform } from "@sparkr/shared";
 import { Button } from "../ui/button";
 import { Text } from "../ui/text";
 import { cn } from "../../lib/utils";
+import { HelpButton, type HelpItem } from "./Help";
 
 export type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -302,6 +303,7 @@ export const Screen = React.forwardRef<ScrollViewInstance, ScreenProps>(function
     // band continuing; the cream page is painted well past the bottom (padding/negative
     // margin) for the same reason at the other end.
     <ScrollView
+      overScrollMode="never"
       ref={setScrollRef}
       className="flex-1"
       style={{ backgroundColor: band ? bandGradient(hub)[0] : colors.background }}
@@ -375,6 +377,8 @@ const JumpContext = React.createContext<JumpRegistry | null>(null);
 export function JumpChips({ links, active, onPress }: { links: JumpLink[]; active: string | null; onPress: (key: string) => void }) {
   return (
     <ScrollView
+      overScrollMode="never"
+      alwaysBounceHorizontal={false}
       horizontal
       showsHorizontalScrollIndicator={false}
       style={{ marginHorizontal: -GUTTER }}
@@ -446,6 +450,7 @@ export function Section({
   subtitle,
   count,
   action,
+  help,
   children,
 }: {
   /** Target for a `Screen` jump link with the same key. */
@@ -454,6 +459,8 @@ export function Section({
   subtitle?: string;
   count?: number;
   action?: React.ReactNode;
+  /** The ⓘ beside the title: titled paragraphs for anything that needs more than a `Note`. */
+  help?: HelpItem[];
   children: React.ReactNode;
 }) {
   const jump = React.useContext(JumpContext);
@@ -483,11 +490,25 @@ export function Section({
             </Text>
           ) : null}
         </View>
-        {action}
+        {action || help ? (
+          <View className="flex-row items-center gap-1">
+            {action}
+            {help ? <HelpButton title={title} items={help} /> : null}
+          </View>
+        ) : null}
       </View>
       {children}
     </View>
   );
+}
+
+/**
+ * The one-sentence explanation under a control or list, in small grey type. Anything longer
+ * goes behind a `Section` ⓘ (`help`); anything about Sparkr itself is an `InfoBanner` at the
+ * top of the screen.
+ */
+export function Note({ children, className, center }: { children: React.ReactNode; className?: string; center?: boolean }) {
+  return <Text className={cn("text-xs text-textMuted leading-4 mt-2", center && "text-center", className)}>{children}</Text>;
 }
 
 /** Text-style button for section headers ("See all", "Edit", …): small blue label. */
@@ -772,6 +793,8 @@ export function StatGrid({ items }: { items: { label: string; value: string; cha
 export function StatStrip({ items }: { items: PerformanceHighlight[] }) {
   return (
     <ScrollView
+      overScrollMode="never"
+      alwaysBounceHorizontal={false}
       horizontal
       showsHorizontalScrollIndicator={false}
       className="-mx-5"
@@ -938,7 +961,9 @@ export function ListRow({
     <Button
       variant="ghost"
       className={cn("h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-4 active:bg-surface active:opacity-80", !last && "mb-3")}
-      style={shadows.card}
+      // The Button's own pill rounding is set explicitly back to the card radius: `rounded-card`
+      // is a theme class tailwind-merge doesn't know, so it can't be relied on to win.
+      style={[shadows.card, { borderRadius: radii.card }]}
       onPress={onPress}
     >
       {body}
@@ -1054,6 +1079,8 @@ export function Chips<K extends string>({
 }) {
   return (
     <ScrollView
+      overScrollMode="never"
+      alwaysBounceHorizontal={false}
       horizontal
       showsHorizontalScrollIndicator={false}
       className="-mx-5"
@@ -1126,7 +1153,8 @@ export function OptionCard({
         selected ? "border-primaryDeep" : "border-transparent",
         className
       )}
-      style={flat ? style : style ? [shadows.card, style] : shadows.card}
+      // Same explicit card radius as the tappable ListRow: the Button base is a pill.
+      style={[flat ? null : shadows.card, { borderRadius: radii.card }, style ?? null]}
       {...props}
     >
       {children}
@@ -1216,13 +1244,50 @@ export function ActionCircle({
   );
 }
 
-export function EmptyState({ icon, title, detail }: { icon: IconName; title: string; detail?: string }) {
+/**
+ * Nothing here yet: a tinted glyph, a title, a line of detail and, when there is something the
+ * user can do about it, the one button that does it (`action`, usually a "Create …" `Button`).
+ */
+export function EmptyState({ icon, title, detail, action }: { icon: IconName; title: string; detail?: string; action?: React.ReactNode }) {
   return (
     <View className="items-center py-10 px-6">
       <IconCircle icon={icon} size={56} tone="primary" />
       <Text className="font-bold mt-3">{title}</Text>
       {detail ? <Text className="text-sm text-textMuted text-center mt-1">{detail}</Text> : null}
+      {action ? <View className="mt-5">{action}</View> : null}
     </View>
+  );
+}
+
+/** A figure with its unit beside it ("12 used", "$340 in sales"), for a card's numbers row. */
+export function Metric({ value, label }: { value: string; label: string }) {
+  return (
+    <View className="flex-row items-baseline mr-4">
+      <Text className="text-[15px] font-bold">{value}</Text>
+      <Text className="text-xs text-textMuted ml-1">{label}</Text>
+    </View>
+  );
+}
+
+/**
+ * The hub hero: three figures side by side, each a tinted circle over a number over a short
+ * label that may break onto two lines ("Reservations
+today"). Every hub uses this same card so
+ * the tabs read as one app.
+ */
+export function HubStats({ items }: { items: { label: string; value: string; icon: IconName; tone: Tone }[] }) {
+  return (
+    <Card>
+      <View className="flex-row justify-around">
+        {items.map((s) => (
+          <View key={s.label} className="items-center w-[31%]">
+            <IconCircle icon={s.icon} tone={s.tone} size={46} />
+            <Text className="text-sm font-bold mt-1.5">{s.value}</Text>
+            <Text className="text-[11px] leading-[15px] text-textMuted text-center">{s.label}</Text>
+          </View>
+        ))}
+      </View>
+    </Card>
   );
 }
 
@@ -1299,6 +1364,26 @@ export function useHeaderButton(
 }
 
 /** Row of action buttons, right-aligned (card footers). */
+/** A labelled block inside a sheet form: small caps label, the controls, then an error or hint line. */
+export function FieldGroup({ label, hint, error, children }: { label: string; hint?: string; error?: string | null; children: React.ReactNode }) {
+  return (
+    <View>
+      <Text className="text-xs font-semibold text-textMuted mb-2">{label.toUpperCase()}</Text>
+      {children}
+      {error ? <Text className="text-xs text-coral mt-2">{error}</Text> : hint ? <Text className="text-xs text-textMuted mt-2">{hint}</Text> : null}
+    </View>
+  );
+}
+
+/** A small grey pill that fills a form with a common value ("Weekdays", "Lunch 12–3"). */
+export function Preset({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Button size="sm" variant="secondary" className="h-8 px-3 rounded-full" onPress={onPress}>
+      <Text className="text-xs">{label}</Text>
+    </Button>
+  );
+}
+
 export function Actions({ children, className }: { children: React.ReactNode; className?: string }) {
   return <View className={cn("flex-row justify-end gap-2 mt-3", className)}>{children}</View>;
 }

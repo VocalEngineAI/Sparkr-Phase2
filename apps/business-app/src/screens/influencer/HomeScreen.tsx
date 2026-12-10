@@ -195,7 +195,7 @@ export default function InfluencerHomeScreen({ navigation }: InfluencerHomeProps
       ) : null}
 
       <Section title="Quick actions">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: GUTTER - 4, gap: 6 }}>
+        <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: GUTTER - 4, gap: 6 }}>
           {[
             { label: "Discover", icon: "compass" as IconName, open: () => go.discover(navigation) },
             { label: "Calendar", icon: "calendar" as IconName, open: () => go.calendar(navigation) },

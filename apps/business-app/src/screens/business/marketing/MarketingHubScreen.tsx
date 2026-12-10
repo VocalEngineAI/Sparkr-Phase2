@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
-import { mockDeals, mockPostReviews } from "@sparkr/shared";
-import { Card, FeatureCard, Screen, Text, tileTone, type IconName } from "../../../components/business/kit";
+import { mockDeals, mockPostReviews, mockSmsCredits } from "@sparkr/shared";
+import { FeatureCard, HubStats, Screen, tileTone, type IconName } from "../../../components/business/kit";
 import { useMarketing } from "../../../context/MarketingContext";
 import { useMemberPromotions } from "../../../context/MemberPromotionsContext";
 import { promoStatus } from "../../../components/business/promotions/common";
@@ -9,7 +9,7 @@ import type { MarketingScreenProps, MarketingStackParamList } from "../../../nav
 
 // Marketing: everything related to attracting and engaging customers (Features 1–8).
 const FEATURES: {
-  route: Exclude<keyof MarketingStackParamList, "MarketingHub" | "NewCampaign">;
+  route: Exclude<keyof MarketingStackParamList, "MarketingHub">;
   icon: IconName;
   title: string;
   description: string;
@@ -41,7 +41,7 @@ const FEATURES: {
   {
     route: "Messaging",
     icon: "chatbubbles",
-    title: "SMS & Segments",
+    title: "SMS",
     description: "Message everyone or chosen segments by SMS or picture message, with AI copy.",
   },
   {
@@ -76,24 +76,19 @@ export default function MarketingHubScreen({ navigation }: MarketingScreenProps<
   const { promos } = useMemberPromotions();
   const live =
     activeCampaigns + mockDeals.filter((d) => d.status === "live").length + promos.filter((p) => promoStatus(p) === "live").length;
+
+  // Three figures, like the Customers and Bookings hubs: what's live, what needs a look, what's left to send.
+  const stats = [
+    { label: "Live\nnow", value: String(live), icon: "megaphone" as IconName, tone: "primary" as const },
+    { label: "Posts\nto review", value: String(mockPostReviews.length), icon: "images" as IconName, tone: "warning" as const },
+    { label: "SMS\ncredits", value: mockSmsCredits.sms.toLocaleString("en-US"), icon: "chatbubble" as IconName, tone: "accent" as const },
+  ];
   return (
     <Screen
       hub
       title="Marketing"
       subtitle="Attract and engage customers"
-      hero={
-        <Card className="flex-row items-center">
-          <View className="flex-1">
-            <Text className="text-xs text-textMuted">Running right now</Text>
-            <Text className="text-[28px] leading-9 font-extrabold mt-0.5">{live}</Text>
-            <Text className="text-xs text-textMuted mt-0.5">campaigns, deals and member offers live</Text>
-          </View>
-          <View className="items-end">
-            <Text className="text-lg font-extrabold text-coral">{mockPostReviews.length}</Text>
-            <Text className="text-[11px] text-textMuted">posts to review</Text>
-          </View>
-        </Card>
-      }
+      hero={<HubStats items={stats} />}
     >
       <View>
         {FEATURES.map((f, i) => (

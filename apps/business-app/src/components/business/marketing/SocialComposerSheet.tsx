@@ -301,7 +301,7 @@ export function SocialComposerSheet({
               <GButton label={allOn ? "Clear" : "Select all"} variant="text" compact onPress={() => setPlatforms(allOn ? [] : connected)} />
             ) : null}
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingRight: 8 }}>
+          <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingRight: 8 }}>
             {accounts.map((a) => {
               const on = platforms.includes(a.platform);
               return (
@@ -347,7 +347,7 @@ export function SocialComposerSheet({
               </View>
             </View>
           ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+            <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
               <Button
                 variant="ghost"
                 className="h-[88px] w-[70px] flex-col gap-1 rounded-xl p-0 bg-primaryTint active:bg-primaryTint active:opacity-80"

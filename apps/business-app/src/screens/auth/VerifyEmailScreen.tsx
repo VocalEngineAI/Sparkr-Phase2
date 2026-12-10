@@ -7,6 +7,7 @@ import PrimaryButton from "../../components/auth/PrimaryButton";
 import { applyKey, CodeBoxes, NumberPad } from "../../components/auth/CodeEntry";
 import { LinkButton } from "../../components/business/kit";
 import { Text } from "../../components/ui/text";
+import { useToast } from "../../components/business/Toast";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "VerifyEmail">;
 
@@ -14,6 +15,7 @@ const CODE_LENGTH = 4;
 const RESEND_SECONDS = 30;
 
 export default function VerifyEmailScreen({ navigation, route }: Props) {
+  const toast = useToast();
   const { role, email, purpose = "signup" } = route.params;
   const [code, setCode] = useState("");
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
@@ -28,6 +30,7 @@ export default function VerifyEmailScreen({ navigation, route }: Props) {
   const resend = () => {
     setCode("");
     setSecondsLeft(RESEND_SECONDS);
+    toast.success("Code sent", `A new code is on its way to ${email}.`);
   };
 
   // Frontend-only: any complete code is accepted until the backend exists. Signing up

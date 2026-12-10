@@ -1,20 +1,18 @@
 import React from "react";
-import { Alert, Platform, View } from "react-native";
+import { Platform, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { shadows } from "@sparkr/ui";
 import { GoogleLogo } from "../GoogleLogo";
 import { Button } from "../ui/button";
 import { Text } from "../ui/text";
 import { cn } from "../../lib/utils";
+import { notYet } from "../business/kit";
 
 // Social sign-in is frontend-only for now: the buttons exist so the flow reads right, and
 // tapping one says so. Two white pills side by side (Google, Facebook) as in the sample;
 // Apple is added on iOS, where App Review expects it alongside other social logins.
 const ICON = 20;
 
-function notYet(label: string) {
-  Alert.alert(`Continue with ${label}`, "Social sign-in isn't connected yet.");
-}
 
 /** White pill with a brand mark and the provider's name. */
 export function SocialButton({ label, icon, className }: { label: string; icon: React.ReactNode; className?: string }) {
@@ -23,7 +21,7 @@ export function SocialButton({ label, icon, className }: { label: string; icon: 
       variant="ghost"
       className={cn("h-12 flex-1 bg-surface active:bg-surface active:opacity-80 gap-2.5", className)}
       style={shadows.card}
-      onPress={() => notYet(label)}
+      onPress={() => notYet(`Continue with ${label}`, "Social sign-in isn\'t connected yet.")}
       accessibilityLabel={`Continue with ${label}`}
     >
       {icon}

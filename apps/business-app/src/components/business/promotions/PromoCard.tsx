@@ -4,7 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import type { MemberPromotion } from "@sparkr/shared";
 import { colors, radii, shadows } from "@sparkr/ui";
-import { Button, money, Text, toneColors } from "../kit";
+import { Button, Metric, money, Text, toneColors } from "../kit";
 import { TextClassContext } from "../../ui/text";
 import { cn } from "../../../lib/utils";
 import { describeSchedule, KIND, offerHeadline, offerLine, promoStatus, STATUS_CHIP, whenLabel } from "./common";
@@ -12,8 +12,8 @@ import { describeSchedule, KIND, offerHeadline, offerLine, promoStatus, STATUS_C
 // One member offer, in the language of the Vouchers tickets and the Happy Hours deal cards:
 // a coloured slip on top (kind, status, the big headline and what members get), a perforation,
 // then a white body with the title, the on/off switch, when it runs, when members can use it
-// next, and its last-30-days numbers. Tapping the card opens the editor. `preview` drops the
-// controls (the editor's live preview).
+// next, and its last-30-days numbers. Tapping the card opens its menu (edit / delete).
+// `preview` drops the controls (the editor's live preview).
 
 const NOTCH = 18;
 
@@ -98,7 +98,7 @@ export function PromoCard({
                 value={p.active}
                 onValueChange={onToggle}
                 trackColor={{ false: colors.border, true: colors.primary }}
-                thumbColor="#FFFFFF"
+                thumbColor={colors.white}
                 ios_backgroundColor={colors.border}
                 accessibilityLabel={`${p.title} switched ${p.active ? "on" : "off"}`}
                 style={{ marginTop: -4 }}
@@ -144,7 +144,7 @@ export function PromoCard({
           // A short delay so a scroll that starts on the card never shows it as pressed.
           unstable_pressDelay={120}
           onPress={onPress}
-          accessibilityLabel={`${p.title}, ${kind.label}, ${chip.label.toLowerCase()}, edit`}
+          accessibilityLabel={`${p.title}, ${kind.label}, ${chip.label.toLowerCase()}`}
         >
           {card}
         </Button>
@@ -153,15 +153,6 @@ export function PromoCard({
         // would draw it at half opacity.
         <TextClassContext.Provider value="text-text">{card}</TextClassContext.Provider>
       )}
-    </View>
-  );
-}
-
-function Metric({ value, label }: { value: string; label: string }) {
-  return (
-    <View className="flex-row items-baseline mr-4">
-      <Text className="text-[15px] font-bold">{value}</Text>
-      <Text className="text-xs text-textMuted ml-1">{label}</Text>
     </View>
   );
 }

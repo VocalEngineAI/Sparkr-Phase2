@@ -241,6 +241,8 @@ export type Deal = {
   revenue: number;
   /** Daily analytics for the last 30 days, oldest first. Sums to the lifetime totals above. */
   history: DealDaily[];
+  /** Days left in a paid top spot in discovery, when the deal is sponsored. */
+  sponsoredDaysLeft?: number;
 };
 
 // --- Feature 8: Business posts ----------------------------------------------

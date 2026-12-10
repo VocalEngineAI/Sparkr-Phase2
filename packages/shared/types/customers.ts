@@ -17,6 +17,8 @@ export type Customer = {
   source: "app" | "nfc" | "import" | "influencer";
   /** Spend over the last 12 months. */
   spend12m: number;
+  /** Free text the business keeps on the member (allergies, preferences, how they heard). */
+  note?: string;
 };
 
 export type CustomerSegment = {
@@ -83,6 +85,9 @@ export type CoinLedgerEntry = {
   kind: "earn" | "redeem" | "expire";
   coins: number;
   bill?: number;
+  /** The day, "YYYY-MM-DD". */
+  date: string;
+  /** Clock time that day, e.g. "1:42 PM". */
   time: string;
 };
 

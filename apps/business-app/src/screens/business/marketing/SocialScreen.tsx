@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockBusiness, mockSocialAccounts, mockSocialPosts, type ScheduledSocialPost, type SocialAccount, type SocialPlatform } from "@sparkr/shared";
-import { bandGradient, Button, HeaderBand, HeaderPillButton, OVERSCROLL, Page, platformIconName, platformLabel, Segmented, Text } from "../../../components/business/kit";
+import { bandGradient, Button, HeaderBand, HeaderPillButton, OVERSCROLL, Page, platformIconName, platformLabel, Segmented, Text, EmptyState } from "../../../components/business/kit";
 import { G, GButton, GIconButton, GNotice, GText, Reveal } from "../../../components/business/google";
 import { BottomSheet } from "../../../components/business/BottomSheet";
 import { ContentPlanner, SocialPostCard, type ComposePrefill } from "../../../components/business/marketing/ContentPlanner";
@@ -75,8 +75,11 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
   // Actions
   const refresh = useCallback(() => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 900);
-  }, []);
+    setTimeout(() => {
+      setRefreshing(false);
+      toast.info("Up to date", "Your queue and performance are current.");
+    }, 900);
+  }, [toast]);
 
   const openComposer = (c: Omit<Composer, "open"> = {}) => setComposer({ open: true, ...c });
   const compose = ({ media, offset, time }: ComposePrefill) => openComposer({ media, schedule: offset !== undefined ? { offset, time } : undefined });
@@ -102,7 +105,7 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
         style: "destructive",
         onPress: () => {
           setPosts((list) => list.filter((x) => x.id !== p.id));
-          toast.show(p.status === "scheduled" ? "Post cancelled" : "Post removed", "neutral");
+          toast.info(p.status === "scheduled" ? "Post cancelled" : "Post removed");
         },
       },
     ]);
@@ -146,7 +149,7 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
           setAccounts((list) => list.map((a) => (a.platform === platform ? { ...a, connected: false, handle: undefined, followers: undefined } : a)));
           setDefaults((list) => list.filter((p) => p !== platform));
           if (profile === platform) setProfile("all");
-          toast.show(`${name} disconnected`, "neutral");
+          toast.info(`${name} disconnected`);
         },
       },
     ]);
@@ -155,7 +158,7 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
   const toggleDefault = (platform: SocialPlatform) => {
     const on = defaults.includes(platform);
     setDefaults((list) => (on ? list.filter((p) => p !== platform) : [...list, platform]));
-    toast.show(on ? `${platformLabel(platform)} removed from defaults` : `${platformLabel(platform)} added to defaults`, "neutral");
+    toast.info(on ? `${platformLabel(platform)} removed from defaults` : `${platformLabel(platform)} added to defaults`);
   };
 
   const openDefaults = () => {
@@ -192,6 +195,7 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
+        overScrollMode="never"
         ref={scrollRef}
         style={{ flex: 1, backgroundColor: bandGradient()[0] }}
         contentContainerStyle={{ flexGrow: 1 }}
@@ -202,7 +206,7 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
         <Page style={{ paddingBottom: bottomSpace + OVERSCROLL }}>
           {/* Band: profile switcher + tabs */}
           <HeaderBand>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingTop: 4 }}>
+            <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingTop: 4 }}>
               <ProfileChip label="All" selected={profile === "all"} onPress={() => tapProfile("all")}>
                 <View
                   style={{
@@ -267,14 +271,18 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
                   onChange={setQueue}
                 />
                 {groups.length === 0 ? (
-                  <View style={{ alignItems: "center", paddingVertical: 28, gap: 8 }}>
-                    <MaterialIcons name={queue === "scheduled" ? "event-busy" : "insights"} size={34} color={G.textSecondary} />
-                    <GText variant="body" color={G.textSecondary} style={{ textAlign: "center" }}>
-                      {queue === "scheduled" ? "Nothing scheduled" : "Nothing published"}
-                      {profile === "all" ? " yet." : ` to ${platformLabel(profile)} yet.`}
-                    </GText>
-                    {queue === "scheduled" ? <GButton label="Create post" icon="add" variant="tonal" compact onPress={() => openComposer()} /> : null}
-                  </View>
+                  <EmptyState
+                    icon={queue === "scheduled" ? "calendar-outline" : "stats-chart-outline"}
+                    title={queue === "scheduled" ? "Nothing scheduled" : "Nothing published yet"}
+                    detail={profile === "all" ? (queue === "scheduled" ? "Plan a post and it waits here until it goes out." : "Published posts and their performance show here.") : `Nothing ${queue === "scheduled" ? "planned for" : "published to"} ${platformLabel(profile)} yet.`}
+                    action={
+                      queue === "scheduled" ? (
+                        <Button className="px-5" onPress={() => openComposer()}>
+                          <Text>New post</Text>
+                        </Button>
+                      ) : undefined
+                    }
+                  />
                 ) : (
                   groups.map((g) => (
                     <View key={g.offset} style={{ gap: 10 }}>
@@ -318,11 +326,11 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
         options={
           actionFor?.status === "scheduled"
             ? [
-                { key: "now", label: "Post now", description: "Publish to every profile it's set for.", icon: "paper-plane-outline" as const },
-                { key: "move", label: "Move to another day", description: "Tap a new day on the calendar. Keeps the time.", icon: "calendar-outline" as const },
-                { key: "delete", label: "Cancel post", description: "It won't go out.", icon: "trash-outline" as const, destructive: true },
+                { key: "now", label: "Post now", icon: "paper-plane-outline" as const },
+                { key: "move", label: "Move to another day", icon: "calendar-outline" as const },
+                { key: "delete", label: "Cancel post", icon: "trash-outline" as const, destructive: true },
               ]
-            : [{ key: "delete", label: "Remove from Sparkr", description: "It stays live on each platform.", icon: "trash-outline" as const, destructive: true }]
+            : [{ key: "delete", label: "Remove from Sparkr", icon: "trash-outline" as const, destructive: true }]
         }
         onSelect={(k) => {
           const p = actionFor;
@@ -344,8 +352,7 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
         subtitle="Connect a profile to post and schedule to it."
         options={accounts.map((a) => ({
           key: a.platform,
-          label: platformLabel(a.platform),
-          description: a.connected ? `${a.handle ?? "Connected"}${defaults.includes(a.platform) ? " · posts by default" : ""}` : "Not connected · tap to connect",
+          label: a.connected ? `${platformLabel(a.platform)} · ${a.handle ?? "connected"}${defaults.includes(a.platform) ? " · default" : ""}` : `${platformLabel(a.platform)} · not connected`,
           icon: platformIconName(a.platform),
           tone: a.connected ? ("primary" as const) : ("neutral" as const),
         }))}
@@ -364,11 +371,11 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
         title={managing ? platformLabel(managing) : ""}
         subtitle={managed?.handle}
         options={[
-          { key: "post", label: `New post on ${managing ? platformLabel(managing) : ""}`, description: "Opens the editor with only this profile picked.", icon: "create-outline" as const },
+          { key: "post", label: "New post", icon: "create-outline" as const },
           managing && defaults.includes(managing)
-            ? { key: "default", label: "Remove from defaults", description: "New posts won't pick it automatically.", icon: "remove-circle-outline" as const }
-            : { key: "default", label: "Post here by default", description: "New posts pick it automatically.", icon: "checkmark-circle-outline" as const },
-          { key: "disconnect", label: "Disconnect", description: "Stop Sparkr posting to this profile.", icon: "unlink-outline" as const, destructive: true },
+            ? { key: "default", label: "Remove from defaults", icon: "remove-circle-outline" as const }
+            : { key: "default", label: "Post here by default", icon: "checkmark-circle-outline" as const },
+          { key: "disconnect", label: "Disconnect", icon: "unlink-outline" as const, destructive: true },
         ]}
         onSelect={(k) => {
           const p = managing;
@@ -427,8 +434,8 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
         onClose={() => setMenuOpen(false)}
         title="Social media"
         options={[
-          { key: "profiles", label: "Social profiles", description: `${connected.length} connected`, icon: "people-outline" },
-          { key: "defaults", label: "Default profiles", description: liveDefaults.map(platformLabel).join(", ") || "None", icon: "checkbox-outline" },
+          { key: "profiles", label: `Social profiles · ${connected.length} connected`, icon: "people-outline" },
+          { key: "defaults", label: `Default profiles · ${liveDefaults.map(platformLabel).join(", ") || "none"}`, icon: "checkbox-outline" },
           { key: "refresh", label: "Refresh", icon: "refresh-outline" },
         ]}
         onSelect={(k) => {

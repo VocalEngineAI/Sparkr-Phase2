@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { Deal, DealDaily, DealKind, DealTiming } from "@sparkr/shared";
-import { Button, OptionCard, Text } from "../kit";
+import { Button, FieldGroup, OptionCard, Preset, Text } from "../kit";
 import Field from "../Field";
 import { BottomSheet } from "../BottomSheet";
 import { cn } from "../../../lib/utils";
@@ -491,24 +491,6 @@ function ScheduleStep({
           {error ?? (timing ? describeTiming(timing) : "Set when the deal runs.")}
         </Text>
       </View>
-    </View>
-  );
-}
-
-function Preset({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Button size="sm" variant="secondary" className="h-8 rounded-full px-3" onPress={onPress}>
-      <Text className="text-xs">{label}</Text>
-    </Button>
-  );
-}
-
-function FieldGroup({ label, hint, error, children }: { label: string; hint?: string; error?: string | null; children: React.ReactNode }) {
-  return (
-    <View>
-      <Text className="text-xs font-semibold text-textMuted mb-1.5">{label.toUpperCase()}</Text>
-      {children}
-      {error ? <Text className="text-xs text-coral mt-1.5">{error}</Text> : hint ? <Text className="text-xs text-textMuted mt-1.5">{hint}</Text> : null}
     </View>
   );
 }

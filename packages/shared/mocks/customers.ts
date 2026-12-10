@@ -268,12 +268,19 @@ export const mockCoinSettings = {
   redeemedThisMonth: 1215,
 };
 
+// Ledger days are relative to today so the demo always has movements under Today / Yesterday.
+const dayIso = (daysAgo: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
 export const mockCoinLedger: CoinLedgerEntry[] = [
-  { id: "cl_1", customer: "Maya Rodriguez", kind: "earn", coins: 9, bill: 92, time: "12m ago" },
-  { id: "cl_2", customer: "Jordan Lee", kind: "redeem", coins: 20, bill: 64, time: "2h ago" },
-  { id: "cl_3", customer: "Priya Shah", kind: "earn", coins: 14, bill: 140, time: "3h ago" },
-  { id: "cl_4", customer: "Emily Chen", kind: "earn", coins: 6, bill: 58, time: "Yesterday" },
-  { id: "cl_5", customer: "Sofia Rossi", kind: "expire", coins: 8, time: "Yesterday" },
+  { id: "cl_1", customer: "Maya Rodriguez", kind: "earn", coins: 9, bill: 92, date: dayIso(0), time: "1:42 PM" },
+  { id: "cl_2", customer: "Jordan Lee", kind: "redeem", coins: 20, bill: 64, date: dayIso(0), time: "11:58 AM" },
+  { id: "cl_3", customer: "Priya Shah", kind: "earn", coins: 14, bill: 140, date: dayIso(0), time: "10:20 AM" },
+  { id: "cl_4", customer: "Emily Chen", kind: "earn", coins: 6, bill: 58, date: dayIso(1), time: "7:15 PM" },
+  { id: "cl_5", customer: "Sofia Rossi", kind: "expire", coins: 8, date: dayIso(1), time: "9:00 AM" },
 ];
 
 /**

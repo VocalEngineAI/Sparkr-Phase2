@@ -28,6 +28,8 @@ type WalletStore = {
   addMethod: (method: Omit<PaymentMethod, "id">) => void;
   setDefaultMethod: (id: string) => void;
   removeMethod: (id: string) => void;
+  /** Pay for something bought in the app (a sponsored spot, an SMS bundle). False when the balance is short. */
+  spend: (amount: number, title: string, kind?: WalletTransaction["kind"]) => boolean;
 };
 
 const WalletContext = createContext<WalletStore | null>(null);
@@ -94,6 +96,17 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     [invoice]
   );
 
+  const spend = useCallback(
+    (amount: number, title: string, kind: WalletTransaction["kind"] = "sponsored") => {
+      if (amount > balance) return false;
+      const id = `wt_new_${nextId++}`;
+      setTransactions((list) => [{ id, kind, title, amount: -amount, ...stamp(), invoice: invoice() }, ...list]);
+      setBalance((b) => b - amount);
+      return true;
+    },
+    [balance, invoice]
+  );
+
   const addMethod = useCallback((method: Omit<PaymentMethod, "id">) => {
     const created = { ...method, id: `pm_new_${nextId++}` };
     setMethods((list) => (created.isDefault ? [...list.map((m) => ({ ...m, isDefault: false })), created] : [...list, created]));
@@ -112,8 +125,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ balance, transactions, dues, methods, topUp, payDue, addMethod, setDefaultMethod, removeMethod }),
-    [balance, transactions, dues, methods, topUp, payDue, addMethod, setDefaultMethod, removeMethod]
+    () => ({ balance, transactions, dues, methods, topUp, payDue, spend, addMethod, setDefaultMethod, removeMethod }),
+    [balance, transactions, dues, methods, topUp, payDue, spend, addMethod, setDefaultMethod, removeMethod]
   );
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;

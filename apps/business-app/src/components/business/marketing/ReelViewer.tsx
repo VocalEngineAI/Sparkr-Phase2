@@ -27,11 +27,19 @@ export function ReelViewer({
   startIndex,
   visible,
   onClose,
+  onMenu,
+  onShare,
+  children,
 }: {
   reels: BusinessPost[];
   startIndex: number;
   visible: boolean;
   onClose: () => void;
+  /** The ⋯ menu for the reel on screen (edit, sponsor, delete), as on a photo post. */
+  onMenu?: (reel: BusinessPost) => void;
+  onShare?: (reel: BusinessPost) => void;
+  /** Sheets that act on the open reel stack inside this modal (iOS shows one modal tree at a time). */
+  children?: React.ReactNode;
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -88,6 +96,7 @@ export function ReelViewer({
       <StatusBar style="light" />
       <View style={{ flex: 1, backgroundColor: colors.text }}>
         <ScrollView
+          overScrollMode="never"
           ref={scrollRef}
           pagingEnabled
           showsVerticalScrollIndicator={false}
@@ -145,15 +154,36 @@ export function ReelViewer({
           ))}
         </ScrollView>
 
-        {/* Close and position, over everything */}
-        <View style={{ position: "absolute", top: insets.top + 8, left: 8, right: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        {/* Close, position, share and the menu, over everything */}
+        <View style={{ position: "absolute", top: insets.top + 8, left: 8, right: 8, flexDirection: "row", alignItems: "center" }}>
           <Button variant="ghost" size="icon" className="w-11 h-11 active:bg-white/15" onPress={onClose} accessibilityLabel="Close">
             <Ionicons name="close" size={28} color={colors.white} />
           </Button>
-          <Text className="text-white/85 text-xs font-semibold">
+          <Text className="text-white/85 text-xs font-semibold flex-1 text-center">
             {index + 1} / {reels.length}
           </Text>
+          {onShare ? (
+            <Button variant="ghost" size="icon" className="w-11 h-11 active:bg-white/15" onPress={() => onShare(current)} accessibilityLabel="Share reel">
+              <Ionicons name="share-outline" size={24} color={colors.white} />
+            </Button>
+          ) : null}
+          {onMenu ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="w-11 h-11 active:bg-white/15"
+              onPress={() => {
+                player.pause();
+                setPaused(true);
+                onMenu(current);
+              }}
+              accessibilityLabel="More options"
+            >
+              <Ionicons name="ellipsis-horizontal" size={24} color={colors.white} />
+            </Button>
+          ) : null}
         </View>
+        {children}
       </View>
     </Modal>
   );

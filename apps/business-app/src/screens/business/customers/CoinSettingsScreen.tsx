@@ -1,0 +1,70 @@
+import React, { useState } from "react";
+import { InfoBanner, Note, Screen, Section, Segmented, SwitchRow } from "../../../components/business/kit";
+import { PickerSheet, SelectField } from "../../../components/business/Picker";
+import { useCustomers } from "../../../context/CustomersContext";
+import type { CustomersScreenProps } from "../../../navigation/businessTypes";
+import { mockBusiness } from "@sparkr/shared";
+
+// How the coin programme works (Feature 14), set once and rarely touched: the reward rate the
+// counter awards at, how long coins last and whether members get a reminder, and the opt-in
+// for customer wallet top-ups (slide 36; packages come later). Opened from the Settings button
+// on Coins & Rewards, the same way Reservations opens its settings. Everything saves to the
+// Customers store, so the scanner and the ledger follow.
+
+const RATES = [5, 10, 15, 20];
+
+/** How long coins last, from the day they're earned. A year is the proposal's default. */
+const EXPIRY: { key: string; months: number; label: string; description: string }[] = [
+  { key: "3", months: 3, label: "3 months", description: "Keeps members coming back often; more coins go unused." },
+  { key: "6", months: 6, label: "6 months", description: "A middle ground for regulars." },
+  { key: "12", months: 12, label: "1 year", description: "Recommended. Long enough for occasional guests." },
+  { key: "18", months: 18, label: "18 months", description: "Generous; coins stay on your books longer." },
+  { key: "24", months: 24, label: "2 years", description: "Rarely expire; most coins get spent first." },
+];
+const expiryLabel = (m: number) => EXPIRY.find((e) => e.months === m)?.label ?? `${m} months`;
+
+export default function CoinSettingsScreen(_: CustomersScreenProps<"CoinSettings">) {
+  const { coinSettings, updateCoinSettings } = useCustomers();
+  const { rewardRatePct: rate, expiryMonths, expiryReminder, topUpsEnabled } = coinSettings;
+  const [expiryOpen, setExpiryOpen] = useState(false);
+
+  return (
+    <Screen>
+      <InfoBanner text="Coins can't be bought with money, used at other businesses or refunded." />
+
+      <Section title="Reward rate">
+        <Segmented options={RATES.map((r) => [String(r), `${r}%`] as const)} value={String(rate)} onChange={(r) => updateCoinSettings({ rewardRatePct: Number(r) })} />
+        <Note>A $100 bill earns {rate} coins, worth ${rate}. Coins can pay part of a bill.</Note>
+      </Section>
+
+      <Section title="Expiry">
+        <SelectField label="Coins expire after" value={expiryLabel(expiryMonths)} onPress={() => setExpiryOpen(true)} />
+        <Note className="mb-1">Counted from the day each coin is earned.</Note>
+        <SwitchRow title="SMS expiry reminder" description="14 days before coins expire" value={expiryReminder} onValueChange={(v) => updateCoinSettings({ expiryReminder: v })} last />
+      </Section>
+
+      <Section title="Customer wallet top-ups">
+        <SwitchRow
+          title="Let members top up a wallet"
+          description={`Spent only at ${mockBusiness.name}; paid straight to you`}
+          value={topUpsEnabled}
+          onValueChange={(v) => updateCoinSettings({ topUpsEnabled: v })}
+          last
+        />
+      </Section>
+
+      <PickerSheet
+        visible={expiryOpen}
+        onClose={() => setExpiryOpen(false)}
+        title="Coins expire after"
+        subtitle="Counted from the day each coin is earned. Members are reminded by SMS first."
+        options={EXPIRY.map((e) => ({ key: e.key, label: e.label }))}
+        value={String(expiryMonths)}
+        onSelect={(k) => {
+          updateCoinSettings({ expiryMonths: Number(k) });
+          setExpiryOpen(false);
+        }}
+      />
+    </Screen>
+  );
+}

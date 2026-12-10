@@ -133,7 +133,7 @@ export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"Disc
         <>
           {featured.length ? (
             <Section title="Featured">
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5" style={{ marginBottom: -SHADOW_ROOM }} contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 12, paddingBottom: SHADOW_ROOM }}>
+              <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" style={{ marginBottom: -SHADOW_ROOM }} contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 12, paddingBottom: SHADOW_ROOM }}>
                 {featured.map((c) => (
                   <View key={c.id} style={{ width: featuredWidth }}>
                     <CampaignCard c={c} hideLocation onPress={() => detail(c)} onToggleSave={() => toggleSave(c.id)} />
