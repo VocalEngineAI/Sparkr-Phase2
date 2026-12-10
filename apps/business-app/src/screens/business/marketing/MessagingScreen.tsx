@@ -8,7 +8,6 @@ import {
   Card,
   compact,
   EmptyState,
-  InfoBanner,
   LinkButton,
   ListCard,
   ListRow,
@@ -113,8 +112,6 @@ export default function MessagingScreen({ navigation }: MarketingScreenProps<"Me
           ))}
         </View>
       </Card>
-
-      <InfoBanner text="Messages reach opted-in members only. An SMS costs about 1¢ and a picture message about 2¢, taken from your credits." />
 
       <Section title="Conversations" action={<LinkButton label="View all" onPress={() => setThread({ open: true, contact: null })} />}>
         {contacts.length ? (

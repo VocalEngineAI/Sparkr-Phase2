@@ -3,7 +3,7 @@ import { Alert, Image, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors } from "@sparkr/ui";
 import { mockBusiness } from "@sparkr/shared";
-import { Button, InfoBanner, LinkButton, ListCard, Screen, Section, SwitchRow, Text } from "../../../components/business/kit";
+import { Button, LinkButton, ListCard, Screen, Section, SwitchRow, Text } from "../../../components/business/kit";
 import MembershipCard, { CARD_COLORS, type CardColor, type CardFields } from "../../../components/business/MembershipCard";
 import { pickMedia } from "../../../lib/media";
 import { memberQrValue } from "../../../lib/memberQr";
@@ -53,8 +53,6 @@ export default function MembershipCardsScreen() {
 
   return (
     <Screen jumpLinks={[{ key: "preview", label: "Preview", icon: "card-outline" }, { key: "branding", label: "Branding", icon: "color-palette-outline" }, { key: "fields", label: "On the card", icon: "text-outline" }, { key: "join", label: "Join details", icon: "person-add-outline" }]}>
-      <InfoBanner text="Customers register once in Sparkr, so joining your membership is one tap and always free." />
-
       <Section id="preview" title="Preview">
         <MembershipCard
           businessName={mockBusiness.name}

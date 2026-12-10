@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Alert, View } from "react-native";
 import { type MemberPromotion, type MemberPromotionKind } from "@sparkr/shared";
 import { useCustomers } from "../../../context/CustomersContext";
-import { Button, EmptyState, InfoBanner, money, Screen, Segmented, StatGrid, Text, useHeaderButton, type IconName } from "../../../components/business/kit";
+import { Button, EmptyState, money, Screen, Segmented, StatGrid, Text, useHeaderButton, type IconName } from "../../../components/business/kit";
 import { PickerSheet } from "../../../components/business/Picker";
 import { useToast } from "../../../components/business/Toast";
 import { KIND, KINDS, promoStatus, type PromoStatus } from "../../../components/business/promotions/common";
@@ -96,14 +96,12 @@ export default function MemberPromotionsScreen({
 
   return (
     <Screen>
-      <InfoBanner text="Members see these offers on their card in the Sparkr app and use them in store by showing it. Creating offers is free." />
-
       <StatGrid
         items={[
           { label: "Running now", value: String(counts.live), tone: "success" },
           { label: "Members who see them", value: memberCount.toLocaleString("en-US"), hint: "All members" },
-          { label: "Times used", value: used.toLocaleString("en-US"), hint: "Last 30 days" },
-          { label: "Sales with offers", value: money(sales), hint: "Last 30 days" },
+          { label: "Times used", value: used.toLocaleString("en-US") },
+          { label: "Sales with offers", value: money(sales) },
         ]}
       />
 

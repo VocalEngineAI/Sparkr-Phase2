@@ -74,8 +74,6 @@ export default function ReservationSettingsScreen() {
 
   return (
     <Screen jumpLinks={[{ key: "capacity", label: "Capacity", icon: "people-outline" }, { key: "deposits", label: "Deposits", icon: "card-outline" }, { key: "cancellations", label: "Cancellations", icon: "close-circle-outline" }, { key: "special", label: "Special", icon: "sparkles-outline" }]}>
-      <InfoBanner text="Any Sparkr user can book a free slot without approval and gets a confirmation and an SMS reminder." />
-
       <Section id="capacity" title="Capacity">
         <ListCard>
           <Stepper label="Tables" value={s.tables} onChange={set("tables")} min={1} />

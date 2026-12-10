@@ -18,7 +18,6 @@ import {
   Chips,
   compact,
   EmptyState,
-  InfoBanner,
   ListCard,
   ListRow,
   money,
@@ -146,8 +145,6 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
 
   return (
     <Screen jumpLinks={[{ key: "reviews", label: "Posts to review", icon: "checkmark-done-outline" }, { key: "applicants", label: "Applicants", icon: "people-outline" }, { key: "find", label: "Find influencers", icon: "search-outline" }]}>
-      <InfoBanner text="Barter campaigns have no Sparkr fee. Cancelling or rescheduling is always free. Paid campaigns are paid from your wallet within 72 hours of approving a post." />
-
       <View>
         <Segmented
           options={[

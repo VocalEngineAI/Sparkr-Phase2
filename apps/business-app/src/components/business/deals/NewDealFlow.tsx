@@ -3,17 +3,24 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { Deal, DealDaily, DealKind, DealTiming } from "@sparkr/shared";
-import { Button, FieldGroup, OptionCard, Preset, Text } from "../kit";
+import { Button, DayPicker, FieldGroup, OptionCard, Preset, PresetRow, Text } from "../kit";
 import Field from "../Field";
 import { BottomSheet } from "../BottomSheet";
 import { cn } from "../../../lib/utils";
-import { DAY, DAY_SHORT, dealStatus, describeTiming, HOUR, isValidHM, parseDateTime, toDateInput, toTimeInput } from "../../../lib/dealTime";
+import { DAY, dealStatus, describeTiming, HOUR, isValidHM, parseDateTime, toDateInput, toTimeInput } from "../../../lib/dealTime";
 import { DealCard } from "./DealCard";
 import { D, KIND } from "./common";
 
 // New / edit deal flow: a type picker sheet, then a four-step editor (details → schedule →
 // rules → review). Everything is local state; `onSave` hands back a complete `Deal`.
 // Image upload isn't supported by the data model yet, so the details step has no image field.
+
+/** Common recurring windows, as [label, from, to] in the form's 24-hour "HH:MM". */
+const HOUR_PRESETS = [
+  ["4–6 PM", "16:00", "18:00"],
+  ["5–7 PM", "17:00", "19:00"],
+  ["9–11 PM", "21:00", "23:00"],
+] as const;
 
 // ---------------------------------------------------------------------------
 // Step 0: pick a type
@@ -369,6 +376,9 @@ function ScheduleStep({
     set("endTime", toTimeInput(ms));
   };
   const startMs = parseDateTime(form.startDate, form.startTime) ?? now;
+  // A preset lights up while the form holds exactly its date and time.
+  const isStart = (ms: number) => form.startDate === toDateInput(ms) && form.startTime === toTimeInput(ms);
+  const isEnd = (ms: number) => form.endDate === toDateInput(ms) && form.endTime === toTimeInput(ms);
   const tonight = new Date(now);
   tonight.setHours(17, 0, 0, 0);
   const tomorrowNoon = new Date(now + DAY);
@@ -385,9 +395,8 @@ function ScheduleStep({
             <Button
               key={m.key}
               size="sm"
-              variant={on ? "default" : "outline"}
+              variant={on ? "default" : "secondary"}
               className="flex-1 px-1 rounded-full"
-              style={on ? { backgroundColor: D.blue } : undefined}
               onPress={() => set("mode", m.key)}
               accessibilityState={{ selected: on }}
             >
@@ -402,59 +411,26 @@ function ScheduleStep({
       {form.mode === "recurring" ? (
         <>
           <FieldGroup label="Days">
-            <View className="flex-row gap-1.5">
-              {[1, 2, 3, 4, 5, 6, 0].map((d) => {
-                const on = form.days.includes(d);
-                return (
-                  <Button
-                    key={d}
-                    size="sm"
-                    variant={on ? "default" : "outline"}
-                    className="flex-1 px-0 rounded-full"
-                    style={on ? { backgroundColor: D.blue } : undefined}
-                    onPress={() => set("days", on ? form.days.filter((x) => x !== d) : [...form.days, d])}
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={DAY_SHORT[d]}
-                  >
-                    <Text className="text-xs">{DAY_SHORT[d].slice(0, 2)}</Text>
-                  </Button>
-                );
-              })}
-            </View>
-            <View className="flex-row gap-2 mt-2">
-              <Preset label="Weekdays" onPress={() => set("days", [1, 2, 3, 4, 5])} />
-              <Preset label="Weekends" onPress={() => set("days", [0, 6])} />
-              <Preset label="Every day" onPress={() => set("days", [0, 1, 2, 3, 4, 5, 6])} />
-            </View>
+            <DayPicker days={form.days} onChange={(days) => set("days", days)} />
           </FieldGroup>
           <FieldGroup label="Hours" hint="24-hour time.">
             <View className="flex-row items-center gap-2">
               <Field label="From" hint="16:00" className="flex-1" value={form.winStart} onChangeText={(v) => set("winStart", v)} keyboardType="numbers-and-punctuation" />
               <Field label="To" hint="18:00" className="flex-1" value={form.winEnd} onChangeText={(v) => set("winEnd", v)} keyboardType="numbers-and-punctuation" />
             </View>
-            <View className="flex-row gap-2 mt-2">
-              <Preset
-                label="4–6 PM"
-                onPress={() => {
-                  set("winStart", "16:00");
-                  set("winEnd", "18:00");
-                }}
-              />
-              <Preset
-                label="5–7 PM"
-                onPress={() => {
-                  set("winStart", "17:00");
-                  set("winEnd", "19:00");
-                }}
-              />
-              <Preset
-                label="9–11 PM"
-                onPress={() => {
-                  set("winStart", "21:00");
-                  set("winEnd", "23:00");
-                }}
-              />
-            </View>
+            <PresetRow className="mt-2">
+              {HOUR_PRESETS.map(([label, from, to]) => (
+                <Preset
+                  key={label}
+                  label={label}
+                  selected={form.winStart === from && form.winEnd === to}
+                  onPress={() => {
+                    set("winStart", from);
+                    set("winEnd", to);
+                  }}
+                />
+              ))}
+            </PresetRow>
           </FieldGroup>
         </>
       ) : (
@@ -463,11 +439,11 @@ function ScheduleStep({
             <Field label="Date" hint="2026-12-15" className="flex-[1.4]" value={form.startDate} onChangeText={(v) => set("startDate", v)} keyboardType="numbers-and-punctuation" />
             <Field label="Time" hint="17:00" className="flex-1" value={form.startTime} onChangeText={(v) => set("startTime", v)} keyboardType="numbers-and-punctuation" />
           </View>
-          <View className="flex-row gap-2 mt-2">
-            <Preset label="Now" onPress={() => setStart(now)} />
-            <Preset label="Tonight 5 PM" onPress={() => setStart(tonight.getTime())} />
-            <Preset label="Tomorrow noon" onPress={() => setStart(tomorrowNoon.getTime())} />
-          </View>
+          <PresetRow className="mt-2">
+            <Preset label="Now" selected={isStart(now)} onPress={() => setStart(now)} />
+            <Preset label="Tonight 5 PM" selected={isStart(tonight.getTime())} onPress={() => setStart(tonight.getTime())} />
+            <Preset label="Tomorrow noon" selected={isStart(tomorrowNoon.getTime())} onPress={() => setStart(tomorrowNoon.getTime())} />
+          </PresetRow>
         </FieldGroup>
       )}
 
@@ -477,12 +453,18 @@ function ScheduleStep({
             <Field label="Date" hint="2026-12-31" className="flex-[1.4]" value={form.endDate} onChangeText={(v) => set("endDate", v)} keyboardType="numbers-and-punctuation" />
             <Field label="Time" hint="23:59" className="flex-1" value={form.endTime} onChangeText={(v) => set("endTime", v)} keyboardType="numbers-and-punctuation" />
           </View>
-          <View className="flex-row flex-wrap gap-2 mt-2">
-            <Preset label="+2 hours" onPress={() => setEnd(startMs + 2 * HOUR)} />
-            <Preset label="Until midnight" onPress={() => setEnd(midnight.getTime())} />
-            <Preset label="+1 week" onPress={() => setEnd(startMs + 7 * DAY)} />
-            <Preset label="+2 weeks" onPress={() => setEnd(startMs + 14 * DAY)} />
-          </View>
+          <PresetRow className="mt-2">
+            {(
+              [
+                ["+2 hours", startMs + 2 * HOUR],
+                ["Until midnight", midnight.getTime()],
+                ["+1 week", startMs + 7 * DAY],
+                ["+2 weeks", startMs + 14 * DAY],
+              ] as const
+            ).map(([label, ms]) => (
+              <Preset key={label} label={label} selected={isEnd(ms)} onPress={() => setEnd(ms)} />
+            ))}
+          </PresetRow>
         </FieldGroup>
       ) : null}
 

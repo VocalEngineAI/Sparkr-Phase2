@@ -1375,12 +1375,66 @@ export function FieldGroup({ label, hint, error, children }: { label: string; hi
   );
 }
 
-/** A small grey pill that fills a form with a common value ("Weekdays", "Lunch 12–3"). */
-export function Preset({ label, onPress }: { label: string; onPress: () => void }) {
+/**
+ * A small pill that fills a form with a common value ("Weekdays", "Lunch 12–3", "3 days"), or
+ * picks one of a few short options. Light brand tint; solid brand blue while `selected` — pass
+ * whether the form currently holds its value, so a value typed or picked by hand that happens
+ * to match lights it up too. Lay several out with `PresetRow`.
+ */
+export function Preset({ label, onPress, selected = false }: { label: string; onPress: () => void; selected?: boolean }) {
   return (
-    <Button size="sm" variant="secondary" className="h-8 px-3 rounded-full" onPress={onPress}>
+    <Button size="sm" variant={selected ? "default" : "secondary"} className="h-8 px-3 rounded-full" onPress={onPress} accessibilityState={{ selected }}>
       <Text className="text-xs">{label}</Text>
     </Button>
+  );
+}
+
+/** A wrapping row of `Preset`s (never a sideways scroller, so every option is in view). */
+export function PresetRow({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <View className={cn("flex-row flex-wrap gap-2", className)}>{children}</View>;
+}
+
+const WEEK = [1, 2, 3, 4, 5, 6, 0] as const; // JS weekdays, Monday first
+const WEEKDAY_NAME = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_SETS = [
+  ["Weekdays", [1, 2, 3, 4, 5]],
+  ["Weekends", [6, 0]],
+  ["Every day", [1, 2, 3, 4, 5, 6, 0]],
+] as const;
+
+/**
+ * Days of the week (JS weekdays, 0 = Sun): seven circles, Monday first, with Weekdays /
+ * Weekends / Every day presets under them. A picked day is a soft grey, so the brand blue is
+ * left to the preset that matches.
+ */
+export function DayPicker({ days, onChange }: { days: number[]; onChange: (days: number[]) => void }) {
+  const same = (set: readonly number[]) => set.length === days.length && set.every((d) => days.includes(d));
+  return (
+    <View>
+      <View className="flex-row gap-1.5">
+        {WEEK.map((d) => {
+          const on = days.includes(d);
+          return (
+            <Button
+              key={d}
+              size="sm"
+              variant="outline"
+              className={cn("flex-1 px-0 rounded-full", on && "bg-muted border-textMuted/40")}
+              onPress={() => onChange(on ? days.filter((x) => x !== d) : [...days, d])}
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={WEEKDAY_NAME[d]}
+            >
+              <Text className={cn("text-xs", on ? "font-bold text-text" : "text-textMuted")}>{WEEKDAY_NAME[d].slice(0, 2)}</Text>
+            </Button>
+          );
+        })}
+      </View>
+      <PresetRow className="mt-2">
+        {DAY_SETS.map(([label, set]) => (
+          <Preset key={label} label={label} selected={same(set)} onPress={() => onChange([...set])} />
+        ))}
+      </PresetRow>
+    </View>
   );
 }
 

@@ -185,10 +185,7 @@ export function DealCard({
 
             <View className="flex-row items-center justify-between rounded-2xl px-4 py-3" style={{ backgroundColor: D.blueTint }}>
               <View>
-                <Text className="text-xs font-bold" style={{ color: D.blue }}>
-                  LAST 14 DAYS
-                </Text>
-                <Text className="text-base font-extrabold mt-0.5" style={{ color: D.ink, fontVariant: ["tabular-nums"] }}>
+                <Text className="text-base font-extrabold" style={{ color: D.ink, fontVariant: ["tabular-nums"] }}>
                   {fmtMetric("views", views14.reduce((a, b) => a + b, 0))} views
                 </Text>
                 <Text className="text-xs" style={{ color: D.muted }}>

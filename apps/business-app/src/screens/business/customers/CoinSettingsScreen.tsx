@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { InfoBanner, Note, Screen, Section, Segmented, SwitchRow } from "../../../components/business/kit";
+import { Note, Screen, Section, Segmented, SwitchRow } from "../../../components/business/kit";
 import { PickerSheet, SelectField } from "../../../components/business/Picker";
 import { useCustomers } from "../../../context/CustomersContext";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
@@ -30,8 +30,6 @@ export default function CoinSettingsScreen(_: CustomersScreenProps<"CoinSettings
 
   return (
     <Screen>
-      <InfoBanner text="Coins can't be bought with money, used at other businesses or refunded." />
-
       <Section title="Reward rate">
         <Segmented options={RATES.map((r) => [String(r), `${r}%`] as const)} value={String(rate)} onChange={(r) => updateCoinSettings({ rewardRatePct: Number(r) })} />
         <Note>A $100 bill earns {rate} coins, worth ${rate}. Coins can pay part of a bill.</Note>

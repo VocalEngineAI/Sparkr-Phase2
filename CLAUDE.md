@@ -144,7 +144,10 @@ first run — only do that if asked.
   rows & controls `ListRow`, `SwitchRow`, `Toggle`, `Segmented` (`onBand` for the teal band),
   `Chips`, `FeatureCard`, `ActionCircle`, `EmptyState`, `LinkButton`, `Actions`,
   `useHeaderButton`, and for sheet forms `FieldGroup` (small-caps label + controls + error/hint
-  line) and `Preset` (the small grey pill that fills a form); helpers `money`, `compact`, `initialsOf`, `toneColors`, `tileTone`,
+  line), `Preset` (the small pill that fills a form or picks one of a few short options: light
+  brand tint, solid brand blue while `selected`, i.e. while the form holds its value) laid out
+  in a wrapping `PresetRow` (not the scrolling `Chips`, which is for page filters), and
+  `DayPicker` (Mo–Su circles, picked days soft grey, plus Weekdays / Weekends / Every day); helpers `money`, `compact`, `initialsOf`, `toneColors`, `tileTone`,
   `notYet`. Tones are `primary | accent | warning | success | neutral` (teal / gold / coral /
   green / grey). `QrScanner.tsx` is the shared camera scanner (ticket entry + cashier coins).
   Everything tappable is the ui `Button` (pill; variants default / secondary / outline /
@@ -155,7 +158,7 @@ first run — only do that if asked.
   an inline affordance inside a field, and those say so in a comment. Icons come from `@expo/vector-icons` (Ionicons).
   Happy Hours & Deals is laid out like Member Promotions: `StatGrid`, status `Segmented`,
   one `deals/DealTicket` per deal (the PromoCard slip + perforation + body shape, coloured by
-  kind), tap → action menu (edit, quick stats, sponsor, delete); `DealCard` remains only as
+  kind), tap → action menu (edit, sponsor, delete); `DealCard` remains only as
   the editor's review preview.
   The Deals (`deals/common.ts` `D`) and Google (`google.tsx` `G`) sub-kits are palettes
   derived from the same theme tokens; don't put raw hex values in screens. Google-styled
@@ -178,8 +181,9 @@ first run — only do that if asked.
   (log out, cancel a booking, disconnect) and for `notYet` placeholders. Form validation
   errors stay inline under the field.
 - **Explaining things.** Three levels, nothing else: anything about Sparkr itself (fees, who
-  pays whom, what Sparkr tracks or approves) is one `InfoBanner` at the top of the screen, as
-  on Influencer Campaigns; a one-sentence tip sits under its control as a kit `Note` (small
+  pays whom, what's free, what Sparkr tracks or approves) goes on the **Terms & Conditions**
+  page (More → Settings → Legal, `more/TermsScreen.tsx`, one `Section` per feature), never as
+  a banner on the feature screen; a one-sentence tip sits under its control as a kit `Note` (small
   grey text); anything longer goes behind the ⓘ beside a section title, `Section`'s `help`
   prop (`HelpItem[]`, rendered by `components/business/Help.tsx` as a "How this section works"
   sheet of titled paragraphs). No other explanatory paragraphs, no banners mid-page, no

@@ -7,7 +7,6 @@ import {
   Badge,
   Button,
   Card,
-  InfoBanner,
   ListCard,
   ListRow,
   Note,
@@ -149,7 +148,6 @@ function SetupForm({ onSubmit }: { onSubmit: () => void }) {
 
   return (
     <Screen>
-      <InfoBanner text="One-Tab is a paid add-on. Sparkr approves your page within 5 business days, then mails your NFC tag." />
       <View className="gap-4">
         {field("name", "Business name")}
         {field("address", "Address")}

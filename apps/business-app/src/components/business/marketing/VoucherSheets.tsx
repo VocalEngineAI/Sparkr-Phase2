@@ -5,7 +5,7 @@ import { colors } from "@sparkr/ui";
 import type { Voucher } from "@sparkr/shared";
 import { BottomSheet } from "../BottomSheet";
 import Field from "../Field";
-import { Button, Card, Chips, money, Segmented, Text } from "../kit";
+import { Button, Card, money, Preset, PresetRow, Segmented, Text } from "../kit";
 import { cn } from "../../../lib/utils";
 
 // Feature 6 editors. A voucher is paid (customers buy it upfront, e.g. $125 of food for
@@ -190,13 +190,21 @@ export function VoucherEditorSheet({
 
         <View>
           <Text className="text-xs font-semibold text-textMuted mb-2">VALID FOR</Text>
-          <Chips options={VALIDITY} value={validity} onChange={setValidity} />
+          <PresetRow>
+            {VALIDITY.map(([k, label]) => (
+              <Preset key={k} label={label} selected={validity === k} onPress={() => setValidity(k)} />
+            ))}
+          </PresetRow>
           <Text className="text-xs text-textMuted mt-2">Counted from {kind === "paid" ? "purchase" : "when the member claims it"}.</Text>
         </View>
 
         <View>
           <Text className="text-xs font-semibold text-textMuted mb-2">WHEN IT CAN BE USED</Text>
-          <Chips options={WHEN} value={when} onChange={setWhen} />
+          <PresetRow>
+            {WHEN.map(([k, label]) => (
+              <Preset key={k} label={label} selected={when === k} onPress={() => setWhen(k)} />
+            ))}
+          </PresetRow>
         </View>
 
         <Field label="Other conditions" hint="e.g. not on Omakase Night, one per table" value={conditions} onChangeText={setConditions} helper="Optional. Shown to the customer before they buy." />

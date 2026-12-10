@@ -12,7 +12,7 @@ import { describeSchedule, KIND, offerHeadline, offerLine, promoStatus, STATUS_C
 // One member offer, in the language of the Vouchers tickets and the Happy Hours deal cards:
 // a coloured slip on top (kind, status, the big headline and what members get), a perforation,
 // then a white body with the title, the on/off switch, when it runs, when members can use it
-// next, and its last-30-days numbers. Tapping the card opens its menu (edit / delete).
+// next, and its usage numbers. Tapping the card opens its menu (edit / delete).
 // `preview` drops the controls (the editor's live preview).
 
 const NOTCH = 18;
@@ -125,7 +125,6 @@ export function PromoCard({
             <View className={cn("flex-row items-center mt-3 pt-3 border-t border-border")}>
               <Metric value={String(p.redemptions)} label="used" />
               <Metric value={money(p.revenue)} label="in sales" />
-              <Text className="text-[11px] text-textMuted ml-auto">Last 30 days</Text>
             </View>
           ) : null}
         </View>

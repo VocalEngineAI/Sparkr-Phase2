@@ -132,7 +132,7 @@ export default function SettingsScreen({ navigation }: MoreScreenProps<"Settings
   const toggle = (k: keyof typeof notif) => (v: boolean) => setNotif((n) => ({ ...n, [k]: v }));
 
   return (
-    <Screen jumpLinks={[{ key: "account", label: "Account", icon: "person-outline" }, { key: "notifications", label: "Notifications", icon: "notifications-outline" }, { key: "language", label: "Language", icon: "language-outline" }, { key: "integrations", label: "Integrations", icon: "extension-puzzle-outline" }]}>
+    <Screen jumpLinks={[{ key: "account", label: "Account", icon: "person-outline" }, { key: "notifications", label: "Notifications", icon: "notifications-outline" }, { key: "language", label: "Language", icon: "language-outline" }, { key: "integrations", label: "Integrations", icon: "extension-puzzle-outline" }, { key: "legal", label: "Legal", icon: "document-text-outline" }]}>
       <Section id="account" title="Account">
         <ListCard>
           <ListRow icon="person-outline" title={account.name} subtitle="Owner" onPress={() => openEdit("name")} />
@@ -180,6 +180,12 @@ export default function SettingsScreen({ navigation }: MoreScreenProps<"Settings
           <Ionicons name="shield-checkmark-outline" size={14} color={colors.textMuted} />
           <Text className="text-xs text-textMuted">Google connects securely by OAuth. Sparkr never sees your passwords.</Text>
         </View>
+      </Section>
+
+      <Section id="legal" title="Legal">
+        <ListCard>
+          <ListRow icon="document-text-outline" title="Terms & Conditions" subtitle="Fees, payments and how each feature works" onPress={() => navigation.navigate("Terms")} last />
+        </ListCard>
       </Section>
 
       {/* One-field edit for name / email / phone; a new email adds a code-check step */}

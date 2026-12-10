@@ -17,7 +17,6 @@ import {
   Text,
   EmptyState,
   IconTile,
-  InfoBanner,
   useHeaderButton,
   type IconName,
   type Tone,
@@ -128,8 +127,6 @@ export default function AnalyticsScreen({ navigation }: MarketingScreenProps<"An
         />
       }
     >
-      <InfoBanner text="Sparkr tracks visits and sales for its members only. Sales outside Sparkr don't count here." />
-
         <View>
           <View className="flex-row items-center justify-between">
             <Button

@@ -57,6 +57,7 @@ import OneTabScreen from "../screens/business/more/OneTabScreen";
 import BusinessProfileScreen from "../screens/business/more/BusinessProfileScreen";
 import SettingsScreen from "../screens/business/more/SettingsScreen";
 import HelpScreen from "../screens/business/more/HelpScreen";
+import TermsScreen from "../screens/business/more/TermsScreen";
 
 export type { BusinessTabParamList } from "./businessTypes";
 
@@ -141,6 +142,7 @@ function MoreStack() {
       <More.Screen name="BusinessProfile" component={BusinessProfileScreen} options={{ title: "Business Profile" }} />
       <More.Screen name="Settings" component={SettingsScreen} options={{ title: "Settings" }} />
       <More.Screen name="Help" component={HelpScreen} options={{ title: "Help & Support" }} />
+      <More.Screen name="Terms" component={TermsScreen} options={{ title: "Terms & Conditions" }} />
     </More.Navigator>
   );
 }

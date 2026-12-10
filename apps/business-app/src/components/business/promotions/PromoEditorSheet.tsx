@@ -5,7 +5,7 @@ import { BottomSheet } from "../BottomSheet";
 import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "../DateTimeSheets";
 import { SelectField } from "../Picker";
 import Field from "../Field";
-import { Button, FieldGroup, ListCard, Preset, Segmented, SwitchRow, Text } from "../kit";
+import { Button, DayPicker, FieldGroup, ListCard, Preset, PresetRow, Segmented, SwitchRow, Text } from "../kit";
 import { isValidHM } from "../../../lib/dealTime";
 import { fmtDate, KIND, OFFER_TYPES } from "./common";
 import { PromoCard } from "./PromoCard";
@@ -34,7 +34,6 @@ type Form = {
   notify: boolean;
 };
 
-const DAY_SHORT = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const iso = isoDate;
 
 // Lunar New Year moves; the rest are fixed dates. Next occurrence of each from today.
@@ -220,12 +219,12 @@ export function PromoEditorSheet({
                 <Button
                   key={o.key}
                   size="sm"
-                  variant={on ? "default" : "outline"}
+                  variant={on ? "default" : "secondary"}
                   className="h-9 px-4 rounded-full"
                   onPress={() => set("offerType", o.key)}
                   accessibilityState={{ selected: on }}
                 >
-                  <Text className={on ? "text-[13px]" : "text-[13px] text-textMuted"}>{o.label}</Text>
+                  <Text className="text-[13px]">{o.label}</Text>
                 </Button>
               );
             })}
@@ -266,28 +265,7 @@ export function PromoEditorSheet({
         <FieldGroup label="When it runs" error={tried ? errors.schedule : null}>
           {kind === "weekly" || kind === "time_specific" ? (
             <>
-              <View className="flex-row gap-1.5">
-                {[1, 2, 3, 4, 5, 6, 0].map((d) => {
-                  const on = form.days.includes(d);
-                  return (
-                    <Button
-                      key={d}
-                      size="sm"
-                      variant={on ? "default" : "outline"}
-                      className="flex-1 px-0 rounded-full"
-                      onPress={() => set("days", on ? form.days.filter((x) => x !== d) : [...form.days, d])}
-                      accessibilityState={{ selected: on }}
-                    >
-                      <Text className="text-xs">{DAY_SHORT[d]}</Text>
-                    </Button>
-                  );
-                })}
-              </View>
-              <View className="flex-row gap-2 mt-2">
-                <Preset label="Weekdays" onPress={() => set("days", [1, 2, 3, 4, 5])} />
-                <Preset label="Weekends" onPress={() => set("days", [0, 6])} />
-                <Preset label="Every day" onPress={() => set("days", [0, 1, 2, 3, 4, 5, 6])} />
-              </View>
+              <DayPicker days={form.days} onChange={(days) => set("days", days)} />
             </>
           ) : null}
 
@@ -315,21 +293,37 @@ export function PromoEditorSheet({
                 <SelectField label="From" className="flex-1" value={form.startTime ? formatMinutes(toMins(form.startTime)) : ""} onPress={() => setTimeFor("startTime")} />
                 <SelectField label="To" className="flex-1" value={form.endTime ? formatMinutes(toMins(form.endTime)) : ""} onPress={() => setTimeFor("endTime")} />
               </View>
-              <View className="flex-row gap-2 mt-2">
-                <Preset label="Lunch 12–3" onPress={() => (set("startTime", "12:00"), set("endTime", "15:00"))} />
-                <Preset label="Early 4–6" onPress={() => (set("startTime", "16:00"), set("endTime", "18:00"))} />
-                <Preset label="Dinner 5–10" onPress={() => (set("startTime", "17:00"), set("endTime", "22:00"))} />
-              </View>
+              <PresetRow className="mt-2">
+                {(
+                  [
+                    ["Lunch 12–3", "12:00", "15:00"],
+                    ["Early 4–6", "16:00", "18:00"],
+                    ["Dinner 5–10", "17:00", "22:00"],
+                  ] as const
+                ).map(([label, from, to]) => (
+                  <Preset
+                    key={label}
+                    label={label}
+                    selected={form.startTime === from && form.endTime === to}
+                    onPress={() => (set("startTime", from), set("endTime", to))}
+                  />
+                ))}
+              </PresetRow>
             </>
           ) : null}
 
           {kind === "holiday" ? (
             <>
-              <View className="flex-row flex-wrap gap-2">
+              <PresetRow>
                 {holidayPresets().map((h) => (
-                  <Preset key={h.label} label={`${h.label} · ${fmtDate(h.date)}`} onPress={() => (set("startDate", h.date), set("endDate", h.date))} />
+                  <Preset
+                    key={h.label}
+                    label={`${h.label} · ${fmtDate(h.date)}`}
+                    selected={form.startDate === h.date && form.endDate === h.date}
+                    onPress={() => (set("startDate", h.date), set("endDate", h.date))}
+                  />
                 ))}
-              </View>
+              </PresetRow>
               <View className="flex-row gap-3 mt-3">
                 <SelectField label="First day" className="flex-1" value={form.startDate ? formatDate(form.startDate) : ""} onPress={() => setDateFor("startDate")} />
                 <SelectField label="Last day" className="flex-1" value={form.endDate ? formatDate(form.endDate) : ""} onPress={() => setDateFor("endDate")} />

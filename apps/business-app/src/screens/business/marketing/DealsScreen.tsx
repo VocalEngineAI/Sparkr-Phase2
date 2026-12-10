@@ -1,13 +1,12 @@
 import React, { useMemo, useState } from "react";
 import { Alert, View } from "react-native";
 import { mockDeals, type Deal, type DealKind, type DealStatus } from "@sparkr/shared";
-import { Button, EmptyState, InfoBanner, money, Screen, Segmented, StatGrid, Text, useHeaderButton, type IconName } from "../../../components/business/kit";
+import { Button, EmptyState, money, Screen, Segmented, StatGrid, Text, useHeaderButton, type IconName } from "../../../components/business/kit";
 import { PickerSheet } from "../../../components/business/Picker";
 import { useToast } from "../../../components/business/Toast";
-import { AnalyticsSheet } from "../../../components/business/deals/AnalyticsSheet";
 import { DealTicket } from "../../../components/business/deals/DealTicket";
 import { DealEditorSheet, DealTypeSheet } from "../../../components/business/deals/NewDealFlow";
-import { dailySeries, sumSeries, type MetricKey } from "../../../components/business/deals/common";
+import { dailySeries, sumSeries } from "../../../components/business/deals/common";
 import { dealStatus, useNow } from "../../../lib/dealTime";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 import { useWallet } from "../../../context/WalletContext";
@@ -18,7 +17,7 @@ import { useWallet } from "../../../context/WalletContext";
 //
 // Laid out like Member Promotions: the numbers on top, Live / Scheduled / Ended tabs with
 // counts, one coloured ticket card per deal with its switch, New in the header → type picker →
-// editor sheet. Tapping a card opens its menu: edit, quick stats, sponsor a top spot, delete.
+// editor sheet. Tapping a card opens its menu: edit, sponsor a top spot, delete.
 // Screen state on sample data: statuses and countdowns derive from each deal's timing.
 
 const SPONSOR_PRICES = [
@@ -39,7 +38,6 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
   const [typeOpen, setTypeOpen] = useState(false);
   const [editor, setEditor] = useState<{ open: boolean; kind: DealKind; initial?: Deal }>({ open: false, kind: "happy_hour" });
   const [menuFor, setMenuFor] = useState<Deal | null>(null);
-  const [analytics, setAnalytics] = useState<{ open: boolean; dealId: string | null; metric: MetricKey }>({ open: false, dealId: null, metric: "views" });
   const [sponsoring, setSponsoring] = useState<Deal | null>(null);
 
   const toast = useToast();
@@ -127,14 +125,12 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
 
   return (
     <Screen>
-      <InfoBanner text="Posting deals is free. A sponsored top spot in discovery is paid from your wallet." />
-
       <StatGrid
         items={[
           { label: "Live now", value: String(counts.live), tone: "success" },
-          { label: "Views", value: views.toLocaleString("en-US"), hint: "Last 30 days" },
-          { label: "Redeemed", value: redemptions.toLocaleString("en-US"), hint: "Last 30 days" },
-          { label: "Sales with deals", value: money(revenue), hint: "Last 30 days" },
+          { label: "Views", value: views.toLocaleString("en-US") },
+          { label: "Redeemed", value: redemptions.toLocaleString("en-US") },
+          { label: "Sales with deals", value: money(revenue) },
         ]}
       />
 
@@ -177,7 +173,6 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
         subtitle={menuFor?.schedule}
         options={[
           { key: "edit", label: "Edit", icon: "create-outline" as const },
-          { key: "stats", label: "Quick stats", icon: "stats-chart-outline" as const },
           ...(menuFor && statusOf.get(menuFor.id) === "live" && !menuFor.sponsoredDaysLeft ? [{ key: "sponsor", label: "Sponsor a top spot", icon: "rocket-outline" as const, tone: "accent" as const }] : []),
           { key: "delete", label: "Delete", icon: "trash-outline" as const, destructive: true },
         ]}
@@ -188,7 +183,6 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
           // Let the menu close before the next sheet opens.
           setTimeout(() => {
             if (k === "edit") setEditor({ open: true, kind: d.kind, initial: d });
-            if (k === "stats") setAnalytics({ open: true, dealId: d.id, metric: "views" });
             if (k === "sponsor") setSponsoring(d);
             if (k === "delete") remove(d);
           }, 250);
@@ -212,13 +206,6 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
         subtitle="Rotate into the top spots of discovery. Paid from your wallet."
         options={SPONSOR_PRICES.map((p) => ({ key: String(p.days), label: `${p.days} ${p.days === 1 ? "day" : "days"} · ${money(p.price)}`, icon: "rocket-outline" as const, tone: "accent" as const }))}
         onSelect={(k) => sponsor(Number(k))}
-      />
-      <AnalyticsSheet
-        visible={analytics.open}
-        onClose={() => setAnalytics((a) => ({ ...a, open: false }))}
-        deals={deals}
-        focusDealId={analytics.dealId}
-        initialMetric={analytics.metric}
       />
     </Screen>
   );

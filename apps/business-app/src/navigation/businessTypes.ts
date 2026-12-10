@@ -50,6 +50,7 @@ export type MoreStackParamList = {
   BusinessProfile: undefined;
   Settings: undefined;
   Help: undefined;
+  Terms: undefined;
 };
 
 export type BusinessTabParamList = {

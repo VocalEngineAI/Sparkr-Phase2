@@ -4,7 +4,6 @@ import { type GiftCardProduct, type Voucher } from "@sparkr/shared";
 import {
   Button,
   Chips,
-  InfoBanner,
   money,
   Screen,
   Section,
@@ -99,7 +98,24 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
 
   return (
     <Screen scrollEnabled={!holding}>
-      <InfoBanner text="Customers pay in the app and the money goes straight to you through Stripe Connect. Sparkr takes 5% and never holds funds or handles refunds." />
+      {/* Stats for the tab that's showing, then the Vouchers / Gift cards switch. */}
+      <StatGrid
+        items={
+          tab === "vouchers"
+            ? [
+                { label: "Sold", value: String(sold) },
+                { label: "Redeemed", value: String(redeemed) },
+                { label: "Revenue", value: money(revenue) },
+                { label: "You receive", value: money(revenue * (1 - VOUCHER_FEE)), hint: "After 5% Sparkr fee" },
+              ]
+            : [
+                { label: "Sold", value: String(gcSold) },
+                { label: "Claimed", value: String(gcClaimed) },
+                { label: "Revenue", value: money(gcRevenue) },
+                { label: "You receive", value: money(gcRevenue * (1 - VOUCHER_FEE)), hint: "After 5% Sparkr fee" },
+              ]
+        }
+      />
 
       <Segmented
         options={[
@@ -112,14 +128,6 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
 
       {tab === "vouchers" ? (
         <>
-          <StatGrid
-            items={[
-              { label: "Sold", value: String(sold) },
-              { label: "Redeemed", value: String(redeemed) },
-              { label: "Revenue", value: money(revenue) },
-              { label: "You receive", value: money(revenue * (1 - VOUCHER_FEE)), hint: "After 5% Sparkr fee" },
-            ]}
-          />
           <Section title="Your vouchers" help={VOUCHER_HELP}>
             <View className="gap-3">
               {vouchers.map((v, i) => (
@@ -130,14 +138,6 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
         </>
       ) : (
         <>
-          <StatGrid
-            items={[
-              { label: "Sold", value: String(gcSold) },
-              { label: "Claimed", value: String(gcClaimed) },
-              { label: "Revenue", value: money(gcRevenue) },
-              { label: "You receive", value: money(gcRevenue * (1 - VOUCHER_FEE)), hint: "After 5% Sparkr fee" },
-            ]}
-          />
           <Section title="Your gift cards" help={GIFT_CARD_HELP}>
             <GiftCardCarousel cards={giftCards} onDelete={removeGiftCard} onHoldChange={setHolding} />
           </Section>
