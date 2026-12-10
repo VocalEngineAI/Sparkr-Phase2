@@ -1,9 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Alert, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@sparkr/ui";
 import { mockDeals, type Deal, type DealKind, type DealStatus } from "@sparkr/shared";
-import { Button, InfoBanner, money, Screen, Segmented, StatGrid, Text, useHeaderButton } from "../../../components/business/kit";
+import { Button, EmptyState, InfoBanner, money, Screen, Segmented, StatGrid, Text, useHeaderButton, type IconName } from "../../../components/business/kit";
 import { PickerSheet } from "../../../components/business/Picker";
 import { useToast } from "../../../components/business/Toast";
 import { AnalyticsSheet } from "../../../components/business/deals/AnalyticsSheet";
@@ -12,6 +10,7 @@ import { DealEditorSheet, DealTypeSheet } from "../../../components/business/dea
 import { dailySeries, sumSeries, type MetricKey } from "../../../components/business/deals/common";
 import { dealStatus, useNow } from "../../../lib/dealTime";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
+import { useWallet } from "../../../context/WalletContext";
 
 // Feature 7: happy hours, flash deals, secret menus and limited-time offers. Repeat daily or
 // run for set dates, set min spend / redemption limits / expiry, switch on or off. Free to
@@ -28,7 +27,7 @@ const SPONSOR_PRICES = [
   { days: 7, price: 25 },
 ];
 
-const EMPTY: Record<DealStatus, { icon: React.ComponentProps<typeof Ionicons>["name"]; title: string; detail: string }> = {
+const EMPTY: Record<DealStatus, { icon: IconName; title: string; detail: string }> = {
   live: { icon: "pricetags-outline", title: "No live deals yet", detail: "Create an offer and it shows on your profile, in discovery and on the map." },
   scheduled: { icon: "calendar-outline", title: "Nothing scheduled", detail: "Plan a deal for a future date and it waits here until it starts." },
   ended: { icon: "checkmark-done-outline", title: "No ended deals", detail: "Deals move here once their end date passes." },
@@ -44,6 +43,7 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
   const [sponsoring, setSponsoring] = useState<Deal | null>(null);
 
   const toast = useToast();
+  const { balance, spend } = useWallet();
   const now = useNow(30_000); // statuses re-derive as deals start and end
 
   useHeaderButton(navigation, { label: "New", icon: "add", onPress: () => setTypeOpen(true) });
@@ -106,7 +106,23 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
     setSponsoring(null);
     if (!d) return;
     const price = SPONSOR_PRICES.find((p) => p.days === days)?.price ?? 0;
-    toast.success(`${d.title} sponsored for ${days} ${days === 1 ? "day" : "days"}`, `${money(price)} paid from your wallet. It rotates into the top spots now.`);
+    const span = `${days} ${days === 1 ? "day" : "days"}`;
+    // Paid from the wallet (slide 46), confirmed like an SMS bundle; a short balance sends them to top up instead.
+    if (price > balance) {
+      toast.error("Top up your wallet", `Sponsoring for ${span} costs ${money(price)}. Your balance is ${money(balance)}.`);
+      return;
+    }
+    Alert.alert(`Sponsor ${d.title} for ${span}?`, `${money(price)} is paid from your business wallet. The deal rotates into the top spots right away.`, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: `Pay ${money(price)}`,
+        onPress: () => {
+          if (!spend(price, `Sponsored deal · ${d.title}`)) return;
+          setDeals((list) => list.map((x) => (x.id === d.id ? { ...x, sponsoredDaysLeft: days } : x)));
+          toast.success(`${d.title} sponsored for ${span}`, `${money(price)} paid from your wallet. It rotates into the top spots now.`);
+        },
+      },
+    ]);
   };
 
   return (
@@ -131,19 +147,18 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
       />
 
       {shown.length === 0 ? (
-        <View className="items-center px-6 py-8">
-          <View className="w-14 h-14 rounded-full bg-primaryTint items-center justify-center">
-            <Ionicons name={EMPTY[tab].icon} size={26} color={colors.primaryDeep} />
-          </View>
-          <Text className="text-base font-bold mt-3">{EMPTY[tab].title}</Text>
-          <Text className="text-sm text-textMuted text-center mt-1">{EMPTY[tab].detail}</Text>
-          {tab !== "ended" ? (
-            <Button className="mt-5 px-5" onPress={() => setTypeOpen(true)}>
-              <Ionicons name="add" size={18} color={colors.onPrimary} />
-              <Text>Create a deal</Text>
-            </Button>
-          ) : null}
-        </View>
+        <EmptyState
+          icon={EMPTY[tab].icon}
+          title={EMPTY[tab].title}
+          detail={EMPTY[tab].detail}
+          action={
+            tab === "ended" ? undefined : (
+              <Button className="px-5" onPress={() => setTypeOpen(true)}>
+                <Text>New deal</Text>
+              </Button>
+            )
+          }
+        />
       ) : (
         <View className="gap-4">
           {shown.map((d) => (
@@ -163,7 +178,7 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
         options={[
           { key: "edit", label: "Edit", icon: "create-outline" as const },
           { key: "stats", label: "Quick stats", icon: "stats-chart-outline" as const },
-          ...(menuFor && statusOf.get(menuFor.id) === "live" ? [{ key: "sponsor", label: "Sponsor a top spot", icon: "rocket-outline" as const, tone: "accent" as const }] : []),
+          ...(menuFor && statusOf.get(menuFor.id) === "live" && !menuFor.sponsoredDaysLeft ? [{ key: "sponsor", label: "Sponsor a top spot", icon: "rocket-outline" as const, tone: "accent" as const }] : []),
           { key: "delete", label: "Delete", icon: "trash-outline" as const, destructive: true },
         ]}
         onSelect={(k) => {

@@ -1,9 +1,9 @@
 import React, { useState } from "react";
-import { View } from "react-native";
-import { Button, InfoBanner, Screen, Section, SwitchRow, Text } from "../../../components/business/kit";
+import { InfoBanner, Screen, Section, Segmented, SwitchRow, Text } from "../../../components/business/kit";
 import { PickerSheet, SelectField } from "../../../components/business/Picker";
 import { useCustomers } from "../../../context/CustomersContext";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
+import { mockBusiness } from "@sparkr/shared";
 
 // How the coin programme works (Feature 14), set once and rarely touched: the reward rate the
 // counter awards at, how long coins last and whether members get a reminder, and the opt-in
@@ -31,20 +31,7 @@ export default function CoinSettingsScreen(_: CustomersScreenProps<"CoinSettings
   return (
     <Screen>
       <Section title="Reward rate">
-        <View className="flex-row gap-2">
-          {RATES.map((r) => (
-            <Button
-              key={r}
-              size="sm"
-              variant={rate === r ? "default" : "secondary"}
-              className="flex-1"
-              onPress={() => updateCoinSettings({ rewardRatePct: r })}
-              accessibilityState={{ selected: rate === r }}
-            >
-              <Text>{r}%</Text>
-            </Button>
-          ))}
-        </View>
+        <Segmented options={RATES.map((r) => [String(r), `${r}%`] as const)} value={String(rate)} onChange={(r) => updateCoinSettings({ rewardRatePct: Number(r) })} />
         <Text className="text-sm text-textMuted mt-3">
           A $100 purchase earns {rate} coins (${rate}). Coins can pay part of a bill, e.g. $20 in coins + $30 in money on a $50 bill.
         </Text>
@@ -59,7 +46,7 @@ export default function CoinSettingsScreen(_: CustomersScreenProps<"CoinSettings
       <Section title="Customer wallet top-ups">
         <SwitchRow
           title="Let members top up a wallet"
-          description="Balance can only be spent at Tang Sushie. Payment goes straight to you."
+          description={`Balance can only be spent at ${mockBusiness.name}. Payment goes straight to you.`}
           value={topUpsEnabled}
           onValueChange={(v) => updateCoinSettings({ topUpsEnabled: v })}
           last
@@ -73,7 +60,7 @@ export default function CoinSettingsScreen(_: CustomersScreenProps<"CoinSettings
         onClose={() => setExpiryOpen(false)}
         title="Coins expire after"
         subtitle="Counted from the day each coin is earned. Members are reminded by SMS first."
-        options={EXPIRY.map((e) => ({ key: e.key, label: e.label, description: e.description }))}
+        options={EXPIRY.map((e) => ({ key: e.key, label: e.label }))}
         value={String(expiryMonths)}
         onSelect={(k) => {
           updateCoinSettings({ expiryMonths: Number(k) });

@@ -61,6 +61,8 @@ export function PostViewer({
         {/* Only mounted while open so `initialScrollIndex` lands on the tapped post each time. */}
         {visible && posts.length ? (
           <FlatList
+            overScrollMode="never"
+            alwaysBounceHorizontal={false}
             key={`${startIndex}-${width}`}
             data={posts}
             horizontal
@@ -75,6 +77,7 @@ export function PostViewer({
             }}
             renderItem={({ item, index: i }) => (
               <ScrollView
+                overScrollMode="never"
                 style={{ width }}
                 contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: insets.bottom + 32 }}
                 showsVerticalScrollIndicator={false}

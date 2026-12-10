@@ -240,7 +240,7 @@ export function ToneSheet({
       }
     >
       {TONES.map((t) => (
-        <GChoiceRow key={t.key} title={t.label} subtitle={t.description} selected={picked === t.key} onPress={() => setPicked(t.key)} />
+        <GChoiceRow key={t.key} title={t.label} selected={picked === t.key} onPress={() => setPicked(t.key)} />
       ))}
       <View style={{ backgroundColor: G.surface, borderRadius: 14, padding: 12, marginTop: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 }}>

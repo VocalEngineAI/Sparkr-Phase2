@@ -79,6 +79,7 @@ export function BottomSheet({
             </View>
           )}
           <ScrollView
+            overScrollMode="never"
             ref={scroll}
             keyboardShouldPersistTaps="handled"
             onScroll={(e) => (offset.current = e.nativeEvent.contentOffset.y)}

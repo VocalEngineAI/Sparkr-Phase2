@@ -69,8 +69,9 @@ first run — only do that if asked.
 - **Navigation is React Navigation (bottom tabs), not Expo Router.** `apps/business-app/AGENTS.md`
   is the stock Expo template and says to use Expo Router in `src/app/` — ignore that part;
   its Expo-version warnings (check `expo` major in package.json, read versioned docs) still apply.
-- **Unbuilt screens** render `src/components/PlaceholderScreen.tsx` with an `upcoming`
-  list taken from `docs/10-frontend-phase-plan.md`; replace it when building the feature.
+- **Nothing is a placeholder screen any more**; the only unbuilt actions are `notYet()` calls
+  that name the flow (social sign-in, Stripe dashboard, notifications, card entry, support
+  channels), all of which need the backend.
 - **Styling** is NativeWind `className` using the token names from `packages/ui/theme.js`
   (`bg-primary`, `text-textMuted`, `bg-surface`, …). The layout language is the reference in
   `sample.jpeg` (repo root); the colours come from the Sparkr brand — the app tile's cyan →
@@ -136,10 +137,14 @@ first run — only do that if asked.
   `column` stacks, `pad` retunes padding) with `CheckCircle` for its trailing tick,
   `ListCard` (flat row group),
   `Badge`, `IconCircle`, `IconTile`, `Avatar`, `InfoBanner`, `ProgressBar`, `Dots`,
-  `Doodles`; stats `StatTile`, `StatGrid`, `StatStrip`, `ColorTile`, `BarChart`, `Trend`;
+  `Doodles`; stats `StatGrid`, `StatStrip`, `ColorTile`, `BarChart`, `Trend`, `Metric` (a
+  figure + unit for a card's numbers row), `HubStats` (the three-figure hero every hub and
+  Home open with); `EmptyState` takes an `action` (the one "New …" button) — never hand-roll
+  an empty block;
   rows & controls `ListRow`, `SwitchRow`, `Toggle`, `Segmented` (`onBand` for the teal band),
   `Chips`, `FeatureCard`, `ActionCircle`, `EmptyState`, `LinkButton`, `Actions`,
-  `useHeaderButton`; helpers `money`, `compact`, `initialsOf`, `toneColors`, `tileTone`,
+  `useHeaderButton`, and for sheet forms `FieldGroup` (small-caps label + controls + error/hint
+  line) and `Preset` (the small grey pill that fills a form); helpers `money`, `compact`, `initialsOf`, `toneColors`, `tileTone`,
   `notYet`. Tones are `primary | accent | warning | success | neutral` (teal / gold / coral /
   green / grey). `QrScanner.tsx` is the shared camera scanner (ticket entry + cashier coins).
   Everything tappable is the ui `Button` (pill; variants default / secondary / outline /
@@ -173,9 +178,16 @@ first run — only do that if asked.
   (log out, cancel a booking, disconnect) and for `notYet` placeholders. Form validation
   errors stay inline under the field.
 - **Marketing create/edit flows are built**: the campaign builder (`CampaignSheet`, pass
-  `campaignId` to edit; campaigns live in `context/MarketingContext.tsx`), vouchers / gift
-  cards, posts, social posts, SMS scheduling, influencer profiles and change requests are all
-  sheets in `components/business/marketing/`.
+  `campaignId` to edit), vouchers / gift cards, posts, social posts, SMS scheduling,
+  influencer profiles and change requests are all sheets in `components/business/marketing/`.
+  `context/MarketingContext.tsx` (mounted round the Marketing stack) holds what more than one
+  screen reads: `campaigns` (+ add / update / remove) and `vouchers` / `giftCards` (Vouchers &
+  Gift Cards edits them; a post links to a live voucher). `context/WalletContext.tsx` wraps
+  the whole business tab navigator: `balance`, `transactions`, `dues`, `methods`, `topUp`,
+  `payDue` and `spend(amount, title, kind?)`, which every in-app purchase goes through
+  (sponsored posts and deals, SMS bundles): check `price > balance` first and send them to top
+  up with `toast.error`, confirm with an `Alert` whose action reads `Pay $X`, then `spend` and
+  `toast.success`. The Wallet ledger shows the row by direction, so no per-kind icon is needed.
   Media picking goes through `lib/media.ts` (expo-image-picker); the Analytics report PDF
   and text share through `lib/report.ts` (expo-print + expo-sharing). Wizards elsewhere
   (phone bookings, member promotions, profile photos, settings) still call
@@ -193,7 +205,7 @@ first run — only do that if asked.
   `EventDetailScreen` opens on `HeroPoster` + title and pill jump links, with Scan tickets /
   Share (or Publish for a draft), then Sales, the first guests (View all → `EventGuestsScreen`:
   search, filter, check in by name), Location, promo codes (each a tappable card with an
-  edit / pause / delete menu) and influencer promotion (switch + commission subtitle,
+  edit / pause / delete menu) and influencer promotion (a bare `SwitchRow`, no description;
   approve / decline requests, approved codes with referrals). The header's **Manage** menu
   (`PickerSheet`) edits, exports a sales PDF (`lib/report.ts`), takes an unsold event off
   sale, cancels a published one (status `cancelled`, kept as a record) or deletes a draft.
@@ -212,7 +224,8 @@ first run — only do that if asked.
   Sparkr fields, and sorts every row into ready / already a member (named) / repeated / can't
   import; any row can be corrected in a sheet before importing, and the welcome-message
   switch asks for consent in an alert. **The Customers tab shares one store**,
-  `context/CustomersContext.tsx` (mounted round the Customers stack like Bookings): the member
+  `context/CustomersContext.tsx` (wraps the whole tab navigator, like the wallet, because Member
+  Promotions in Marketing reads the member count): the member
   list (imports land in it; a member's record is read-only on the business side),
   `coinSettings` (reward rate, expiry months, reminder, top-ups: the cashier scanner
   awards at this rate and `recordCoins` moves the balance, ledger, coin history and activity;
@@ -230,6 +243,10 @@ first run — only do that if asked.
   respect reduce-motion; they take `style` only, **never `className`**), `MembershipCard` /
   `Coin` (loyalty visuals; every member gets one standard brand-teal card),
   `map/MapPreview` (keyless Google Maps embed + "Open in Maps").
+- **Scrollers never glow.** Every `ScrollView` / `FlatList` sets `overScrollMode="never"` (the
+  Android edge glow is painted in the system accent colour and reads as a stray blue wash over
+  the band or a carousel), and horizontal ones add `alwaysBounceHorizontal={false}` so a strip
+  whose content fits doesn't bounce on iOS. Keep both on any new scroller.
 - **Platform splits** use the `.web.tsx` suffix (e.g. `map/MapFrame.tsx` uses WebView,
   `MapFrame.web.tsx` an iframe). Keep the web build working — `npm run web` is a supported target.
 - **Influencer side** (`screens/influencer/`, `components/influencer/`) is built from the same

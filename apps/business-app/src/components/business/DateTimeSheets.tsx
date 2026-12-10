@@ -165,7 +165,7 @@ function Column({
   return (
     <View className="flex-1">
       <Text className="text-xs font-medium text-textMuted text-center mb-2">{label || " "}</Text>
-      <ScrollView className="flex-1 rounded-2xl bg-muted" contentContainerClassName="p-1.5 gap-1" showsVerticalScrollIndicator={false} nestedScrollEnabled>
+      <ScrollView overScrollMode="never" className="flex-1 rounded-2xl bg-muted" contentContainerClassName="p-1.5 gap-1" showsVerticalScrollIndicator={false} nestedScrollEnabled>
         {items.map((v) => {
           const on = v === value;
           return (

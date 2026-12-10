@@ -82,7 +82,7 @@ export function CustomersProvider({ children }: { children: React.ReactNode }) {
     rewardRatePct: mockCoinSettings.rewardRatePct,
     expiryMonths: mockCoinSettings.expiryMonths,
     expiryReminder: mockCoinSettings.expiryReminder,
-    topUpsEnabled: true,
+    topUpsEnabled: false,
   });
   const [card, setCard] = useState<CardSetup>({
     fields: { name: true, birthday: true, coins: true, qr: true },

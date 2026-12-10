@@ -1,9 +1,9 @@
 import React, { createContext, useContext, useMemo, useState } from "react";
 import { mockMemberPromotions, type MemberPromotion } from "@sparkr/shared";
 
-// The business's member offers (Feature 13). Shared because the screen sits in two tabs,
-// Marketing and Customers, and both hubs count what's live: an offer made or switched off in
-// one shows in the other. Sample data until the backend exists.
+// The business's member offers (Feature 13). Shared because the Marketing hub counts what's
+// live while the Member Promotions screen edits the list, so a change in one shows in the
+// other at once. Sample data until the backend exists.
 
 type Ctx = {
   promos: MemberPromotion[];

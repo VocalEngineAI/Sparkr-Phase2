@@ -230,6 +230,8 @@ export function GiftCardCarousel({
   return (
     <View>
       <ScrollView
+        overScrollMode="never"
+        alwaysBounceHorizontal={false}
         horizontal
         scrollEnabled={!holding}
         showsHorizontalScrollIndicator={false}

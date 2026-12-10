@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Alert, View } from "react-native";
+import { Linking, Alert, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockBusiness, mockOneTab, type OneTabPage } from "@sparkr/shared";
@@ -17,12 +17,15 @@ import {
 } from "../../../components/business/kit";
 import Field from "../../../components/business/Field";
 import { cn } from "../../../lib/utils";
+import { useToast } from "../../../components/business/Toast";
+import type { MoreScreenProps } from "../../../navigation/businessTypes";
 
 // Feature 9: paid One-Tab add-on. Setup form in the app → admin approves within 5 business
 // days, sets the page up and mails the NFC tag → live (NFC tap opens it) → self-service
 // editing of info, photos, menus and links (Feature 15 NFC tags live here too).
 
-export default function OneTabScreen() {
+export default function OneTabScreen({ navigation }: MoreScreenProps<"OneTab">) {
+  const toast = useToast();
   const [page, setPage] = useState<OneTabPage>(mockOneTab);
 
   if (page.status === "not_started") return <SetupForm onSubmit={() => setPage({ ...page, status: "in_review" })} />;
@@ -40,7 +43,7 @@ export default function OneTabScreen() {
         </View>
         <Text className="text-sm mt-1 text-textMuted">{page.url}</Text>
         {live ? (
-          <Button variant="secondary" size="sm" className="self-start mt-3" onPress={() => notYet("Open page")}>
+          <Button variant="secondary" size="sm" className="self-start mt-3" onPress={() => Linking.openURL(page.url.startsWith("http") ? page.url : `https://${page.url}`).catch(() => toast.error("Couldn't open the page"))}>
             <Ionicons name="open-outline" size={15} color={colors.text} />
             <Text>View page</Text>
           </Button>
@@ -89,7 +92,8 @@ export default function OneTabScreen() {
               icon={icon}
               title={title}
               subtitle={subtitle}
-              onPress={live ? () => notYet(`Edit ${title.toLowerCase()}`, "Changes go live in near real time.") : undefined}
+              // The page is built from the business profile, so editing a section edits the profile.
+              onPress={live ? () => navigation.navigate("BusinessProfile") : undefined}
               chevron={live}
               last={i === arr.length - 1}
             />

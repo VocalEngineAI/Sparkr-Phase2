@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import { mockGiftCards, mockVouchers, type GiftCardProduct, type Voucher } from "@sparkr/shared";
+import { type GiftCardProduct, type Voucher } from "@sparkr/shared";
 import {
   Button,
   Chips,
@@ -22,11 +22,12 @@ import { VoucherHelpSheet, VoucherTicket } from "../../../components/business/ma
 import { useToast } from "../../../components/business/Toast";
 import { cn } from "../../../lib/utils";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
+import { useMarketing } from "../../../context/MarketingContext";
 
 // Feature 6: paid or free vouchers redeemed in store by members, and gift cards customers
 // buy for friends (shared by link, QR or code). Money goes to the business via Stripe
-// Connect; Sparkr takes a default 5% commission. Vouchers and gift card amounts are screen
-// state on sample data: new ones and edits update the lists here.
+// Connect; Sparkr takes a default 5% commission. Vouchers and gift card amounts live in the
+// Marketing store, so a post can link to a voucher made here.
 
 // Preset gift card amounts, as pills, plus a custom entry: the Wallet's top-up shape.
 const AMOUNTS = [25, 50, 100, 200];
@@ -34,8 +35,7 @@ const MIN_GIFT_CARD = 5;
 
 export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vouchers">) {
   const [tab, setTab] = useState<"vouchers" | "giftcards">("vouchers");
-  const [vouchers, setVouchers] = useState(mockVouchers);
-  const [giftCards, setGiftCards] = useState(mockGiftCards);
+  const { vouchers, setVouchers, giftCards, setGiftCards } = useMarketing();
   const [editor, setEditor] = useState<{ open: boolean; initial?: Voucher }>({ open: false });
   // Either a preset is picked, or the user types their own amount.
   const [preset, setPreset] = useState<number | null>(AMOUNTS[1]);

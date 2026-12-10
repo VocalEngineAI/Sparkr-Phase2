@@ -30,7 +30,7 @@ import CustomerDatabaseScreen from "../screens/business/customers/CustomerDataba
 import CustomerDetailScreen from "../screens/business/customers/CustomerDetailScreen";
 import ImportCustomersScreen from "../screens/business/customers/ImportCustomersScreen";
 import MembershipCardsScreen from "../screens/business/customers/MembershipCardsScreen";
-import MemberPromotionsScreen from "../screens/business/customers/MemberPromotionsScreen";
+import MemberPromotionsScreen from "../screens/business/marketing/MemberPromotionsScreen";
 import CoinsScreen from "../screens/business/customers/CoinsScreen";
 import CoinSettingsScreen from "../screens/business/customers/CoinSettingsScreen";
 import CoinScannerScreen from "../screens/business/customers/CoinScannerScreen";
@@ -85,7 +85,7 @@ function MarketingStack() {
         <Marketing.Screen name="Analytics" component={AnalyticsScreen} options={{ title: "Analytics & ROI" }} />
         <Marketing.Screen name="Google" component={GoogleScreen} options={{ title: "Google Management" }} />
         <Marketing.Screen name="Social" component={SocialScreen} options={{ title: "Social Media" }} />
-        <Marketing.Screen name="Messaging" component={MessagingScreen} options={{ title: "SMS" }} />
+        <Marketing.Screen name="Messaging" component={MessagingScreen} options={{ title: "SMS & Segments" }} />
         <Marketing.Screen name="Vouchers" component={VouchersScreen} options={{ title: "Vouchers & Gift Cards" }} />
         <Marketing.Screen name="Deals" component={DealsScreen} options={{ title: "Happy Hours & Deals" }} />
         <Marketing.Screen name="MemberPromotions" component={MemberPromotionsScreen} options={{ title: "Member Promotions" }} />
@@ -98,7 +98,6 @@ function MarketingStack() {
 const Customers = createNativeStackNavigator<CustomersStackParamList>();
 function CustomersStack() {
   return (
-    <CustomersProvider>
     <Customers.Navigator screenOptions={stackOptions}>
       <Customers.Screen name="CustomersHub" component={CustomersHubScreen} options={hub} />
       <Customers.Screen name="CustomerDatabase" component={CustomerDatabaseScreen} options={{ title: "Customer Data" }} />
@@ -111,7 +110,6 @@ function CustomersStack() {
       <Customers.Screen name="Segments" component={SegmentsScreen} options={{ title: "Segments" }} />
       <Customers.Screen name="SegmentDetail" component={SegmentDetailScreen} options={{ title: "Segment" }} />
     </Customers.Navigator>
-    </CustomersProvider>
   );
 }
 
@@ -200,9 +198,11 @@ const Tab = createBottomTabNavigator<BusinessTabParamList>();
 
 export default function BusinessTabNavigator() {
   return (
-    // The wallet wraps every tab: Home shows the balance, the Wallet screen moves it.
+    // Stores that more than one tab reads wrap the whole navigator: the wallet (Home shows the
+    // balance, Marketing spends from it), the customers (Member Promotions shows how many
+    // members see an offer) and the member offers (the Marketing hub counts what's live).
     <WalletProvider>
-      {/* Member offers live in both Marketing and Customers. */}
+      <CustomersProvider>
       <MemberPromotionsProvider>
       <Tab.Navigator
         screenOptions={({ route }) => ({
@@ -220,6 +220,7 @@ export default function BusinessTabNavigator() {
         <Tab.Screen name="More" component={MoreStack} />
       </Tab.Navigator>
       </MemberPromotionsProvider>
+      </CustomersProvider>
     </WalletProvider>
   );
 }

@@ -83,14 +83,13 @@ function CoinPanel({
   const redeemable = Math.min(member.coins, Math.floor(amount));
 
   const confirm = () => {
-    const msg =
-      mode === "earn"
-        ? `Add ${earned} coins to ${member.name}?`
-        : `Redeem ${redeemable} coins ($${redeemable}) from ${member.name}? They pay ${money(amount - redeemable, true)}.`;
-    Alert.alert("Confirm", msg, [
+    Alert.alert(
+      mode === "earn" ? `Add ${earned} coins to ${member.name}?` : `Redeem ${redeemable} coins from ${member.name}?`,
+      mode === "earn" ? `On a ${money(amount, true)} bill at ${rate}%.` : `Worth ${money(redeemable)} of the ${money(amount, true)} bill. They pay ${money(amount - redeemable, true)}.`,
+      [
       { text: "Cancel", style: "cancel" },
       {
-        text: "Confirm",
+        text: mode === "earn" ? "Add coins" : "Redeem",
         onPress: () => {
           onConfirm(mode, mode === "earn" ? earned : redeemable, amount);
           toast.success(mode === "earn" ? `${earned} coins added` : `${redeemable} coins redeemed`, member.name);
@@ -102,11 +101,9 @@ function CoinPanel({
 
   return (
     <Card className="p-5">
-      <View className="flex-row items-center justify-between">
-        <View>
-          <Text className="font-bold text-lg">{member.name}</Text>
-          <Text className="text-sm text-textMuted">{member.coins} coins available</Text>
-        </View>
+      <View>
+        <Text className="font-bold text-lg">{member.name}</Text>
+        <Text className="text-sm text-textMuted">{member.coins} coins available</Text>
       </View>
 
       <Segmented

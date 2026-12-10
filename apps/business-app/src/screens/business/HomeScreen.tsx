@@ -38,9 +38,11 @@ import {
   type IconName,
   type Tone,
   type JumpLink,
+  HubStats,
 } from "../../components/business/kit";
 import { useWallet } from "../../context/WalletContext";
 import { cn } from "../../lib/utils";
+import { useToast } from "../../components/business/Toast";
 import type { HomeScreenProps } from "../../navigation/businessTypes";
 
 type Nav = HomeScreenProps["navigation"];
@@ -74,11 +76,12 @@ const HOME_LINKS: JumpLink[] = [
   { key: "attention", label: "Attention", icon: "alert-circle-outline" },
   { key: "quick", label: "Quick actions", icon: "flash-outline" },
   { key: "performance", label: "Performance", icon: "stats-chart-outline" },
-  { key: "activity", label: "Activity", icon: "time-outline" },
   { key: "upcoming", label: "Coming up", icon: "calendar-outline" },
+  { key: "activity", label: "Activity", icon: "time-outline" },
 ];
 
 export default function HomeScreen({ navigation }: HomeScreenProps) {
+  const toast = useToast();
   const [dismissed, setDismissed] = useState(mockActionRequired);
   const { dues } = useWallet();
   // The campaign-payment nag clears itself once the payment has gone out of the wallet.
@@ -107,7 +110,17 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         <Section id="attention" title="Needs your attention" count={actions.length}>
           <View className="gap-3">
             {actions.map((item) => (
-              <ActionCard key={item.id} item={item} onDone={() => dismiss(item.id)} onOpen={() => openAction(item)} />
+              <ActionCard
+                key={item.id}
+                item={item}
+                onDone={() => dismiss(item.id)}
+                onAnswer={(arrived) => {
+                  dismiss(item.id);
+                  if (arrived) toast.success("Seated", item.title);
+                  else toast.info("Marked as no-show", "The slot is free again.");
+                }}
+                onOpen={() => openAction(item)}
+              />
             ))}
           </View>
         </Section>
@@ -181,41 +194,16 @@ function BalanceCard({ onTopUp }: { onTopUp: () => void }) {
   );
 }
 
+/** Today in three figures, the same card every hub opens with. */
 function OverviewCard() {
-  const stats: { label: string; value: string; icon: IconName; tone: Tone }[] = [
-    { label: "Members", value: mockBusiness.memberCount.toLocaleString("en-US"), icon: "people", tone: "primary" },
-    { label: "Check-ins", value: String(mockBusinessOverview.checkInsToday), icon: "location", tone: "accent" },
-    { label: "Bookings", value: String(mockBusinessOverview.reservationsToday), icon: "calendar", tone: "warning" },
-    { label: "Rating", value: mockBusiness.googleRating.toFixed(1), icon: "star", tone: "success" },
-  ];
-  const top = mockPerformanceHighlights[0];
-
   return (
-    <Card>
-      <View className="flex-row items-start justify-between">
-        <View>
-          <Text className="font-bold text-base">Today at {mockBusiness.name}</Text>
-          <Text className="text-xs text-textMuted mt-0.5">Live from your members and bookings</Text>
-        </View>
-        {top ? (
-          <Text className={cn("text-lg font-extrabold", (top.changePct ?? 0) >= 0 ? "text-green" : "text-coral")}>
-            {(top.changePct ?? 0) >= 0 ? "+" : ""}
-            {top.changePct}%
-          </Text>
-        ) : null}
-      </View>
-      <View className="flex-row justify-between mt-5">
-        {stats.map((s) => (
-          <View key={s.label} className="items-center w-[23%]">
-            <IconCircle icon={s.icon} tone={s.tone} size={50} />
-            <Text className="text-base font-bold mt-2">{s.value}</Text>
-            <Text className="text-[11px] text-textMuted" numberOfLines={1}>
-              {s.label}
-            </Text>
-          </View>
-        ))}
-      </View>
-    </Card>
+    <HubStats
+      items={[
+        { label: "Members", value: mockBusiness.memberCount.toLocaleString("en-US"), icon: "people", tone: "primary" },
+        { label: "Check-ins\ntoday", value: String(mockBusinessOverview.checkInsToday), icon: "location", tone: "accent" },
+        { label: "Bookings\ntoday", value: String(mockBusinessOverview.reservationsToday), icon: "calendar", tone: "warning" },
+      ]}
+    />
   );
 }
 
@@ -231,7 +219,7 @@ const ACTION_ICONS: Record<ActionRequiredItem["kind"], IconName> = {
   wallet_low: "wallet-outline",
 };
 
-function ActionCard({ item, onDone, onOpen }: { item: ActionRequiredItem; onDone: () => void; onOpen: () => void }) {
+function ActionCard({ item, onDone, onAnswer, onOpen }: { item: ActionRequiredItem; onDone: () => void; onAnswer?: (arrived: boolean) => void; onOpen: () => void }) {
   return (
     <Card>
       <View className="flex-row">
@@ -255,10 +243,10 @@ function ActionCard({ item, onDone, onOpen }: { item: ActionRequiredItem; onDone
         {item.kind === "arrival_check" ? (
           // Feature 16 arrival check: answer it right here.
           <>
-            <Button variant="outline" size="sm" onPress={onDone}>
+            <Button variant="outline" size="sm" onPress={() => (onAnswer ? onAnswer(false) : onDone())}>
               <Text>No-show</Text>
             </Button>
-            <Button size="sm" onPress={onDone}>
+            <Button size="sm" onPress={() => (onAnswer ? onAnswer(true) : onDone())}>
               <Text>Arrived</Text>
             </Button>
           </>
@@ -287,7 +275,7 @@ function QuickActions({ navigation }: { navigation: Nav }) {
   ];
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: GUTTER - 4, gap: 6 }}>
+    <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: GUTTER - 4, gap: 6 }}>
       {items.map((a, i) => (
         <View key={a.label} style={{ width: 72 }}>
           <ActionCircle icon={a.icon} label={a.label} tone={tileTone(i)} onPress={() => a.open(navigation)} />

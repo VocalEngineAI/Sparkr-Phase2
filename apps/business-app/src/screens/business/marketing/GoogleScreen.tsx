@@ -151,14 +151,18 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
   // Actions
   const refresh = useCallback(() => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 900);
-  }, []);
+    setTimeout(() => {
+      setRefreshing(false);
+      toast.info("Up to date", "Reviews, posts and performance are current.");
+    }, 900);
+  }, [toast]);
 
   const connect = async () => {
     setConnecting(true);
     await wait(1400); // OAuth hand-off goes here
     setConnecting(false);
     setConnected(true);
+    toast.success("Google connected", "Pick the locations to manage.");
     setLocationsOpen(true);
   };
 
@@ -170,7 +174,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
         style: "destructive",
         onPress: () => {
           setConnected(false);
-          toast.show("Google disconnected", "neutral");
+          toast.info("Google disconnected");
         },
       },
     ]);
@@ -212,26 +216,20 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
     toast.success(editing ? "Post updated" : "Post published");
   };
 
-  const postActions = (p: GooglePost) =>
-    Alert.alert(p.title, `${POST_KIND[p.kind].label} · ${p.time} · ${compact(p.views)} views`, [
-      { text: "Edit", onPress: () => setComposer({ open: true, post: p }) },
+  // A post's menu is a picker sheet (edit / delete); only the delete itself asks in an Alert.
+  const [postMenu, setPostMenu] = useState<GooglePost | null>(null);
+  const postActions = (p: GooglePost) => setPostMenu(p);
+  const deletePost = (p: GooglePost) =>
+    Alert.alert("Delete this post?", "It's removed from your Business Profile on Google.", [
+      { text: "Keep", style: "cancel" },
       {
         text: "Delete",
         style: "destructive",
-        onPress: () =>
-          Alert.alert("Delete this post?", "It's removed from your Business Profile on Google.", [
-            { text: "Cancel", style: "cancel" },
-            {
-              text: "Delete",
-              style: "destructive",
-              onPress: () => {
-                setPosts((list) => list.filter((x) => x.id !== p.id));
-                toast.show("Post deleted", "neutral");
-              },
-            },
-          ]),
+        onPress: () => {
+          setPosts((list) => list.filter((x) => x.id !== p.id));
+          toast.info("Post deleted");
+        },
       },
-      { text: "Cancel", style: "cancel" },
     ]);
 
   // Compact Google-style header: G mark + title; business avatar + overflow on the right.
@@ -240,7 +238,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
       headerTitle: () => (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <GoogleLogo size={22} />
-          <GText variant="headline" color="#FFFFFF" style={{ fontSize: 17, lineHeight: 24 }} numberOfLines={1}>
+          <GText variant="headline" color={colors.white} style={{ fontSize: 17, lineHeight: 24 }} numberOfLines={1}>
             Google Business Profile
           </GText>
         </View>
@@ -256,7 +254,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
           >
             <GAvatar name={mockBusiness.name} size={30} color={colors.peach} />
           </Button>
-          {connected ? <GIconButton icon="more-vert" label="More options" color="#FFFFFF" onPress={overflow} /> : null}
+          {connected ? <GIconButton icon="more-vert" label="More options" color={colors.white} onPress={overflow} /> : null}
         </View>
       ),
     });
@@ -265,7 +263,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
   // ------------------------------------------------------------------ not connected
   if (!connected) {
     return (
-      <ScrollView style={{ flex: 1, backgroundColor: G.blue }} contentContainerStyle={{ flexGrow: 1 }}>
+      <ScrollView overScrollMode="never" style={{ flex: 1, backgroundColor: G.blue }} contentContainerStyle={{ flexGrow: 1 }}>
         <Page style={{ paddingBottom: 40 + OVERSCROLL }}>
           <HeaderBand compact />
           <Reveal style={{ paddingHorizontal: 20, marginTop: -24 }}>
@@ -285,6 +283,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
   return (
     <>
       <ScrollView
+        overScrollMode="never"
         ref={scrollRef}
         style={{ flex: 1, backgroundColor: G.blue }}
         contentContainerStyle={{ flexGrow: 1 }}
@@ -343,7 +342,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
 
         {/* Section chips (jump links) */}
         <Reveal delay={40}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingVertical: 6 }}>
+          <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingVertical: 6 }}>
             {SECTIONS.map((s) => (
               <Button
                 key={s.key}
@@ -356,8 +355,8 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
                 onPress={() => jumpTo(s.key)}
                 accessibilityState={{ selected: activeSection === s.key }}
               >
-                <MaterialIcons name={s.icon} size={18} color={activeSection === s.key ? "#FFFFFF" : G.textSecondary} />
-                <GText variant="label" color={activeSection === s.key ? "#FFFFFF" : G.text}>
+                <MaterialIcons name={s.icon} size={18} color={activeSection === s.key ? colors.white : G.textSecondary} />
+                <GText variant="label" color={activeSection === s.key ? colors.white : G.text}>
                   {s.label}
                 </GText>
               </Button>
@@ -450,7 +449,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
             />
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12 }}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+            <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
               {(
                 [
                   ["all", "All"],
@@ -644,6 +643,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
         onSave={(ids) => {
           setLinked(ids);
           setLocationsOpen(false);
+          toast.success("Locations updated", `${ids.length} ${ids.length === 1 ? "location" : "locations"} linked.`);
         }}
       />
       <PostComposerSheet
@@ -667,10 +667,26 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
         title="Google Business Profile"
         options={[
           { key: "refresh", label: "Refresh", icon: "refresh-outline" },
-          { key: "locations", label: "Manage locations", description: `${linkedBranches.length} linked`, icon: "storefront-outline" },
+          { key: "locations", label: `Manage locations · ${linkedBranches.length} linked`, icon: "storefront-outline" },
           { key: "disconnect", label: "Disconnect Google", icon: "unlink-outline", destructive: true },
         ]}
         onSelect={onMenu}
+      />
+      <PickerSheet
+        visible={!!postMenu}
+        onClose={() => setPostMenu(null)}
+        title={postMenu?.title ?? "Post"}
+        subtitle={postMenu ? `${POST_KIND[postMenu.kind].label} · ${postMenu.time} · ${compact(postMenu.views)} views` : undefined}
+        options={[
+          { key: "edit", label: "Edit", icon: "create-outline" as const },
+          { key: "delete", label: "Delete", icon: "trash-outline" as const, destructive: true },
+        ]}
+        onSelect={(k) => {
+          const p = postMenu;
+          setPostMenu(null);
+          if (!p) return;
+          setTimeout(() => (k === "edit" ? setComposer({ open: true, post: p }) : deletePost(p)), 250);
+        }}
       />
       <ToneSheet
         visible={toneOpen}
@@ -679,6 +695,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
         onSave={(t) => {
           setTone(t);
           setToneOpen(false);
+          toast.success("Reply tone saved");
         }}
         preview={(t) => draftReply(SAMPLE_REVIEW, t, mockBusiness.name)}
       />

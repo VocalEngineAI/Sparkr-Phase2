@@ -75,7 +75,7 @@ export default function ReservationChatScreen({ route, navigation }: BookingsScr
         <Badge label={viaSms ? "SMS" : "In-app"} icon={viaSms ? "call-outline" : "chatbubble-outline"} />
       </View>
 
-      <ScrollView ref={scroll} className="flex-1" contentContainerClassName="px-5 py-4 gap-2" keyboardShouldPersistTaps="handled">
+      <ScrollView overScrollMode="never" ref={scroll} className="flex-1" contentContainerClassName="px-5 py-4 gap-2" keyboardShouldPersistTaps="handled">
         {thread.length === 0 ? (
           <EmptyState
             icon="chatbubbles-outline"
@@ -98,7 +98,7 @@ export default function ReservationChatScreen({ route, navigation }: BookingsScr
       </ScrollView>
 
       <View className="border-t border-border bg-surface pt-2 pb-3">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="px-5 gap-2" keyboardShouldPersistTaps="handled">
+        <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="px-5 gap-2" keyboardShouldPersistTaps="handled">
           {QUICK_REPLIES.map((q) => (
             <Button key={q} variant="secondary" size="sm" onPress={() => send(q)}>
               <Text>{q}</Text>

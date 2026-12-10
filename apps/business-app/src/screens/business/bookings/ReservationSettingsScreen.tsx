@@ -12,7 +12,6 @@ import {
   SwitchRow,
   Text,
 } from "../../../components/business/kit";
-import { useToast } from "../../../components/business/Toast";
 import { useBookings } from "../../../context/BookingsContext";
 
 // Feature 16 setup: capacity (tables, seats, slot length), waitlist on/off, deposits
@@ -50,7 +49,6 @@ function Stepper({
 
 export default function ReservationSettingsScreen() {
   const { settings: s, updateSettings } = useBookings();
-  const toast = useToast();
   const set = <K extends keyof ReservationSettings>(k: K) => (v: ReservationSettings[K]) => updateSettings({ [k]: v });
 
   // Same warning as on each booking, shown when deposits are switched on (slide 33).
@@ -137,9 +135,7 @@ export default function ReservationSettingsScreen() {
         </ListCard>
       </Section>
 
-      <Button size="lg" onPress={() => toast.success("Booking settings saved")}>
-        <Text>Save settings</Text>
-      </Button>
+      <InfoBanner text="Changes save as you make them. Guests see the new rules from their next booking." />
     </Screen>
   );
 }

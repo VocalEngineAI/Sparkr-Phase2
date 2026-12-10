@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockBusiness, mockCoinSettings, type CoinLedgerEntry } from "@sparkr/shared";
-import { Button, Card, IconTile, money, Screen, Section, StatGrid, Text, useHeaderButton } from "../../../components/business/kit";
+import { Button, Card, EmptyState, IconTile, money, Screen, Section, StatGrid, Text, useHeaderButton } from "../../../components/business/kit";
 import { Coin } from "../../../components/business/Coin";
 import { BottomSheet } from "../../../components/business/BottomSheet";
 import { DatePickerSheet, formatDate, isoDate } from "../../../components/business/DateTimeSheets";
@@ -41,6 +41,11 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
   const [statementOpen, setStatementOpen] = useState(false);
   useHeaderButton(navigation, { label: "Settings", icon: "settings-outline", onPress: () => navigation.navigate("CoinSettings") });
 
+  // This month's tiles: the sample totals plus whatever the counter has added since launch.
+  const since = ledger.filter((l) => l.id.startsWith("cl_new"));
+  const issued = mockCoinSettings.issuedThisMonth + since.filter((l) => l.kind === "earn").reduce((n, l) => n + l.coins, 0);
+  const redeemed = mockCoinSettings.redeemedThisMonth + since.filter((l) => l.kind === "redeem").reduce((n, l) => n + l.coins, 0);
+
   // The ledger grouped by day, newest first, like the Wallet's transactions.
   const days = ledger.reduce<{ day: string; items: CoinLedgerEntry[] }[]>((acc, l) => {
     const day = dayLabel(l.date);
@@ -58,7 +63,7 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
           <Text className="text-sm text-textMuted">Coins outstanding</Text>
           <Text className="text-3xl font-extrabold mt-1">{coinsOutstanding.toLocaleString("en-US")}</Text>
           <Text className="text-xs text-textMuted mt-1">
-            Worth {money(coinsOutstanding)} at Tang Sushie only · {coinSettings.rewardRatePct}% reward rate
+            Worth {money(coinsOutstanding)} at {mockBusiness.name} only · {coinSettings.rewardRatePct}% reward rate
           </Text>
           <Button className="mt-4" onPress={() => setStatementOpen(true)}>
             <Ionicons name="document-text-outline" size={18} color={colors.onPrimary} />
@@ -68,8 +73,8 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
 
         <StatGrid
           items={[
-            { label: "Issued this month", value: mockCoinSettings.issuedThisMonth.toLocaleString("en-US") },
-            { label: "Redeemed this month", value: mockCoinSettings.redeemedThisMonth.toLocaleString("en-US") },
+            { label: "Issued this month", value: issued.toLocaleString("en-US") },
+            { label: "Redeemed this month", value: redeemed.toLocaleString("en-US") },
           ]}
         />
       </View>
@@ -79,7 +84,7 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
             movements. The tile says what happened (earned, redeemed, expired) and the amount
             carries the coin instead of a dollar sign. */}
         {ledger.length === 0 ? (
-          <Text className="text-sm text-textMuted">No coin movements yet. Scans at the counter show up here.</Text>
+          <EmptyState icon="star-outline" title="No coin movements yet" detail="Scans at the counter show up here." />
         ) : (
           <View className="gap-5">
             {days.map((d) => (

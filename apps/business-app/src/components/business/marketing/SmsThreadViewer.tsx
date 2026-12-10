@@ -100,6 +100,8 @@ export function SmsThreadViewer({
             default, so it is pinned to its content height or it would share the screen with
             the thread. */}
         <ScrollView
+          overScrollMode="never"
+          alwaysBounceHorizontal={false}
           horizontal
           showsHorizontalScrollIndicator={false}
           style={{ flexGrow: 0, flexShrink: 0 }}
@@ -118,6 +120,7 @@ export function SmsThreadViewer({
 
         {/* The thread */}
         <ScrollView
+          overScrollMode="never"
           ref={scroll}
           className="flex-1"
           contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: 16 }}

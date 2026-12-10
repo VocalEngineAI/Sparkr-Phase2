@@ -8,6 +8,7 @@ import { CoinPill, CoinStack } from "../../../components/business/Coin";
 import { Input } from "../../../components/ui/input";
 import { useCustomers } from "../../../context/CustomersContext";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
+import { mockBusiness } from "@sparkr/shared";
 
 // Feature 10: every member in one list — joiners appear automatically, no manual entry. A
 // coin summary card floats over the band edge (coins members hold, what they're worth, the
@@ -82,7 +83,7 @@ function CoinSummary({ total, average, topName, topCoins }: { total: number; ave
         <View className="flex-1">
           <Text className="text-xs text-white/85">Coins held by members</Text>
           <Text className="text-[32px] leading-10 font-extrabold text-white mt-0.5">{total.toLocaleString("en-US")}</Text>
-          <Text className="text-xs text-white/85">Worth {money(total)} at Tang Sushie</Text>
+          <Text className="text-xs text-white/85">Worth {money(total)} at {mockBusiness.name}</Text>
         </View>
         <CoinStack size={36} />
       </View>

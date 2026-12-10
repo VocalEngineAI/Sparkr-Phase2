@@ -43,6 +43,7 @@ export default function AuthShell({ onBack, title, subtitle, children, below, fo
     <KeyboardAvoidingView className="flex-1 bg-background" behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <StatusBar style="light" />
       <ScrollView
+        overScrollMode="never"
         contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 24 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}

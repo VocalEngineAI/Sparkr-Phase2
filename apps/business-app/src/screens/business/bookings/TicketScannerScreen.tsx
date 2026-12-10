@@ -6,6 +6,7 @@ import type { BusinessEvent, Ticket } from "@sparkr/shared";
 import QrScanner from "../../../components/business/QrScanner";
 import { Button, Card, Text } from "../../../components/business/kit";
 import { isClosed } from "../../../components/business/events/common";
+import { useToast } from "../../../components/business/Toast";
 import { useBookings } from "../../../context/BookingsContext";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 
@@ -26,6 +27,7 @@ type Result =
 export default function TicketScannerScreen({ route, navigation }: BookingsScreenProps<"TicketScanner">) {
   const eventId = route.params?.eventId;
   const { events, tickets, admitTicket } = useBookings();
+  const toast = useToast();
   const event = events.find((e) => e.id === eventId);
   const [result, setResult] = useState<Result | null>(null);
 
@@ -42,6 +44,7 @@ export default function TicketScannerScreen({ route, navigation }: BookingsScree
   const admit = (t: Ticket) => {
     admitTicket(t.code);
     setResult(null);
+    toast.success("Checked in", t.holder);
   };
 
   return (

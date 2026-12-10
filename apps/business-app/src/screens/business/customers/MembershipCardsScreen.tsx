@@ -7,6 +7,7 @@ import { Button, InfoBanner, LinkButton, ListCard, Screen, Section, SwitchRow, T
 import MembershipCard, { CARD_COLORS, type CardColor, type CardFields } from "../../../components/business/MembershipCard";
 import { pickMedia } from "../../../lib/media";
 import { memberQrValue } from "../../../lib/memberQr";
+import { useToast } from "../../../components/business/Toast";
 import { useCustomers } from "../../../context/CustomersContext";
 
 // Feature 12: the business-branded virtual card (logo, a colour; name, birthday, coin
@@ -19,6 +20,7 @@ type CardField = keyof CardFields;
 
 export default function MembershipCardsScreen() {
   const { customers, card, updateCard } = useCustomers();
+  const toast = useToast();
   const sample = customers[0];
   const { fields, ask } = card;
 
@@ -27,17 +29,31 @@ export default function MembershipCardsScreen() {
 
   const changeLogo = async () => {
     const picked = await pickMedia({ edit: true });
-    if (picked) updateCard({ logoUri: picked.uri });
+    if (!picked) return;
+    updateCard({ logoUri: picked.uri });
+    toast.success("Logo updated", "Every member's card shows it now.");
   };
   const removeLogo = () =>
     Alert.alert("Remove the logo?", "The card shows just your business name until you add one again.", [
       { text: "Keep", style: "cancel" },
-      { text: "Remove", style: "destructive", onPress: () => updateCard({ logoUri: undefined }) },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: () => {
+          updateCard({ logoUri: undefined });
+          toast.info("Logo removed");
+        },
+      },
     ]);
+  const pickColor = (k: CardColor) => {
+    if (k === card.color) return;
+    updateCard({ color: k });
+    toast.success(`${CARD_COLORS[k].label} card`, "Every member's card changes colour.");
+  };
 
   return (
     <Screen jumpLinks={[{ key: "preview", label: "Preview", icon: "card-outline" }, { key: "branding", label: "Branding", icon: "color-palette-outline" }, { key: "fields", label: "On the card", icon: "text-outline" }, { key: "join", label: "Join details", icon: "person-add-outline" }]}>
-      <Section id="preview" title="Card preview">
+      <Section id="preview" title="Preview">
         <MembershipCard
           businessName={mockBusiness.name}
           memberName={sample.name}
@@ -86,7 +102,7 @@ export default function MembershipCardsScreen() {
                 size="icon"
                 className="h-12 w-12 rounded-full p-0 bg-transparent active:bg-transparent"
                 style={on ? { borderWidth: 2, borderColor: colors.primaryDeep } : undefined}
-                onPress={() => updateCard({ color: k })}
+                onPress={() => pickColor(k)}
                 accessibilityLabel={`${CARD_COLORS[k].label}${on ? ", selected" : ""}`}
                 accessibilityState={{ selected: on }}
               >
@@ -98,7 +114,7 @@ export default function MembershipCardsScreen() {
         <Text className="text-xs text-textMuted mt-2">{CARD_COLORS[card.color].label}</Text>
       </Section>
 
-      <Section id="fields" title="Shown on the card">
+      <Section id="fields" title="On the card">
         <ListCard>
           <SwitchRow title="Member name" value={fields.name} onValueChange={set("name")} />
           <SwitchRow title="Birthday" value={fields.birthday} onValueChange={set("birthday")} />
@@ -108,7 +124,7 @@ export default function MembershipCardsScreen() {
         <Text className="text-xs text-textMuted mt-2">Phone numbers are never shown on the card.</Text>
       </Section>
 
-      <Section id="join" title="Details you ask for when members join">
+      <Section id="join" title="Join details" subtitle="asked when someone joins">
         <ListCard>
           <SwitchRow title="Name" value={ask.name} onValueChange={(v) => setAsk({ name: v })} />
           <SwitchRow title="Phone" value={ask.phone} onValueChange={(v) => setAsk({ phone: v })} />

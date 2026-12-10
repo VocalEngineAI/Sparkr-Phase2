@@ -206,7 +206,7 @@ export function GAvatar({ name, size = 40, color }: { name: string; size?: numbe
       style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}
       accessibilityLabel={name}
     >
-      <RNText style={[gFont("medium"), { color: "#FFFFFF", fontSize: Math.round(size * 0.45), lineHeight: Math.round(size * 0.65) }]}>
+      <RNText style={[gFont("medium"), { color: colors.white, fontSize: Math.round(size * 0.45), lineHeight: Math.round(size * 0.65) }]}>
         {initial}
       </RNText>
     </View>
@@ -281,7 +281,7 @@ export function GButton({
   compact?: boolean;
   className?: string;
 }) {
-  const fg = variant === "filled" ? "#FFFFFF" : G.blueText;
+  const fg = variant === "filled" ? colors.white : G.blueText;
   return (
     <Button
       variant="ghost"
@@ -340,8 +340,8 @@ export function GFilterChip({ label, selected, onPress }: { label: string; selec
       onPress={onPress}
       accessibilityState={{ selected }}
     >
-      {selected ? <MaterialIcons name="check" size={16} color="#FFFFFF" /> : null}
-      <GText variant="label" color={selected ? "#FFFFFF" : G.textSecondary}>
+      {selected ? <MaterialIcons name="check" size={16} color={colors.white} /> : null}
+      <GText variant="label" color={selected ? colors.white : G.textSecondary}>
         {label}
       </GText>
     </Button>
@@ -390,7 +390,7 @@ export function GSwitchRow({
         value={value}
         onValueChange={onValueChange}
         trackColor={{ false: G.border, true: G.blue }}
-        thumbColor="#FFFFFF"
+        thumbColor={colors.white}
         ios_backgroundColor={G.border}
         accessibilityLabel={title}
       />
@@ -668,7 +668,7 @@ export function GSheet({
             </View>
             <GIconButton icon="close" label="Close" onPress={onClose} />
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 }}>
+          <ScrollView overScrollMode="never" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 }}>
             {children}
           </ScrollView>
           {footer ? (

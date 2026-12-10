@@ -34,6 +34,8 @@ export default function LoginScreen({ navigation, route }: Props) {
 
   return (
     <AuthShell
+      title="Sign in"
+      subtitle={role === "business" ? "Business account" : "Influencer account"}
       onBack={() => navigation.goBack()}
       below={
         <>
@@ -45,11 +47,6 @@ export default function LoginScreen({ navigation, route }: Props) {
         </>
       }
     >
-      <Text className="text-[26px] leading-[34px] font-bold text-center">Sign in</Text>
-      <Text className="text-sm text-textMuted text-center mt-1 mb-4">
-        {role === "business" ? "Business account" : "Influencer account"}
-      </Text>
-
       <IconField
         value={email}
         onChangeText={setEmail}

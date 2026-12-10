@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { mockDeals, mockPostReviews, mockSmsCredits } from "@sparkr/shared";
-import { Card, FeatureCard, IconCircle, Screen, Text, tileTone, type IconName } from "../../../components/business/kit";
+import { FeatureCard, HubStats, Screen, tileTone, type IconName } from "../../../components/business/kit";
 import { useMarketing } from "../../../context/MarketingContext";
 import { useMemberPromotions } from "../../../context/MemberPromotionsContext";
 import { promoStatus } from "../../../components/business/promotions/common";
@@ -88,19 +88,7 @@ export default function MarketingHubScreen({ navigation }: MarketingScreenProps<
       hub
       title="Marketing"
       subtitle="Attract and engage customers"
-      hero={
-        <Card>
-          <View className="flex-row justify-around">
-            {stats.map((s) => (
-              <View key={s.label} className="items-center w-[31%]">
-                <IconCircle icon={s.icon} tone={s.tone} size={46} />
-                <Text className="text-sm font-bold mt-1.5">{s.value}</Text>
-                <Text className="text-[11px] leading-[15px] text-textMuted text-center">{s.label}</Text>
-              </View>
-            ))}
-          </View>
-        </Card>
-      }
+      hero={<HubStats items={stats} />}
     >
       <View>
         {FEATURES.map((f, i) => (

@@ -127,7 +127,7 @@ export default function MembershipCard({
           </View>
           {fields.qr ? (
             <View className="bg-white rounded-2xl p-2.5" style={shadows.card} accessibilityRole="image" accessibilityLabel="Member QR code">
-              <QRCode value={qrValue} size={64} color={colors.text} backgroundColor="#FFFFFF" ecl="M" />
+              <QRCode value={qrValue} size={64} color={colors.text} backgroundColor={colors.white} ecl="M" />
             </View>
           ) : null}
         </View>

@@ -3,7 +3,7 @@ import { Alert, Share, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors } from "@sparkr/ui";
-import { mockBusiness, mockBusinessPosts, mockVouchers, type BusinessPost } from "@sparkr/shared";
+import { mockBusiness, mockBusinessPosts, type BusinessPost } from "@sparkr/shared";
 import {
   Avatar,
   Button,
@@ -15,6 +15,7 @@ import {
   Segmented,
   Text,
   useHeaderButton,
+  money,
 } from "../../../components/business/kit";
 import { MediaFrame, REEL_ASPECT } from "../../../components/business/marketing/MediaFrame";
 import { postGradient } from "../../../components/business/marketing/PostCard";
@@ -25,6 +26,8 @@ import { PickerSheet } from "../../../components/business/Picker";
 import { useToast } from "../../../components/business/Toast";
 import { samplePhoto, sampleReel } from "../../../lib/sampleMedia";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
+import { useMarketing } from "../../../context/MarketingContext";
+import { useWallet } from "../../../context/WalletContext";
 
 // Feature 8: photos/videos to the business profile and the customer discovery feed. A post
 // can link to a voucher. Posting is free; sponsored top spots rotate for 1, 3 or 7 days.
@@ -48,6 +51,8 @@ const postLink = (p: BusinessPost) => `https://sparkr.app/p/${mockBusiness.id}/$
 type Tab = "posts" | "reels";
 
 export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts">) {
+  const { vouchers } = useMarketing();
+  const { balance, spend } = useWallet();
   const [posts, setPosts] = useState(mockBusinessPosts);
   const [tab, setTab] = useState<Tab>("posts");
   const [menuFor, setMenuFor] = useState<BusinessPost | null>(null); // post with its ⋯ menu open
@@ -66,9 +71,25 @@ export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts"
 
   const applySponsor = (days: number) => {
     const price = SPONSOR_PRICES.find((p) => p.days === days)?.price ?? 0;
-    setPosts((list) => list.map((x) => (x.id === sponsoring ? { ...x, sponsoredDaysLeft: days } : x)));
+    const id = sponsoring;
+    const span = `${days} ${days === 1 ? "day" : "days"}`;
     setSponsoring(null);
-    toast.success(`Sponsored for ${days} ${days === 1 ? "day" : "days"}`, `$${price} paid from your wallet. It rotates into the top spots now.`);
+    // Paid from the wallet (slide 46), confirmed like an SMS bundle; a short balance sends them to top up instead.
+    if (price > balance) {
+      toast.error("Top up your wallet", `Sponsoring for ${span} costs ${money(price)}. Your balance is ${money(balance)}.`);
+      return;
+    }
+    Alert.alert(`Sponsor for ${span}?`, `${money(price)} is paid from your business wallet. The post rotates into the top spots right away.`, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: `Pay ${money(price)}`,
+        onPress: () => {
+          if (!spend(price, `Sponsored post · ${span}`)) return;
+          setPosts((list) => list.map((x) => (x.id === id ? { ...x, sponsoredDaysLeft: days } : x)));
+          toast.success(`Sponsored for ${span}`, `${money(price)} paid from your wallet. It rotates into the top spots now.`);
+        },
+      },
+    ]);
   };
 
   const publish = (post: BusinessPost) => {
@@ -121,7 +142,7 @@ export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts"
     <PostComposerSheet
       visible={composing}
       editing={editing}
-      vouchers={mockVouchers.filter((v) => v.status === "active")}
+      vouchers={vouchers.filter((v) => v.status === "active")}
       onClose={() => {
         setComposing(false);
         setEditing(null);
@@ -134,6 +155,45 @@ export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts"
     if (p.kind === "video") setReelAt(reels.indexOf(p));
     else setPhotoAt(photos.indexOf(p));
   };
+
+  // The ⋯ menu and the Sponsor sheet: shown inside the open viewer, or on the screen itself.
+  const menus = (
+    <>
+      <PickerSheet
+        visible={!!menuFor}
+        onClose={() => setMenuFor(null)}
+        title={menuFor?.kind === "video" ? "Reel" : "Post"}
+        subtitle={menuFor?.caption}
+        options={[
+          { key: "edit", label: "Edit", icon: "create-outline" as const },
+          ...(menuFor && !menuFor.sponsoredDaysLeft ? [{ key: "sponsor", label: "Sponsor", icon: "rocket-outline" as const, tone: "accent" as const }] : []),
+          { key: "delete", label: "Delete", icon: "trash-outline" as const, destructive: true },
+        ]}
+        onSelect={(k) => {
+          const p = menuFor;
+          setMenuFor(null);
+          if (!p) return;
+          if (k === "edit") edit(p);
+          if (k === "sponsor") setSponsoring(p.id);
+          if (k === "delete") remove(p);
+        }}
+      />
+      <PickerSheet
+        visible={!!sponsoring}
+        onClose={() => setSponsoring(null)}
+        title="Sponsor this post"
+        subtitle="Rotate into the top spots of the discovery feed. Paid from your wallet."
+        options={SPONSOR_PRICES.map((p) => ({
+          key: String(p.days),
+          label: `${p.days} ${p.days === 1 ? "day" : "days"} · $${p.price}`,
+          icon: "rocket-outline" as const,
+          tone: "accent" as const,
+        }))}
+        onSelect={(k) => applySponsor(Number(k))}
+      />
+    </>
+  );
+
 
   return (
     <Screen overlap>
@@ -188,47 +248,17 @@ export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts"
         onMenu={setMenuFor}
         onShare={share}
       >
-        <PickerSheet
-          visible={!!menuFor}
-          onClose={() => setMenuFor(null)}
-          title="Post"
-          subtitle={menuFor?.caption}
-          options={[
-            { key: "edit", label: "Edit", icon: "create-outline" as const },
-            ...(menuFor && !menuFor.sponsoredDaysLeft ? [{ key: "sponsor", label: "Sponsor", icon: "rocket-outline" as const, tone: "accent" as const }] : []),
-            { key: "delete", label: "Delete", icon: "trash-outline" as const, destructive: true },
-          ]}
-          onSelect={(k) => {
-            const p = menuFor;
-            setMenuFor(null);
-            if (!p) return;
-            if (k === "edit") edit(p);
-            if (k === "sponsor") setSponsoring(p.id);
-            if (k === "delete") remove(p);
-          }}
-        />
-
-        <PickerSheet
-          visible={!!sponsoring}
-          onClose={() => setSponsoring(null)}
-          title="Sponsor this post"
-          subtitle="Rotate into the top spots of the discovery feed. Paid from your wallet."
-          options={SPONSOR_PRICES.map((p) => ({
-            key: String(p.days),
-            label: `${p.days} ${p.days === 1 ? "day" : "days"} · $${p.price}`,
-            description: `About $${(p.price / p.days).toFixed(2)} per day`,
-            icon: "rocket-outline" as const,
-            tone: "accent" as const,
-          }))}
-          onSelect={(k) => applySponsor(Number(k))}
-        />
-
+        {photoAt !== null ? menus : null}
         {photoAt !== null ? composer : null}
       </PostViewer>
 
-      <ReelViewer reels={reels} startIndex={reelAt ?? 0} visible={reelAt !== null} onClose={() => setReelAt(null)} />
+      <ReelViewer reels={reels} startIndex={reelAt ?? 0} visible={reelAt !== null} onClose={() => setReelAt(null)} onMenu={setMenuFor} onShare={share}>
+        {reelAt !== null ? menus : null}
+        {reelAt !== null ? composer : null}
+      </ReelViewer>
 
-      {photoAt === null ? composer : null}
+      {photoAt === null && reelAt === null ? menus : null}
+      {photoAt === null && reelAt === null ? composer : null}
     </Screen>
   );
 }

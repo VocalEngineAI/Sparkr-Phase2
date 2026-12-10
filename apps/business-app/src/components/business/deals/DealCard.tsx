@@ -1,4 +1,5 @@
 import React from "react";
+import { colors } from "@sparkr/ui";
 import { Image, Switch, View, type LayoutChangeEvent } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { Deal, DealStatus } from "@sparkr/shared";
@@ -108,7 +109,7 @@ export function DealCard({
                     value={d.active}
                     onValueChange={onToggleActive}
                     trackColor={{ false: D.line, true: D.blue }}
-                    thumbColor="#FFFFFF"
+                    thumbColor={colors.white}
                     ios_backgroundColor={D.line}
                     accessibilityLabel={`${d.title} switched ${d.active ? "on" : "off"}`}
                     style={{ marginLeft: 6, marginTop: -4 }}

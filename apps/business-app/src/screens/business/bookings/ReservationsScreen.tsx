@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Alert, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { type Reservation, type WaitlistEntry } from "@sparkr/shared";
@@ -13,6 +13,7 @@ import {
   Card,
   EmptyState,
   InfoBanner,
+  LinkButton,
   money,
   Screen,
   Segmented,
@@ -81,6 +82,7 @@ export default function ReservationsScreen({ navigation }: BookingsScreenProps<"
         onPress: () => {
           setStatus(r.id, "cancelled");
           sendMessage(r.id, `Your reservation for ${r.partySize} on ${r.when} has been cancelled.`);
+          toast.info("Reservation cancelled", `${r.guestName} has been told by SMS.`);
         },
       },
     ]);
@@ -257,10 +259,19 @@ export default function ReservationsScreen({ navigation }: BookingsScreenProps<"
                 key={r.id}
                 r={r}
                 isToday={isToday}
-                onSeat={() => setStatus(r.id, "seated")}
-                onNoShow={() => setStatus(r.id, "no_show")}
+                onSeat={() => {
+                  setStatus(r.id, "seated");
+                  toast.success("Seated", `${r.guestName}, party of ${r.partySize}.`);
+                }}
+                onNoShow={() => {
+                  setStatus(r.id, "no_show");
+                  toast.info("Marked as no-show", `${r.guestName}'s slot is free again.`);
+                }}
                 onCancel={() => cancel(r)}
-                onUndo={() => setStatus(r.id, "confirmed")}
+                onUndo={() => {
+                  setStatus(r.id, "confirmed");
+                  toast.info("Back to confirmed", r.guestName);
+                }}
                 onMessage={() => navigation.navigate("ReservationChat", { reservationId: r.id })}
                 onModify={() => setEditTarget(r)}
               />
@@ -275,7 +286,7 @@ export default function ReservationsScreen({ navigation }: BookingsScreenProps<"
         onPress={() => (showWaitlistPanel ? setWaitlistAddVisible(true) : setAddVisible(true))}
       >
         <Ionicons name="add-circle-outline" size={16} color={colors.text} />
-        <Text>Add booking</Text>
+        <Text>{showWaitlistPanel ? "Add to waitlist" : "Add booking"}</Text>
       </Button>
 
       <BookingSheet visible={addVisible} onClose={() => setAddVisible(false)} mode="add" settings={settings} onSave={saveNewBooking} />
@@ -316,7 +327,6 @@ function ReservationCard({
   const canUndo = r.status === "seated" || r.status === "no_show";
   const overdue = isToday && open && minutesSinceNow() - toMinutes(r.time) >= ARRIVAL_GRACE_MINUTES;
   return (
-    <DoubleTapToUndo enabled={canUndo} onUndo={onUndo}>
     <View className="gap-1.5">
       <View className="flex-row items-center gap-1 ml-1">
         <Ionicons name="time-outline" size={14} color={colors.primaryDeep} />
@@ -388,34 +398,13 @@ function ReservationCard({
           ) : null}
         </Actions>
       ) : canUndo ? (
-        <Text className="text-[9px] text-textMuted text-right mt-2">Double tap to undo</Text>
+        // A seated or no-show card can be put back, in plain sight rather than a hidden gesture.
+        <Actions>
+          <LinkButton label="Undo" onPress={onUndo} />
+        </Actions>
       ) : null}
       </Card>
     </View>
-    </DoubleTapToUndo>
-  );
-}
-
-/** Double tap a seated/no-show card to revert it to confirmed; disabled cards pass through untouched. */
-function DoubleTapToUndo({ enabled, onUndo, children }: { enabled: boolean; onUndo: () => void; children: React.ReactNode }) {
-  const lastTap = useRef(0);
-
-  if (!enabled) return <>{children}</>;
-
-  const handlePress = () => {
-    const now = Date.now();
-    if (now - lastTap.current < 350) {
-      lastTap.current = 0;
-      onUndo();
-    } else {
-      lastTap.current = now;
-    }
-  };
-
-  return (
-    <Pressable onPress={handlePress} accessibilityRole="button" accessibilityLabel="Double tap to undo">
-      {children}
-    </Pressable>
   );
 }
 

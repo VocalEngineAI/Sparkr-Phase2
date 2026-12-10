@@ -171,7 +171,7 @@ export function DisputeSheet({ visible, onClose }: { visible: boolean; onClose: 
         visible={picking === "influencer"}
         onClose={() => setPicking(null)}
         title="Which influencer?"
-        options={hired.map((h) => ({ key: h.id, label: h.handle, description: h.name }))}
+        options={hired.map((h) => ({ key: h.id, label: `${h.handle} · ${h.name}` }))}
         value={influencerId}
         onSelect={setInfluencerId}
       />

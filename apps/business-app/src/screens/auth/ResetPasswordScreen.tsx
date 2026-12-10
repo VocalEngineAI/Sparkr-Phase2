@@ -26,14 +26,8 @@ export default function ResetPasswordScreen({ navigation, route }: Props) {
   };
 
   return (
-    <AuthShell onBack={() => navigation.goBack()}>
-      <Text className="text-[26px] leading-[34px] font-bold text-center">New password</Text>
-      <Text className="text-sm text-textMuted text-center leading-5 mt-2 mb-4">
-        Choose a new password for <Text className="text-sm font-semibold">{email}</Text>.
-      </Text>
-
+    <AuthShell onBack={() => navigation.goBack()} title="New password" subtitle={`Choose a new password for ${email}.`}>
       <IconField
-        icon="lock-closed-outline"
         secure
         value={password}
         onChangeText={setPassword}
@@ -43,7 +37,6 @@ export default function ResetPasswordScreen({ navigation, route }: Props) {
         autoComplete="new-password"
       />
       <IconField
-        icon="lock-closed-outline"
         secure
         value={confirm}
         onChangeText={setConfirm}

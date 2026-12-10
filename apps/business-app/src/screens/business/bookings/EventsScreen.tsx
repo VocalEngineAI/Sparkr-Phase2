@@ -16,8 +16,6 @@ import { useBookings } from "../../../context/BookingsContext";
 // its own once it's over. Create, publish, promo codes, influencer promotion and the sales dashboard live on
 // each event's page. Sparkr takes 10% of every ticket sale.
 
-export { SPARKR_TICKET_FEE } from "../../../components/business/events/common";
-
 type Tab = "upcoming" | "draft" | "past";
 const tabOf = (e: BusinessEvent): Tab => {
   const p = eventPhase(e);
@@ -76,7 +74,7 @@ export default function EventsScreen({ navigation }: BookingsScreenProps<"Events
     >
       {carousel.length ? (
         <Section id="popular" title="Popular">
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
+          <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
             {carousel.map((e) => (
               <PosterCard key={e.id} e={e} onPress={() => open(e)} />
             ))}
@@ -132,14 +130,18 @@ export default function EventsScreen({ navigation }: BookingsScreenProps<"Events
           />
         </View>
         {listed.length === 0 ? (
-          <View>
-            <EmptyState icon="ticket-outline" title={venue ? `Nothing here at ${venueShort(venue)}` : EMPTY[tab].title} detail={venue ? "Pick another venue or show all venues." : EMPTY[tab].detail} />
-            {venue || tab === "past" ? null : (
-              <Button className="self-center px-5 -mt-4" onPress={() => setNewVisible(true)}>
-                <Text>Create an event</Text>
-              </Button>
-            )}
-          </View>
+          <EmptyState
+            icon="ticket-outline"
+            title={venue ? `Nothing here at ${venueShort(venue)}` : EMPTY[tab].title}
+            detail={venue ? "Pick another venue or show all venues." : EMPTY[tab].detail}
+            action={
+              venue || tab === "past" ? undefined : (
+                <Button className="px-5" onPress={() => setNewVisible(true)}>
+                  <Text>New event</Text>
+                </Button>
+              )
+            }
+          />
         ) : (
           <View className="gap-5">
             {listed.map((e) => (

@@ -4,6 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { colors, shadows } from "@sparkr/ui";
 import { type Customer, type CustomerActivity, type CustomerCoinEntry } from "@sparkr/shared";
 import {
+  Avatar,
   Badge,
   Card,
   EmptyState,
@@ -82,8 +83,8 @@ export default function CustomerDetailScreen({ route }: CustomersScreenProps<"Cu
       {/* First block (the chips follow it). */}
       <View>
         <View className="items-center">
-          <View className="w-20 h-20 rounded-full bg-surface items-center justify-center" style={shadows.card}>
-            <Text className="text-2xl font-bold text-primaryDeep">{initials}</Text>
+          <View style={shadows.card}>
+            <Avatar name={c.name} size={80} tone="neutral" ring />
           </View>
           <Text className="text-2xl font-extrabold mt-3">{c.name}</Text>
           <View className="mt-2">
@@ -110,7 +111,7 @@ export default function CustomerDetailScreen({ route }: CustomersScreenProps<"Cu
         {/* Simple ledger: a month label, then that month's movements grouped in one white
             card, each with its kind's tinted tile (earned, bonus, paid, expired). */}
         {coins.length === 0 ? (
-          <Text className="text-sm text-textMuted">No coin activity yet.</Text>
+          <EmptyState icon="star-outline" title="No coins yet" detail="Coins they earn and spend at the counter show here." />
         ) : (
           <View className="gap-5">
             {months.map(([month, entries]) => (
@@ -149,16 +150,18 @@ export default function CustomerDetailScreen({ route }: CustomersScreenProps<"Cu
         )}
       </Section>
 
-      {activity.length ? (
-        <Section id="activity" title="Visits & activity">
+      <Section id="activity" title="Visits & activity">
+        {activity.length === 0 ? (
+          <EmptyState icon="time-outline" title="No visits yet" detail="Visits, joins and vouchers they use show here." />
+        ) : (
           <ListCard>
             {activity.map((a, i) => {
               const k = ACTIVITY_ICON[a.kind]!;
               return <ListRow key={a.id} icon={k.icon} iconTone={k.tone} title={a.detail} right={<Text className="text-xs text-textMuted">{a.time}</Text>} chevron={false} last={i === activity.length - 1} />;
             })}
           </ListCard>
-        </Section>
-      ) : null}
+        )}
+      </Section>
     </Screen>
   );
 }

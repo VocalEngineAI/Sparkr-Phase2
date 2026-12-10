@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { useCustomers } from "../../../context/CustomersContext";
-import { Card, FeatureCard, IconCircle, Screen, Text, tileTone, type IconName } from "../../../components/business/kit";
+import { FeatureCard, HubStats, Screen, tileTone, type IconName } from "../../../components/business/kit";
 import type { CustomersScreenProps, CustomersStackParamList } from "../../../navigation/businessTypes";
 
 // Customers: relationships, memberships and loyalty (Features 10–14).
@@ -26,8 +26,8 @@ export default function CustomersHubScreen({ navigation }: CustomersScreenProps<
 
   const stats = [
     { label: "Members", value: memberCount.toLocaleString("en-US"), icon: "people" as IconName, tone: "primary" as const },
-    { label: "SMS opt-in", value: `${optInPct}%`, icon: "chatbubble" as IconName, tone: "accent" as const },
-    { label: "Coins out", value: coinsOutstanding.toLocaleString("en-US"), icon: "cash" as IconName, tone: "warning" as const },
+    { label: "SMS\nopt-in", value: `${optInPct}%`, icon: "chatbubble" as IconName, tone: "accent" as const },
+    { label: "Coins\nheld", value: coinsOutstanding.toLocaleString("en-US"), icon: "cash" as IconName, tone: "warning" as const },
   ];
 
   return (
@@ -35,21 +35,7 @@ export default function CustomersHubScreen({ navigation }: CustomersScreenProps<
       hub
       title="Customers"
       subtitle="Members, memberships and loyalty"
-      hero={
-        <Card>
-          <View className="flex-row justify-around">
-            {stats.map((s) => (
-              <View key={s.label} className="items-center w-[31%]">
-                <IconCircle icon={s.icon} tone={s.tone} size={46} />
-                <Text className="text-sm font-bold mt-1.5">{s.value}</Text>
-                <Text className="text-[11px] text-textMuted" numberOfLines={1}>
-                  {s.label}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </Card>
-      }
+      hero={<HubStats items={stats} />}
     >
       <View>
         {FEATURES.map((f, i) => (

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, shadows } from "@sparkr/ui";
@@ -368,7 +368,7 @@ function ReviewTopUpSheet({
         onClose={() => setPickerOpen(false)}
         title="Pay with"
         value={method?.id ?? null}
-        options={methods.map((m) => ({ key: m.id, label: cardLabel(m), description: `Expires ${m.expiry}`, icon: "card" as const }))}
+        options={methods.map((m) => ({ key: m.id, label: `${cardLabel(m)} · exp ${m.expiry}`, icon: "card" as const }))}
         onSelect={setMethodId}
       />
     </BottomSheet>
@@ -542,8 +542,18 @@ function CardsSheet({ visible, onClose }: { visible: boolean; onClose: () => voi
           } else if (methods.length === 1) {
             toast.error("Keep one card", "Top-ups need a card on file.");
           } else {
-            removeMethod(acting.id);
-            toast.show(`${cardLabel(acting)} removed`, "neutral");
+            const card = acting;
+            Alert.alert(`Remove ${cardLabel(card)}?`, "It's no longer charged for top-ups. Past receipts keep it.", [
+              { text: "Keep", style: "cancel" },
+              {
+                text: "Remove",
+                style: "destructive",
+                onPress: () => {
+                  removeMethod(card.id);
+                  toast.info(`${cardLabel(card)} removed`);
+                },
+              },
+            ]);
           }
           setActing(null);
         }}

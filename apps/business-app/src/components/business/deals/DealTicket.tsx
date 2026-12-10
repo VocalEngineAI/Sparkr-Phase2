@@ -4,7 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import type { Deal, DealKind } from "@sparkr/shared";
 import { colors, radii, shadows } from "@sparkr/ui";
-import { Button, compact, mix, money, Text, toneColors, type Tone } from "../kit";
+import { Button, compact, Metric, mix, money, Text, toneColors, type Tone } from "../kit";
 import { TextClassContext } from "../../ui/text";
 import { cn } from "../../../lib/utils";
 import { dealPhase, formatCountdown, useNow } from "../../../lib/dealTime";
@@ -106,7 +106,7 @@ export function DealTicket({ deal: d, onPress, onToggle }: { deal: Deal; onPress
               value={d.active}
               onValueChange={onToggle}
               trackColor={{ false: colors.border, true: colors.primary }}
-              thumbColor="#FFFFFF"
+              thumbColor={colors.white}
               ios_backgroundColor={colors.border}
               accessibilityLabel={`${d.title} switched ${d.active ? "on" : "off"}`}
               style={{ marginTop: -4 }}
@@ -121,7 +121,14 @@ export function DealTicket({ deal: d, onPress, onToggle }: { deal: Deal; onPress
               {paused ? "Switched off" : whenText}
             </Text>
           </View>
-          {left !== undefined && !dim ? <Text className="text-[11px] text-textMuted">{left} left</Text> : null}
+          {d.sponsoredDaysLeft && !dim ? (
+            <View className="flex-row items-center gap-1">
+              <Ionicons name="rocket-outline" size={13} color={colors.textMuted} />
+              <Text className="text-[11px] text-textMuted">Top spot · {d.sponsoredDaysLeft}d left</Text>
+            </View>
+          ) : left !== undefined && !dim ? (
+            <Text className="text-[11px] text-textMuted">{left} left</Text>
+          ) : null}
         </View>
 
         <View className={cn("flex-row items-center mt-3 pt-3 border-t border-border")}>
@@ -152,15 +159,6 @@ export function DealTicket({ deal: d, onPress, onToggle }: { deal: Deal; onPress
       ) : (
         <TextClassContext.Provider value="text-text">{card}</TextClassContext.Provider>
       )}
-    </View>
-  );
-}
-
-function Metric({ value, label }: { value: string; label: string }) {
-  return (
-    <View className="flex-row items-baseline mr-4">
-      <Text className="text-[15px] font-bold">{value}</Text>
-      <Text className="text-xs text-textMuted ml-1">{label}</Text>
     </View>
   );
 }

@@ -262,7 +262,7 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
       <Section id="about" title="About">
         {e.description ? <Text className="text-sm leading-5">{e.description}</Text> : <Text className="text-sm text-textMuted">No description yet.</Text>}
         {e.photos && e.photos.length > 1 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5 mt-4" contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
+          <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5 mt-4" contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
             {e.photos.slice(1).map((uri, i) => (
               <Image key={`${uri}-${i}`} source={{ uri }} style={{ width: 150, height: 112, borderRadius: 16, backgroundColor: colors.muted }} />
             ))}
@@ -363,7 +363,7 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
           action={guests.length ? <LinkButton label="View all" onPress={() => navigation.navigate("EventGuests", { eventId: e.id })} /> : undefined}
         >
           {guests.length === 0 ? (
-            <Text className="text-sm text-textMuted">No tickets sold yet. Buyers show up here with their ticket.</Text>
+            <EmptyState icon="people-outline" title="No tickets sold yet" detail="Buyers show up here with their ticket." />
           ) : (
             <View>
               {guests.slice(0, GUESTS_SHOWN).map((t, i, list) => (
@@ -391,9 +391,18 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
 
       <Section id="promos" title="Promo codes" count={codes.length} action={closed ? undefined : <LinkButton label="Add" onPress={() => setPromoOpen(true)} />}>
         {codes.length === 0 ? (
-          <Text className="text-sm text-textMuted">
-            {closed ? "No promo codes were used." : "No promo codes yet. Add one to reward members or early buyers: a percentage or amount off, with a use limit and an expiry date."}
-          </Text>
+          <EmptyState
+            icon="pricetag-outline"
+            title={closed ? "No promo codes were used" : "No promo codes yet"}
+            detail={closed ? undefined : "A percentage or amount off, with a use limit and an expiry date."}
+            action={
+              closed ? undefined : (
+                <Button className="px-5" onPress={() => setPromoOpen(true)}>
+                  <Text>New promo code</Text>
+                </Button>
+              )
+            }
+          />
         ) : (
           <View className="gap-3">
             {codes.map((p) => {

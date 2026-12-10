@@ -21,6 +21,7 @@ import {
   SwitchRow,
   Text,
   useHeaderButton,
+  EmptyState,
 } from "../../../components/business/kit";
 import { BottomSheet } from "../../../components/business/BottomSheet";
 import Field from "../../../components/business/Field";
@@ -228,7 +229,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
     const first = hours.find((h) => !h.closed);
     if (!first || !hoursLoc) return;
     updateLoc(hoursLoc.id, (l) => ({ hours: l.hours.map((h) => (h.closed ? h : { ...h, open: first.open, close: first.close })) }));
-    toast.show(`Every open day now ${first.open} – ${first.close}`, "neutral");
+    toast.info(`Every open day now ${first.open} – ${first.close}`);
   };
 
   // Special days (holiday closures, one-off hours) on the location being edited.
@@ -283,7 +284,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
           setLocations((list) => list.filter((l) => l.id !== loc.id));
           if (hoursLocId === loc.id) setHoursLocId(mainLoc?.id ?? "");
           setLocSheet({ open: false });
-          toast.show(`${loc.name} removed`, "neutral");
+          toast.info(`${loc.name} removed`);
         },
       },
     ]);
@@ -360,7 +361,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
 
       {/* Gallery */}
       <Section id="photos" title="Photos">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
+        <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
           <Button
             variant="ghost"
             className="h-[104px] w-[104px] flex-col gap-1 rounded-2xl p-0 bg-primaryTint active:bg-primaryTint active:opacity-80"
@@ -392,7 +393,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
 
       {/* Menu / price list — optional, one photo per page */}
       <Section id="menu" title={MENU_LABEL}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
+        <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
           {menu.length < MENU_PAGE_MAX ? (
             <Button
               variant="ghost"
@@ -518,7 +519,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
         action={<LinkButton label="Manage" onPress={() => navigation.getParent()?.navigate("Marketing", { screen: "Social", initial: false })} />}
       >
         {connectedSocials.length === 0 ? (
-          <Text className="text-sm text-textMuted">No accounts connected yet. Connect them on the Social media screen.</Text>
+          <EmptyState icon="share-social-outline" title="No accounts connected" detail="Connect them under Marketing → Social Media and they show here." />
         ) : (
           <ListCard>
             {connectedSocials.map((a, i) => (
@@ -600,7 +601,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
             ))}
           </View>
         ) : (
-          <Text className="text-sm text-textMuted py-2">None yet — add a holiday closure or a one-off late night.</Text>
+          <EmptyState icon="calendar-outline" title="No special hours" detail="Add a holiday closure or a one-off late night." />
         )}
         <Text className="text-xs text-textMuted mt-2">Special days override the weekly hours on that date.</Text>
       </Section>
@@ -668,7 +669,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
         subtitle="How customers find you when they browse."
         options={[
           ...CATEGORIES.map((c) => ({ key: c as string, label: c })),
-          { key: CUSTOM_CATEGORY, label: "Something else", description: info.category && !isPresetCategory ? `Currently “${info.category}”` : "Type your own", icon: "create-outline" as const },
+          { key: CUSTOM_CATEGORY, label: info.category && !isPresetCategory ? `Something else · ${info.category}` : "Something else", icon: "create-outline" as const },
         ]}
         value={isPresetCategory ? info.category : info.category ? CUSTOM_CATEGORY : null}
         onSelect={(c) => {
@@ -785,19 +786,32 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
         onClose={() => setPhotoFor(null)}
         title="Photo"
         options={[
-          { key: "lead", label: "Make lead photo", description: "Shows first on your profile.", icon: "star-outline" as const },
-          { key: "cover", label: "Use as cover", description: "The wide photo at the top.", icon: "image-outline" as const },
+          { key: "lead", label: "Make lead photo", icon: "star-outline" as const },
+          { key: "cover", label: "Use as cover", icon: "image-outline" as const },
           { key: "remove", label: "Remove photo", icon: "trash-outline" as const, destructive: true },
         ]}
         onSelect={(k) => {
           const p = photoFor;
           setPhotoFor(null);
           if (!p) return;
-          if (k === "lead") setGallery((g) => [p, ...g.filter((x) => x.id !== p.id)]);
-          else if (k === "cover") {
+          if (k === "lead") {
+            setGallery((g) => [p, ...g.filter((x) => x.id !== p.id)]);
+            toast.success("Lead photo updated", "It shows first on your profile.");
+          } else if (k === "cover") {
             setCover(p.source);
-            toast.show("Cover updated", "neutral");
-          } else setGallery((g) => g.filter((x) => x.id !== p.id));
+            toast.success("Cover updated");
+          } else
+            Alert.alert("Remove this photo?", "It comes off your profile. The original stays on your phone.", [
+              { text: "Keep", style: "cancel" },
+              {
+                text: "Remove",
+                style: "destructive",
+                onPress: () => {
+                  setGallery((g) => g.filter((x) => x.id !== p.id));
+                  toast.info("Photo removed");
+                },
+              },
+            ]);
         }}
       />
 
@@ -806,19 +820,35 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
         onClose={() => setMenuFor(null)}
         title={menuFor ? `Page ${menu.findIndex((m) => m.id === menuFor.id) + 1}` : "Page"}
         options={[
-          { key: "first", label: "Move to front", description: "Becomes page 1.", icon: "arrow-up-outline" as const },
-          { key: "replace", label: "Replace photo", description: "Pick a new photo for this page.", icon: "camera-outline" as const },
+          { key: "first", label: "Move to front", icon: "arrow-up-outline" as const },
+          { key: "replace", label: "Replace photo", icon: "camera-outline" as const },
           { key: "remove", label: "Remove page", icon: "trash-outline" as const, destructive: true },
         ]}
         onSelect={async (k) => {
           const p = menuFor;
           setMenuFor(null);
           if (!p) return;
-          if (k === "first") setMenu((list) => [p, ...list.filter((x) => x.id !== p.id)]);
-          else if (k === "replace") {
+          if (k === "first") {
+            setMenu((list) => [p, ...list.filter((x) => x.id !== p.id)]);
+            toast.success("Moved to page 1");
+          } else if (k === "replace") {
             const m = await pickMedia();
-            if (m) setMenu((list) => list.map((x) => (x.id === p.id ? { ...x, source: { uri: m.uri } } : x)));
-          } else setMenu((list) => list.filter((x) => x.id !== p.id));
+            if (m) {
+              setMenu((list) => list.map((x) => (x.id === p.id ? { ...x, source: { uri: m.uri } } : x)));
+              toast.success("Page replaced");
+            }
+          } else
+            Alert.alert("Remove this menu page?", "Customers no longer see it on your profile.", [
+              { text: "Keep", style: "cancel" },
+              {
+                text: "Remove",
+                style: "destructive",
+                onPress: () => {
+                  setMenu((list) => list.filter((x) => x.id !== p.id));
+                  toast.info("Page removed");
+                },
+              },
+            ]);
         }}
       />
 

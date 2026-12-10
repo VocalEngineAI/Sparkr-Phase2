@@ -8,6 +8,7 @@ import { mockBusiness, mockImports, mockImportSampleCsv, type CustomerImport } f
 import {
   Avatar,
   Button,
+  EmptyState,
   Card,
   IconCircle,
   IconTile,
@@ -307,7 +308,11 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
                 className="mb-4"
               />
               {list.length === 0 ? (
-                <Text className="text-sm text-textMuted py-4">{view === "ready" ? "No rows can be imported yet." : "Nothing skipped. Every row is good to go."}</Text>
+                <EmptyState
+                  icon={view === "ready" ? "cloud-upload-outline" : "checkmark-done-outline"}
+                  title={view === "ready" ? "Nothing ready yet" : "Nothing skipped"}
+                  detail={view === "ready" ? "Fix the skipped rows, or check the column matching above." : "Every row is good to go."}
+                />
               ) : (
                 <ListCard>
                   {shown.map((r, i) =>
@@ -435,7 +440,7 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
         </>
       )}
 
-      <Section id="past" title="Past imports" count={imports.length}>
+      <Section title="Past imports" count={imports.length}>
         <ListCard>
           {imports.map((imp, i) => {
             const channelName = imp.welcomeChannel === "sms" ? "texts" : "emails";

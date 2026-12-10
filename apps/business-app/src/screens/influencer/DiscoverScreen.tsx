@@ -124,7 +124,7 @@ export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"Disc
         <>
           {featured.length ? (
             <Section title="Featured" subtitle="Promoted by the business">
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 12, paddingBottom: 6 }}>
+              <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 12, paddingBottom: 6 }}>
                 {featured.map((c) => (
                   <View key={c.id} style={{ width: 300 }}>
                     <CampaignCard c={c} onPress={() => detail(c)} onToggleSave={() => toggleSave(c.id)} />

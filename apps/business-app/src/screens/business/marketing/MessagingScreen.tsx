@@ -22,6 +22,7 @@ import { SmsComposerSheet } from "../../../components/business/marketing/SmsComp
 import { contactsOf, SmsThreadViewer } from "../../../components/business/marketing/SmsThreadViewer";
 import { useToast } from "../../../components/business/Toast";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
+import { useWallet } from "../../../context/WalletContext";
 
 // Feature 4–5: the conversations. Broadcasts (deals, promotions, news) go to everyone opted
 // in; a message can also target a saved segment (birthdays, not seen in 3 / 6 months, …),
@@ -36,6 +37,7 @@ const BUNDLES = [
 ];
 
 export default function MessagingScreen({ navigation }: MarketingScreenProps<"Messaging">) {
+  const { balance, spend } = useWallet();
   const [credits, setCredits] = useState(mockSmsCredits);
   const [campaigns, setCampaigns] = useState<SmsCampaign[]>(mockSmsCampaigns);
   const [composer, setComposer] = useState<{ open: boolean; audienceId?: string }>({ open: false });
@@ -48,11 +50,17 @@ export default function MessagingScreen({ navigation }: MarketingScreenProps<"Me
   const delivered = campaigns.reduce((n, c) => n + (c.delivered ?? 0), 0);
 
   const buy = (count: number, price: number) => {
+    // Bundles are paid from the wallet (slide 10); a short balance sends them to top up instead.
+    if (price > balance) {
+      toast.error("Top up your wallet", `This bundle costs ${money(price)}. Your balance is ${money(balance)}.`);
+      return;
+    }
     Alert.alert(`Buy ${count.toLocaleString("en-US")} messages?`, `${money(price)} is paid from your business wallet. Top-ups are non-refundable.`, [
       { text: "Cancel", style: "cancel" },
       {
         text: `Pay ${money(price)}`,
         onPress: () => {
+          if (!spend(price, `${count.toLocaleString("en-US")} message bundle`, "sms")) return;
           setCredits((c) => ({ ...c, sms: c.sms + count }));
           toast.success(`${count.toLocaleString("en-US")} messages added`, `${money(price)} paid from your wallet.`);
         },
@@ -64,13 +72,13 @@ export default function MessagingScreen({ navigation }: MarketingScreenProps<"Me
     setCampaigns((list) => [c, ...list]);
     setCredits((b) => (c.kind === "mms" ? { ...b, mms: b.mms - c.recipients } : { ...b, sms: b.sms - c.recipients }));
     setComposer({ open: false });
-    toast.success(`Sent to ${c.recipients.toLocaleString("en-US")} customers`, c.kind === "mms" ? "Each picture is personalised as it goes out." : "Delivery and taps show in the chat as they come in.");
+    toast.success(`Sent to ${c.recipients.toLocaleString("en-US")} members`, c.kind === "mms" ? "Each picture is personalised as it goes out." : "Delivery and taps show in the chat as they come in.");
   };
 
   const scheduled = (c: SmsCampaign) => {
     setCampaigns((list) => [c, ...list]);
     setComposer({ open: false });
-    toast.success(`Scheduled for ${c.when}`, `${c.recipients.toLocaleString("en-US")} customers · credits are used when it sends.`);
+    toast.success(`Scheduled for ${c.when}`, `${c.recipients.toLocaleString("en-US")} members · credits are used when it sends.`);
   };
 
   // The sheet lives inside the chat modal while that is open (iOS shows one modal tree at a
@@ -106,7 +114,7 @@ export default function MessagingScreen({ navigation }: MarketingScreenProps<"Me
         </View>
       </Card>
 
-      <Section id="conversations" title="Conversations" action={<LinkButton label="View all" onPress={() => setThread({ open: true, contact: null })} />}>
+      <Section title="Conversations" action={<LinkButton label="View all" onPress={() => setThread({ open: true, contact: null })} />}>
         {contacts.length ? (
           <ListCard>
             {contacts.map((contact, i) => {
@@ -131,14 +139,20 @@ export default function MessagingScreen({ navigation }: MarketingScreenProps<"Me
             })}
           </ListCard>
         ) : (
-          <EmptyState icon="chatbubbles-outline" title="No messages yet" detail="Tap New to write your first one." />
+          <EmptyState
+            icon="chatbubbles-outline"
+            title="No messages yet"
+            detail="Send a deal to everyone opted in, or to a segment like birthdays this month."
+            action={
+              <Button className="px-5" onPress={() => setComposer({ open: true })}>
+                <Text>New message</Text>
+              </Button>
+            }
+          />
         )}
-        <Text className="text-xs text-textMuted mt-2">
-          Send deals and promotions to everyone opted in, or pick a segment, like birthdays this month or customers not seen in 3 or 6 months.
-        </Text>
       </Section>
 
-      <InfoBanner text="Only customers opted in to SMS receive messages. Picture messages cost about 2¢ each versus 1¢ for SMS, so they come out of the picture credits." />
+      <InfoBanner text="Only members opted in to SMS receive messages. Pick everyone, or a segment like birthdays this month or members not seen in 3 or 6 months. Picture messages cost about 2¢ each versus 1¢ for SMS and come out of the picture credits." />
 
       <SmsThreadViewer
         campaigns={campaigns}

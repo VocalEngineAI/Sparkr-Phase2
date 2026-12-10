@@ -26,15 +26,11 @@ export default function ForgotPasswordScreen({ navigation, route }: Props) {
   return (
     <AuthShell
       onBack={() => navigation.goBack()}
+      title="Forgot password?"
+      subtitle="Enter your account email and we'll send a code to reset it."
       below={<FooterLink prompt="Remembered it?" action="Sign in" onPress={() => navigation.goBack()} />}
     >
-      <Text className="text-[26px] leading-[34px] font-bold text-center">Forgot password?</Text>
-      <Text className="text-sm text-textMuted text-center leading-5 mt-2 mb-4">
-        Enter the email for your account and we'll send you a code to reset your password.
-      </Text>
-
       <IconField
-        icon="mail-outline"
         value={email}
         onChangeText={setEmail}
         placeholder="Email"

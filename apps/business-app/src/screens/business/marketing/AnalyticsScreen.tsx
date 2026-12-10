@@ -15,12 +15,17 @@ import {
   Segmented,
   StatGrid,
   Text,
+  EmptyState,
+  IconTile,
+  InfoBanner,
+  useHeaderButton,
   type IconName,
   type Tone,
 } from "../../../components/business/kit";
 import { PickerSheet } from "../../../components/business/Picker";
 import { useToast } from "../../../components/business/Toast";
 import { downloadReportPdf, shareReportText, type Report } from "../../../lib/report";
+import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 
 // Feature 2: influencer ROI (unique codes → visits, redemptions, members), offer and deal
 // results in one dashboard, plus downloadable reports. Laid out like the sample's
@@ -36,7 +41,7 @@ const KIND: Record<OfferPerformance["kind"], { label: string; tone: Tone; icon: 
   influencer_offer: { label: "Influencer offers", tone: "warning", icon: "megaphone" },
 };
 const KINDS: OfferPerformance["kind"][] = ["deal", "voucher", "influencer_offer"];
-const SERIES = [colors.blue, colors.peach, colors.coral];
+const SERIES = [colors.teal, colors.gold, colors.coral];
 
 // Spread each kind's total over the period with a fixed weekly rhythm (busier towards the
 // weekend), so the chart is stable across renders. Real daily data replaces this later.
@@ -57,8 +62,10 @@ function series(metric: Metric, period: Period) {
   return { data, labels, totals };
 }
 
-export default function AnalyticsScreen() {
+export default function AnalyticsScreen({ navigation }: MarketingScreenProps<"Analytics">) {
   const [metric, setMetric] = useState<Metric>("revenue");
+  const [reportOpen, setReportOpen] = useState(false);
+  useHeaderButton(navigation, { label: "Report", icon: "document-text-outline", onPress: () => setReportOpen(true) });
   const [period, setPeriod] = useState<Period>("30d");
   const [periodOpen, setPeriodOpen] = useState(false);
   const { data, labels, totals } = useMemo(() => series(metric, period), [metric, period]);
@@ -154,7 +161,10 @@ export default function AnalyticsScreen() {
           ))}
         </View>
 
-        <Section id="offers" title="Offers, deals & vouchers">
+        <Section id="offers" title="Deals, vouchers & influencer offers">
+          {mockOfferPerformance.length === 0 ? (
+            <EmptyState icon="pricetags-outline" title="Nothing to show yet" detail="Results appear once a deal, voucher or influencer offer has been used." />
+          ) : (
           <ListCard>
             {mockOfferPerformance.map((o, i) => (
               <ListRow
@@ -169,6 +179,7 @@ export default function AnalyticsScreen() {
               />
             ))}
           </ListCard>
+          )}
         </Section>
 
         <Section id="numbers" title="Key numbers" subtitle={periodLabel}>
@@ -176,15 +187,14 @@ export default function AnalyticsScreen() {
         </Section>
 
         <Section id="influencers" title="Influencer results" subtitle="by unique code">
+          {mockInfluencerPerformance.length === 0 ? (
+            <EmptyState icon="megaphone-outline" title="No influencer results yet" detail="Each hired influencer's visits and redemptions show here, by their unique code." />
+          ) : (
           <ListCard>
             {mockInfluencerPerformance.map((p, i) => (
               <ListRow
                 key={p.id}
-                tile={
-                  <View className="w-[42px] h-[42px] rounded-2xl bg-primaryTint items-center justify-center">
-                    <Text className="text-xs font-bold text-primaryDeep">{p.code.slice(0, 4)}</Text>
-                  </View>
-                }
+                tile={<IconTile label={p.code.slice(0, 4)} size={42} />}
                 title={p.handle}
                 subtitle={`${p.visits} visits · ${p.redemptions} redemptions · ${p.newMembers} new members`}
                 right={<Text className="font-bold text-green">+{money(p.offerSales)}</Text>}
@@ -193,28 +203,36 @@ export default function AnalyticsScreen() {
               />
             ))}
           </ListCard>
-          <Text className="text-xs text-textMuted mt-2">Visits are tracked for Sparkr members only. Sales outside Sparkr aren't tracked.</Text>
+          )}
         </Section>
 
-        <View className="flex-row gap-3">
-          <Button variant="outline" className="flex-1" onPress={exportPdf} disabled={exporting}>
-            <Ionicons name="download-outline" size={16} color={colors.text} />
-            <Text>{exporting ? "Preparing…" : "Download PDF"}</Text>
-          </Button>
-          <Button className="flex-1" onPress={share}>
-            <Ionicons name="share-outline" size={16} color={colors.white} />
-            <Text>Share</Text>
-          </Button>
-        </View>
+        <InfoBanner text="Visits are tracked for Sparkr members only. Sales outside Sparkr aren't tracked." />
+
+      {/* Report (header button): the same numbers as a PDF to keep, or as text to share. */}
+      <PickerSheet
+        visible={reportOpen}
+        onClose={() => setReportOpen(false)}
+        title="Report"
+        subtitle={periodLabel}
+        options={[
+          { key: "pdf", label: exporting ? "Preparing PDF…" : "Download PDF", icon: "document-text-outline" as const, tone: "accent" as const },
+          { key: "share", label: "Share as text", icon: "share-outline" as const },
+        ]}
+        onSelect={(k) => {
+          setReportOpen(false);
+          // Let the sheet close before the system share sheet opens.
+          setTimeout(() => (k === "pdf" ? exportPdf() : share()), 250);
+        }}
+      />
 
       <PickerSheet
         visible={periodOpen}
         onClose={() => setPeriodOpen(false)}
         title="Period"
         options={[
-          { key: "7d", label: "Last 7 days", description: "Day by day" },
-          { key: "30d", label: "Last 30 days", description: "Week by week" },
-          { key: "90d", label: "Last 90 days", description: "Week by week" },
+          { key: "7d", label: "Last 7 days" },
+          { key: "30d", label: "Last 30 days" },
+          { key: "90d", label: "Last 90 days" },
         ]}
         value={period}
         onSelect={setPeriod}
