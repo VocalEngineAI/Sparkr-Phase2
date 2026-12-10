@@ -112,7 +112,7 @@ export function BookingSheet({
             <InfoBanner
               tone="warning"
               icon="cash-outline"
-              text={`Your policy requires a ${money(deposit)} deposit for parties of ${settings.depositThreshold}+. Collect it directly from the guest — Sparkr only collects deposits for bookings made in the app.`}
+              text={`Parties of ${settings.depositThreshold}+ pay a ${money(deposit)} deposit. Collect it from the guest yourself; Sparkr only takes deposits for bookings made in the app.`}
             />
           ) : null}
         </View>

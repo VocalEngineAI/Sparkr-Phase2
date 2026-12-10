@@ -127,6 +127,8 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
 
   return (
     <Screen>
+      <InfoBanner text="Posting deals is free. A sponsored top spot in discovery is paid from your wallet." />
+
       <StatGrid
         items={[
           { label: "Live now", value: String(counts.live), tone: "success" },
@@ -166,8 +168,6 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
           ))}
         </View>
       )}
-
-      <InfoBanner icon="pricetag-outline" text="Posting deals is free. Sponsor one from its card for a top spot in discovery for 1, 3 or 7 days." />
 
       {/* One deal's menu */}
       <PickerSheet

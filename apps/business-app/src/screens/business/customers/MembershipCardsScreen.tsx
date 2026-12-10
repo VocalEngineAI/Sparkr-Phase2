@@ -53,6 +53,8 @@ export default function MembershipCardsScreen() {
 
   return (
     <Screen jumpLinks={[{ key: "preview", label: "Preview", icon: "card-outline" }, { key: "branding", label: "Branding", icon: "color-palette-outline" }, { key: "fields", label: "On the card", icon: "text-outline" }, { key: "join", label: "Join details", icon: "person-add-outline" }]}>
+      <InfoBanner text="Customers register once in Sparkr, so joining your membership is one tap and always free." />
+
       <Section id="preview" title="Preview">
         <MembershipCard
           businessName={mockBusiness.name}
@@ -66,9 +68,6 @@ export default function MembershipCardsScreen() {
           logoUri={card.logoUri}
           color={card.color}
         />
-        <Text className="text-xs text-textMuted mt-4 text-center">
-          Every member gets this same card. It updates in real time as their coins change.
-        </Text>
       </Section>
 
       <Section id="branding" title="Branding">
@@ -133,7 +132,6 @@ export default function MembershipCardsScreen() {
         </ListCard>
       </Section>
 
-      <InfoBanner text="Customers register once in Sparkr. “Become a Member” reuses their saved details, so joining is one tap and always free." />
     </Screen>
   );
 }

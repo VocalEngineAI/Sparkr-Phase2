@@ -5,7 +5,7 @@ import { colors } from "@sparkr/ui";
 import { mockBranches, type Campaign, type InfluencerPlatform } from "@sparkr/shared";
 import { BottomSheet } from "../BottomSheet";
 import Field from "../Field";
-import { Button, Card, Chips, InfoBanner, money, OptionCard, PlatformIcon, platformLabel, Text } from "../kit";
+import { Button, Card, Chips, money, Note, OptionCard, PlatformIcon, platformLabel, Text } from "../kit";
 import { useToast } from "../Toast";
 import { useMarketing } from "../../../context/MarketingContext";
 import { cn } from "../../../lib/utils";
@@ -403,7 +403,7 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
           </View>
         </Block>
 
-        <InfoBanner text="Only verified influencers on the platforms you picked can apply. You review each profile before hiring." />
+        <Note center>Only verified influencers on these platforms can apply. You review each profile before hiring.</Note>
       </View>
     </BottomSheet>
   );

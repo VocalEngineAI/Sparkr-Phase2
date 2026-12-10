@@ -128,6 +128,8 @@ export default function AnalyticsScreen({ navigation }: MarketingScreenProps<"An
         />
       }
     >
+      <InfoBanner text="Sparkr tracks visits and sales for its members only. Sales outside Sparkr don't count here." />
+
         <View>
           <View className="flex-row items-center justify-between">
             <Button
@@ -205,8 +207,6 @@ export default function AnalyticsScreen({ navigation }: MarketingScreenProps<"An
           </ListCard>
           )}
         </Section>
-
-        <InfoBanner text="Visits are tracked for Sparkr members only. Sales outside Sparkr aren't tracked." />
 
       {/* Report (header button): the same numbers as a PDF to keep, or as text to share. */}
       <PickerSheet

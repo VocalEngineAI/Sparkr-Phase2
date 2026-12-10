@@ -22,6 +22,7 @@ import {
   Text,
   useHeaderButton,
   EmptyState,
+  Note,
 } from "../../../components/business/kit";
 import { BottomSheet } from "../../../components/business/BottomSheet";
 import Field from "../../../components/business/Field";
@@ -33,6 +34,7 @@ import { pickMedia } from "../../../lib/media";
 import { SAMPLE_PHOTOS } from "../../../lib/sampleMedia";
 import { cn } from "../../../lib/utils";
 import type { MoreScreenProps } from "../../../navigation/businessTypes";
+import type { HelpItem } from "../../../components/business/Help";
 
 // Customer-facing business profile (slide 38). The top card is the profile as customers see
 // it (cover, logo, name, category · rating); below it a strength meter lists what is
@@ -147,7 +149,6 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
   const [special, setSpecial] = useState<SpecialDraft | null>(null);
   const [specialDateOpen, setSpecialDateOpen] = useState(false);
   const [specialTimeFor, setSpecialTimeFor] = useState<"open" | "close" | null>(null);
-  const [offerHelp, setOfferHelp] = useState(false);
   const [photoFor, setPhotoFor] = useState<Photo | null>(null);
   const [timeFor, setTimeFor] = useState<{ day: string; edge: "open" | "close" } | null>(null);
   const [touched, setTouched] = useState(false);
@@ -449,11 +450,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
       <Section
         id="offer"
         title="What you offer"
-        action={
-          <Button variant="ghost" size="icon" className="w-8 h-8 -mr-1" onPress={() => setOfferHelp(true)} accessibilityLabel="What these are for">
-            <Ionicons name="information-circle-outline" size={22} color={colors.textMuted} />
-          </Button>
-        }
+        help={OFFER_HELP}
       >
         <View className="flex-row flex-wrap gap-2">
           {AMENITIES.map(([key, label, icon]) => {
@@ -621,7 +618,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
             />
           ))}
         </ListCard>
-        <Text className="text-xs text-textMuted mt-2">Customers see every location on your profile and the map. Campaigns and events are created per location.</Text>
+        <Note>Shown on your profile and the map. Campaigns and events are per location.</Note>
       </Section>
 
       <Button size="lg" onPress={save} disabled={!dirty}>
@@ -630,7 +627,6 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
       </Button>
 
       {/* Sheets */}
-      <OfferHelpSheet visible={offerHelp} onClose={() => setOfferHelp(false)} />
       <BottomSheet
         visible={customOpen}
         onClose={() => setCustomOpen(false)}
@@ -870,23 +866,9 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
 }
 
 // What the ⓘ next to "What you offer" explains.
-const OFFER_HELP: { title: string; text: string }[] = [
+const OFFER_HELP: HelpItem[] = [
   { title: "Shown on your profile", text: "Customers see these as badges on your page in the Sparkr app, under your name and rating, so they know before they visit." },
   { title: "They power the filters", text: "When customers browse Discover and the map they can filter by things like outdoor seating, reservations or wheelchair access. Only businesses that have ticked one show up for it." },
   { title: "Only tick what's true", text: "Pick everything you genuinely offer and nothing you don't — a wrong badge is the fastest way to a bad review." },
 ];
 
-function OfferHelpSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  return (
-    <BottomSheet visible={visible} onClose={onClose} title="What you offer" subtitle="How this section works">
-      <View className="pb-3">
-        {OFFER_HELP.map((h, i) => (
-          <View key={h.title} className={`py-3.5${i > 0 ? " border-t border-border" : ""}`}>
-            <Text className="font-bold">{h.title}</Text>
-            <Text className="text-sm text-textMuted mt-0.5 leading-5">{h.text}</Text>
-          </View>
-        ))}
-      </View>
-    </BottomSheet>
-  );
-}

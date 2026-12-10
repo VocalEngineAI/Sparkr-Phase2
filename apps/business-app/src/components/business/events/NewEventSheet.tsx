@@ -5,7 +5,7 @@ import { mockBranches, mockBusiness, type Branch, type BusinessEvent } from "@sp
 import { BottomSheet } from "../BottomSheet";
 import Field from "../Field";
 import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "../DateTimeSheets";
-import { Button, Card, InfoBanner, LinkButton, money, Text } from "../kit";
+import { Button, Card, LinkButton, money, Note, Text } from "../kit";
 import MapPreview from "../map/MapPreview";
 import { SelectField } from "../Picker";
 import { useToast } from "../Toast";
@@ -312,7 +312,7 @@ export function NewEventSheet({
             </Card>
           ) : null}
 
-          {editing ? null : <InfoBanner text="Drafts stay private until you publish. You can add promo codes and open the event to influencers from its page." />}
+          {editing ? null : <Note center>Drafts stay private until you publish. Promo codes and influencers are added from the event's page.</Note>}
         </View>
       </BottomSheet>
 

@@ -296,7 +296,7 @@ export function SmsComposerSheet({
         visible={audienceOpen}
         onClose={() => setAudienceOpen(false)}
         title="Send to"
-        subtitle="Everyone for deals and promotions, or pick one or more segments. Only opted-in members are counted."
+        subtitle="Everyone, or one or more segments. Only opted-in members count."
         options={AUDIENCES.map((s) => ({
           key: s.id,
           label: `${audienceLabel(s)} · ${s.count.toLocaleString("en-US")}`,

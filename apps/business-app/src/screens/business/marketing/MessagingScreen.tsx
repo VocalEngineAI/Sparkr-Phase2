@@ -114,6 +114,8 @@ export default function MessagingScreen({ navigation }: MarketingScreenProps<"Me
         </View>
       </Card>
 
+      <InfoBanner text="Messages reach opted-in members only. An SMS costs about 1¢ and a picture message about 2¢, taken from your credits." />
+
       <Section title="Conversations" action={<LinkButton label="View all" onPress={() => setThread({ open: true, contact: null })} />}>
         {contacts.length ? (
           <ListCard>
@@ -151,8 +153,6 @@ export default function MessagingScreen({ navigation }: MarketingScreenProps<"Me
           />
         )}
       </Section>
-
-      <InfoBanner text="Only members opted in to SMS receive messages. Pick everyone, or a segment like birthdays this month or members not seen in 3 or 6 months. Picture messages cost about 2¢ each versus 1¢ for SMS and come out of the picture credits." />
 
       <SmsThreadViewer
         campaigns={campaigns}

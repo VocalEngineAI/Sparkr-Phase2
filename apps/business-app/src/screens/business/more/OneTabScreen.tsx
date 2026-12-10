@@ -10,6 +10,7 @@ import {
   InfoBanner,
   ListCard,
   ListRow,
+  Note,
   notYet,
   Screen,
   Section,
@@ -99,7 +100,7 @@ export default function OneTabScreen({ navigation }: MoreScreenProps<"OneTab">) 
             />
           ))}
         </ListCard>
-        {!live ? <Text className="text-xs text-textMuted mt-2">Editing unlocks once your page is approved.</Text> : null}
+        {!live ? <Note>Editing unlocks once your page is approved.</Note> : null}
       </Section>
 
       {live ? (
@@ -118,13 +119,11 @@ export default function OneTabScreen({ navigation }: MoreScreenProps<"OneTab">) 
               />
             ))}
           </ListCard>
-          <Text className="text-xs text-textMuted mt-2">
-            A tap opens your page; new customers can join from it, and Sparkr users go straight to their membership.
-          </Text>
+          <Note>A tap opens your page. New customers join from it; members land on their card.</Note>
         </Section>
       ) : null}
 
-      <InfoBanner text={`Monthly advanced analytics for ${mockBusiness.name}'s page are emailed to ${mockBusiness.email}.`} />
+      <Note center>Monthly analytics for your page are emailed to {mockBusiness.email}.</Note>
     </Screen>
   );
 }
@@ -150,7 +149,7 @@ function SetupForm({ onSubmit }: { onSubmit: () => void }) {
 
   return (
     <Screen>
-      <InfoBanner text="One-Tab is a paid add-on. Fill in your details and Sparkr approves your page within 5 business days, then mails your NFC tag." />
+      <InfoBanner text="One-Tab is a paid add-on. Sparkr approves your page within 5 business days, then mails your NFC tag." />
       <View className="gap-4">
         {field("name", "Business name")}
         {field("address", "Address")}

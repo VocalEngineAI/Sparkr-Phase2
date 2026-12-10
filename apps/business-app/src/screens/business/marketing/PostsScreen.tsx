@@ -10,7 +10,6 @@ import {
   Card,
   compact,
   EmptyState,
-  InfoBanner,
   Screen,
   Segmented,
   Text,
@@ -235,8 +234,6 @@ export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts"
           />
         )}
       </View>
-
-      <InfoBanner text="Customers can follow you, like and save posts, and share them outside the app by link. Only businesses post here." />
 
       {/* The ⋯ menu, the Sponsor sheet and (while editing) the composer live inside the viewer:
           that is the only place a post shows its menu, and nested modals share one tree on iOS. */}

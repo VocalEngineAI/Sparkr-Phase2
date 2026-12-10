@@ -10,11 +10,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle, Path, Polygon } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
-import { colors, shadows } from "@sparkr/ui";
+import { colors, radii, shadows } from "@sparkr/ui";
 import type { PerformanceHighlight, SocialPlatform } from "@sparkr/shared";
 import { Button } from "../ui/button";
 import { Text } from "../ui/text";
 import { cn } from "../../lib/utils";
+import { HelpButton, type HelpItem } from "./Help";
 
 export type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -441,6 +442,7 @@ export function Section({
   subtitle,
   count,
   action,
+  help,
   children,
 }: {
   /** Target for a `Screen` jump link with the same key. */
@@ -449,6 +451,8 @@ export function Section({
   subtitle?: string;
   count?: number;
   action?: React.ReactNode;
+  /** The ⓘ beside the title: titled paragraphs for anything that needs more than a `Note`. */
+  help?: HelpItem[];
   children: React.ReactNode;
 }) {
   const jump = React.useContext(JumpContext);
@@ -478,11 +482,25 @@ export function Section({
             </Text>
           ) : null}
         </View>
-        {action}
+        {action || help ? (
+          <View className="flex-row items-center gap-1">
+            {action}
+            {help ? <HelpButton title={title} items={help} /> : null}
+          </View>
+        ) : null}
       </View>
       {children}
     </View>
   );
+}
+
+/**
+ * The one-sentence explanation under a control or list, in small grey type. Anything longer
+ * goes behind a `Section` ⓘ (`help`); anything about Sparkr itself is an `InfoBanner` at the
+ * top of the screen.
+ */
+export function Note({ children, className, center }: { children: React.ReactNode; className?: string; center?: boolean }) {
+  return <Text className={cn("text-xs text-textMuted leading-4 mt-2", center && "text-center", className)}>{children}</Text>;
 }
 
 /** Text-style button for section headers ("See all", "Edit", …): small blue label. */
@@ -935,7 +953,9 @@ export function ListRow({
     <Button
       variant="ghost"
       className={cn("h-auto flex-row items-center justify-start gap-0 rounded-card bg-surface p-4 active:bg-surface active:opacity-80", !last && "mb-3")}
-      style={shadows.card}
+      // The Button's own pill rounding is set explicitly back to the card radius: `rounded-card`
+      // is a theme class tailwind-merge doesn't know, so it can't be relied on to win.
+      style={[shadows.card, { borderRadius: radii.card }]}
       onPress={onPress}
     >
       {body}
@@ -1116,7 +1136,8 @@ export function OptionCard({
         selected ? "border-primaryDeep" : "border-transparent",
         className
       )}
-      style={flat ? style : style ? [shadows.card, style] : shadows.card}
+      // Same explicit card radius as the tappable ListRow: the Button base is a pill.
+      style={[flat ? null : shadows.card, { borderRadius: radii.card }, style ?? null]}
       {...props}
     >
       {children}

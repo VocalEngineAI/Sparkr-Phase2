@@ -177,6 +177,13 @@ first run — only do that if asked.
   "neutral")`) for non-blocking confirmations. Native `Alert.alert` is only for decisions
   (log out, cancel a booking, disconnect) and for `notYet` placeholders. Form validation
   errors stay inline under the field.
+- **Explaining things.** Three levels, nothing else: anything about Sparkr itself (fees, who
+  pays whom, what Sparkr tracks or approves) is one `InfoBanner` at the top of the screen, as
+  on Influencer Campaigns; a one-sentence tip sits under its control as a kit `Note` (small
+  grey text); anything longer goes behind the ⓘ beside a section title, `Section`'s `help`
+  prop (`HelpItem[]`, rendered by `components/business/Help.tsx` as a "How this section works"
+  sheet of titled paragraphs). No other explanatory paragraphs, no banners mid-page, no
+  descriptions under picker options.
 - **Marketing create/edit flows are built**: the campaign builder (`CampaignSheet`, pass
   `campaignId` to edit), vouchers / gift cards, posts, social posts, SMS scheduling,
   influencer profiles and change requests are all sheets in `components/business/marketing/`.

@@ -22,6 +22,7 @@ import {
   Text,
   useHeaderButton,
   type JumpLink,
+  Note,
 } from "../../../components/business/kit";
 import { PickerSheet } from "../../../components/business/Picker";
 import { formatDate } from "../../../components/business/DateTimeSheets";
@@ -347,11 +348,6 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
               { label: "Via influencers", value: String(referred), hint: referred ? `${money(commission)} commission` : "no referrals yet", tone: "primary" },
             ]}
           />
-          {closed ? null : (
-            <Text className="text-xs text-textMuted mt-3">
-              {left === 0 ? "Sold out. Sales stopped automatically." : `Sales stop automatically at ${e.ticketsTotal} tickets and the event shows Sold out.`}
-            </Text>
-          )}
         </Section>
       )}
 
@@ -437,7 +433,7 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
         action={!closed && !draft && open ? <LinkButton label="Change commission" onPress={() => setOfferOpen(true)} /> : undefined}
       >
         {draft ? (
-          <Text className="text-sm text-textMuted">Publish the event first, then open it to influencers and set the commission they earn per ticket.</Text>
+          <Note>Publish the event first, then open it to influencers.</Note>
         ) : closed ? null : (
           <SwitchRow
             title="Open to influencers"

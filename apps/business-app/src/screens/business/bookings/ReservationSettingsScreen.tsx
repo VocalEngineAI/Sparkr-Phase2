@@ -6,6 +6,7 @@ import {
   InfoBanner,
   ListCard,
   money,
+  Note,
   Screen,
   Section,
   Segmented,
@@ -13,6 +14,13 @@ import {
   Text,
 } from "../../../components/business/kit";
 import { useBookings } from "../../../context/BookingsContext";
+import type { HelpItem } from "../../../components/business/Help";
+
+const NO_SHOW_HELP: HelpItem[] = [
+  { title: "Cancelling", text: "Guests cancel free up to the cut-off you set. After it, the late-cancel penalty applies." },
+  { title: "No-shows", text: "10 minutes after a booking starts you're asked whether the guest arrived. If not, the slot is freed and logged as a no-show." },
+  { title: "Penalties", text: "Set either penalty to None to switch it off." },
+];
 
 // Feature 16 setup: capacity (tables, seats, slot length), waitlist on/off, deposits
 // (party-size threshold, fixed or per person), cancellation deadline/penalty, no-show
@@ -66,15 +74,14 @@ export default function ReservationSettingsScreen() {
 
   return (
     <Screen jumpLinks={[{ key: "capacity", label: "Capacity", icon: "people-outline" }, { key: "deposits", label: "Deposits", icon: "card-outline" }, { key: "cancellations", label: "Cancellations", icon: "close-circle-outline" }, { key: "special", label: "Special", icon: "sparkles-outline" }]}>
+      <InfoBanner text="Any Sparkr user can book a free slot without approval and gets a confirmation and an SMS reminder." />
+
       <Section id="capacity" title="Capacity">
         <ListCard>
           <Stepper label="Tables" value={s.tables} onChange={set("tables")} min={1} />
           <Stepper label="Seats" value={s.seats} onChange={set("seats")} min={1} step={2} />
           <Stepper label="Slot length" value={s.slotMinutes} onChange={set("slotMinutes")} min={30} step={15} format={(v) => `${v} min`} />
         </ListCard>
-        <Text className="text-xs text-textMuted mt-2">
-          Any Sparkr user can book a free slot with no approval and gets a confirmation and SMS reminder.
-        </Text>
       </Section>
 
       <Section id="deposits" title="Deposits">
@@ -106,21 +113,18 @@ export default function ReservationSettingsScreen() {
             />
             <InfoBanner
               tone="warning"
-              text={`Bookings of ${s.depositThreshold}+ persons pay ${money(s.depositAmount)} ${s.depositMode === "per_person" ? "per person" : "per booking"}. Your restaurant is responsible for managing each deposit against the final bill.`}
+              text={`Parties of ${s.depositThreshold}+ pay ${money(s.depositAmount)} ${s.depositMode === "per_person" ? "per person" : "per booking"} in the app. You settle each deposit against the final bill.`}
             />
           </>
         ) : null}
       </Section>
 
-      <Section id="cancellations" title="Cancellations & no-shows">
+      <Section id="cancellations" title="Cancellations & no-shows" help={NO_SHOW_HELP}>
         <ListCard>
           <Stepper label="Cancel up to" value={s.cancellationHours} onChange={set("cancellationHours")} min={1} step={1} format={(v) => `${v}h before`} />
           <Stepper label="Late-cancel penalty" value={s.cancellationPenalty} onChange={set("cancellationPenalty")} step={5} format={(v) => (v ? money(v) : "None")} />
           <Stepper label="No-show penalty" value={s.noShowPenalty} onChange={set("noShowPenalty")} step={5} format={(v) => (v ? money(v) : "None")} />
         </ListCard>
-        <Text className="text-xs text-textMuted mt-2">
-          10 minutes after each booking starts, you're asked whether the guest arrived. If not, the slot is freed and logged as a no-show.
-        </Text>
       </Section>
 
       <Section id="special" title="Special reservations">
@@ -135,7 +139,7 @@ export default function ReservationSettingsScreen() {
         </ListCard>
       </Section>
 
-      <InfoBanner text="Changes save as you make them. Guests see the new rules from their next booking." />
+      <Note center>Changes save as you make them and apply from the next booking.</Note>
     </Screen>
   );
 }

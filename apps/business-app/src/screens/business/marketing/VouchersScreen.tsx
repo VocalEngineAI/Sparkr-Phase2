@@ -1,7 +1,5 @@
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@sparkr/ui";
 import { type GiftCardProduct, type Voucher } from "@sparkr/shared";
 import {
   Button,
@@ -16,9 +14,9 @@ import {
   useHeaderButton,
 } from "../../../components/business/kit";
 import Field from "../../../components/business/Field";
-import { GiftCardCarousel, GiftCardHelpSheet } from "../../../components/business/marketing/GiftCard";
+import { GIFT_CARD_HELP, GiftCardCarousel } from "../../../components/business/marketing/GiftCard";
 import { VOUCHER_FEE, VoucherEditorSheet } from "../../../components/business/marketing/VoucherSheets";
-import { VoucherHelpSheet, VoucherTicket } from "../../../components/business/marketing/VoucherTicket";
+import { VOUCHER_HELP, VoucherTicket } from "../../../components/business/marketing/VoucherTicket";
 import { useToast } from "../../../components/business/Toast";
 import { cn } from "../../../lib/utils";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
@@ -42,8 +40,6 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
   const [custom, setCustom] = useState("");
   // A held gift card pauses page scrolling so pulling it down can't also scroll the screen.
   const [holding, setHolding] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
-  const [voucherHelpOpen, setVoucherHelpOpen] = useState(false);
   const toast = useToast();
 
   // Vouchers get a header "New"; the gift card tab adds amounts inline under the card.
@@ -103,6 +99,8 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
 
   return (
     <Screen scrollEnabled={!holding}>
+      <InfoBanner text="Customers pay in the app and the money goes straight to you through Stripe Connect. Sparkr takes 5% and never holds funds or handles refunds." />
+
       <Segmented
         options={[
           ["vouchers", "Vouchers"],
@@ -122,14 +120,7 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
               { label: "You receive", value: money(revenue * (1 - VOUCHER_FEE)), hint: "After 5% Sparkr fee" },
             ]}
           />
-          <Section
-            title="Your vouchers"
-            action={
-              <Button variant="ghost" size="icon" className="w-8 h-8 -mr-1" onPress={() => setVoucherHelpOpen(true)} accessibilityLabel="How vouchers work">
-                <Ionicons name="information-circle-outline" size={22} color={colors.textMuted} />
-              </Button>
-            }
-          >
+          <Section title="Your vouchers" help={VOUCHER_HELP}>
             <View className="gap-3">
               {vouchers.map((v, i) => (
                 <VoucherTicket key={v.id} v={v} index={i} onToggle={() => toggle(v.id)} onEdit={() => setEditor({ open: true, initial: v })} />
@@ -147,14 +138,7 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
               { label: "You receive", value: money(gcRevenue * (1 - VOUCHER_FEE)), hint: "After 5% Sparkr fee" },
             ]}
           />
-          <Section
-            title="Your gift cards"
-            action={
-              <Button variant="ghost" size="icon" className="w-8 h-8 -mr-1" onPress={() => setHelpOpen(true)} accessibilityLabel="How gift cards work">
-                <Ionicons name="information-circle-outline" size={22} color={colors.textMuted} />
-              </Button>
-            }
-          >
+          <Section title="Your gift cards" help={GIFT_CARD_HELP}>
             <GiftCardCarousel cards={giftCards} onDelete={removeGiftCard} onHoldChange={setHolding} />
           </Section>
           <Section title="Add an amount">
@@ -198,17 +182,9 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
               <Text>{amountValid && !onSale ? `Put ${money(amount)} on sale` : onSale && amountValid ? `${money(amount)} is already on sale` : "Put on sale"}</Text>
             </Button>
           </Section>
-          <InfoBanner text="Friends claim a gift card by link, QR or code after downloading Sparkr, and can only spend it in store at Tang Sushie." />
         </>
       )}
 
-      <InfoBanner
-        icon="card-outline"
-        text="Customers pay in the app and the money goes straight to you via Stripe Connect. Sparkr never holds the funds or handles refunds."
-      />
-
-      <GiftCardHelpSheet visible={helpOpen} onClose={() => setHelpOpen(false)} />
-      <VoucherHelpSheet visible={voucherHelpOpen} onClose={() => setVoucherHelpOpen(false)} />
       <VoucherEditorSheet
         visible={editor.open}
         initial={editor.initial}

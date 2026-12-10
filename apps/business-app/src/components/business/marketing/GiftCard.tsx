@@ -7,6 +7,7 @@ import type { GiftCardProduct } from "@sparkr/shared";
 import { colors, radii, shadows } from "@sparkr/ui";
 import { BottomSheet } from "../BottomSheet";
 import { Dots, GUTTER, mix, money, Text } from "../kit";
+import type { HelpItem } from "../Help";
 
 // The business's gift cards, drawn like wrapped presents: a peach-to-coral card with a
 // darker coral ribbon crossing it and a bow (SVG) where the ribbons meet, the amount
@@ -189,27 +190,12 @@ function HoldToPull({
   );
 }
 
-const HELP: { title: string; text: string }[] = [
+export const GIFT_CARD_HELP: HelpItem[] = [
   { title: "Browse", text: "Swipe sideways to see every amount you have on sale." },
   { title: "Remove a card", text: "Hold a card until it lifts, then pull it down and let go. You'll be asked to confirm before it comes off sale." },
   { title: "Add an amount", text: "Pick a preset below the cards, or Custom for your own amount, then tap Put on sale." },
+  { title: "How friends use one", text: "They claim it by link, QR or code after downloading Sparkr, and can only spend it in store with you." },
 ];
-
-/** The "i" sheet beside the gift cards: how to browse, remove and add amounts. */
-export function GiftCardHelpSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  return (
-    <BottomSheet visible={visible} onClose={onClose} title="Gift cards" subtitle="How this section works">
-      <View className="pb-3">
-        {HELP.map((h, i) => (
-          <View key={h.title} className={`py-3.5${i > 0 ? " border-t border-border" : ""}`}>
-            <Text className="font-bold">{h.title}</Text>
-            <Text className="text-sm text-textMuted mt-0.5 leading-5">{h.text}</Text>
-          </View>
-        ))}
-      </View>
-    </BottomSheet>
-  );
-}
 
 export function GiftCardCarousel({
   cards,

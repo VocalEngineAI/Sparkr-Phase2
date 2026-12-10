@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Alert, View } from "react-native";
-import { mockBusiness, type MemberPromotion, type MemberPromotionKind } from "@sparkr/shared";
+import { type MemberPromotion, type MemberPromotionKind } from "@sparkr/shared";
 import { useCustomers } from "../../../context/CustomersContext";
 import { Button, EmptyState, InfoBanner, money, Screen, Segmented, StatGrid, Text, useHeaderButton, type IconName } from "../../../components/business/kit";
 import { PickerSheet } from "../../../components/business/Picker";
@@ -96,6 +96,8 @@ export default function MemberPromotionsScreen({
 
   return (
     <Screen>
+      <InfoBanner text="Members see these offers on their card in the Sparkr app and use them in store by showing it. Creating offers is free." />
+
       <StatGrid
         items={[
           { label: "Running now", value: String(counts.live), tone: "success" },
@@ -135,11 +137,6 @@ export default function MemberPromotionsScreen({
           ))}
         </View>
       )}
-
-      <InfoBanner
-        icon="card-outline"
-        text={`Members see these on their ${mockBusiness.name} card in the Sparkr app and use them in store by showing the card's QR. Creating offers is free.`}
-      />
 
       {/* One offer's menu, as on Deals */}
       <PickerSheet

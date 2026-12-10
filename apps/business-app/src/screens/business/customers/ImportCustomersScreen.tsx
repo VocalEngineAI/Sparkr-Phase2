@@ -16,7 +16,6 @@ import {
   LinkButton,
   ListCard,
   ListRow,
-  money,
   Screen,
   Section,
   Segmented,
@@ -49,6 +48,7 @@ import { downloadCsv } from "../../../lib/exportFile";
 import { cn } from "../../../lib/utils";
 import { useCustomers } from "../../../context/CustomersContext";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
+import type { HelpItem } from "../../../components/business/Help";
 
 // Feature 11: CSV from any rewards tool → match its columns → check every row → optional free
 // welcome message (SMS or email, one channel per customer, first send free up to the cap).
@@ -221,7 +221,7 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
             </View>
           </Card>
 
-          <Section title="What comes across">
+          <Section title="What comes across" help={CARRY_HELP}>
             <View className="flex-row justify-between">
               {CARRIED.map((c, i) => (
                 <View key={c.label} className="items-center w-[19%]">
@@ -232,9 +232,6 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
                 </View>
               ))}
             </View>
-            <Text className="text-xs text-textMuted mt-4 leading-4">
-              Past visits and redemptions stay behind. Anyone already a member is skipped, so their coins don't change.
-            </Text>
           </Section>
         </>
       ) : (
@@ -501,6 +498,12 @@ const CARRIED: { label: string; icon: IconName }[] = [
 ];
 
 const STEPS = ["File", "Columns", "Review", "Welcome"];
+
+const CARRY_HELP: HelpItem[] = [
+  { title: "Comes across", text: "Name, phone, email, birthday and coin balance, matched from your file's columns." },
+  { title: "Stays behind", text: "Past visits and redemptions aren't imported." },
+  { title: "Already a member", text: "Anyone already in Sparkr is skipped, so their coins don't change." },
+];
 
 /** The four steps, floating over the band: done ones ticked, the current one filled. */
 function StepTracker({ step }: { step: number }) {

@@ -367,7 +367,7 @@ function ReservationCard({
           <InfoBanner
             tone="warning"
             icon="cash-outline"
-            text={`${money(r.deposit)} deposit paid in app. Your restaurant is responsible for managing this deposit against the final bill.`}
+            text={`${money(r.deposit)} deposit paid in the app. Settle it against the final bill.`}
           />
         </View>
       ) : null}

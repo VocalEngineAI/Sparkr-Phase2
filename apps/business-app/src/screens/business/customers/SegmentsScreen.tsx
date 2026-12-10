@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Badge, Button, EmptyState, IconCircle, InfoBanner, ListCard, ListRow, Screen, Section, Text, useHeaderButton } from "../../../components/business/kit";
+import { Badge, Button, EmptyState, IconCircle, ListCard, ListRow, Note, Screen, Section, Text, useHeaderButton } from "../../../components/business/kit";
 import { useToast } from "../../../components/business/Toast";
 import { SegmentSheet } from "../../../components/business/customers/SegmentSheet";
 import { useCustomers } from "../../../context/CustomersContext";
@@ -49,7 +49,7 @@ export default function SegmentsScreen({ navigation }: CustomersScreenProps<"Seg
       )}
       </Section>
 
-      <InfoBanner text="Pick who is in a segment from its page. SMS & Segments under Marketing sends to one segment at a time." />
+      <Note>Add members from a segment's page. A message goes to one segment at a time.</Note>
 
       <SegmentSheet
         visible={sheetOpen}
