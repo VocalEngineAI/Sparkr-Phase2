@@ -195,7 +195,6 @@ export function SmsComposerSheet({
       visible={visible}
       onClose={onClose}
       title="New message"
-      subtitle="Goes to customers who opted in to SMS."
       footer={
         <>
           <Button variant="ghost" onPress={onClose}>
@@ -244,7 +243,7 @@ export function SmsComposerSheet({
             error={touched && !message.trim() ? "Write the message." : null}
             helper={
               picture
-                ? `${message.length} characters · {first name} becomes each customer's name.`
+                ? `${message.length} characters`
                 : `${message.length}/160${parts > 1 ? ` · sends as ${parts} texts each` : ""}`
             }
           />
@@ -296,7 +295,6 @@ export function SmsComposerSheet({
         visible={audienceOpen}
         onClose={() => setAudienceOpen(false)}
         title="Send to"
-        subtitle="Everyone, or one or more segments. Only opted-in members count."
         options={AUDIENCES.map((s) => ({
           key: s.id,
           label: `${audienceLabel(s)} · ${s.count.toLocaleString("en-US")}`,

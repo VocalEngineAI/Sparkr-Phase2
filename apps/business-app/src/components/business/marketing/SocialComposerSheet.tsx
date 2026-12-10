@@ -276,7 +276,6 @@ export function SocialComposerSheet({
       visible={visible}
       onClose={onClose}
       title="Create post"
-      subtitle="Write once, publish to every profile you pick."
       footer={
         <>
           <Button variant="ghost" onPress={onClose}>

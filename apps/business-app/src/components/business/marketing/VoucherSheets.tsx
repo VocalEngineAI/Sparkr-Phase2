@@ -150,7 +150,6 @@ export function VoucherEditorSheet({
       visible={visible}
       onClose={onClose}
       title={initial ? "Edit voucher" : "New voucher"}
-      subtitle={initial ? "Changes apply to new purchases only." : "Members buy or claim it in the app and redeem it in store."}
       footer={footer}
     >
       <View className="gap-4 pb-2">
@@ -195,7 +194,6 @@ export function VoucherEditorSheet({
               <Preset key={k} label={label} selected={validity === k} onPress={() => setValidity(k)} />
             ))}
           </PresetRow>
-          <Text className="text-xs text-textMuted mt-2">Counted from {kind === "paid" ? "purchase" : "when the member claims it"}.</Text>
         </View>
 
         <View>

@@ -437,7 +437,7 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
         </>
       )}
 
-      <Section title="Past imports" count={imports.length}>
+      <Section title="Past imports">
         <ListCard>
           {imports.map((imp, i) => {
             const channelName = imp.welcomeChannel === "sms" ? "texts" : "emails";

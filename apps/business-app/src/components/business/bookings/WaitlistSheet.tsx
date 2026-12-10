@@ -47,7 +47,6 @@ export function WaitlistSheet({
       visible={visible}
       onClose={onClose}
       title="Add to waitlist"
-      subtitle="They'll take the next table that opens up."
       footer={
         <Button size="lg" onPress={save}>
           <Text>Add to waitlist</Text>

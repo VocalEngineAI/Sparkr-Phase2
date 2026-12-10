@@ -59,7 +59,6 @@ export function InfluencerOfferSheet({
       visible={visible}
       onClose={onClose}
       title={already ? "Influencer commission" : "Open to influencers"}
-      subtitle="Influencers share a unique code or link and earn this on every ticket it sells."
       footer={
         <>
           <Button variant="ghost" onPress={onClose}>

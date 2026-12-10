@@ -129,7 +129,6 @@ export function PostComposerSheet({
       visible={visible}
       onClose={onClose}
       title={editing ? "Edit post" : "New post"}
-      subtitle={editing ? "Changes show on your profile and in the discovery feed." : "Shows on your profile and in the discovery feed."}
       footer={
         <>
           <Button variant="ghost" onPress={onClose}>
@@ -203,12 +202,10 @@ export function PostComposerSheet({
               <Ionicons name="sparkles-outline" size={15} color={kind ? colors.primaryDeep : colors.textMuted} />
               <Text className={kind ? undefined : "text-textMuted"}>{drafts ? "Try another" : "Write with AI"}</Text>
             </Button>
-            {!kind ? <Text className="text-xs text-textMuted">Add media first so AI can describe it.</Text> : null}
           </View>
         </View>
 
         <SelectField label="Link a voucher" value={voucher?.title} placeholder="Link a voucher (optional)" onPress={() => setVoucherOpen(true)} />
-        <Text className="text-xs text-textMuted -mt-2">Customers tap the post to buy or claim the voucher.</Text>
       </View>
 
       <PickerSheet

@@ -195,7 +195,7 @@ export function PromoEditorSheet({
       visible={visible}
       onClose={onClose}
       title={editing ? "Edit offer" : "New offer"}
-      subtitle={`${KIND[kind].label} · ${KIND[kind].description}`}
+      subtitle={KIND[kind].label}
       footer={footer}
     >
       <View className="gap-5 pb-2">
@@ -253,7 +253,6 @@ export function PromoEditorSheet({
                 hint={form.offerType === "percent_off" ? "15" : form.offerType === "amount_off" ? "10" : "20"}
                 prefix={form.offerType === "amount_off" ? <Text className="text-[15px] text-textMuted">$</Text> : undefined}
                 trailing={form.offerType === "percent_off" ? <Text className="text-[15px] text-textMuted">%</Text> : undefined}
-                helper={form.offerType === "bonus_coins" ? "Added to their card when they use it. 1 coin = $1." : undefined}
                 value={form.amount}
                 onChangeText={(v) => set("amount", v.replace(/\D/g, "").slice(0, 4))}
                 keyboardType="number-pad"
@@ -342,9 +341,6 @@ export function PromoEditorSheet({
                 value={form.birthdayWindow}
                 onChange={(v) => set("birthdayWindow", v)}
               />
-              <Text className="text-xs text-textMuted mt-2 leading-4">
-                Uses the birthday on each member's card. Members without one don't get it.
-              </Text>
             </>
           ) : null}
         </FieldGroup>
@@ -352,7 +348,6 @@ export function PromoEditorSheet({
         <Field
           label="Minimum spend"
           hint="No minimum"
-          helper="Optional. The bill must reach this for the offer to apply."
           prefix={<Text className="text-[15px] text-textMuted">$</Text>}
           value={form.minSpend}
           onChangeText={(v) => set("minSpend", v.replace(/\D/g, "").slice(0, 4))}
@@ -363,7 +358,6 @@ export function PromoEditorSheet({
           <SwitchRow
             icon="notifications-outline"
             title="Tell members when it starts"
-            description="A free push notification to every member with the app."
             value={form.notify}
             onValueChange={(v) => set("notify", v)}
             last

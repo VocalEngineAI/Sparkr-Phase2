@@ -197,6 +197,10 @@ first run — only do that if asked.
   prop (`HelpItem[]`, rendered by `components/business/Help.tsx` as a "How this section works"
   sheet of titled paragraphs). No other explanatory paragraphs, no banners mid-page, no
   descriptions under picker options.
+  **Create / edit sheets carry no explanation at all** (the client found them congested): no
+  sheet `subtitle` saying what the thing does, no `helper` / `Note` lines explaining a field,
+  no descriptions on type choices. Keep only labels, `e.g.` hints, inline errors, live counts
+  ("12/160", "3 sold so far") and money breakdowns (fee, you receive).
 - **Marketing create/edit flows are built**: the campaign builder (`CampaignSheet`, pass
   `campaignId` to edit), vouchers / gift cards, posts, social posts, SMS scheduling,
   influencer profiles and change requests are all sheets in `components/business/marketing/`.

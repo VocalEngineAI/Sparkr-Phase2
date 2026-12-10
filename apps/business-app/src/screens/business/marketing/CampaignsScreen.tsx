@@ -38,7 +38,7 @@ import { MessageSheet } from "../../../components/business/marketing/MessageShee
 import { PickerSheet } from "../../../components/business/Picker";
 import { useMarketing } from "../../../context/MarketingContext";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
-import { CampaignSheet, sparkrFeePct } from "../../../components/business/marketing/CampaignSheet";
+import { CampaignSheet } from "../../../components/business/marketing/CampaignSheet";
 
 // Feature 1: create campaigns, review applications, hire influencers, review live posts.
 // Campaigns live in MarketingContext so the builder screen can add and edit them; posts to
@@ -176,7 +176,7 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
         </View>
       </View>
 
-      <Section id="reviews" title="Posts to review" count={reviews.length}>
+      <Section id="reviews" title="Posts to review">
         {reviews.length === 0 ? (
           <EmptyState icon="checkmark-done-outline" title="You're all caught up" detail="New posts land here, with 7 days to review before they approve themselves." />
         ) : (
@@ -208,7 +208,7 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
         )}
       </Section>
 
-      <Section id="applicants" title="Applicants" count={applicants.length}>
+      <Section id="applicants" title="Applicants">
         {applicants.length === 0 ? (
           <EmptyState icon="people-outline" title="No new applications" detail="Influencers who apply to an open campaign show up here." />
         ) : (
@@ -311,7 +311,6 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
 
 /** One campaign. Tappable (the card rule): it opens the campaign's menu — publish, edit, delete. */
 function CampaignCard({ c, onPress }: { c: Campaign; onPress: () => void }) {
-  const fee = sparkrFeePct(c.type, c.paymentPerInfluencer);
   const open = c.slotsTotal - c.slotsFilled;
   return (
     <OptionCard column onPress={onPress} accessibilityLabel={`${c.title}, ${c.status}, ${c.slotsFilled} of ${c.slotsTotal} slots hired`}>
@@ -338,7 +337,7 @@ function CampaignCard({ c, onPress }: { c: Campaign; onPress: () => void }) {
           {c.slotsFilled} of {c.slotsTotal} slots hired
         </Text>
         <Text className="text-xs text-textMuted">
-          {c.status === "active" && open === 0 ? "Full · closed to applications" : c.applicants ? `${c.applicants} applicants` : ""}
+          {c.status === "active" ? (open === 0 ? "Closed" : "Open") : ""}
         </Text>
       </View>
 
@@ -347,10 +346,7 @@ function CampaignCard({ c, onPress }: { c: Campaign; onPress: () => void }) {
           {money(c.creditOffered)} dining credit
           {c.paymentPerInfluencer ? ` + ${money(c.paymentPerInfluencer)} per influencer` : ""}
         </Text>
-        <Text className="text-xs text-textMuted">
-          Visits {c.visitHours}
-          {fee ? ` · Sparkr fee ${fee}%` : " · No Sparkr fee"}
-        </Text>
+        <Text className="text-xs text-textMuted">Visits {c.visitHours}</Text>
         {c.followerOffer ? <Text className="text-xs text-textMuted">Follower offer: {c.followerOffer}</Text> : null}
       </View>
 

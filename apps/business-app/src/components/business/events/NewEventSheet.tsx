@@ -5,7 +5,7 @@ import { mockBranches, mockBusiness, type Branch, type BusinessEvent } from "@sp
 import { BottomSheet } from "../BottomSheet";
 import Field from "../Field";
 import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "../DateTimeSheets";
-import { Button, Card, LinkButton, money, Note, Text } from "../kit";
+import { Button, Card, LinkButton, money, Text } from "../kit";
 import MapPreview from "../map/MapPreview";
 import { SelectField } from "../Picker";
 import { useToast } from "../Toast";
@@ -199,7 +199,6 @@ export function NewEventSheet({
         visible={visible}
         onClose={onClose}
         title={editing ? "Edit event" : "New event"}
-        subtitle={editing ? (published ? "Changes show in the customer app right away." : "Still a private draft.") : "Sell tickets to it in the Sparkr app."}
         footer={
           <>
             <Button variant="ghost" onPress={onClose}>
@@ -244,9 +243,7 @@ export function NewEventSheet({
                   </View>
                 ))}
               </View>
-            ) : (
-              <Text className="text-xs text-textMuted mt-1">The first photo is the cover customers see when they browse events.</Text>
-            )}
+            ) : null}
           </View>
 
           <SelectField label="Date" value={formatDate(date)} onPress={() => setSheet("date")} />
@@ -270,7 +267,6 @@ export function NewEventSheet({
             icon="location-outline"
             value={address}
             onChangeText={setAddress}
-            helper="Add an address to show the event on the map with directions."
           />
           {mapAddress ? <MapPreview address={mapAddress} /> : null}
 
@@ -282,7 +278,6 @@ export function NewEventSheet({
             value={price}
             onChangeText={setPrice}
             error={errors.price}
-            helper={published && sold > 0 ? `Tickets already sold keep the price they were bought at.` : undefined}
           />
           <Field
             label="Tickets available"
@@ -291,7 +286,7 @@ export function NewEventSheet({
             value={quantity}
             onChangeText={setQuantity}
             error={errors.quantity}
-            helper={sold > 0 ? `${sold} sold so far. Sales stop automatically when this many are sold.` : "Sales stop automatically when this many are sold."}
+            helper={sold > 0 ? `${sold} sold so far` : undefined}
           />
           {priceNum > 0 ? (
             <Card tone="tint" className="p-3">
@@ -312,7 +307,6 @@ export function NewEventSheet({
             </Card>
           ) : null}
 
-          {editing ? null : <Note center>Drafts stay private until you publish. Promo codes and influencers are added from the event's page.</Note>}
         </View>
       </BottomSheet>
 

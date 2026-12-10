@@ -56,7 +56,7 @@ export default function SegmentDetailScreen({ route, navigation }: CustomersScre
         {segment.description ? <Text className="text-sm text-textMuted text-center mt-1">{segment.description}</Text> : null}
       </View>
 
-      <Section title="Members" count={members.length} action={members.length ? <LinkButton label="Add members" onPress={() => setPickerOpen(true)} /> : undefined}>
+      <Section title="Members" action={members.length ? <LinkButton label="Add members" onPress={() => setPickerOpen(true)} /> : undefined}>
         {members.length === 0 ? (
           <EmptyState
             icon="person-add-outline"

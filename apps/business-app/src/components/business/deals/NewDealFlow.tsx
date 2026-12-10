@@ -30,7 +30,7 @@ const KINDS: DealKind[] = ["happy_hour", "flash", "secret_menu", "limited_time"]
 
 export function DealTypeSheet({ visible, onClose, onPick }: { visible: boolean; onClose: () => void; onPick: (kind: DealKind) => void }) {
   return (
-    <BottomSheet visible={visible} onClose={onClose} title="New deal" subtitle="What kind of offer is it?">
+    <BottomSheet visible={visible} onClose={onClose} title="New deal">
       <View className="gap-2.5 pb-2">
         {KINDS.map((k) => (
           <Button
@@ -47,9 +47,6 @@ export function DealTypeSheet({ visible, onClose, onPick }: { visible: boolean; 
             <View className="flex-1">
               <Text className="font-bold text-base" style={{ color: D.ink }}>
                 {KIND[k].label}
-              </Text>
-              <Text className="text-sm mt-0.5" style={{ color: D.muted }}>
-                {KIND[k].description}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={D.blue} style={{ marginLeft: 8 }} />
@@ -305,7 +302,7 @@ export function DealEditorSheet({
           <Field label="Title" hint={kind === "happy_hour" ? "e.g. Sushi Happy Hour" : "e.g. Half-price sake flight"} error={titleError} value={form.title} onChangeText={(v) => set("title", v)} returnKeyType="next" />
           <Field label="Headline" hint="e.g. 20% OFF or $5 ROLLS" helper="Short and bold; shown big on the card." value={form.highlight} onChangeText={(v) => set("highlight", v)} autoCapitalize="characters" maxLength={14} />
           <Field label="Offer details" hint="e.g. Any hand roll for $5, up to 2 per visit" helper="What the customer gets." value={form.offer} onChangeText={(v) => set("offer", v)} />
-          <Field label="Description" hint="A sentence or two about the offer" helper="Optional. Shown under Quick Stats." value={form.description} onChangeText={(v) => set("description", v)} multiline />
+          <Field label="Description" hint="A sentence or two about the offer" value={form.description} onChangeText={(v) => set("description", v)} multiline />
         </View>
       ) : null}
 
@@ -313,9 +310,9 @@ export function DealEditorSheet({
 
       {step === 2 ? (
         <View className="gap-4 pb-2">
-          <Field label="Minimum spend" hint="0" helper="Leave blank for none." prefix={<Text className="text-[15px] text-textMuted">$</Text>} value={form.minSpend} onChangeText={(v) => set("minSpend", v.replace(/[^\d.]/g, ""))} keyboardType="decimal-pad" />
-          <Field label={kind === "happy_hour" ? "Redemptions per visit" : "Total redemptions"} hint="No limit" helper={kind === "happy_hour" ? "How many times one customer can redeem per visit." : "The deal closes when this many are used."} value={form.limit} onChangeText={(v) => set("limit", v.replace(/\D/g, ""))} keyboardType="number-pad" />
-          <Field label="Expiry note" hint="e.g. Tonight, While stocks last" helper="Optional, shown in the rules." value={form.expires} onChangeText={(v) => set("expires", v)} />
+          <Field label="Minimum spend" hint="None" prefix={<Text className="text-[15px] text-textMuted">$</Text>} value={form.minSpend} onChangeText={(v) => set("minSpend", v.replace(/[^\d.]/g, ""))} keyboardType="decimal-pad" />
+          <Field label={kind === "happy_hour" ? "Redemptions per visit" : "Total redemptions"} hint="No limit" value={form.limit} onChangeText={(v) => set("limit", v.replace(/\D/g, ""))} keyboardType="number-pad" />
+          <Field label="Expiry note" hint="e.g. Tonight, While stocks last" value={form.expires} onChangeText={(v) => set("expires", v)} />
         </View>
       ) : null}
 
@@ -413,7 +410,7 @@ function ScheduleStep({
           <FieldGroup label="Days">
             <DayPicker days={form.days} onChange={(days) => set("days", days)} />
           </FieldGroup>
-          <FieldGroup label="Hours" hint="24-hour time.">
+          <FieldGroup label="Hours">
             <View className="flex-row items-center gap-2">
               <Field label="From" hint="16:00" className="flex-1" value={form.winStart} onChangeText={(v) => set("winStart", v)} keyboardType="numbers-and-punctuation" />
               <Field label="To" hint="18:00" className="flex-1" value={form.winEnd} onChangeText={(v) => set("winEnd", v)} keyboardType="numbers-and-punctuation" />

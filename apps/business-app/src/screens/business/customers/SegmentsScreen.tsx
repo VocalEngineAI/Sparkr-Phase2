@@ -17,7 +17,7 @@ export default function SegmentsScreen({ navigation }: CustomersScreenProps<"Seg
 
   return (
     <Screen>
-      <Section title="Segments" count={segments.length}>
+      <Section title="Segments">
       {segments.length === 0 ? (
         <EmptyState
           icon="people-outline"

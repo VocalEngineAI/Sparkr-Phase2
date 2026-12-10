@@ -107,7 +107,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       <OverviewCard />
 
       {actions.length > 0 ? (
-        <Section id="attention" title="Needs your attention" count={actions.length}>
+        <Section id="attention" title="Needs your attention">
           <View className="gap-3">
             {actions.map((item) => (
               <ActionCard

@@ -5,7 +5,7 @@ import { BottomSheet } from "../BottomSheet";
 import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "../DateTimeSheets";
 import Field from "../Field";
 import { SelectField } from "../Picker";
-import { Button, Card, compact, DayPicker, FieldGroup, money, Note, OptionCard, PlatformIcon, platformLabel, Preset, PresetRow, Segmented, Text } from "../kit";
+import { Button, Card, compact, DayPicker, FieldGroup, money, OptionCard, PlatformIcon, platformLabel, Preset, PresetRow, Segmented, Text } from "../kit";
 import { useToast } from "../Toast";
 import { useMarketing } from "../../../context/MarketingContext";
 import { cn } from "../../../lib/utils";
@@ -219,7 +219,6 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
       visible={visible}
       onClose={onClose}
       title={editing ? "Edit campaign" : "New campaign"}
-      subtitle={editing ? (editing.status === "active" ? "Changes show to influencers right away." : "Still a private draft.") : "Influencers apply, you pick who to hire."}
       footer={
         editing?.status === "active" ? (
           <>
@@ -273,10 +272,10 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
           <View className="flex-row gap-3">
             {(
               [
-                ["barter", "Barter", "Credit only. No Sparkr fee."],
-                ["paid", "Paid", "Credit + cash per influencer."],
+                ["barter", "Barter"],
+                ["paid", "Paid"],
               ] as const
-            ).map(([k, label, detail]) => {
+            ).map(([k, label]) => {
               const on = type === k;
               return (
                 <Button
@@ -287,7 +286,6 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
                   accessibilityState={{ selected: on }}
                 >
                   <Text className="font-bold text-text">{label}</Text>
-                  <Text className="text-xs text-textMuted mt-1 text-center">{detail}</Text>
                 </Button>
               );
             })}
@@ -301,8 +299,7 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
               value={credit}
               onChangeText={setCredit}
               error={errors.credit}
-              helper="What each influencer can spend on their visit."
-            />
+              />
             {type === "paid" ? (
               <Field
                 label="Payment per influencer"
@@ -338,7 +335,7 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
           <Text className="text-xs text-textMuted mt-2">All platforms share one slot pool. For separate per-platform limits, create separate campaigns.</Text>
         </Block>
 
-        <Block title="Slots" subtitle="influencers you'll hire">
+        <Block title="Slots">
           <PresetRow>
             {SLOTS.map((n) => (
               <Preset key={n} label={`${n} slots`} selected={slots === n} onPress={() => setSlots(n)} />
@@ -357,10 +354,9 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
               <Preset key={n} label={label} selected={days === n} onPress={() => setEnd(addDays(start, n - 1))} />
             ))}
           </PresetRow>
-          <Note>Pick any end date for a custom length.</Note>
         </Block>
 
-        <Block title="Visit hours" subtitle="when influencers can book">
+        <Block title="Visit hours">
           <Segmented
             options={[
               ["set", "Set days & times"],
@@ -387,11 +383,7 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
               </FieldGroup>
             </View>
           )}
-          {errors.visitHours ? (
-            <Text className="text-xs text-coral mt-2">{errors.visitHours}</Text>
-          ) : (
-            <Note>{anyHours ? "Influencers can visit whenever you're open." : `Influencers see: ${visitHours}`}</Note>
-          )}
+          {errors.visitHours ? <Text className="text-xs text-coral mt-2">{errors.visitHours}</Text> : null}
         </Block>
 
         <Block title="Offer for followers" subtitle="optional">
@@ -400,7 +392,6 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
             hint="e.g. Free spicy tuna hand roll with any order"
             value={followerOffer}
             onChangeText={setFollowerOffer}
-            helper="Followers claim it with the influencer's unique code and become your members."
           />
         </Block>
 
@@ -411,7 +402,6 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
             keyboardType="number-pad"
             value={minFollowers ? minFollowers.toLocaleString("en-US") : ""}
             onChangeText={(t) => setMinFollowers(Number(t.replace(/[^0-9]/g, "").slice(0, 9)) || 0)}
-            helper={minFollowers ? `Influencers need ${compact(minFollowers)}+ followers on one of the platforms.` : "No minimum: any verified influencer can apply."}
           />
           <PresetRow className="mt-3">
             {MIN_FOLLOWERS.map((n) => (

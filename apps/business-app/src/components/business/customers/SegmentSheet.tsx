@@ -50,7 +50,6 @@ export function SegmentSheet({
       visible={visible}
       onClose={onClose}
       title={segment ? "Edit segment" : "New segment"}
-      subtitle="A saved group of members to message or offer deals to."
       footer={
         <>
           <Button variant="ghost" onPress={onClose}>

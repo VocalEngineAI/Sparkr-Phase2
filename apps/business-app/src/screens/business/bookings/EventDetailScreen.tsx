@@ -385,7 +385,7 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
         </Section>
       ) : null}
 
-      <Section id="promos" title="Promo codes" count={codes.length} action={closed ? undefined : <LinkButton label="Add" onPress={() => setPromoOpen(true)} />}>
+      <Section id="promos" title="Promo codes" action={closed ? undefined : <LinkButton label="Add" onPress={() => setPromoOpen(true)} />}>
         {codes.length === 0 ? (
           <EmptyState
             icon="pricetag-outline"

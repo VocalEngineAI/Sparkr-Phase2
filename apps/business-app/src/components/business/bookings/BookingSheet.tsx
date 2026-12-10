@@ -82,7 +82,6 @@ export function BookingSheet({
         visible={visible}
         onClose={onClose}
         title={mode === "add" ? "Add booking" : "Modify booking"}
-        subtitle={mode === "add" ? "Enter the guest's details and their table assignment." : "The guest gets a message about the change."}
         footer={
           <Button size="lg" onPress={save}>
             <Text>{mode === "add" ? "Add booking" : "Save changes"}</Text>

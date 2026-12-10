@@ -81,7 +81,6 @@ export function PromoCodeSheet({
         visible={visible}
         onClose={onClose}
         title={existing ? "Edit promo code" : "New promo code"}
-        subtitle="Customers enter it at checkout in the Sparkr app."
         footer={
           <>
             <Button variant="ghost" onPress={onClose}>
@@ -136,7 +135,7 @@ export function PromoCodeSheet({
             value={limit}
             onChangeText={setLimit}
             error={errors.limit}
-            helper={used > 0 ? `Used ${used} times so far. The code stops working at the limit.` : "The code stops working once it has been used this many times."}
+            helper={used > 0 ? `Used ${used} times so far` : undefined}
           />
           <SelectField label="Expires" value={formatDate(expires)} onPress={() => setDateOpen(true)} />
         </View>
