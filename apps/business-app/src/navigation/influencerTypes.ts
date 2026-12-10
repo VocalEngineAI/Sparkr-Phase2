@@ -32,6 +32,7 @@ export type InfluencerMoreStackParamList = {
   Events: undefined;
   EventDetail: { eventId: string };
   Disputes: undefined;
+  Terms: undefined;
 };
 
 export type InfluencerTabParamList = {

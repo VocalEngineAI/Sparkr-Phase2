@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "../components/business/icons";
 import { colors, shadows } from "@sparkr/ui";
 import type {
   BookingsStackParamList,
@@ -171,7 +172,7 @@ export function TabIcon({ icon, focused }: { icon: IconName; focused: boolean })
         backgroundColor: focused ? colors.primaryTint : "transparent",
       }}
     >
-      <Ionicons name={icon} size={22} color={focused ? colors.primaryDeep : colors.textMuted} />
+      <Icon name={icon} size={22} color={focused ? colors.primaryDeep : colors.textMuted} />
     </View>
   );
 }

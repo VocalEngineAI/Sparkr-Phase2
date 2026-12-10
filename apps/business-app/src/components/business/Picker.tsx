@@ -1,6 +1,6 @@
 import React from "react";
+import { Icon } from "./icons";
 import { Pressable, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { BottomSheet } from "./BottomSheet";
 import { CheckCircle, IconTile, OptionCard, Text, type IconName, type Tone } from "./kit";
@@ -80,7 +80,7 @@ export function PickerSheet<K extends string>({
               {value !== undefined || multi ? (
                 <CheckCircle on={selected} />
               ) : (
-                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: 8 }} />
+                <Icon name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: 8 }} />
               )}
             </OptionCard>
           );
@@ -115,7 +115,7 @@ export function SelectField({
       {value && text ? <Text className="absolute top-1 left-0 text-xs font-medium text-textMuted">{text}</Text> : null}
       <View className="flex-row items-center justify-between">
         <Text className={cn("text-[15px]", !value && "text-textMuted")}>{value || text}</Text>
-        <Ionicons name="chevron-down" size={16} color={colors.textMuted} />
+        <Icon name="chevron-down" size={16} color={colors.textMuted} />
       </View>
     </Pressable>
   );

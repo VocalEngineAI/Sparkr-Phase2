@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Icon } from "./icons";
 import { Pressable, TextInput, View, type TextInputProps } from "react-native";
 import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
@@ -110,7 +111,7 @@ export default function Field({
         <View className={cn("flex-1 flex-row pb-2.5", multiline ? "items-start" : "items-end")} style={multiline ? { paddingTop: TEXT_TOP } : undefined}>
           {icon ? (
             <View className="pr-3 pb-0.5">
-              <Ionicons name={icon} size={18} color={tint} />
+              <Icon name={icon} size={18} color={tint} />
             </View>
           ) : null}
           {prefix ? (
@@ -152,7 +153,7 @@ export default function Field({
           />
           {secure ? (
             <Pressable onPress={() => setHidden((h) => !h)} hitSlop={10} className="pl-3 pb-0.5" accessibilityLabel={hidden ? "Show password" : "Hide password"}>
-              <Ionicons name={hidden ? "eye-off-outline" : "eye-outline"} size={18} color={tint} />
+              <Icon name={hidden ? "eye-off-outline" : "eye-outline"} size={18} color={tint} />
             </Pressable>
           ) : trailing ? (
             <View className="pl-3 pb-0.5">{trailing}</View>

@@ -3,7 +3,7 @@ import { View } from "react-native";
 import type { CreatorAccount, InfluencerPlatform } from "@sparkr/shared";
 import { BottomSheet } from "../business/BottomSheet";
 import Field from "../business/Field";
-import { Button, InfoBanner, PlatformIcon, platformLabel, Text } from "../business/kit";
+import { Button, PlatformIcon, platformLabel, Text } from "../business/kit";
 
 // Link or edit one social account (Feature 20): handle and the follower count the influencer
 // reports themselves. Used by Linked Accounts and the influencer sign-up step. Linking
@@ -84,7 +84,6 @@ export function AccountSheet({
           error={touched ? followersError : null}
           helper="As shown on your profile today. Businesses check it themselves."
         />
-        <InfoBanner text={`Sparkr reviews new accounts before campaigns on ${name || "a platform"} appear for you, usually within a day.`} />
       </View>
     </BottomSheet>
   );

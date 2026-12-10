@@ -1,16 +1,24 @@
 import React, { useLayoutEffect } from "react";
 import { Share, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon, type IconName } from "../../components/business/icons";
 import { colors } from "@sparkr/ui";
-import { Badge, Button, Card, EmptyState, IconTile, InfoBanner, ListCard, money, ProgressBar, Screen, Section, StatGrid, Text, type IconName } from "../../components/business/kit";
+import { Badge, Button, Card, EmptyState, IconTile, money, ProgressBar, Screen, Section, StatGrid, Text } from "../../components/business/kit";
 import { useToast } from "../../components/business/Toast";
 import { useInfluencer } from "../../context/InfluencerContext";
-import { cn } from "../../lib/utils";
+import type { HelpItem } from "../../components/business/Help";
 import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes";
 import { EVENT_STATUS, eventDate } from "./EventsScreen";
 
 // One promotable event: what it pays per ticket, ask to join, and once the business approves,
 // the unique code and link to share plus referral tracking (tickets, clicks, commission).
+
+/** Behind the ⓘ on Ticket sales: how event promotion works, step by step. */
+const HOW_IT_WORKS: HelpItem[] = [
+  { title: "Ask to promote", text: "The business approves who can promote its event." },
+  { title: "Get your code", text: "A unique code and link, just for you." },
+  { title: "Share it", text: "Post it on your own accounts; Sparkr never posts for you." },
+  { title: "Earn per ticket", text: "Commission on every ticket bought with it, paid to your Stripe account." },
+];
 
 export default function EventDetailScreen({ navigation, route }: InfluencerMoreScreenProps<"EventDetail">) {
   const toast = useToast();
@@ -66,7 +74,7 @@ export default function EventDetailScreen({ navigation, route }: InfluencerMoreS
             toast.success("Request sent", `${e.business} approves it, then your code appears here.`);
           }}
         >
-          <Ionicons name="hand-right-outline" size={18} color={colors.onPrimary} />
+          <Icon name="hand-right-outline" size={18} color={colors.onPrimary} />
           <Text>Ask to promote</Text>
         </Button>
       ) : e.status === "requested" ? (
@@ -86,7 +94,7 @@ export default function EventDetailScreen({ navigation, route }: InfluencerMoreS
             <View className="flex-row items-center justify-between mt-0.5">
               <Text className="text-[28px] font-extrabold text-white tracking-widest">{e.code}</Text>
               <Button variant="secondary" size="sm" className="bg-white" onPress={share}>
-                <Ionicons name="share-outline" size={15} color={colors.primaryDeep} />
+                <Icon name="share-outline" size={15} color={colors.primaryDeep} />
                 <Text>Share</Text>
               </Button>
             </View>
@@ -108,35 +116,13 @@ export default function EventDetailScreen({ navigation, route }: InfluencerMoreS
         </>
       )}
 
-      <Section title="Ticket sales" subtitle={`${e.capacity - e.ticketsLeft} of ${e.capacity} sold`}>
+      <Section title="Ticket sales" subtitle={`${e.capacity - e.ticketsLeft} of ${e.capacity} sold`} help={HOW_IT_WORKS}>
         <ProgressBar pct={soldPct} tone="accent" />
         <Text className="text-xs text-textMuted mt-2">
           {money(e.price)} per ticket · {e.ticketsLeft} left · sales stop automatically when it sells out
         </Text>
       </Section>
 
-      <Section title="How it works">
-        <ListCard>
-          {(
-            [
-              ["hand-right-outline", "Ask to promote", "The business approves who can promote its event."],
-              ["qr-code-outline", "Get your code", "A unique code and link, just for you."],
-              ["share-social-outline", "Share it", "Post it on your own accounts; Sparkr never posts for you."],
-              ["cash-outline", "Earn per ticket", "Commission on every ticket bought with it, paid to your Stripe account."],
-            ] as [IconName, string, string][]
-          ).map(([icon, title, detail], i, list) => (
-            <View key={title} className={cn("flex-row items-center py-3.5", i < list.length - 1 && "border-b border-border")}>
-              <IconTile icon={icon} tone="accent" size={40} />
-              <View className="flex-1 ml-3">
-                <Text className="font-semibold">{title}</Text>
-                <Text className="text-[13px] text-textMuted mt-0.5">{detail}</Text>
-              </View>
-            </View>
-          ))}
-        </ListCard>
-      </Section>
-
-      <InfoBanner text="Sales and commission are tracked for tickets bought on Sparkr with your code or link. Customer details are never shared, and earnings aren't guaranteed." />
     </Screen>
   );
 }

@@ -1,8 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Icon, IconSet, type IconName } from "./icons";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { FadeInDown, FadeOutDown, ReduceMotion } from "react-native-reanimated";
-import { Ionicons } from "@expo/vector-icons";
 import { colors, shadows } from "@sparkr/ui";
 import { useAuth } from "../../context/AuthContext";
 import { Text } from "../ui/text";
@@ -74,7 +74,7 @@ export function useToast() {
   return ctx;
 }
 
-const TONE: Record<ToastTone, { bg: string; icon: React.ComponentProps<typeof Ionicons>["name"] }> = {
+const TONE: Record<ToastTone, { bg: string; icon: IconName }> = {
   success: { bg: colors.green, icon: "checkmark" },
   error: { bg: colors.coral, icon: "alert" },
   info: { bg: colors.primaryDeep, icon: "information" },
@@ -99,7 +99,10 @@ function ToastHost({ toast, onHide }: { toast: ToastState; onHide: () => void })
       >
         <Pressable onPress={onHide} className="flex-row items-center bg-surface rounded-full pl-2 pr-4 py-2 gap-3" accessibilityLabel="Dismiss">
           <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: t.bg, alignItems: "center", justifyContent: "center" }}>
-            <Ionicons name={t.icon} size={17} color={colors.white} />
+            {/* The toast sits above every tab, so it follows the signed-in side's icon set. */}
+            <IconSet value={role === "influencer" ? "lucide" : "ionicons"}>
+              <Icon name={t.icon} size={17} color={colors.white} />
+            </IconSet>
           </View>
           <View className="shrink">
             <Text className="text-[15px] font-semibold" numberOfLines={2}>

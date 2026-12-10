@@ -31,6 +31,7 @@ export default function InfluencerMoreScreen({ navigation }: InfluencerMoreScree
     { route: "CreatorProfile", icon: "person", title: "Creator Profile", description: "Your title, categories and location, used to match campaigns." },
     { route: "Events", icon: "ticket", title: "Event Promotions", description: "Share codes for events and earn commission on tickets.", meta: liveCodes ? `${liveCodes} active ${liveCodes === 1 ? "code" : "codes"}` : undefined },
     { route: "Disputes", icon: "shield-checkmark", title: "Disputes", description: "When a business doesn't keep to the agreed terms.", meta: openDisputes ? `${openDisputes} open` : undefined },
+    { route: "Terms", icon: "document-text", title: "Terms & Conditions", description: "How campaigns, payments, reviews and disputes work." },
   ];
 
   const logout = () =>

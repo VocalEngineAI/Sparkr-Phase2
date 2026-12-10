@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useState } from "react";
 import { Alert, Share, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "../../components/business/icons";
 import { colors } from "@sparkr/ui";
 import { PLATFORM_DELIVERABLES, splitPayout, type CreatorCampaign } from "@sparkr/shared";
 import {
@@ -62,7 +62,7 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
       title: c.business,
       headerRight: () => (
         <Button variant="ghost" size="icon" className="rounded-full active:bg-white/20" onPress={() => ctx.toggleSave(c.id)} accessibilityLabel={c.saved ? "Remove from saved" : "Save for later"}>
-          <Ionicons name={c.saved ? "bookmark" : "bookmark-outline"} size={22} color={colors.white} />
+          <Icon name="bookmark-outline" filled={c.saved} size={22} color={colors.white} />
         </Button>
       ),
     });
@@ -173,7 +173,7 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
               </Text>
             </View>
             <Button variant="secondary" size="sm" className="bg-white" onPress={shareCode}>
-              <Ionicons name="share-outline" size={15} color={colors.primaryDeep} />
+              <Icon name="share-outline" size={15} color={colors.primaryDeep} />
               <Text>Share</Text>
             </Button>
           </View>
@@ -245,7 +245,6 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
             <Line label="You receive" value={money(netPay(c), true)} bold />
             <Line label="Plus visit credit" value={money(c.credit)} />
           </View>
-          <Text className="text-xs text-textMuted mt-2 leading-4">Paid to your wallet within 72 hours of the business approving your post.</Text>
         </Section>
       ) : null}
 
@@ -258,7 +257,7 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
             "Your code tracks visits and redemptions; customer details are never shared with you.",
           ].map((r) => (
             <View key={r} className="flex-row gap-2.5">
-              <Ionicons name="checkmark-circle" size={16} color={colors.green} style={{ marginTop: 2 }} />
+              <Icon name="checkmark-circle" size={16} color={colors.green} style={{ marginTop: 2 }} />
               <Text className="text-sm text-textMuted flex-1 leading-5">{r}</Text>
             </View>
           ))}
@@ -346,7 +345,7 @@ function Tracker({ step }: { step: number }) {
             <React.Fragment key={t.key}>
               <View className="items-center w-[52px]">
                 <View className={cn("w-8 h-8 rounded-full items-center justify-center", done ? "bg-green" : current ? "bg-primaryDeep" : "bg-muted")}>
-                  {done ? <Ionicons name="checkmark" size={17} color={colors.white} /> : <Text className={cn("text-sm font-bold", current ? "text-white" : "text-textMuted")}>{i + 1}</Text>}
+                  {done ? <Icon name="checkmark" size={17} color={colors.white} /> : <Text className={cn("text-sm font-bold", current ? "text-white" : "text-textMuted")}>{i + 1}</Text>}
                 </View>
                 <Text className={cn("text-[11px] mt-1.5", current ? "font-bold" : "text-textMuted")}>{t.label}</Text>
               </View>
@@ -426,7 +425,7 @@ function NextStep({
           </View>
         </View>
         <Button className="mt-4" onPress={onApply}>
-          <Ionicons name="paper-plane-outline" size={18} color={colors.onPrimary} />
+          <Icon name="paper-plane-outline" size={18} color={colors.onPrimary} />
           <Text>Apply now</Text>
         </Button>
       </Card>
@@ -500,7 +499,7 @@ function NextStep({
 function Detail({ icon, label, value, last }: { icon: IconName; label: string; value: string; last?: boolean }) {
   return (
     <View className={cn("flex-row items-start py-3", !last && "border-b border-border")}>
-      <Ionicons name={icon} size={18} color={colors.textMuted} style={{ marginTop: 1 }} />
+      <Icon name={icon} size={18} color={colors.textMuted} style={{ marginTop: 1 }} />
       <Text className="text-sm text-textMuted ml-3 w-[130px]">{label}</Text>
       <Text className="text-sm font-semibold flex-1 text-right">{value}</Text>
     </View>

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
+import { Icon } from "./icons";
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { Button } from "../ui/button";
 import { Text } from "../ui/text";
@@ -74,7 +74,7 @@ export function BottomSheet({
                 {subtitle ? <Text className="text-sm text-textMuted mt-0.5">{subtitle}</Text> : null}
               </View>
               <Button variant="ghost" size="icon" className="rounded-full" onPress={onClose} accessibilityLabel="Close">
-                <Ionicons name="close" size={22} color={colors.textMuted} />
+                <Icon name="close" size={22} color={colors.textMuted} />
               </Button>
             </View>
           )}

@@ -1,6 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "../../components/business/icons";
 import { colors } from "@sparkr/ui";
 import { PLATFORM_DELIVERABLES, type CreatorCampaign, type CreatorCategory, type CreatorProfile, type CreatorStage, type GeoPoint } from "@sparkr/shared";
 import { Badge, Button, IconTile, money, OptionCard, PlatformRow, Text, type IconName, type Tone } from "../business/kit";
@@ -170,7 +170,7 @@ export function CampaignCard({
             onPress={onToggleSave}
             accessibilityLabel={c.saved ? "Remove from saved" : "Save for later"}
           >
-            <Ionicons name={c.saved ? "bookmark" : "bookmark-outline"} size={20} color={c.saved ? colors.primaryDeep : colors.textMuted} />
+            <Icon name="bookmark-outline" filled={c.saved} size={20} color={c.saved ? colors.primaryDeep : colors.textMuted} />
           </Button>
         ) : null}
       </View>

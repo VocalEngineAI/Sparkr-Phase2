@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon, type IconName } from "../../components/business/icons";
 import { colors } from "@sparkr/ui";
 import Field from "../../components/business/Field";
 import { Avatar, Badge, Button, EmptyState, Text } from "../../components/business/kit";
@@ -57,7 +57,7 @@ export default function ChatScreen({ navigation, route }: InboxScreenProps<"Chat
           <Text className="text-xs text-textMuted">{t.contact} · {t.business}</Text>
         </View>
         {c?.stage ? <Badge label={stageMeta(c.stage).label} tone={stageMeta(c.stage).tone} /> : null}
-        <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+        <Icon name="chevron-forward" size={16} color={colors.textMuted} />
       </Button>
 
       <ScrollView overScrollMode="never" ref={scroll} className="flex-1" contentContainerClassName="px-5 py-4 gap-2" keyboardShouldPersistTaps="handled">
@@ -85,7 +85,7 @@ export default function ChatScreen({ navigation, route }: InboxScreenProps<"Chat
         <View className="flex-row items-end gap-3 px-5">
           <Field className="flex-1" label="Message" hint={`Message ${t.business}`} value={draft} onChangeText={setDraft} onSubmitEditing={() => send(draft)} returnKeyType="send" />
           <Button size="icon" className="rounded-full mb-1" disabled={!draft.trim()} onPress={() => send(draft)} accessibilityLabel="Send message">
-            <Ionicons name="send" size={18} color={colors.onPrimary} />
+            <Icon name="send" size={18} color={colors.onPrimary} />
           </Button>
         </View>
       </View>

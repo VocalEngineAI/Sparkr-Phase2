@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon, type IconName } from "../../components/business/icons";
 import { colors } from "@sparkr/ui";
 import { mockCreatorAreas, type CreatorCampaign } from "@sparkr/shared";
-import { Button, Card, Chips, EmptyState, FeatureCard, GUTTER, LinkButton, SHADOW_ROOM, Screen, Section, Text } from "../../components/business/kit";
+import { Button, Card, Chips, EmptyState, FeatureCard, GUTTER, LinkButton, Screen, Section, SHADOW_ROOM, Text } from "../../components/business/kit";
 import { Input } from "../../components/ui/input";
 import { CampaignCard, daysUntil, eligibility, milesBetween } from "../../components/influencer/common";
 import { activeFilterCount, DEFAULT_FILTERS, FiltersSheet, type DiscoverFilters } from "../../components/influencer/sheets";
@@ -76,12 +76,12 @@ export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"Disc
           <View className="flex-1">
             <Input value={query} onChangeText={setQuery} placeholder="Search places, dishes, areas" className="pl-11 bg-muted border-transparent rounded-full" autoCorrect={false} returnKeyType="search" />
             <View className="absolute left-4 top-0 bottom-0 justify-center" pointerEvents="none">
-              <Ionicons name="search" size={18} color={colors.textMuted} />
+              <Icon name="search" size={18} color={colors.textMuted} />
             </View>
           </View>
           <View>
             <Button variant={nFilters ? "default" : "secondary"} size="icon" className="rounded-full w-12 h-12" onPress={() => setFiltersOpen(true)} accessibilityLabel={`Filters${nFilters ? `, ${nFilters} on` : ""}`}>
-              <Ionicons name="options-outline" size={20} color={nFilters ? colors.onPrimary : colors.primaryDeep} />
+              <Icon name="options-outline" size={20} color={nFilters ? colors.onPrimary : colors.primaryDeep} />
             </Button>
             {nFilters ? (
               <View pointerEvents="none" className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-coral items-center justify-center border-2 border-surface">
@@ -126,7 +126,22 @@ export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"Disc
               ))}
             </View>
           ) : (
-            <EmptyState icon="search-outline" title="No campaigns match" detail="Try a wider distance or fewer filters." />
+            <EmptyState
+              icon="search-outline"
+              title="No campaigns match"
+              detail="Try a wider distance or fewer filters."
+              action={
+                <Button
+                  variant="outline"
+                  onPress={() => {
+                    setQuery("");
+                    setFilters(DEFAULT_FILTERS);
+                  }}
+                >
+                  <Text>Clear search & filters</Text>
+                </Button>
+              }
+            />
           )}
         </Section>
       ) : (

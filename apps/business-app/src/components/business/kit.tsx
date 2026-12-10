@@ -5,6 +5,7 @@
 // states, accessibility roles and text colours stay consistent.
 
 import React from "react";
+import { Icon, useIconSet } from "./icons";
 import { Alert, ScrollView, Switch, View, type LayoutChangeEvent, type ScrollViewInstance, type ScrollViewProps, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -17,7 +18,9 @@ import { Text } from "../ui/text";
 import { cn } from "../../lib/utils";
 import { HelpButton, type HelpItem } from "./Help";
 
-export type IconName = React.ComponentProps<typeof Ionicons>["name"];
+export type { IconName } from "./icons";
+import type { IconName } from "./icons";
+export { Icon, IconSet, ICON_SIZE } from "./icons";
 
 // Gutter used by every screen; `-mx-5` pulls horizontal scrollers back to the edge.
 export const GUTTER = 20;
@@ -398,7 +401,7 @@ export function JumpChips({ links, active, onPress }: { links: JumpLink[]; activ
             onPress={() => onPress(l.key)}
             accessibilityState={{ selected: on }}
           >
-            {l.icon ? <Ionicons name={l.icon} size={18} color={on ? colors.white : colors.textMuted} /> : null}
+            {l.icon ? <Icon name={l.icon} size={18} color={on ? colors.white : colors.textMuted} /> : null}
             <Text className={on ? "text-sm font-semibold text-white" : "text-sm font-semibold text-text"}>{l.label}</Text>
           </Button>
         );
@@ -577,7 +580,7 @@ export function Badge({ label, tone = "neutral", icon }: { label: string; tone?:
   const c = toneColors(tone);
   return (
     <View className="flex-row items-center self-start rounded-full px-2.5 py-1 gap-1" style={{ backgroundColor: c.bg }}>
-      {icon ? <Ionicons name={icon} size={11} color={c.fg} /> : null}
+      {icon ? <Icon name={icon} size={11} color={c.fg} /> : null}
       <Text className="text-[11px] font-bold" style={{ color: c.fg }}>
         {label}
       </Text>
@@ -599,11 +602,13 @@ export function IconCircle({
   filled?: boolean;
 }) {
   const c = toneColors(tone);
+  // Lucide (influencer side): the tint carries the tone and the glyph stays ink.
+  const plain = useIconSet() === "lucide";
   const bg = filled ? (tone === "neutral" ? colors.text : c.fg) : c.bg;
-  const fg = filled ? colors.white : c.fg;
+  const fg = filled ? colors.white : plain ? colors.text : c.fg;
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg }} className="items-center justify-center">
-      <Ionicons name={icon} size={Math.round(size * 0.46)} color={fg} />
+      <Icon name={icon} size={Math.round(size * 0.46)} color={fg} />
     </View>
   );
 }
@@ -624,6 +629,8 @@ export function IconTile({
   rotate?: number;
 }) {
   const c = toneColors(tone);
+  // Lucide (influencer side): the tint carries the tone and the glyph stays ink.
+  const glyph = useIconSet() === "lucide" ? colors.text : c.fg;
   return (
     <View
       style={{ width: size, height: size, borderRadius: Math.round(size * 0.36), backgroundColor: c.bg }}
@@ -634,10 +641,10 @@ export function IconTile({
           {label}
         </Text>
       ) : icon ? (
-        <Ionicons
+        <Icon
           name={icon}
           size={Math.round(size * 0.46)}
-          color={c.fg}
+          color={glyph}
           style={rotate ? { transform: [{ rotate: `${rotate}deg` }] } : undefined}
         />
       ) : null}
@@ -683,7 +690,7 @@ export function InfoBanner({
     <View
       className={cn("flex-row items-start rounded-card p-4 gap-3", warn ? "bg-coralTint" : "bg-primaryTint")}
     >
-      <Ionicons
+      <Icon
         name={icon ?? (warn ? "warning-outline" : "information-circle-outline")}
         size={18}
         color={warn ? colors.coral : colors.primaryDeep}
@@ -732,7 +739,7 @@ export function Trend({ changePct }: { changePct: number }) {
   const up = changePct >= 0;
   return (
     <View className="flex-row items-center">
-      <Ionicons name={up ? "trending-up" : "trending-down"} size={14} color={up ? colors.green : colors.coral} />
+      <Icon name={up ? "trending-up" : "trending-down"} size={14} color={up ? colors.green : colors.coral} />
       <Text className={cn("text-xs font-semibold ml-1", up ? "text-green" : "text-coral")}>
         {up ? "+" : ""}
         {changePct}%
@@ -829,7 +836,7 @@ export function ColorTile({
     <View className={cn("rounded-card p-3.5 min-h-[88px] justify-between", className)} style={{ backgroundColor: bg }}>
       {icon ? (
         <View className="w-7 h-7 rounded-full bg-white/25 items-center justify-center">
-          <Ionicons name={icon} size={15} color={colors.white} />
+          <Icon name={icon} size={15} color={colors.white} />
         </View>
       ) : null}
       <View>
@@ -952,7 +959,7 @@ export function ListRow({
         ) : null}
       </View>
       {right ? <View className="ml-3 items-end">{right}</View> : null}
-      {chevron ? <Ionicons name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: 8 }} /> : null}
+      {chevron ? <Icon name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: 8 }} /> : null}
     </>
   );
   // Rule: anything you can tap is a card; static rows sit flat with a hairline between them.
@@ -1175,7 +1182,7 @@ export function CheckCircle({ on, variant = "ring", className }: { on?: boolean;
         className
       )}
     >
-      {on ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
+      {on ? <Icon name="checkmark" size={14} color={colors.white} /> : null}
     </View>
   );
 }
@@ -1215,7 +1222,7 @@ export function FeatureCard({
           </View>
         ) : null}
       </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: 8 }} />
+      <Icon name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: 8 }} />
     </OptionCard>
   );
 }
@@ -1336,7 +1343,7 @@ export function PlatformRow({ platforms, size = 15 }: { platforms: SocialPlatfor
 export function HeaderPillButton({ label, icon, onPress }: { label: string; icon?: IconName; onPress: () => void }) {
   return (
     <Button size="sm" variant="ghost" className="h-9 px-3.5 bg-white active:bg-white/90" onPress={onPress} accessibilityLabel={label}>
-      {icon ? <Ionicons name={icon} size={16} color={colors.primaryDeep} /> : null}
+      {icon ? <Icon name={icon} size={16} color={colors.primaryDeep} /> : null}
       <Text className="text-primaryDeep">{label}</Text>
     </Button>
   );
@@ -1392,6 +1399,28 @@ export function Preset({ label, onPress, selected = false }: { label: string; on
 /** A wrapping row of `Preset`s (never a sideways scroller, so every option is in view). */
 export function PresetRow({ children, className }: { children: React.ReactNode; className?: string }) {
   return <View className={cn("flex-row flex-wrap gap-2", className)}>{children}</View>;
+}
+
+/** Pick one of a few short options as a wrapping row of `Preset`s (forms and sheets; page
+ *  filters stay on the scrolling `Chips`). */
+export function PresetChoice<K extends string>({
+  options,
+  value,
+  onChange,
+  className,
+}: {
+  options: readonly (readonly [K, string])[];
+  value: K;
+  onChange: (k: K) => void;
+  className?: string;
+}) {
+  return (
+    <PresetRow className={className}>
+      {options.map(([k, label]) => (
+        <Preset key={k} label={label} selected={value === k} onPress={() => onChange(k)} />
+      ))}
+    </PresetRow>
+  );
 }
 
 const WEEK = [1, 2, 3, 4, 5, 6, 0] as const; // JS weekdays, Monday first

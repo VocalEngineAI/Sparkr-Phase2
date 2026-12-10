@@ -1,15 +1,10 @@
 import React from "react";
-import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@sparkr/ui";
-import { Screen, Section, Text, type IconName } from "../../../components/business/kit";
-import { cn } from "../../../lib/utils";
+import { TermsPage, type TermsSection } from "../../../components/business/Terms";
 
-// Terms & Conditions (More → Settings → Legal). The one place for how Sparkr's fees and
-// payments work per feature, so the feature screens themselves carry no policy banners.
-// Static text, so the terms sit flat on the page with a hairline between them.
+// Business Terms & Conditions (More → Settings → Legal): how Sparkr's fees and payments work
+// per feature, so the feature screens themselves carry no policy banners.
 
-const TERMS: { id: string; title: string; icon: IconName; terms: string[] }[] = [
+const TERMS: TermsSection[] = [
   {
     id: "campaigns",
     title: "Influencer campaigns",
@@ -88,20 +83,5 @@ const TERMS: { id: string; title: string; icon: IconName; terms: string[] }[] = 
 ];
 
 export default function TermsScreen() {
-  return (
-    <Screen jumpLinks={TERMS.map((t) => ({ key: t.id, label: t.title, icon: t.icon }))}>
-      {TERMS.map((t) => (
-        <Section key={t.id} id={t.id} title={t.title}>
-          <View>
-            {t.terms.map((term, i) => (
-              <View key={term} className={cn("flex-row items-start gap-3 py-3", i < t.terms.length - 1 && "border-b border-border")}>
-                <Ionicons name="checkmark-circle" size={18} color={colors.primaryDeep} style={{ marginTop: 1 }} />
-                <Text className="text-sm flex-1 leading-5">{term}</Text>
-              </View>
-            ))}
-          </View>
-        </Section>
-      ))}
-    </Screen>
-  );
+  return <TermsPage sections={TERMS} />;
 }

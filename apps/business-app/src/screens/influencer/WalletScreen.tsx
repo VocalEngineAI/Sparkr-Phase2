@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon, type IconName } from "../../components/business/icons";
 import { colors } from "@sparkr/ui";
 import { mockCreatorWallet, type CreatorPayout } from "@sparkr/shared";
 import { BankCard } from "../../components/business/BankCard";
@@ -13,7 +13,6 @@ import {
   Card,
   EmptyState,
   IconTile,
-  InfoBanner,
   LinkButton,
   money,
   notYet,
@@ -135,7 +134,7 @@ export default function InfluencerWalletScreen({ navigation }: InfluencerMoreScr
           subtitle={money(onTheWay, true)}
           action={
             <Button variant="ghost" size="icon" className="w-8 h-8 -mr-1" onPress={() => setHelp(true)} accessibilityLabel="How payouts work">
-              <Ionicons name="information-circle-outline" size={22} color={colors.textMuted} />
+              <Icon name="information-circle-outline" size={22} color={colors.textMuted} />
             </Button>
           }
         >
@@ -192,12 +191,9 @@ export default function InfluencerWalletScreen({ navigation }: InfluencerMoreScr
           className="mt-2"
         />
         <Button className="mt-4" onPress={() => setReview(true)} disabled={!canCashOut}>
-          <Ionicons name="arrow-up-circle-outline" size={17} color={colors.onPrimary} />
+          <Icon name="arrow-up-circle-outline" size={17} color={colors.onPrimary} />
           <Text>{canCashOut ? `Cash out ${money(amount, true)}` : "Cash out"}</Text>
         </Button>
-        <Text className="text-xs text-textMuted mt-3 leading-4">
-          Cash-outs are free and arrive in 1–2 business days. Money that's on the way can be cashed out once it lands.
-        </Text>
       </Section>
 
       <Section id="account" title="Payout account" action={<LinkButton label="Manage" onPress={() => notYet("Payout account", "Changing the bank account needs Stripe Connect on the backend.")} />}>
@@ -347,9 +343,6 @@ function ReviewCashOutSheet({
       <Row label="Fee" value="Free" />
       <Row label="Arrives" value="In 1–2 business days" />
       <Row label="Balance after" value={money(Math.max(0, balance - amount), true)} />
-      <Text className="text-xs text-textMuted mt-3 leading-4">
-        Sparkr never holds your money: payouts go straight from Stripe to your bank, with a receipt in Activity.
-      </Text>
     </BottomSheet>
   );
 }
@@ -412,7 +405,6 @@ function PayoutHelpSheet({ visible, onClose }: { visible: boolean; onClose: () =
           </View>
         ))}
       </View>
-      <InfoBanner text="Barter campaigns pay in dining or service credit at the business, so they don't show up in your wallet." />
     </BottomSheet>
   );
 }

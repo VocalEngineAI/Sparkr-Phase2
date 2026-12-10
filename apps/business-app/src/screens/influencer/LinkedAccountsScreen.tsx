@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import type { InfluencerPlatform } from "@sparkr/shared";
-import { Badge, InfoBanner, ListCard, ListRow, PlatformIcon, platformLabel, Screen, Section, Text, type Tone } from "../../components/business/kit";
+import { Badge, ListCard, ListRow, Note, PlatformIcon, platformLabel, Screen, Section, Text, type Tone } from "../../components/business/kit";
 import { PickerSheet } from "../../components/business/Picker";
 import { useToast } from "../../components/business/Toast";
 import { AccountSheet } from "../../components/influencer/AccountSheet";
@@ -55,7 +55,6 @@ export default function LinkedAccountsScreen(_: InfluencerMoreScreenProps<"Linke
 
   return (
     <Screen>
-      <InfoBanner icon="shield-checkmark-outline" text="Campaigns only show for platforms Sparkr has verified for you. Follower counts are yours to report; businesses check them before hiring." />
 
       <Section title="Platforms" subtitle={`${linkedCount} of 4 linked`}>
         <ListCard>
@@ -78,11 +77,8 @@ export default function LinkedAccountsScreen(_: InfluencerMoreScreenProps<"Linke
             );
           })}
         </ListCard>
+        <Note>Follower counts aren't fetched from the platforms. Keep them current so businesses see the right reach.</Note>
       </Section>
-
-      <Text className="text-xs text-textMuted leading-4">
-        Follower counts aren't fetched from the platforms. Keep them current so businesses see the right reach.
-      </Text>
 
       <PickerSheet
         visible={!!menuFor}

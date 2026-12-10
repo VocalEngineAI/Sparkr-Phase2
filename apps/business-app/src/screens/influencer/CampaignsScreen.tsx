@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Calendar } from "react-native-calendars";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "../../components/business/icons";
 import { colors } from "@sparkr/ui";
 import type { CreatorCampaign, CreatorStage } from "@sparkr/shared";
-import { Card, Chips, EmptyState, IconTile, ListCard, ListRow, Screen, Section, Segmented, Text, type IconName, type Tone } from "../../components/business/kit";
+import { Button, Card, Chips, EmptyState, IconTile, ListCard, ListRow, Screen, Section, Segmented, Text, type IconName, type Tone } from "../../components/business/kit";
 import { CampaignCard, CATEGORY, dayLabel, shownStage, STAGES, todayIso } from "../../components/influencer/common";
 import { formatMinutes } from "../../components/business/DateTimeSheets";
 import { useInfluencer } from "../../context/InfluencerContext";
@@ -92,7 +92,13 @@ export default function InfluencerCampaignsScreen({ navigation, route }: Campaig
               ))}
             </View>
           ) : (
-            <EmptyState icon="megaphone-outline" title={stage === "all" ? "No campaigns yet" : `Nothing ${STAGES.find((s) => s.key === stage)!.label.toLowerCase()}`} detail="Find campaigns to apply to in Discover." />
+            <EmptyState icon="megaphone-outline" title={stage === "all" ? "No campaigns yet" : `Nothing ${STAGES.find((s) => s.key === stage)!.label.toLowerCase()}`} detail="Find campaigns to apply to in Discover."
+              action={
+                <Button onPress={() => navigation.navigate("Discover", { screen: "DiscoverHub" })}>
+                  <Text>Find campaigns</Text>
+                </Button>
+              }
+            />
           )}
         </>
       ) : view === "calendar" ? (
@@ -103,7 +109,7 @@ export default function InfluencerCampaignsScreen({ navigation, route }: Campaig
               markedDates={marked}
               enableSwipeMonths
               onDayPress={(d) => setDay(d.dateString)}
-              renderArrow={(direction) => <Ionicons name={direction === "left" ? "chevron-back" : "chevron-forward"} size={20} color={colors.primaryDeep} />}
+              renderArrow={(direction) => <Icon name={direction === "left" ? "chevron-back" : "chevron-forward"} size={20} color={colors.primaryDeep} />}
               theme={{
                 calendarBackground: colors.surface,
                 monthTextColor: colors.text,
@@ -141,7 +147,13 @@ export default function InfluencerCampaignsScreen({ navigation, route }: Campaig
           ))}
         </View>
       ) : (
-        <EmptyState icon="bookmark-outline" title="Nothing saved" detail="Tap the bookmark on any campaign to keep it here for later." />
+        <EmptyState icon="bookmark-outline" title="Nothing saved" detail="Tap the bookmark on any campaign to keep it here for later."
+          action={
+              <Button onPress={() => navigation.navigate("Discover", { screen: "DiscoverHub" })}>
+                <Text>Find campaigns</Text>
+              </Button>
+            }
+        />
       )}
     </Screen>
   );

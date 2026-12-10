@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View } from "react-native";
-import { Avatar, Badge, Button, Card, IconTile, LinkButton, notYet, Screen, Section, Text, useHeaderButton } from "../../components/business/kit";
+import { Avatar, Badge, Button, Card, LinkButton, Note, notYet, Screen, Section, Text, useHeaderButton } from "../../components/business/kit";
 import Field from "../../components/business/Field";
 import { PickerSheet, SelectField } from "../../components/business/Picker";
 import { useToast } from "../../components/business/Toast";
@@ -75,6 +75,7 @@ export default function CreatorProfileScreen({ navigation }: InfluencerMoreScree
           ))}
           {!categories.length ? <Text className="text-sm text-textMuted">Pick a few so the right places find you.</Text> : null}
         </View>
+        <Note>Your title and categories decide which campaigns are recommended first, together with how busy each business is on Sparkr.</Note>
       </Section>
 
       <Section title="Location">
@@ -82,17 +83,8 @@ export default function CreatorProfileScreen({ navigation }: InfluencerMoreScree
           <Field className="flex-1" label="City" hint="e.g. New York" value={city} onChangeText={setCity} />
           <SelectField className="flex-1" label="State / province" value={REGIONS.find(([k]) => k === region)?.[1]} onPress={() => setSheet("region")} />
         </View>
-        <Text className="text-xs text-textMuted mt-2">Businesses filter influencers by state or province. Campaigns near you show first.</Text>
+        <Note>Businesses filter influencers by state or province. Campaigns near you show first.</Note>
       </Section>
-
-      <Card tone="tint">
-        <View className="flex-row items-center">
-          <IconTile icon="sparkles" tone="success" size={40} />
-          <Text className="text-[13px] flex-1 ml-3 leading-[18px]">
-            Your title and categories decide which campaigns are recommended first, together with how busy each business is on Sparkr.
-          </Text>
-        </View>
-      </Card>
 
       {dirty ? (
         <Button size="lg" onPress={save}>

@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon, type IconName } from "../../components/business/icons";
 import { colors } from "@sparkr/ui";
 import { PLATFORM_DELIVERABLES, type CreatorCampaign, type CreatorCategory, type CreatorPlace, type InfluencerPlatform } from "@sparkr/shared";
 import Slider from "@react-native-community/slider";
 import { BottomSheet } from "../business/BottomSheet";
 import { DatePickerSheet, formatDate, formatMinutes, TimePickerSheet } from "../business/DateTimeSheets";
 import Field from "../business/Field";
-import { Badge, Button, CheckCircle, Chips, InfoBanner, money, OptionCard, PlatformIcon, platformLabel, Segmented, SwitchRow, Text } from "../business/kit";
+import { Badge, Button, CheckCircle, money, Note, OptionCard, PlatformIcon, platformLabel, Preset, PresetChoice, PresetRow, Segmented, SwitchRow, Text } from "../business/kit";
 import RadiusMap from "../business/map/RadiusMap";
 import { PickerSheet, SelectField } from "../business/Picker";
+import { parseVisitHours } from "../business/marketing/visitHours";
 import { addDaysIso } from "../../context/InfluencerContext";
 import { milesBetween, todayIso } from "./common";
 
@@ -18,14 +19,14 @@ import { milesBetween, todayIso } from "./common";
 
 const guestOptions = (max: number) => Array.from({ length: Math.max(1, max) }, (_, i) => [String(i + 1), i === 0 ? "Just me" : `${i + 1} people`] as const);
 
-function SheetFooter({ onCancel, label, onSubmit, disabled, icon }: { onCancel: () => void; label: string; onSubmit: () => void; disabled?: boolean; icon?: React.ComponentProps<typeof Ionicons>["name"] }) {
+function SheetFooter({ onCancel, label, onSubmit, disabled, icon }: { onCancel: () => void; label: string; onSubmit: () => void; disabled?: boolean; icon?: IconName }) {
   return (
     <>
       <Button variant="ghost" onPress={onCancel}>
         <Text>Cancel</Text>
       </Button>
       <Button className="px-6" onPress={onSubmit} disabled={disabled}>
-        {icon ? <Ionicons name={icon} size={16} color={colors.onPrimary} /> : null}
+        {icon ? <Icon name={icon} size={16} color={colors.onPrimary} /> : null}
         <Text>{label}</Text>
       </Button>
     </>
@@ -78,7 +79,7 @@ export function ApplySheet({
 
         <View>
           <Text className="text-xs font-semibold text-textMuted mb-2">PARTY SIZE</Text>
-          <Chips options={guestOptions(campaign.partySize)} value={guests} onChange={setGuests} />
+          <PresetChoice options={guestOptions(campaign.partySize)} value={guests} onChange={setGuests} />
         </View>
 
         <Field
@@ -89,11 +90,6 @@ export function ApplySheet({
           multiline
           helper={`${note.length}/300`}
           maxLength={300}
-        />
-
-        <InfoBanner
-          icon="information-circle-outline"
-          text="If you're hired, you book a visit during their hours and post within 10 days of it. You post on your own accounts; no approval is needed before posting."
         />
       </View>
     </BottomSheet>
@@ -115,18 +111,36 @@ export function BookVisitSheet({
   onClose: () => void;
   onBook: (iso: string, minutes: number, guests: number) => void;
 }) {
-  const [date, setDate] = useState(addDaysIso(todayIso(), 1));
+  // The business's visit days and hours, read from the campaign's "Tue–Fri, 5–7 PM" line.
+  // "Any opening hours" (or text that can't be read) leaves every day and time open.
+  const hours = parseVisitHours(campaign.visitHours);
+  const first = todayIso();
+  const last = campaign.endsIso;
+  const isOpenDay = (iso: string) => !hours || hours.days.includes(weekday(iso));
+  const openDays = nextOpenDays(addDaysIso(first, 1), last, isOpenDay, 4);
+  const slots = hours ? timeSlots(hours.from, hours.to) : [12 * 60, 13 * 60, 18 * 60, 19 * 60, 20 * 60];
+
+  const [date, setDate] = useState(addDaysIso(first, 1));
   const [time, setTime] = useState(18 * 60);
   const [guests, setGuests] = useState("1");
   const [sheet, setSheet] = useState<"date" | "time" | null>(null);
   useEffect(() => {
     if (!visible) return;
-    setDate(campaign.visit?.iso ?? addDaysIso(todayIso(), 1));
-    setTime(campaign.visit?.minutes ?? 18 * 60);
+    setDate(campaign.visit?.iso ?? openDays[0] ?? addDaysIso(first, 1));
+    setTime(campaign.visit?.minutes ?? (hours ? hours.from : 18 * 60));
     setGuests(String(campaign.visit?.guests ?? Math.min(2, campaign.partySize)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when the sheet opens
   }, [visible, campaign]);
 
-  const late = date > campaign.endsIso;
+  const error =
+    date > last
+      ? `The campaign ends ${campaign.endDate}. Pick an earlier day.`
+      : !isOpenDay(date)
+        ? `${campaign.business} doesn't take visits on ${DAY_LONG[weekday(date)]}s.`
+        : hours && (time < hours.from || time >= hours.to)
+          ? `Pick a time between ${formatMinutes(hours.from)} and ${formatMinutes(hours.to)}.`
+          : null;
+  const dayLabel = (iso: string) => (iso === addDaysIso(first, 1) ? "Tomorrow" : formatDate(iso));
 
   return (
     <BottomSheet
@@ -134,40 +148,82 @@ export function BookVisitSheet({
       onClose={onClose}
       title={campaign.visit ? "Change your visit" : "Book your visit"}
       subtitle={`${campaign.business} · ${campaign.visitHours}`}
-      footer={<SheetFooter onCancel={onClose} label={campaign.visit ? "Request change" : "Book visit"} icon="calendar-outline" disabled={late} onSubmit={() => onBook(date, time, Number(guests))} />}
+      footer={<SheetFooter onCancel={onClose} label={campaign.visit ? "Request change" : "Book visit"} icon="calendar-outline" disabled={!!error} onSubmit={() => onBook(date, time, Number(guests))} />}
     >
       <View className="gap-5 pb-2">
-        <View className="flex-row gap-5">
-          <SelectField className="flex-1" label="Date" value={formatDate(date)} onPress={() => setSheet("date")} />
-          <SelectField className="flex-1" label="Time" value={formatMinutes(time)} onPress={() => setSheet("time")} />
+        <View>
+          <SelectField label="Day" value={dayLabel(date)} onPress={() => setSheet("date")} />
+          {openDays.length ? (
+            <PresetRow className="mt-3">
+              {openDays.map((iso) => (
+                <Preset key={iso} label={dayLabel(iso)} selected={date === iso} onPress={() => setDate(iso)} />
+              ))}
+            </PresetRow>
+          ) : null}
         </View>
-        {late ? <Text className="text-xs text-coral -mt-3">The campaign ends {campaign.endDate}. Pick an earlier day.</Text> : null}
+
+        <View>
+          <SelectField label="Arrive at" value={formatMinutes(time)} onPress={() => setSheet("time")} />
+          <PresetRow className="mt-3">
+            {slots.map((m) => (
+              <Preset key={m} label={formatMinutes(m)} selected={time === m} onPress={() => setTime(m)} />
+            ))}
+          </PresetRow>
+        </View>
+        {error ? <Text className="text-xs text-coral -mt-2">{error}</Text> : null}
 
         <View>
           <Text className="text-xs font-semibold text-textMuted mb-2">PARTY SIZE</Text>
-          <Chips options={guestOptions(campaign.partySize)} value={guests} onChange={setGuests} />
+          <PresetChoice options={guestOptions(campaign.partySize)} value={guests} onChange={setGuests} />
         </View>
 
         <View className="rounded-2xl bg-muted p-4 gap-1.5">
-          <Row icon="time-outline" text={`Visit hours: ${campaign.visitHours}`} />
           <Row icon="images-outline" text={`Post due 10 days after: ${formatDate(addDaysIso(date, 10))}`} />
           <Row icon="pricetag-outline" text={`${money(campaign.credit)} credit covers your bill`} />
         </View>
         {campaign.visit ? (
-          <Text className="text-xs text-textMuted leading-4">A new time needs the business's OK. Your current booking stays until they approve.</Text>
+          <Note className="mt-0">A new time needs the business's OK. Your current booking stays until they approve.</Note>
         ) : null}
       </View>
 
-      <DatePickerSheet visible={sheet === "date"} onClose={() => setSheet(null)} title="Visit on" value={date} minDate={todayIso()} onSelect={setDate} />
+      <DatePickerSheet
+        visible={sheet === "date"}
+        onClose={() => setSheet(null)}
+        title="Visit on"
+        value={date}
+        minDate={first}
+        maxDate={last}
+        isDisabled={(iso) => !isOpenDay(iso)}
+        onSelect={setDate}
+      />
       <TimePickerSheet visible={sheet === "time"} onClose={() => setSheet(null)} title="Arrive at" value={time} onSelect={setTime} />
     </BottomSheet>
   );
 }
 
-function Row({ icon, text }: { icon: React.ComponentProps<typeof Ionicons>["name"]; text: string }) {
+const DAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const weekday = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).getDay();
+};
+/** Up to `n` days from `from` to `to` (inclusive) that pass `ok`. */
+function nextOpenDays(from: string, to: string, ok: (iso: string) => boolean, n: number) {
+  const out: string[] = [];
+  for (let iso = from, i = 0; iso <= to && out.length < n && i < 60; iso = addDaysIso(iso, 1), i++) if (ok(iso)) out.push(iso);
+  return out;
+}
+/** Arrival times inside a visit window: every 30 minutes, or hourly for a long window, at most 8. */
+function timeSlots(from: number, to: number) {
+  const step = to - from > 4 * 60 ? 60 : 30;
+  const out: number[] = [];
+  for (let m = Math.ceil(from / step) * step; m < to && out.length < 8; m += step) out.push(m);
+  return out;
+}
+
+function Row({ icon, text }: { icon: IconName; text: string }) {
   return (
     <View className="flex-row items-center gap-2">
-      <Ionicons name={icon} size={15} color={colors.textMuted} />
+      <Icon name={icon} size={15} color={colors.textMuted} />
       <Text className="text-[13px] text-textMuted flex-1">{text}</Text>
     </View>
   );
@@ -251,7 +307,6 @@ export function SubmitLinksSheet({
             />
           </View>
         ))}
-        <InfoBanner text="Sparkr checks the post on your account where the platform allows it; otherwise the business confirms. They have 7 days to ask for caption or hashtag changes, then it's approved automatically." />
       </View>
     </BottomSheet>
   );
@@ -329,7 +384,6 @@ export function DisputeSheet({
           multiline
           error={touched && detail.trim().length < 10 ? "Add a few details so Sparkr can review it." : null}
         />
-        <InfoBanner text="Sparkr reviews both sides and replies within 2 business days. The business is told a dispute was opened." />
       </View>
     </BottomSheet>
   );
@@ -407,7 +461,7 @@ function LocationFilter({
         />
       </View>
       <View className="flex-row items-center gap-1.5 mt-2">
-        <Ionicons name="hand-left-outline" size={13} color={colors.textMuted} />
+        <Icon name="hand-left-outline" size={13} color={colors.textMuted} />
         <Text className="text-xs text-textMuted flex-1">Tap the map to search around another spot.</Text>
       </View>
 
@@ -517,7 +571,7 @@ export function FiltersSheet({
           />
         </Group>
         <Group label="SORT BY">
-          <Chips
+          <PresetChoice
             options={[
               ["match", "Best match"],
               ["pay", "Highest pay"],
@@ -529,7 +583,7 @@ export function FiltersSheet({
           />
         </Group>
         <Group label="CATEGORY">
-          <Chips
+          <PresetChoice
             options={[
               ["all", "All"],
               ["Restaurant", "Restaurants"],
@@ -554,7 +608,7 @@ export function FiltersSheet({
           />
         </Group>
         <Group label="PLATFORM">
-          <Chips
+          <PresetChoice
             options={[
               ["any", "Any"],
               ["instagram", "Instagram"],

@@ -1,6 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import { Avatar, EmptyState, InfoBanner, ListCard, ListRow, Screen, Text, tileTone } from "../../components/business/kit";
+import { Avatar, Button, EmptyState, HubStats, ListCard, ListRow, Screen, Text, tileTone } from "../../components/business/kit";
 import { stageMeta } from "../../components/influencer/common";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { InboxScreenProps } from "../../navigation/influencerTypes";
@@ -12,9 +12,23 @@ export default function InboxScreen({ navigation }: InboxScreenProps<"InboxHub">
   const { threads, campaign } = useInfluencer();
   const unread = threads.reduce((n, t) => n + t.unread, 0);
   const sorted = [...threads].sort((a, b) => Number(b.unread > 0) - Number(a.unread > 0));
+  const active = threads.filter((t) => campaign(t.campaignId)?.stage !== "completed").length;
 
   return (
-    <Screen hub title="Inbox" subtitle={unread ? `${unread} unread ${unread === 1 ? "message" : "messages"}` : "You're all caught up"}>
+    <Screen
+      hub
+      title="Inbox"
+      subtitle={unread ? `${unread} unread ${unread === 1 ? "message" : "messages"}` : "You're all caught up"}
+      hero={
+        <HubStats
+          items={[
+            { label: "Unread", value: String(unread), icon: "mail-unread-outline", tone: "primary" },
+            { label: "Chats", value: String(threads.length), icon: "chatbubbles-outline", tone: "accent" },
+            { label: "Active campaigns", value: String(active), icon: "megaphone-outline", tone: "success" },
+          ]}
+        />
+      }
+    >
       {sorted.length ? (
         <ListCard>
           {sorted.map((t, i) => {
@@ -46,9 +60,17 @@ export default function InboxScreen({ navigation }: InboxScreenProps<"InboxHub">
           })}
         </ListCard>
       ) : (
-        <EmptyState icon="chatbubbles-outline" title="No chats yet" detail="A chat opens with a business once they hire you." />
+        <EmptyState
+          icon="chatbubbles-outline"
+          title="No chats yet"
+          detail="A chat opens with a business once they hire you."
+          action={
+            <Button onPress={() => navigation.navigate("Discover", { screen: "DiscoverHub" })}>
+              <Text>Find campaigns</Text>
+            </Button>
+          }
+        />
       )}
-      <InfoBanner text="You can message a business once they accept you for a campaign. Revision requests for captions and hashtags arrive here too." />
     </Screen>
   );
 }

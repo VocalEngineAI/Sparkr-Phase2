@@ -1,6 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import { Badge, Card, EmptyState, IconTile, InfoBanner, Screen, Section, Text, type Tone } from "../../components/business/kit";
+import { Badge, Card, EmptyState, IconTile, Screen, Section, Text, type Tone } from "../../components/business/kit";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes";
 
@@ -53,7 +53,6 @@ export default function DisputesScreen({ navigation }: InfluencerMoreScreenProps
 
   return (
     <Screen>
-      <InfoBanner icon="shield-checkmark-outline" text="If a business doesn't keep to what was agreed, open a dispute from that campaign (“Raise a dispute” at the bottom). Sparkr reviews both sides within 2 business days." />
 
       <Section title="Open" count={open.length}>
         {open.length ? list(open) : <Text className="text-sm text-textMuted">No open disputes.</Text>}

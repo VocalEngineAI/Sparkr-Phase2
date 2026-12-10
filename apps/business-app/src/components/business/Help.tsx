@@ -1,6 +1,6 @@
 import React, { useState } from "react";
+import { Icon } from "./icons";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { Button } from "../ui/button";
 import { Text } from "../ui/text";
@@ -35,7 +35,7 @@ export function HelpButton({ title, items }: { title: string; items: HelpItem[] 
   return (
     <>
       <Button variant="ghost" size="icon" className="w-8 h-8 -mr-1" onPress={() => setOpen(true)} accessibilityLabel={`How ${title.toLowerCase()} works`}>
-        <Ionicons name="information-circle-outline" size={22} color={colors.textMuted} />
+        <Icon name="information-circle-outline" size={22} color={colors.textMuted} />
       </Button>
       <HelpSheet visible={open} onClose={() => setOpen(false)} title={title} items={items} />
     </>

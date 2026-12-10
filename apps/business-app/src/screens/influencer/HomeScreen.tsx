@@ -1,27 +1,9 @@
 import React from "react";
 import { ScrollView, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "../../components/business/icons";
 import { colors } from "@sparkr/ui";
 import type { CreatorCampaign } from "@sparkr/shared";
-import {
-  ActionCircle,
-  Avatar,
-  Button,
-  Card,
-  GUTTER,
-  IconCircle,
-  IconTile,
-  LinkButton,
-  ListCard,
-  money,
-  Screen,
-  Section,
-  Text,
-  tileTone,
-  type IconName,
-  type JumpLink,
-  type Tone,
-} from "../../components/business/kit";
+import { ActionCircle, Avatar, Button, Card, GUTTER, IconCircle, IconTile, LinkButton, ListCard, money, Note, Screen, Section, Text, tileTone, type IconName, type JumpLink, type Tone } from "../../components/business/kit";
 import { CampaignCard, CATEGORY, daysUntil, eligibility, relDays, visitLabel } from "../../components/influencer/common";
 import { useInfluencer } from "../../context/InfluencerContext";
 import { cn } from "../../lib/utils";
@@ -107,7 +89,7 @@ export default function InfluencerHomeScreen({ navigation }: InfluencerHomeProps
         <View className="flex-row items-center gap-3 mb-1">
           <View>
             <Button variant="ghost" size="icon" className="w-11 h-11 bg-white/15 active:bg-white/25" accessibilityLabel={`Messages, ${unread} unread`} onPress={() => go.inbox(navigation)}>
-              <Ionicons name="chatbubbles-outline" size={22} color={colors.white} />
+              <Icon name="chatbubbles-outline" size={22} color={colors.white} />
             </Button>
             {unread > 0 ? (
               <View pointerEvents="none" className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-coral items-center justify-center border-2 border-primaryDeep">
@@ -129,7 +111,7 @@ export default function InfluencerHomeScreen({ navigation }: InfluencerHomeProps
             <Text className="text-[28px] leading-9 font-extrabold mt-0.5">{money(balance, true)}</Text>
           </View>
           <Button size="sm" onPress={() => go.wallet(navigation)}>
-            <Ionicons name="wallet-outline" size={16} color={colors.white} />
+            <Icon name="wallet-outline" size={16} color={colors.white} />
             <Text>Wallet</Text>
           </Button>
         </Card>
@@ -240,7 +222,7 @@ export default function InfluencerHomeScreen({ navigation }: InfluencerHomeProps
       </Section>
 
       <Section id="foryou" title="Recommended for you" action={<LinkButton label="See all" onPress={() => go.discover(navigation)} />}>
-        <Text className="text-xs text-textMuted -mt-1 mb-3">Ranked by AI from your creator title and how active each business is on Sparkr.</Text>
+        <Note className="-mt-1 mb-3">Ranked by AI from your creator title and how active each business is on Sparkr.</Note>
         <View className="gap-3">
           {forYou.map((c) => (
             <CampaignCard key={c.id} c={c} onPress={() => go.discoverCampaign(navigation, c.id)} />

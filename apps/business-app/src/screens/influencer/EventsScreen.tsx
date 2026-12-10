@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import type { PromoEvent } from "@sparkr/shared";
-import { Badge, EmptyState, InfoBanner, money, OptionCard, Screen, Segmented, StatGrid, Text, type Tone } from "../../components/business/kit";
+import { Badge, Button, EmptyState, money, OptionCard, Screen, Segmented, StatGrid, Text, type Tone } from "../../components/business/kit";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes";
 
@@ -88,10 +88,17 @@ export default function EventsScreen({ navigation }: InfluencerMoreScreenProps<"
           })}
         </View>
       ) : (
-        <EmptyState icon="ticket-outline" title={tab === "browse" ? "No events to join right now" : "Not promoting any events"} detail={tab === "browse" ? "New events show up here as businesses open them to influencers." : "Join an event from Browse to get your code."} />
+        <EmptyState icon="ticket-outline" title={tab === "browse" ? "No events to join right now" : "Not promoting any events"} detail={tab === "browse" ? "New events show up here as businesses open them to influencers." : "Join an event from Browse to get your code."}
+          action={
+            tab === "mine" ? (
+              <Button onPress={() => setTab("browse")}>
+                <Text>Browse events</Text>
+              </Button>
+            ) : undefined
+          }
+        />
       )}
 
-      <InfoBanner text="Each approved influencer gets a unique code and link. Tickets bought with it are credited to you, and both you and the business see the sales. Customer details are never shared." />
     </Screen>
   );
 }

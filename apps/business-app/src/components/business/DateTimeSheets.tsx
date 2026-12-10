@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
+import { Icon } from "./icons";
 import { ScrollView, View } from "react-native";
 import { Calendar } from "react-native-calendars";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { BottomSheet } from "./BottomSheet";
 import { Button, Text } from "./kit";
@@ -43,6 +43,7 @@ export function DatePickerSheet({
   value,
   minDate,
   maxDate,
+  isDisabled,
   onSelect,
 }: {
   visible: boolean;
@@ -52,8 +53,26 @@ export function DatePickerSheet({
   value: string;
   minDate?: string;
   maxDate?: string;
+  /** Greys out and blocks individual days in range, e.g. a business's closed weekdays. */
+  isDisabled?: (iso: string) => boolean;
   onSelect: (iso: string) => void;
 }) {
+  // Disabled days are marked one by one from minDate (or today) up to maxDate, capped at a year.
+  const marked: Record<string, { selected?: boolean; selectedColor?: string; disabled?: boolean; disableTouchEvent?: boolean }> = {};
+  if (isDisabled) {
+    const d = new Date();
+    if (minDate) {
+      const [y, m, dd] = minDate.split("-").map(Number);
+      d.setFullYear(y, m - 1, dd);
+    }
+    for (let i = 0; i < 366; i++) {
+      const iso = isoDate(d);
+      if (maxDate && iso > maxDate) break;
+      if (isDisabled(iso)) marked[iso] = { disabled: true, disableTouchEvent: true };
+      d.setDate(d.getDate() + 1);
+    }
+  }
+  if (value) marked[value] = { ...marked[value], selected: true, selectedColor: colors.primaryDeep };
   return (
     <BottomSheet visible={visible} onClose={onClose} title={title} subtitle={value ? formatDate(value) : undefined}>
       <Calendar
@@ -66,9 +85,9 @@ export function DatePickerSheet({
           onSelect(day.dateString);
           onClose();
         }}
-        markedDates={value ? { [value]: { selected: true, selectedColor: colors.primaryDeep } } : undefined}
+        markedDates={marked}
         renderArrow={(direction) => (
-          <Ionicons name={direction === "left" ? "chevron-back" : "chevron-forward"} size={20} color={colors.primaryDeep} />
+          <Icon name={direction === "left" ? "chevron-back" : "chevron-forward"} size={20} color={colors.primaryDeep} />
         )}
         theme={{
           calendarBackground: colors.surface,

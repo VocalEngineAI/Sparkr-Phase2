@@ -146,7 +146,8 @@ first run — only do that if asked.
   `useHeaderButton`, and for sheet forms `FieldGroup` (small-caps label + controls + error/hint
   line), `Preset` (the small pill that fills a form or picks one of a few short options: light
   brand tint, solid brand blue while `selected`, i.e. while the form holds its value) laid out
-  in a wrapping `PresetRow` (not the scrolling `Chips`, which is for page filters), and
+  in a wrapping `PresetRow` (not the scrolling `Chips`, which is for page filters), `PresetChoice`
+  (single-select row of them), and
   `DayPicker` (Mo–Su circles, picked days soft grey, plus Weekdays / Weekends / Every day); helpers `money`, `compact`, `initialsOf`, `toneColors`, `tileTone`,
   `notYet`. Tones are `primary | accent | warning | success | neutral` (teal / gold / coral /
   green / grey). `QrScanner.tsx` is the shared camera scanner (ticket entry + cashier coins).
@@ -155,7 +156,16 @@ first run — only do that if asked.
   text link) or `FooterLink` (prompt + action in one line, `onBand` for the white version),
   or a native RN control (`Switch`, `TextInput` via ui `Input`) — don't hand-style
   `Pressable`s. A raw `Pressable` is only right for a backdrop scrim, a chart hit target or
-  an inline affordance inside a field, and those say so in a comment. Icons come from `@expo/vector-icons` (Ionicons).
+  an inline affordance inside a field, and those say so in a comment.
+  **Icons** go through `components/business/icons.tsx` `Icon` (also re-exported by the kit),
+  never a direct `Ionicons` / Lucide import in a screen. Name icons the Ionicons way
+  (`"calendar-outline"`); `Icon` draws them in the surrounding `IconSet`: Ionicons by default
+  (the business side, for now), Lucide (`lucide-react-native`) inside the influencer tabs
+  (`<IconSet value="lucide">` in `InfluencerTabNavigator`). Lucide mode is outline only at a
+  1.75px stroke, sizes snapped to 16 / 20 / 24, glyphs in tinted tiles drawn in ink, and
+  `filled` only for a real on-state (saved bookmark). A new icon name needs a row in the
+  `LUCIDE` map there (dev builds warn otherwise). Brand logos (`logo-*`, `PlatformIcon`)
+  stay as the real marks.
   Happy Hours & Deals is laid out like Member Promotions: `StatGrid`, status `Segmented`,
   one `deals/DealTicket` per deal (the PromoCard slip + perforation + body shape, coloured by
   kind), tap → action menu (edit, sponsor, delete); `DealCard` remains only as
@@ -182,8 +192,9 @@ first run — only do that if asked.
   errors stay inline under the field.
 - **Explaining things.** Three levels, nothing else: anything about Sparkr itself (fees, who
   pays whom, what's free, what Sparkr tracks or approves) goes on the **Terms & Conditions**
-  page (More → Settings → Legal, `more/TermsScreen.tsx`, one `Section` per feature), never as
-  a banner on the feature screen; a one-sentence tip sits under its control as a kit `Note` (small
+  page (business: More → Settings → Legal; influencer: More → Terms & Conditions; both render
+  `components/business/Terms.tsx` `TermsPage`, one `Section` per feature), never as a banner
+  on the feature screen; a one-sentence tip sits under its control as a kit `Note` (small
   grey text); anything longer goes behind the ⓘ beside a section title, `Section`'s `help`
   prop (`HelpItem[]`, rendered by `components/business/Help.tsx` as a "How this section works"
   sheet of titled paragraphs). No other explanatory paragraphs, no banners mid-page, no
