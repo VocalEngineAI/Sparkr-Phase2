@@ -80,6 +80,8 @@ export function DatePickerSheet({
         minDate={minDate}
         maxDate={maxDate}
         enableSwipeMonths
+        // Six week rows every month, so the sheet keeps one height while swiping.
+        showSixWeeks
         firstDay={0}
         onDayPress={(day) => {
           onSelect(day.dateString);

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Image, View } from "react-native";
 import { Icon, type IconName } from "../../components/business/icons";
 import { colors } from "@sparkr/ui";
 import { PLATFORM_DELIVERABLES, type CreatorCampaign, type CreatorCategory, type CreatorPlace, type InfluencerPlatform } from "@sparkr/shared";
@@ -12,7 +12,8 @@ import RadiusMap from "../business/map/RadiusMap";
 import { PickerSheet, SelectField } from "../business/Picker";
 import { parseVisitHours } from "../business/marketing/visitHours";
 import { addDaysIso } from "../../context/InfluencerContext";
-import { milesBetween, todayIso } from "./common";
+import { DELIVERABLE_ITEMS, milesBetween, todayIso } from "./common";
+import { pickMedia } from "../../lib/media";
 
 // Bottom sheets for the influencer flows. Each one resets when it opens and hands its result
 // to the screen, which owns the state (through InfluencerContext).
@@ -70,7 +71,7 @@ export function ApplySheet({
           <Text className="text-xs font-semibold text-textMuted mb-2">YOU'LL POST</Text>
           {campaign.platforms.map((p, i) => (
             <View key={p} className={`flex-row items-center py-3 ${i < campaign.platforms.length - 1 ? "border-b border-border" : ""}`}>
-              <PlatformIcon platform={p} size={18} />
+              <PlatformIcon platform={p} size={16} />
               <Text className="ml-3 flex-1 font-semibold">{platformLabel(p)}</Text>
               <Text className="text-sm text-textMuted">{PLATFORM_DELIVERABLES[p]}</Text>
             </View>
@@ -240,71 +241,136 @@ const DOMAINS: Record<InfluencerPlatform, RegExp> = {
   rednote: /(xiaohongshu\.com|xhslink\.com|rednote)/i,
 };
 
-export function SubmitLinksSheet({
+/**
+ * Proof of posting: the live link for each post and screenshots for Instagram Stories (they
+ * expire, so a link proves nothing). Opens filled with what was already sent, so the same
+ * sheet edits the proof and re-sends it during a revision.
+ */
+export function ProofSheet({
   campaign,
+  handles,
   visible,
   onClose,
   onSubmit,
 }: {
   campaign: CreatorCampaign;
+  /** The influencer's handle per platform, shown beside each platform name. */
+  handles: Partial<Record<InfluencerPlatform, string>>;
   visible: boolean;
   onClose: () => void;
-  onSubmit: (links: { platform: InfluencerPlatform; url: string }[]) => void;
+  onSubmit: (proof: { links: { platform: InfluencerPlatform; url: string }[]; screenshots: { platform: InfluencerPlatform; uri: string }[] }) => void;
 }) {
   const [urls, setUrls] = useState<Partial<Record<InfluencerPlatform, string>>>({});
+  const [shots, setShots] = useState<{ platform: InfluencerPlatform; uri: string }[]>([]);
   const [touched, setTouched] = useState(false);
   useEffect(() => {
-    if (visible) {
-      setUrls({});
-      setTouched(false);
-    }
-  }, [visible]);
+    if (!visible) return;
+    setUrls(Object.fromEntries((campaign.liveLinks ?? []).map((l) => [l.platform, l.url])));
+    setShots((campaign.screenshots ?? []).map(({ platform, uri }) => ({ platform, uri })));
+    setTouched(false);
+  }, [visible, campaign]);
 
-  const errorFor = (p: InfluencerPlatform) => {
+  const resend = !!campaign.liveLinks?.length;
+  const linkError = (p: InfluencerPlatform) => {
     const u = (urls[p] ?? "").trim();
     if (!u) return "Paste the link to your live post.";
     if (!/^https?:\/\//i.test(u) || !DOMAINS[p].test(u)) return `That doesn't look like a ${platformLabel(p)} link.`;
     return null;
   };
-  const valid = campaign.platforms.every((p) => !errorFor(p));
+  const shotsFor = (p: InfluencerPlatform) => shots.filter((x) => x.platform === p);
+  const items = campaign.platforms.flatMap((p) => DELIVERABLE_ITEMS[p].map((d) => ({ p, d })));
+  const valid = items.every(({ p, d }) => (d.proof === "link" ? !linkError(p) : shotsFor(p).length >= d.count));
+  const addShot = async (p: InfluencerPlatform) => {
+    const m = await pickMedia({ edit: false });
+    if (m) setShots((list) => [...list, { platform: p, uri: m.uri }]);
+  };
 
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Submit live links"
-      subtitle={`${campaign.title} · ${campaign.business}`}
+      title="Proof of posting"
+      subtitle={`Shared with ${campaign.business} for approval`}
       footer={
         <SheetFooter
           onCancel={onClose}
-          label="Submit"
-          icon="link-outline"
+          label={resend ? "Send update" : `Send to ${campaign.business}`}
+          icon="send-outline"
           disabled={touched && !valid}
           onSubmit={() => {
             setTouched(true);
-            if (valid) onSubmit(campaign.platforms.map((p) => ({ platform: p, url: (urls[p] ?? "").trim() })));
+            if (!valid) return;
+            onSubmit({
+              links: campaign.platforms.filter((p) => DELIVERABLE_ITEMS[p].some((d) => d.proof === "link")).map((p) => ({ platform: p, url: (urls[p] ?? "").trim() })),
+              screenshots: shots,
+            });
           }}
         />
       }
     >
-      <View className="gap-4 pb-2">
+      <View className="gap-6 pb-2">
         {campaign.platforms.map((p) => (
           <View key={p}>
-            <View className="flex-row items-center gap-2 mb-1">
-              <PlatformIcon platform={p} size={16} />
-              <Text className="text-sm font-semibold">{platformLabel(p)}</Text>
-              <Text className="text-xs text-textMuted">· {PLATFORM_DELIVERABLES[p]}</Text>
+            <View className="flex-row items-center gap-2.5 mb-2">
+              <PlatformIcon platform={p} size={22} />
+              <Text className="text-[15px] font-bold">{platformLabel(p)}</Text>
+              {handles[p] ? <Text className="text-xs text-textMuted">{handles[p]}</Text> : null}
             </View>
-            <Field
-              label="Live post link"
-              hint={p === "instagram" ? "https://instagram.com/reel/…" : p === "tiktok" ? "https://tiktok.com/@you/video/…" : "https://…"}
-              value={urls[p] ?? ""}
-              onChangeText={(v) => setUrls((x) => ({ ...x, [p]: v }))}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              error={touched ? errorFor(p) : null}
-            />
+            <View className="gap-4">
+              {DELIVERABLE_ITEMS[p].map((d) =>
+                d.proof === "link" ? (
+                  <Field
+                    key={d.label}
+                    label={`${d.label} · live link`}
+                    hint={p === "instagram" ? "https://instagram.com/reel/…" : p === "tiktok" ? "https://tiktok.com/@you/video/…" : p === "youtube" ? "https://youtube.com/shorts/…" : "https://xiaohongshu.com/…"}
+                    value={urls[p] ?? ""}
+                    onChangeText={(v) => setUrls((x) => ({ ...x, [p]: v }))}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="url"
+                    error={touched ? linkError(p) : null}
+                  />
+                ) : (
+                  <View key={d.label}>
+                    <Text className="text-xs font-semibold text-textMuted mb-2">
+                      {d.label.toUpperCase()} · SCREENSHOTS ({Math.min(shotsFor(p).length, d.count)}/{d.count})
+                    </Text>
+                    <View className="flex-row flex-wrap gap-2.5">
+                      {shotsFor(p).map((x) => (
+                        <View key={x.uri}>
+                          <Image source={{ uri: x.uri }} style={{ width: 72, height: 128, borderRadius: 12, backgroundColor: colors.muted }} />
+                          <Button
+                            variant="secondary"
+                            size="icon"
+                            className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-surface"
+                            onPress={() => setShots((list) => list.filter((y) => y.uri !== x.uri))}
+                            accessibilityLabel="Remove screenshot"
+                          >
+                            <Icon name="close" size={14} color={colors.text} />
+                          </Button>
+                        </View>
+                      ))}
+                      {shotsFor(p).length < d.count ? (
+                        <Button
+                          variant="outline"
+                          className="w-[72px] h-[128px] rounded-xl flex-col gap-1 px-1 border-dashed"
+                          onPress={() => addShot(p)}
+                          accessibilityLabel={`Add a ${platformLabel(p)} Story screenshot`}
+                        >
+                          <Icon name="add" size={20} color={colors.primaryDeep} />
+                          <Text className="text-[11px] text-primaryDeep">Add</Text>
+                        </Button>
+                      ) : null}
+                    </View>
+                    {touched && shotsFor(p).length < d.count ? (
+                      <Text className="text-xs text-coral mt-2">Add a screenshot of each Story.</Text>
+                    ) : (
+                      <Note>Stories disappear after 24 hours, so add a screenshot of each one.</Note>
+                    )}
+                  </View>
+                )
+              )}
+            </View>
           </View>
         ))}
       </View>
@@ -573,7 +639,7 @@ export function FiltersSheet({
         <Group label="SORT BY">
           <PresetChoice
             options={[
-              ["match", "Best match"],
+              ["match", "Recommended"],
               ["pay", "Highest pay"],
               ["distance", "Nearest"],
               ["ending", "Ending soon"],

@@ -50,8 +50,8 @@ export default function LinkSocialsScreen({ navigation }: Props) {
             const a = accounts[p];
             return (
               <OptionCard key={p} selected={!!a} onPress={() => setEditing(p)} pad="px-4 py-3.5" flat className="bg-muted">
-                <View className="w-10 h-10 rounded-2xl bg-surface items-center justify-center mr-3">
-                  <PlatformIcon platform={p} size={20} />
+                <View className="w-10 h-10 items-center justify-center mr-3">
+                  <PlatformIcon platform={p} size={22} />
                 </View>
                 <View className="flex-1">
                   <Text className="font-semibold text-[15px]">{platformLabel(p)}</Text>

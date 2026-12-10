@@ -5,7 +5,6 @@ import { colors } from "@sparkr/ui";
 import { PLATFORM_DELIVERABLES, type CreatorCampaign, type CreatorCategory, type CreatorProfile, type CreatorStage, type GeoPoint } from "@sparkr/shared";
 import { Badge, Button, IconTile, money, OptionCard, PlatformRow, Text, type IconName, type Tone } from "../business/kit";
 import { formatMinutes } from "../business/DateTimeSheets";
-import { netPay } from "../../context/InfluencerContext";
 
 // Building blocks for the influencer screens, on top of the business kit so both roles share
 // one visual language: campaign cards, the pipeline stages, eligibility and date helpers.
@@ -27,13 +26,12 @@ export const CATEGORY: Record<CreatorCategory, { icon: IconName; tone: Tone }> =
 export const STAGES: { key: CreatorStage; label: string; icon: IconName; tone: Tone }[] = [
   { key: "invited", label: "Invited", icon: "mail-unread-outline", tone: "accent" },
   { key: "applied", label: "Applied", icon: "paper-plane-outline", tone: "neutral" },
+  { key: "hired", label: "Hired", icon: "ribbon-outline", tone: "accent" },
   { key: "scheduled", label: "Scheduled", icon: "calendar-outline", tone: "primary" },
   { key: "posted", label: "Posted", icon: "images-outline", tone: "primary" },
   { key: "completed", label: "Completed", icon: "trophy-outline", tone: "success" },
 ];
-/** The stage a campaign is shown under: `hired` folds into `scheduled`. */
-export const shownStage = (s: CreatorStage): CreatorStage => (s === "hired" ? "scheduled" : s);
-export const stageMeta = (s: CreatorStage) => STAGES.find((x) => x.key === shownStage(s))!;
+export const stageMeta = (s: CreatorStage) => STAGES.find((x) => x.key === s)!;
 
 // ---------------------------------------------------------------------------
 // Dates ("YYYY-MM-DD" strings, like the business side)
@@ -93,10 +91,38 @@ export function milesLabel(mi: number) {
 
 /** "$127.50 + $120 credit" or "$40 credit". Paid amounts are after Sparkr's fee. */
 export function payLabel(c: CreatorCampaign) {
-  return c.type === "paid" ? `${money(netPay(c), true)} + ${money(c.credit)} credit` : `${money(c.credit)} credit`;
+  return `${money(c.credit)} credit`;
 }
 
 export const deliverables = (c: CreatorCampaign) => c.platforms.map((p) => PLATFORM_DELIVERABLES[p]);
+
+/**
+ * Each platform's fixed deliverables (slide 38) as separate pieces with a format icon, for
+ * "What you'll post" and proof of posting. Same content as `PLATFORM_DELIVERABLES`, split up.
+ * `proof` is what the business gets: the live `link`, or `screenshots` (`count` of them) for
+ * Stories, which expire after 24 hours and leave no link behind.
+ */
+export type DeliverableItem = { icon: IconName; label: string; proof: "link" | "screenshots"; count: number };
+export const DELIVERABLE_ITEMS: Record<CreatorCampaign["platforms"][number], DeliverableItem[]> = {
+  instagram: [
+    { icon: "film-outline", label: "1 Reel", proof: "link", count: 1 },
+    { icon: "albums-outline", label: "2 Stories", proof: "screenshots", count: 2 },
+  ],
+  tiktok: [{ icon: "videocam-outline", label: "1 video", proof: "link", count: 1 }],
+  youtube: [{ icon: "phone-portrait-outline", label: "1 Short", proof: "link", count: 1 }],
+  rednote: [{ icon: "images-outline", label: "1 post or video", proof: "link", count: 1 }],
+};
+
+/** Proof still missing for a campaign: links not added and screenshots short of the count. */
+export function missingProof(c: CreatorCampaign) {
+  const out: string[] = [];
+  for (const p of c.platforms)
+    for (const d of DELIVERABLE_ITEMS[p]) {
+      if (d.proof === "link" && !c.liveLinks?.some((l) => l.platform === p)) out.push(`${d.label} link`);
+      if (d.proof === "screenshots" && (c.screenshots?.filter((x) => x.platform === p).length ?? 0) < d.count) out.push(`${d.label} screenshots`);
+    }
+  return out;
+}
 
 export function compactFollowers(n: number) {
   return n >= 1000 ? `${Math.round(n / 100) / 10}K`.replace(".0K", "K") : String(n);
@@ -124,7 +150,7 @@ export function eligibility(c: CreatorCampaign, profile: CreatorProfile): { ok: 
 
 /**
  * One campaign as a tappable white card: category tile, business and title, what it pays,
- * platforms and a status line. `showStage` swaps the match badge for the pipeline stage.
+ * platforms and a status line. `showStage` adds the pipeline stage badge.
  */
 export function CampaignCard({
   c,
@@ -170,7 +196,7 @@ export function CampaignCard({
             onPress={onToggleSave}
             accessibilityLabel={c.saved ? "Remove from saved" : "Save for later"}
           >
-            <Icon name="bookmark-outline" filled={c.saved} size={20} color={c.saved ? colors.primaryDeep : colors.textMuted} />
+            <Icon name={c.saved ? "bookmark" : "bookmark-outline"} size={20} color={c.saved ? colors.primaryDeep : colors.textMuted} />
           </Button>
         ) : null}
       </View>
@@ -184,7 +210,6 @@ export function CampaignCard({
       {/* Badge on the left, what it is and how many slots are left on the right. */}
       <View className="flex-row items-center gap-2 mt-3">
         {showStage && stage ? <Badge label={stage.label} tone={stage.tone} icon={stage.icon} /> : null}
-        {!showStage ? <Badge label={`${c.match}% match`} tone="success" icon="sparkles" /> : null}
         <Text className="flex-1 text-xs text-textMuted text-right" numberOfLines={1}>
           {showStage && c.stageNote ? c.stageNote : `${c.type === "paid" ? "Paid" : "Barter"} · ${c.slotsLeft} ${c.slotsLeft === 1 ? "slot" : "slots"} left`}
         </Text>

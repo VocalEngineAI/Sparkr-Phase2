@@ -1,13 +1,32 @@
 import React, { useState } from "react";
-import { View } from "react-native";
+import { Share, View } from "react-native";
+import { colors } from "@sparkr/ui";
 import type { PromoEvent } from "@sparkr/shared";
-import { Badge, Button, EmptyState, money, OptionCard, Screen, Segmented, StatGrid, Text, type Tone } from "../../components/business/kit";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  HubStats,
+  Icon,
+  IconTile,
+  Metric,
+  money,
+  OptionCard,
+  Screen,
+  Section,
+  Segmented,
+  Text,
+  type Tone,
+} from "../../components/business/kit";
+import { CATEGORY, todayIso } from "../../components/influencer/common";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes";
 
-// Event promotion (docs/07, influencer side): browse published events businesses opened to
-// promotion with the commission each pays per ticket, ask to join, and once approved share a
-// unique code / link and track tickets sold and commission per event.
+// Referrals & Events (slides 8, 11, 50–54): every code the influencer has, split into Active
+// and Completed. Per campaign code: people who got the app and joined the business, their
+// visits, redemptions and the revenue they spent there. Per event code: link clicks, tickets
+// sold, ticket revenue and commission. Counts and totals only: customer details are never
+// shared with the influencer.
 
 export const EVENT_STATUS: Record<PromoEvent["status"], { label: string; tone: Tone }> = {
   open: { label: "Open to join", tone: "primary" },
@@ -21,84 +40,168 @@ export function eventDate(iso: string) {
   return { month: date.toLocaleDateString("en-US", { month: "short" }), day: d, weekday: date.toLocaleDateString("en-US", { weekday: "short" }) };
 }
 
-export default function EventsScreen({ navigation }: InfluencerMoreScreenProps<"Events">) {
-  const { events } = useInfluencer();
-  const [tab, setTab] = useState<"browse" | "mine">("browse");
-  const mine = events.filter((e) => e.status !== "open");
-  const shown = tab === "browse" ? events.filter((e) => e.status === "open") : mine;
-  const sold = mine.reduce((n, e) => n + (e.ticketsSold ?? 0), 0);
-  const earned = mine.reduce((n, e) => n + (e.ticketsSold ?? 0) * e.commission, 0);
+function CodePill({ code }: { code: string }) {
+  return (
+    <View className="flex-row items-center gap-1.5 self-start rounded-full bg-muted px-3 py-1.5">
+      <Icon name="qr-code-outline" size={14} color={colors.primaryDeep} />
+      <Text className="text-xs font-extrabold tracking-widest text-primaryDeep">{code}</Text>
+    </View>
+  );
+}
+
+/** The revenue line at the foot of a code card: label left, amount right in brand blue. */
+function RevenueLine({ label, value }: { label: string; value: number }) {
+  return (
+    <View className="flex-row items-baseline justify-between mt-3 pt-3 border-t border-border">
+      <Text className="text-sm text-textMuted">{label}</Text>
+      <Text className="text-lg font-extrabold text-primaryDeep">{money(value, true)}</Text>
+    </View>
+  );
+}
+
+export default function EventsScreen({ navigation, route }: InfluencerMoreScreenProps<"Events">) {
+  const { campaigns, events } = useInfluencer();
+
+  const coded = campaigns
+    .filter((c) => c.code)
+    .map((c) => ({ c, joined: c.referrals?.joined ?? 0, visits: c.referrals?.visits ?? 0, redeemed: c.redemptions ?? 0, revenue: c.referrals?.revenue ?? 0 }))
+    .sort((a, b) => b.revenue - a.revenue);
+  const promoting = events.filter((e) => e.status === "approved" && e.code);
+  const [tab, setTab] = useState<"active" | "completed">(route.params?.tab ?? "active");
+  const campaignDone = (stage?: string) => stage === "completed";
+  const eventDone = (e: PromoEvent) => e.dateIso < todayIso();
+  const shownCodes = coded.filter((x) => campaignDone(x.c.stage) === (tab === "completed"));
+  const shownEvents = promoting.filter((e) => eventDone(e) === (tab === "completed"));
+  const activeCount = coded.filter((x) => !campaignDone(x.c.stage)).length + promoting.filter((e) => !eventDone(e)).length;
+  const completedCount = coded.length + promoting.length - activeCount;
+
+  const joined = coded.reduce((n, x) => n + x.joined, 0);
+  const ticketRevenue = (e: PromoEvent) => (e.ticketsSold ?? 0) * e.price;
+  const revenue = coded.reduce((n, x) => n + x.revenue, 0) + promoting.reduce((n, e) => n + ticketRevenue(e), 0);
+  const commission = promoting.reduce((n, e) => n + (e.ticketsSold ?? 0) * e.commission, 0);
+
+  const openCampaign = (campaignId: string) => navigation.navigate("Campaigns", { screen: "CampaignDetail", params: { campaignId }, initial: false });
+  const share = (code: string, business: string) =>
+    Share.share({ message: `Use my code ${code} on Sparkr to join ${business} and get their member offer.` }).catch(() => {});
 
   return (
-    <Screen>
-      <StatGrid
-        items={[
-          { label: "Tickets through you", value: String(sold), hint: `${mine.filter((e) => e.status === "approved").length} active codes` },
-          { label: "Commission earned", value: money(earned), tone: "success", hint: "Paid to your Stripe account" },
-        ]}
-      />
-
+    <Screen
+      hero={
+        <HubStats
+          items={[
+            { label: "People joined", value: String(joined), icon: "people", tone: "primary" },
+            { label: "Revenue brought in", value: money(revenue, true), icon: "trending-up", tone: "success" },
+            { label: "Commission earned", value: money(commission, true), icon: "cash", tone: "accent" },
+          ]}
+        />
+      }
+    >
       <Segmented
         options={[
-          ["browse", `Browse (${events.filter((e) => e.status === "open").length})`],
-          ["mine", `Promoting (${mine.length})`],
+          ["active", `Active (${activeCount})`],
+          ["completed", `Completed (${completedCount})`],
         ]}
         value={tab}
         onChange={setTab}
       />
 
-      {shown.length ? (
-        <View className="gap-3">
-          {shown.map((e) => {
-            const d = eventDate(e.dateIso);
-            const s = EVENT_STATUS[e.status];
-            return (
-              <OptionCard key={e.id} column onPress={() => navigation.navigate("EventDetail", { eventId: e.id })}>
-                <View className="flex-row items-start">
-                  <View className="w-14 h-16 rounded-2xl bg-peachTint items-center justify-center mr-3">
-                    <Text className="text-[10px] font-semibold text-peach uppercase">{d.month}</Text>
-                    <Text className="text-xl font-extrabold text-peach leading-7">{d.day}</Text>
-                    <Text className="text-[10px] text-peach">{d.weekday}</Text>
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-xs text-textMuted">{e.business}</Text>
-                    <Text className="text-base font-bold leading-[22px]" numberOfLines={2}>
-                      {e.title}
-                    </Text>
-                    <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
-                      {e.time} · {e.venue}
-                    </Text>
-                  </View>
+      {shownCodes.length || shownEvents.length ? (
+        <>
+            {shownCodes.length ? (
+              <Section title="Campaign codes" count={shownCodes.length}>
+                <View className="gap-3">
+                  {shownCodes.map(({ c, joined: j, visits: v, redeemed: r, revenue: rev }) => {
+                    const cat = CATEGORY[c.category];
+                    const ended = campaignDone(c.stage);
+                    return (
+                      <OptionCard key={c.id} column onPress={() => openCampaign(c.id)}>
+                        <View className="flex-row items-start">
+                          <View className="mr-3">
+                            <IconTile icon={cat.icon} tone={cat.tone} size={42} />
+                          </View>
+                          <View className="flex-1">
+                            <Text className="text-xs text-textMuted" numberOfLines={1}>
+                              {c.business}
+                            </Text>
+                            <Text className="text-[15px] font-bold" numberOfLines={1}>
+                              {c.title}
+                            </Text>
+                          </View>
+                          <Badge label={ended ? "Ended" : "Active"} tone={ended ? "neutral" : "success"} />
+                        </View>
+                        <View className="flex-row items-center mt-3">
+                          <CodePill code={c.code!} />
+                          {!ended ? (
+                            <Button variant="ghost" size="sm" className="ml-auto h-8 px-2 gap-1" onPress={() => share(c.code!, c.business)} accessibilityLabel={`Share code ${c.code}`}>
+                              <Icon name="share-outline" size={15} color={colors.primaryDeep} />
+                              <Text className="text-primaryDeep">Share</Text>
+                            </Button>
+                          ) : null}
+                        </View>
+                        <View className="flex-row flex-wrap mt-3">
+                          <Metric value={String(j)} label="joined" />
+                          <Metric value={String(v)} label="visits" />
+                          <Metric value={String(r)} label="redeemed" />
+                        </View>
+                        <RevenueLine label="Revenue brought in" value={rev} />
+                      </OptionCard>
+                    );
+                  })}
                 </View>
-                <View className="flex-row items-center justify-between mt-3">
-                  <Text className="text-[15px] font-extrabold text-primaryDeep">{money(e.commission)} per ticket</Text>
-                  <Badge label={s.label} tone={s.tone} />
+              </Section>
+            ) : null}
+
+            {shownEvents.length ? (
+              <Section title="Event codes" count={shownEvents.length}>
+                <View className="gap-3">
+                  {shownEvents.map((e) => {
+                    const d = eventDate(e.dateIso);
+                    return (
+                      <OptionCard key={e.id} column onPress={() => navigation.navigate("EventDetail", { eventId: e.id })}>
+                        <View className="flex-row items-start">
+                          <DateTile d={d} />
+                          <View className="flex-1">
+                            <Text className="text-xs text-textMuted" numberOfLines={1}>
+                              {e.business}
+                            </Text>
+                            <Text className="text-[15px] font-bold" numberOfLines={2}>
+                              {e.title}
+                            </Text>
+                          </View>
+                        </View>
+                        <View className="mt-3">
+                          <CodePill code={e.code!} />
+                        </View>
+                        <View className="flex-row flex-wrap mt-3">
+                          <Metric value={String(e.clicks ?? 0)} label="link clicks" />
+                          <Metric value={String(e.ticketsSold ?? 0)} label="tickets" />
+                          <Metric value={money((e.ticketsSold ?? 0) * e.commission, true)} label="earned" />
+                        </View>
+                        <RevenueLine label="Ticket revenue brought in" value={ticketRevenue(e)} />
+                      </OptionCard>
+                    );
+                  })}
                 </View>
-                {e.status === "approved" ? (
-                  <Text className="text-xs text-textMuted mt-2">
-                    Code {e.code} · {e.ticketsSold} sold · {money((e.ticketsSold ?? 0) * e.commission)} earned
-                  </Text>
-                ) : (
-                  <Text className="text-xs text-textMuted mt-2">
-                    {money(e.price)} tickets · {e.ticketsLeft} of {e.capacity} left
-                  </Text>
-                )}
-              </OptionCard>
-            );
-          })}
-        </View>
+              </Section>
+            ) : null}
+        </>
       ) : (
-        <EmptyState icon="ticket-outline" title={tab === "browse" ? "No events to join right now" : "Not promoting any events"} detail={tab === "browse" ? "New events show up here as businesses open them to influencers." : "Join an event from Browse to get your code."}
-          action={
-            tab === "mine" ? (
-              <Button onPress={() => setTab("browse")}>
-                <Text>Browse events</Text>
-              </Button>
-            ) : undefined
-          }
+        <EmptyState
+          icon="qr-code-outline"
+          title={tab === "active" ? "No active codes" : "Nothing completed yet"}
+          detail={tab === "active" ? "You get a code when a business hires you or approves you for an event." : "Codes move here once their campaign or event is over."}
         />
       )}
-
     </Screen>
+  );
+}
+
+function DateTile({ d }: { d: ReturnType<typeof eventDate> }) {
+  return (
+    <View className="w-14 h-16 rounded-2xl bg-peachTint items-center justify-center mr-3">
+      <Text className="text-[10px] font-semibold text-peach uppercase">{d.month}</Text>
+      <Text className="text-xl font-extrabold text-peach leading-7">{d.day}</Text>
+      <Text className="text-[10px] text-peach">{d.weekday}</Text>
+    </View>
   );
 }

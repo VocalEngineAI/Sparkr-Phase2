@@ -5,7 +5,7 @@ import { Icon } from "../../components/business/icons";
 import { colors } from "@sparkr/ui";
 import type { CreatorCampaign, CreatorStage } from "@sparkr/shared";
 import { Button, Card, Chips, EmptyState, IconTile, ListCard, ListRow, Screen, Section, Segmented, Text, type IconName, type Tone } from "../../components/business/kit";
-import { CampaignCard, CATEGORY, dayLabel, shownStage, STAGES, todayIso } from "../../components/influencer/common";
+import { CampaignCard, CATEGORY, dayLabel, STAGES, todayIso } from "../../components/influencer/common";
 import { formatMinutes } from "../../components/business/DateTimeSheets";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { CampaignsScreenProps, MyCampaignsView } from "../../navigation/influencerTypes";
@@ -33,9 +33,8 @@ export default function InfluencerCampaignsScreen({ navigation, route }: Campaig
   }, [route.params?.view]);
 
   const mine = campaigns.filter((c) => c.stage);
-  // Hired campaigns sit under Scheduled (see STAGES); the hired ones come first there.
-  const order = (c: CreatorCampaign) => STAGES.findIndex((s) => s.key === shownStage(c.stage!)) + (c.stage === "hired" ? -0.5 : 0);
-  const shown = mine.filter((c) => stage === "all" || shownStage(c.stage!) === stage).sort((a, b) => order(a) - order(b));
+  const order = (c: CreatorCampaign) => STAGES.findIndex((s) => s.key === c.stage);
+  const shown = mine.filter((c) => stage === "all" || c.stage === stage).sort((a, b) => order(a) - order(b));
   const saved = campaigns.filter((c) => c.saved);
   const open = (c: CreatorCampaign) => navigation.navigate("CampaignDetail", { campaignId: c.id });
 
@@ -54,7 +53,7 @@ export default function InfluencerCampaignsScreen({ navigation, route }: Campaig
   for (const e of visits) marked[e.iso] = { marked: true, dotColor: colors.primaryDeep };
   marked[day] = { ...marked[day], selected: true, selectedColor: colors.primaryDeep };
 
-  const count = (s: CreatorStage) => mine.filter((c) => shownStage(c.stage!) === s).length;
+  const count = (s: CreatorStage) => mine.filter((c) => c.stage === s).length;
 
   return (
     // The page starts under the band: its first block is the filter chips, not a card that
@@ -108,6 +107,8 @@ export default function InfluencerCampaignsScreen({ navigation, route }: Campaig
               current={day}
               markedDates={marked}
               enableSwipeMonths
+              // Every month gets six week rows, so the card keeps one height while swiping.
+              showSixWeeks
               onDayPress={(d) => setDay(d.dateString)}
               renderArrow={(direction) => <Icon name={direction === "left" ? "chevron-back" : "chevron-forward"} size={20} color={colors.primaryDeep} />}
               theme={{

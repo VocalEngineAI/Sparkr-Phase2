@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Icon, IconSet, type IconName } from "./icons";
+import { Icon, type IconName } from "./icons";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { FadeInDown, FadeOutDown, ReduceMotion } from "react-native-reanimated";
@@ -99,10 +99,7 @@ function ToastHost({ toast, onHide }: { toast: ToastState; onHide: () => void })
       >
         <Pressable onPress={onHide} className="flex-row items-center bg-surface rounded-full pl-2 pr-4 py-2 gap-3" accessibilityLabel="Dismiss">
           <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: t.bg, alignItems: "center", justifyContent: "center" }}>
-            {/* The toast sits above every tab, so it follows the signed-in side's icon set. */}
-            <IconSet value={role === "influencer" ? "lucide" : "ionicons"}>
-              <Icon name={t.icon} size={17} color={colors.white} />
-            </IconSet>
+            <Icon name={t.icon} size={17} color={colors.white} />
           </View>
           <View className="shrink">
             <Text className="text-[15px] font-semibold" numberOfLines={2}>

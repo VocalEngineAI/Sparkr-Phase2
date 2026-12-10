@@ -64,8 +64,8 @@ export default function LinkedAccountsScreen(_: InfluencerMoreScreenProps<"Linke
               <ListRow
                 key={a.platform}
                 tile={
-                  <View className="w-[42px] h-[42px] rounded-2xl bg-muted items-center justify-center">
-                    <PlatformIcon platform={a.platform} size={21} />
+                  <View className="w-[42px] h-[42px] items-center justify-center">
+                    <PlatformIcon platform={a.platform} size={22} />
                   </View>
                 }
                 title={platformLabel(a.platform)}

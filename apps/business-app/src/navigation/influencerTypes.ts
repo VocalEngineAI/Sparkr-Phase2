@@ -29,7 +29,8 @@ export type InfluencerMoreStackParamList = {
   Wallet: undefined;
   LinkedAccounts: undefined;
   CreatorProfile: undefined;
-  Events: undefined;
+  /** Referrals & Events: your codes, `active` or `completed`. */
+  Events: { tab?: "active" | "completed" } | undefined;
   EventDetail: { eventId: string };
   Disputes: undefined;
   Terms: undefined;

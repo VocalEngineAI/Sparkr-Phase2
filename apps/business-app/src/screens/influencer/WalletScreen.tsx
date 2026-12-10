@@ -83,6 +83,7 @@ export default function InfluencerWalletScreen({ navigation }: InfluencerMoreScr
   }, []);
 
   const statement = async () => {
+    if (printing) return;
     setPrinting(true);
     try {
       await downloadReportPdf({
@@ -95,14 +96,24 @@ export default function InfluencerWalletScreen({ navigation }: InfluencerMoreScr
             rows: [
               ["Available", money(balance, true)],
               ["On the way", money(onTheWay, true)],
-              ["Lifetime earnings", money(mockCreatorWallet.lifetime)],
+              ["Lifetime earnings", money(mockCreatorWallet.lifetime, true)],
+              ["Sparkr fees in this statement", money(payouts.reduce((n, p) => n + p.fee, 0), true)],
             ],
           },
           {
             title: "Movements",
-            rows: payouts.map((p) => [`${p.date} · ${p.title}${p.kind === "withdrawal" ? "" : ` · ${p.business}`} · ${STATUS[p.status].label}`, `${p.kind === "withdrawal" ? "-" : "+"}${money(p.net, true)}`] as [string, string]),
+            columns: ["Date", "Description", "Status", "Gross", "Fee", "Net"],
+            rows: payouts.map((p) => [
+              p.date,
+              p.kind === "withdrawal" ? p.title : `${p.title} · ${p.business}`,
+              STATUS[p.status].label,
+              money(p.gross, true),
+              p.fee ? `-${money(p.fee, true)}` : "—",
+              `${p.kind === "withdrawal" ? "-" : "+"}${money(p.net, true)}`,
+            ]),
           },
         ],
+        footnote: `Payouts go to ${mockCreatorWallet.payoutMethod}. Sparkr's fee is taken before you're paid; amounts are in USD.`,
       });
     } catch {
       toast.error("Couldn't create the PDF", "Try again in a moment.");
@@ -118,7 +129,6 @@ export default function InfluencerWalletScreen({ navigation }: InfluencerMoreScr
     <Screen
       hero={
         <BankCard
-          label="Available to cash out"
           balance={balance}
           holder={profile.handle}
           holderDetail={profile.name}

@@ -67,7 +67,10 @@ export type CreatorCampaign = {
   postDueIso?: string;
   /** Unique code / link assigned on hire. */
   code?: string;
+  /** Proof of posting: the live link for each platform's post (Reel, video, Short, post). */
   liveLinks?: { platform: InfluencerPlatform; url: string; submitted: string }[];
+  /** Proof for content with no lasting link (Instagram Stories expire): local image URIs. */
+  screenshots?: { platform: InfluencerPlatform; uri: string; submitted: string }[];
   review?: {
     status: "in_review" | "revision" | "approved";
     /** e.g. "5 days": no business response by then = approved. */
@@ -78,6 +81,14 @@ export type CreatorCampaign = {
   payout?: { status: "pending" | "paid"; date: string };
   /** Followers who used the code (visible to both sides). */
   redemptions?: number;
+  /**
+   * What the code / link brought in (counts only; customer details are never shared):
+   * `joined` = people who got the Sparkr app through it and became members of the business,
+   * `visits` = their check-ins at the business, `weekly` = joins per week, oldest first
+   * (the last 8 weeks, this week last), `revenue` = what those members spent at the business
+   * (dollars), as the business records it.
+   */
+  referrals?: { joined: number; visits: number; revenue: number; weekly: number[] };
 };
 
 export type CreatorAccount = {
@@ -92,6 +103,8 @@ export type CreatorAccount = {
 export type CreatorProfile = {
   name: string;
   handle: string;
+  /** Profile photo (local URI until uploads come with the backend); initials when unset. */
+  photoUri?: string;
   /** Creator title, used by the AI ranking ("NYC food creator"). */
   title: string;
   bio: string;

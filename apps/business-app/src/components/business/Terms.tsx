@@ -1,6 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "./icons";
 import { colors } from "@sparkr/ui";
 import { Screen, Section, Text, type IconName } from "./kit";
 import { cn } from "../../lib/utils";
@@ -20,7 +20,7 @@ export function TermsPage({ sections }: { sections: TermsSection[] }) {
           <View>
             {t.terms.map((term, i) => (
               <View key={term} className={cn("flex-row items-start gap-3 py-3", i < t.terms.length - 1 && "border-b border-border")}>
-                <Ionicons name="checkmark-circle" size={18} color={colors.primaryDeep} style={{ marginTop: 1 }} />
+                <Icon name="checkmark-circle" size={18} color={colors.primaryDeep} style={{ marginTop: 1 }} />
                 <Text className="text-sm flex-1 leading-5">{term}</Text>
               </View>
             ))}

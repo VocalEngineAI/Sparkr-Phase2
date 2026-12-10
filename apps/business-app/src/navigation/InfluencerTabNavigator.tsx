@@ -1,7 +1,7 @@
 import React from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { IconSet, type IconName } from "../components/business/icons";
+import type { IconName } from "../components/business/icons";
 import { InfluencerProvider } from "../context/InfluencerContext";
 import HomeScreen from "../screens/influencer/HomeScreen";
 import DiscoverScreen from "../screens/influencer/DiscoverScreen";
@@ -27,9 +27,7 @@ import type {
 } from "./influencerTypes";
 
 // Influencer side: same shell as the business side (floating white tab bar, blue native
-// headers, hub screens with their own band). All tabs share InfluencerContext. Icons are
-// Lucide here (`IconSet`): outline at one stroke weight, the active tab marked by its tint
-// pill and the brand blue rather than a filled glyph.
+// headers, hub screens with their own band). All tabs share InfluencerContext.
 
 const hub = { headerShown: false } as const;
 
@@ -71,7 +69,7 @@ function MoreStack() {
       <More.Screen name="Wallet" component={WalletScreen} options={{ title: "Wallet & Payouts" }} />
       <More.Screen name="LinkedAccounts" component={LinkedAccountsScreen} options={{ title: "Linked Accounts" }} />
       <More.Screen name="CreatorProfile" component={CreatorProfileScreen} options={{ title: "Creator Profile" }} />
-      <More.Screen name="Events" component={EventsScreen} options={{ title: "Event Promotions" }} />
+      <More.Screen name="Events" component={EventsScreen} options={{ title: "Referrals & Events" }} />
       <More.Screen name="EventDetail" component={EventDetailScreen} options={{ title: "Event" }} />
       <More.Screen name="Disputes" component={DisputesScreen} options={{ title: "Disputes" }} />
       <More.Screen name="Terms" component={TermsScreen} options={{ title: "Terms & Conditions" }} />
@@ -91,7 +89,6 @@ const Tab = createBottomTabNavigator<InfluencerTabParamList>();
 
 export default function InfluencerTabNavigator() {
   return (
-    <IconSet value="lucide">
     <InfluencerProvider>
       <Tab.Navigator
         screenOptions={({ route }) => ({
@@ -109,6 +106,5 @@ export default function InfluencerTabNavigator() {
         <Tab.Screen name="More" component={MoreStack} />
       </Tab.Navigator>
     </InfluencerProvider>
-    </IconSet>
   );
 }

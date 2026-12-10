@@ -87,6 +87,7 @@ export const mockCreatorCampaigns: CreatorCampaign[] = [
     visit: { iso: "2026-12-10", minutes: 18 * 60 + 30, guests: 2 },
     postDueIso: "2026-12-20",
     code: "SAM10",
+    referrals: { joined: 38, visits: 52, revenue: 2140, weekly: [0, 0, 0, 0, 0, 6, 14, 18] },
     redemptions: 46,
   },
   {
@@ -116,6 +117,7 @@ export const mockCreatorCampaigns: CreatorCampaign[] = [
     stage: "hired",
     stageNote: "Book your visit",
     code: "SAMSPA",
+    referrals: { joined: 3, visits: 1, revenue: 180, weekly: [0, 0, 0, 0, 0, 0, 0, 3] },
   },
   {
     id: "cc_3",
@@ -146,7 +148,12 @@ export const mockCreatorCampaigns: CreatorCampaign[] = [
     visit: { iso: "2026-11-29", minutes: 19 * 60, guests: 2 },
     postDueIso: "2026-12-09",
     code: "SAMB22",
+    referrals: { joined: 17, visits: 15, revenue: 1265, weekly: [0, 0, 0, 0, 0, 4, 9, 4] },
     liveLinks: [{ platform: "instagram", url: "https://instagram.com/reel/C9x2Bistro22", submitted: "Dec 3" }],
+    screenshots: [
+      { platform: "instagram", uri: "https://images.unsplash.com/photo-1553621042-f6e147245754?w=360&h=640&q=70&auto=format&fit=crop", submitted: "Dec 3" },
+      { platform: "instagram", uri: "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=360&h=640&q=70&auto=format&fit=crop", submitted: "Dec 3" },
+    ],
     review: { status: "in_review", autoApprovesIn: "2 days" },
     redemptions: 12,
   },
@@ -178,6 +185,7 @@ export const mockCreatorCampaigns: CreatorCampaign[] = [
     visit: { iso: "2026-12-02", minutes: 17 * 60, guests: 3 },
     postDueIso: "2026-12-12",
     code: "SAMTACO",
+    referrals: { joined: 11, visits: 10, revenue: 540, weekly: [0, 0, 0, 0, 0, 0, 7, 4] },
     liveLinks: [{ platform: "tiktok", url: "https://tiktok.com/@sushiwithsam/video/7311", submitted: "Dec 5" }],
     review: {
       status: "revision",
@@ -268,9 +276,14 @@ export const mockCreatorCampaigns: CreatorCampaign[] = [
     visit: { iso: "2026-11-12", minutes: 18 * 60, guests: 2 },
     postDueIso: "2026-11-22",
     code: "SAMNOOD",
+    referrals: { joined: 44, visits: 39, revenue: 2870, weekly: [0, 0, 6, 15, 12, 7, 3, 1] },
     liveLinks: [
       { platform: "instagram", url: "https://instagram.com/reel/C8kNoodle", submitted: "Nov 18" },
       { platform: "tiktok", url: "https://tiktok.com/@sushiwithsam/video/7204", submitted: "Nov 18" },
+    ],
+    screenshots: [
+      { platform: "instagram", uri: "https://images.unsplash.com/photo-1516100882582-96c3a05fe590?w=360&h=640&q=70&auto=format&fit=crop", submitted: "Nov 18" },
+      { platform: "instagram", uri: "https://images.unsplash.com/photo-1553621042-f6e147245754?w=360&h=640&q=70&auto=format&fit=crop", submitted: "Nov 18" },
     ],
     review: { status: "approved" },
     payout: { status: "paid", date: "Nov 26" },

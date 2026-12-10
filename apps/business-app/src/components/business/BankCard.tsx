@@ -1,9 +1,10 @@
 import React from "react";
 import { View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons } from "@expo/vector-icons";
 import { colors, radii, shadows } from "@sparkr/ui";
 import { money, Text } from "./kit";
+import { Icon } from "./icons";
+import { cn } from "../../lib/utils";
 
 /**
  * The sample's gradient bank card that tops both Wallet screens (business and influencer):
@@ -18,7 +19,8 @@ export function BankCard({
   holderDetail,
   note,
 }: {
-  label: string;
+  /** Line above the amount ("Wallet balance"); leave out for just the amount. */
+  label?: string;
   balance: number;
   holder: string;
   holderDetail: string;
@@ -36,11 +38,11 @@ export function BankCard({
       <View pointerEvents="none" style={{ position: "absolute", right: 40, bottom: -60, width: 120, height: 120, borderRadius: 60, backgroundColor: "rgba(255,255,255,0.12)" }} />
       <View className="flex-row items-start justify-between">
         <View>
-          <Text className="text-xs text-white/80">{label}</Text>
-          <Text className="text-[30px] leading-10 font-extrabold text-white mt-0.5">{money(balance, true)}</Text>
+          {label ? <Text className="text-xs text-white/80">{label}</Text> : null}
+          <Text className={cn("text-[30px] leading-10 font-extrabold text-white", label && "mt-0.5")}>{money(balance, true)}</Text>
           {note ? <Text className="text-xs text-white/80">{note}</Text> : null}
         </View>
-        <Ionicons name="wallet" size={26} color="rgba(255,255,255,0.9)" />
+        <Icon name="wallet" size={26} color="rgba(255,255,255,0.9)" />
       </View>
       {/* Cardholder line, where a bank card prints the name */}
       <View className="flex-row items-end justify-between mt-5">

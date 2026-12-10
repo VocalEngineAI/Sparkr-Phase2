@@ -1,8 +1,8 @@
 import React, { useLayoutEffect, useState } from "react";
-import { Alert, Share, View } from "react-native";
+import { Alert, Image, Linking, Share, View } from "react-native";
 import { Icon } from "../../components/business/icons";
 import { colors } from "@sparkr/ui";
-import { PLATFORM_DELIVERABLES, splitPayout, type CreatorCampaign } from "@sparkr/shared";
+import { splitPayout, type CreatorCampaign } from "@sparkr/shared";
 import {
   Badge,
   Button,
@@ -14,7 +14,9 @@ import {
   ListCard,
   ListRow,
   money,
+  Note,
   PlatformIcon,
+  PlatformRow,
   platformLabel,
   Screen,
   Section,
@@ -22,8 +24,8 @@ import {
   type IconName,
 } from "../../components/business/kit";
 import { useToast } from "../../components/business/Toast";
-import { CATEGORY, compactFollowers, daysUntil, dayLabel, eligibility, milesBetween, milesLabel, payLabel, relDays, stageMeta, visitLabel } from "../../components/influencer/common";
-import { ApplySheet, BookVisitSheet, DisputeSheet, SubmitLinksSheet } from "../../components/influencer/sheets";
+import { CATEGORY, compactFollowers, DELIVERABLE_ITEMS, daysUntil, missingProof, dayLabel, eligibility, milesBetween, milesLabel, payLabel, relDays, stageMeta, visitLabel } from "../../components/influencer/common";
+import { ApplySheet, BookVisitSheet, DisputeSheet, ProofSheet } from "../../components/influencer/sheets";
 import { netPay, useInfluencer } from "../../context/InfluencerContext";
 import { cn } from "../../lib/utils";
 import type { CampaignsScreenProps, DiscoverScreenProps } from "../../navigation/influencerTypes";
@@ -62,7 +64,7 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
       title: c.business,
       headerRight: () => (
         <Button variant="ghost" size="icon" className="rounded-full active:bg-white/20" onPress={() => ctx.toggleSave(c.id)} accessibilityLabel={c.saved ? "Remove from saved" : "Save for later"}>
-          <Icon name="bookmark-outline" filled={c.saved} size={22} color={colors.white} />
+          <Icon name={c.saved ? "bookmark" : "bookmark-outline"} size={22} color={colors.white} />
         </Button>
       ),
     });
@@ -77,6 +79,19 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
   const split = c.type === "paid" && c.payment ? splitPayout(c.payment) : null;
   const disputed = ctx.disputes.find((d) => d.campaignId === c.id && d.status !== "resolved");
   const step = trackIndex(c);
+  const showProof = c.stage === "hired" || c.stage === "scheduled" || c.stage === "posted" || c.stage === "completed";
+  const proofSent = !!c.liveLinks?.length;
+  const missing = proofSent ? missingProof(c) : [];
+  const needsShots = c.platforms.some((p) => DELIVERABLE_ITEMS[p].some((d) => d.proof === "screenshots"));
+  const proofAsk = needsShots ? "your live links and Story screenshots" : "your live links";
+  const proofStatus: { label: string; tone: "primary" | "warning" | "success"; icon: IconName } =
+    c.stage === "completed" || c.review?.status === "approved"
+      ? { label: "Approved", tone: "success", icon: "checkmark-circle" }
+      : c.review?.status === "revision"
+        ? { label: "Changes asked", tone: "warning", icon: "create-outline" }
+        : { label: "In review", tone: "primary", icon: "hourglass-outline" };
+  const pieces = c.platforms.reduce((n, p) => n + DELIVERABLE_ITEMS[p].reduce((m, d) => m + (Number(d.label.split(" ")[0]) || 1), 0), 0);
+  const postSummary = `${pieces} ${pieces === 1 ? "piece" : "pieces"} on ${c.platforms.length} ${c.platforms.length === 1 ? "platform" : "platforms"}`;
 
   const openChat = () => navigation.navigate("Inbox", { screen: "Chat", params: { campaignId: c.id }, initial: false });
 
@@ -93,6 +108,13 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
 
   return (
     <Screen
+      jumpLinks={[
+        { key: "about", label: "About", icon: "document-text-outline" },
+        { key: "details", label: "Details", icon: "calendar-outline" },
+        { key: "post", label: "What you'll post", icon: "film-outline" },
+        ...(showProof ? [{ key: "proof", label: "Proof", icon: "link-outline" as IconName }] : []),
+        ...(split ? [{ key: "payment", label: "Payment", icon: "wallet-outline" as IconName }] : []),
+      ]}
       hero={
         <Card>
           <View className="flex-row items-start">
@@ -108,21 +130,14 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
           </View>
           <View className="flex-row items-end justify-between mt-4">
             <View>
-              <Text className="text-xs text-textMuted">{c.type === "paid" ? "You get" : "Barter"}</Text>
+              <Text className="text-xs text-textMuted">{c.type === "paid" ? "Paid" : "Barter"}</Text>
               <Text className="text-[22px] font-extrabold text-primaryDeep">{payLabel(c)}</Text>
             </View>
-            <View className="flex-row gap-1.5">
-              {c.platforms.map((p) => (
-                <View key={p} className="w-9 h-9 rounded-full bg-muted items-center justify-center">
-                  <PlatformIcon platform={p} size={17} />
-                </View>
-              ))}
-            </View>
+            <PlatformRow platforms={c.platforms} size={16} />
           </View>
           <View className="flex-row flex-wrap gap-2 mt-3">
             {c.stage ? <Badge label={stageMeta(c.stage).label} tone={stageMeta(c.stage).tone} icon={stageMeta(c.stage).icon} /> : null}
             {c.featured ? <Badge label="Featured" tone="accent" icon="star" /> : null}
-            <Badge label={`${c.match}% match`} tone="success" icon="sparkles" />
             <Badge label={`${c.slotsLeft} of ${c.slotsTotal} slots left`} />
           </View>
         </Card>
@@ -169,7 +184,6 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
               <Text className="text-[28px] font-extrabold text-white tracking-widest mt-0.5">{c.code}</Text>
               <Text className="text-xs text-white/80 mt-1" numberOfLines={2}>
                 {c.followerOffer ? `Followers get: ${c.followerOffer}` : "Followers use it to join and redeem offers"}
-                {c.redemptions !== undefined ? ` · used ${c.redemptions} times` : ""}
               </Text>
             </View>
             <Button variant="secondary" size="sm" className="bg-white" onPress={shareCode}>
@@ -177,35 +191,99 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
               <Text>Share</Text>
             </Button>
           </View>
+          {c.referrals ? (
+            <View className="flex-row flex-wrap items-center gap-y-1 mt-3 pt-3 border-t border-white/25">
+              {[
+                [c.referrals.joined, "joined"],
+                [c.referrals.visits, "visits"],
+                [c.redemptions ?? 0, "redeemed"],
+                [money(c.referrals.revenue, true), "revenue"],
+              ].map(([n, label]) => (
+                <View key={label} className="flex-row items-baseline mr-4">
+                  <Text className="text-[15px] font-bold text-white">{n}</Text>
+                  <Text className="text-xs text-white/80 ml-1">{label}</Text>
+                </View>
+              ))}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ml-auto h-8 px-2 -mr-2 gap-1"
+                onPress={() => navigation.navigate("More", { screen: "Events", params: { tab: c.stage === "completed" ? "completed" : "active" }, initial: false })}
+                accessibilityLabel="See all referrals"
+              >
+                <Text className="text-white">All referrals</Text>
+                <Icon name="chevron-forward" size={14} color={colors.white} />
+              </Button>
+            </View>
+          ) : null}
         </Card>
       ) : null}
 
-      {/* Live links */}
-      {c.liveLinks?.length ? (
-        <Section title="Live posts" count={c.liveLinks.length}>
-          <ListCard>
-            {c.liveLinks.map((l, i) => (
-              <ListRow
-                key={l.url}
-                tile={
-                  <View className="w-[42px] h-[42px] rounded-2xl bg-muted items-center justify-center">
-                    <PlatformIcon platform={l.platform} size={20} />
+      {/* Proof of posting: what the business reviews before approving (and paying). */}
+      {showProof ? (
+        <Section
+          id="proof"
+          title="Proof of posting"
+          action={proofSent ? <Badge label={proofStatus.label} tone={proofStatus.tone} icon={proofStatus.icon} /> : undefined}
+        >
+          {!proofSent ? (
+            <EmptyState
+              icon="link-outline"
+              title="Nothing sent yet"
+              detail={`After you post, add ${proofAsk} so ${c.business} can approve it.`}
+              action={
+                <Button onPress={() => setSheet("links")}>
+                  <Icon name="add" size={18} color={colors.white} />
+                  <Text>Add proof</Text>
+                </Button>
+              }
+            />
+          ) : (
+            <View className="gap-4">
+              <ListCard>
+                {c.liveLinks!.map((l, i) => (
+                  <ListRow
+                    key={l.url}
+                    tile={
+                      <View className="w-[42px] h-[42px] items-center justify-center">
+                        <PlatformIcon platform={l.platform} size={22} />
+                      </View>
+                    }
+                    title={`${platformLabel(l.platform)} · ${DELIVERABLE_ITEMS[l.platform].find((d) => d.proof === "link")?.label ?? "post"}`}
+                    subtitle={`${l.url.replace(/^https?:\/\/(www\.)?/, "")} · sent ${l.submitted}`}
+                    right={<Icon name="open-outline" size={18} color={colors.textMuted} />}
+                    onPress={() => Linking.openURL(l.url).catch(() => toast.error("Couldn't open that link"))}
+                    last={i === c.liveLinks!.length - 1}
+                  />
+                ))}
+              </ListCard>
+              {c.screenshots?.length ? (
+                <View>
+                  <Text className="text-xs font-semibold text-textMuted mb-2">STORY SCREENSHOTS</Text>
+                  <View className="flex-row flex-wrap gap-2.5">
+                    {c.screenshots.map((x) => (
+                      <Image key={x.uri} source={{ uri: x.uri }} style={{ width: 72, height: 128, borderRadius: 12, backgroundColor: colors.muted }} />
+                    ))}
                   </View>
-                }
-                title={platformLabel(l.platform)}
-                subtitle={`${l.url.replace(/^https?:\/\//, "")} · submitted ${l.submitted}`}
-                last={i === c.liveLinks!.length - 1}
-              />
-            ))}
-          </ListCard>
+                </View>
+              ) : null}
+              {missing.length ? <Note>{`Still missing: ${missing.join(", ")}.`}</Note> : null}
+              {c.stage === "posted" && c.review?.status !== "approved" ? (
+                <Button variant="outline" onPress={() => setSheet("links")}>
+                  <Icon name="create-outline" size={18} color={colors.primaryDeep} />
+                  <Text>Edit proof</Text>
+                </Button>
+              ) : null}
+            </View>
+          )}
         </Section>
       ) : null}
 
-      <Section title="About">
+      <Section id="about" title="About">
         <Text className="text-[15px] leading-[22px]">{c.description}</Text>
       </Section>
 
-      <Section title="Details">
+      <Section id="details" title="Details">
         <ListCard>
           <Detail icon="calendar-outline" label="Campaign dates" value={`${c.startDate} – ${c.endDate}`} />
           <Detail icon="time-outline" label="Visit hours" value={c.visitHours} />
@@ -218,26 +296,39 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
         </ListCard>
       </Section>
 
-      <Section title="What you'll post">
-        <ListCard>
-          {c.platforms.map((p, i) => (
-            <ListRow
-              key={p}
-              tile={
-                <View className="w-[42px] h-[42px] rounded-2xl bg-muted items-center justify-center">
-                  <PlatformIcon platform={p} size={20} />
+      <Section id="post" title="What you'll post" subtitle={postSummary}>
+        <View>
+          {c.platforms.map((p, i) => {
+            const handle = ctx.profile.accounts.find((a) => a.platform === p)?.handle;
+            return (
+              <View key={p} className={cn("flex-row items-start py-3.5", i < c.platforms.length - 1 && "border-b border-border")}>
+                <View className="w-[42px] h-[42px] items-center justify-center">
+                  <PlatformIcon platform={p} size={22} />
                 </View>
-              }
-              title={platformLabel(p)}
-              subtitle={PLATFORM_DELIVERABLES[p]}
-              last={i === c.platforms.length - 1}
-            />
-          ))}
-        </ListCard>
+                <View className="flex-1 ml-3">
+                  <View className="flex-row items-baseline gap-2">
+                    <Text className="text-[15px] font-bold">{platformLabel(p)}</Text>
+                    {handle ? <Text className="text-xs text-textMuted">{handle}</Text> : null}
+                  </View>
+                  <View className="flex-row flex-wrap gap-1.5 mt-2">
+                    {DELIVERABLE_ITEMS[p].map((d) => (
+                      // White on the cream page with a hairline, so each piece reads as its own item.
+                      <View key={d.label} className="flex-row items-center gap-1.5 rounded-full bg-surface border border-border pl-2.5 pr-3 py-1.5">
+                        <Icon name={d.icon} size={16} color={colors.primaryDeep} />
+                        <Text className="text-xs font-semibold">{d.label}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+        <Note>Post on your own accounts. Due 10 days after your visit.</Note>
       </Section>
 
       {split ? (
-        <Section title="Payment">
+        <Section id="payment" title="Payment">
           <View className="rounded-2xl bg-muted p-4 gap-2">
             <Line label="Business pays" value={money(c.payment!, true)} />
             <Line label={`Sparkr fee (${split.pct}%)`} value={`−${money(split.fee, true)}`} />
@@ -247,22 +338,6 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
           </View>
         </Section>
       ) : null}
-
-      <Section title="Rules">
-        <View className="gap-2.5">
-          {[
-            "Post on your own accounts within 10 days of your visit. No approval needed before posting.",
-            "The business can ask for caption or hashtag changes only, within 7 days. No reply means approved.",
-            "Need a new visit time? The business approves the change. Cancelling tells them right away.",
-            "Your code tracks visits and redemptions; customer details are never shared with you.",
-          ].map((r) => (
-            <View key={r} className="flex-row gap-2.5">
-              <Icon name="checkmark-circle" size={16} color={colors.green} style={{ marginTop: 2 }} />
-              <Text className="text-sm text-textMuted flex-1 leading-5">{r}</Text>
-            </View>
-          ))}
-        </View>
-      </Section>
 
       {/* Secondary actions */}
       {c.stage && c.stage !== "invited" && c.stage !== "applied" ? (
@@ -308,14 +383,16 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
           toast.success(changing ? "New time requested" : "Visit booked", `${dayLabel(iso)} · post due 10 days after.`);
         }}
       />
-      <SubmitLinksSheet
+      <ProofSheet
         campaign={c}
+        handles={Object.fromEntries(ctx.profile.accounts.map((a) => [a.platform, a.handle]))}
         visible={sheet === "links"}
         onClose={() => setSheet(null)}
-        onSubmit={(links) => {
-          ctx.submitLinks(c.id, links);
+        onSubmit={(proof) => {
+          const resend = proofSent;
+          ctx.submitProof(c.id, proof);
           setSheet(null);
-          toast.success("Links submitted", "Approved automatically in 7 days if the business doesn't reply.");
+          toast.success(resend ? "Proof updated" : `Sent to ${c.business}`, resend ? "They've been told it changed." : "Approved automatically in 7 days if they don't reply.");
         }}
       />
       <DisputeSheet
@@ -463,9 +540,9 @@ function NextStep({
       ));
     case "scheduled":
       return visited
-        ? box("link-outline", "warning", "Post and submit your live links", `Post on your own accounts, then paste the links here. Due ${c.postDueIso ? relDays(c.postDueIso) : "soon"}.`, (
+        ? box("link-outline", "warning", "Post, then send your proof", `Post on your own accounts, then add the links here. Due ${c.postDueIso ? relDays(c.postDueIso) : "soon"}.`, (
             <Button size="sm" onPress={onLinks}>
-              <Text>Submit links</Text>
+              <Text>Add proof</Text>
             </Button>
           ))
         : box("location-outline", "primary", `Visit ${relDays(c.visit!.iso)}`, `${visitLabel(c)} · party of ${c.visit!.guests}. Show your code at the counter.`, (

@@ -6,7 +6,7 @@
 
 import React from "react";
 import { Icon, useIconSet } from "./icons";
-import { Alert, ScrollView, Switch, View, type LayoutChangeEvent, type ScrollViewInstance, type ScrollViewProps, type ViewStyle } from "react-native";
+import { Alert, Image, ScrollView, Switch, View, type LayoutChangeEvent, type ScrollViewInstance, type ScrollViewProps, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle, Path, Polygon } from "react-native-svg";
@@ -653,8 +653,17 @@ export function IconTile({
 }
 
 /** Initials avatar; blue by default, or any tone. `ring` adds the white ring from the sample header. */
-export function Avatar({ name, size = 44, tone = "primary", ring }: { name: string; size?: number; tone?: Tone; ring?: boolean }) {
+/** Initials in a tinted circle, or the person's photo when `uri` is set. */
+export function Avatar({ name, size = 44, tone = "primary", ring, uri }: { name: string; size?: number; tone?: Tone; ring?: boolean; uri?: string }) {
   const c = toneColors(tone);
+  if (uri)
+    return (
+      <Image
+        source={{ uri }}
+        accessibilityLabel={name}
+        style={{ width: size, height: size, borderRadius: size / 2, borderWidth: ring ? 3 : 0, borderColor: colors.white, backgroundColor: c.bg }}
+      />
+    );
   return (
     <View
       style={{

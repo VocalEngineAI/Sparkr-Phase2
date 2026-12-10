@@ -1,6 +1,6 @@
 import React from "react";
 import { Alert, View } from "react-native";
-import { Avatar, Badge, Card, FeatureCard, ListCard, ListRow, money, notYet, PlatformRow, Screen, Text, tileTone, type IconName } from "../../components/business/kit";
+import { Avatar, Badge, Card, FeatureCard, ListCard, ListRow, notYet, PlatformRow, Screen, Text, tileTone, type IconName } from "../../components/business/kit";
 import { compactFollowers } from "../../components/influencer/common";
 import { useAuth } from "../../context/AuthContext";
 import { useInfluencer } from "../../context/InfluencerContext";
@@ -12,25 +12,21 @@ import type { InfluencerMoreScreenProps, InfluencerMoreStackParamList } from "..
 
 export default function InfluencerMoreScreen({ navigation }: InfluencerMoreScreenProps<"MoreHub">) {
   const { signOut } = useAuth();
-  const { profile, balance, events, disputes } = useInfluencer();
+  const { profile } = useInfluencer();
   const verified = profile.accounts.filter((a) => a.status === "verified");
-  const pendingAccounts = profile.accounts.filter((a) => a.status === "pending").length;
   const reach = verified.reduce((n, a) => n + (a.followers ?? 0), 0);
-  const liveCodes = events.filter((e) => e.status === "approved").length;
-  const openDisputes = disputes.filter((d) => d.status !== "resolved").length;
 
-  const items: { route: Exclude<keyof InfluencerMoreStackParamList, "MoreHub" | "EventDetail">; icon: IconName; title: string; description: string; meta?: string }[] = [
-    { route: "Wallet", icon: "wallet", title: "Wallet & Payouts", description: "Paid and pending earnings, payouts to your bank.", meta: `${money(balance, true)} available` },
+  const items: { route: Exclude<keyof InfluencerMoreStackParamList, "MoreHub" | "EventDetail">; icon: IconName; title: string; description: string }[] = [
+    { route: "Wallet", icon: "wallet", title: "Wallet & Payouts", description: "Paid and pending earnings, payouts to your bank." },
     {
       route: "LinkedAccounts",
       icon: "share-social",
       title: "Linked Accounts",
       description: "Instagram, TikTok, YouTube and RedNote, with your follower counts.",
-      meta: `${verified.length} verified${pendingAccounts ? ` · ${pendingAccounts} pending` : ""}`,
     },
-    { route: "CreatorProfile", icon: "person", title: "Creator Profile", description: "Your title, categories and location, used to match campaigns." },
-    { route: "Events", icon: "ticket", title: "Event Promotions", description: "Share codes for events and earn commission on tickets.", meta: liveCodes ? `${liveCodes} active ${liveCodes === 1 ? "code" : "codes"}` : undefined },
-    { route: "Disputes", icon: "shield-checkmark", title: "Disputes", description: "When a business doesn't keep to the agreed terms.", meta: openDisputes ? `${openDisputes} open` : undefined },
+    { route: "CreatorProfile", icon: "person", title: "Creator Profile", description: "Your photo, name, title, bio and location." },
+    { route: "Events", icon: "ticket", title: "Referrals & Events", description: "Your active and completed codes, and what they brought in." },
+    { route: "Disputes", icon: "shield-checkmark", title: "Disputes", description: "When a business doesn't keep to the agreed terms." },
     { route: "Terms", icon: "document-text", title: "Terms & Conditions", description: "How campaigns, payments, reviews and disputes work." },
   ];
 
@@ -48,7 +44,7 @@ export default function InfluencerMoreScreen({ navigation }: InfluencerMoreScree
       hero={
         <Card>
           <View className="flex-row items-center">
-            <Avatar name={profile.name} size={56} tone="accent" />
+            <Avatar name={profile.name} uri={profile.photoUri} size={56} tone="accent" />
             <View className="flex-1 ml-3">
               <Text className="text-lg font-bold">{profile.name}</Text>
               <Text className="text-[13px] text-textMuted">
@@ -66,18 +62,14 @@ export default function InfluencerMoreScreen({ navigation }: InfluencerMoreScree
               <Text className="text-lg font-extrabold">{profile.pastCollabs}</Text>
               <Text className="text-[11px] text-textMuted">Collabs</Text>
             </View>
-            <View>
-              <Text className="text-lg font-extrabold">{profile.onTimePct}%</Text>
-              <Text className="text-[11px] text-textMuted">On time</Text>
-            </View>
-            <PlatformRow platforms={verified.map((a) => a.platform)} size={18} />
+            <PlatformRow platforms={verified.map((a) => a.platform)} size={16} />
           </View>
         </Card>
       }
     >
       <View>
         {items.map((it, i) => (
-          <FeatureCard key={it.route} icon={it.icon} tone={tileTone(i)} title={it.title} description={it.description} meta={it.meta} onPress={() => navigation.navigate(it.route)} />
+          <FeatureCard key={it.route} icon={it.icon} tone={tileTone(i)} title={it.title} description={it.description} onPress={() => navigation.navigate(it.route)} />
         ))}
         <FeatureCard icon="help-buoy" tone={tileTone(items.length)} title="Help & Support" description="FAQs, contact Sparkr and community guidelines." onPress={() => notYet("Help & Support")} last />
       </View>

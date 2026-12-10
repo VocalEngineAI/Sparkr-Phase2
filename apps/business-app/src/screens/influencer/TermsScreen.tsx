@@ -15,6 +15,8 @@ const TERMS: TermsSection[] = [
       "You post on your own accounts. No approval is needed before posting.",
       "Sparkr checks the post on your account where the platform allows it; otherwise the business confirms.",
       "The business has 7 days to ask for caption or hashtag changes. After that the post is approved automatically.",
+      "Need a new visit time? The business approves the change. Cancelling a visit tells them right away.",
+      "Your code tracks visits and redemptions. Customer details are never shared with you.",
     ],
   },
   {

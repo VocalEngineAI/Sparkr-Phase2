@@ -97,7 +97,7 @@ export default function InfluencerHomeScreen({ navigation }: InfluencerHomeProps
               </View>
             ) : null}
           </View>
-          <Avatar name={profile.name} size={48} tone="accent" ring />
+          <Avatar name={profile.name} uri={profile.photoUri} size={48} tone="accent" ring />
         </View>
       }
       hero={
@@ -145,7 +145,7 @@ export default function InfluencerHomeScreen({ navigation }: InfluencerHomeProps
       </Card>
 
       {actions.length > 0 ? (
-        <Section id="attention" title="To do" count={actions.length}>
+        <Section id="attention" title="To do">
           <View className="gap-3">
             {actions.map((a) => (
               <Card key={a.id}>
@@ -183,7 +183,7 @@ export default function InfluencerHomeScreen({ navigation }: InfluencerHomeProps
             { label: "Calendar", icon: "calendar" as IconName, open: () => go.calendar(navigation) },
             { label: "Saved", icon: "bookmark" as IconName, open: () => go.saved(navigation) },
             { label: "Messages", icon: "chatbubbles" as IconName, open: () => go.inbox(navigation) },
-            { label: "Events", icon: "ticket" as IconName, open: () => go.events(navigation) },
+            { label: "Referrals", icon: "people" as IconName, open: () => go.events(navigation) },
             { label: "Wallet", icon: "wallet" as IconName, open: () => go.wallet(navigation) },
           ].map((a, i) => (
             <View key={a.label} style={{ width: 72 }}>

@@ -159,13 +159,11 @@ first run — only do that if asked.
   an inline affordance inside a field, and those say so in a comment.
   **Icons** go through `components/business/icons.tsx` `Icon` (also re-exported by the kit),
   never a direct `Ionicons` / Lucide import in a screen. Name icons the Ionicons way
-  (`"calendar-outline"`); `Icon` draws them in the surrounding `IconSet`: Ionicons by default
-  (the business side, for now), Lucide (`lucide-react-native`) inside the influencer tabs
-  (`<IconSet value="lucide">` in `InfluencerTabNavigator`). Lucide mode is outline only at a
-  1.75px stroke, sizes snapped to 16 / 20 / 24, glyphs in tinted tiles drawn in ink, and
-  `filled` only for a real on-state (saved bookmark). A new icon name needs a row in the
-  `LUCIDE` map there (dev builds warn otherwise). Brand logos (`logo-*`, `PlatformIcon`)
-  stay as the real marks.
+  (`"calendar-outline"`). Both sides draw **Ionicons** (the client preferred them after
+  trying Lucide on the influencer side). `Icon` can still draw Lucide for a subtree wrapped
+  in `<IconSet value="lucide">` (outline, 1.75px stroke, sizes snapped to 16 / 20 / 24, ink
+  glyphs in tinted tiles) via the `LUCIDE` map there, but nothing turns it on; don't without
+  being asked. Brand logos (`logo-*`, `PlatformIcon`) are always the real marks.
   Happy Hours & Deals is laid out like Member Promotions: `StatGrid`, status `Segmented`,
   one `deals/DealTicket` per deal (the PromoCard slip + perforation + body shape, coloured by
   kind), tap → action menu (edit, sponsor, delete); `DealCard` remains only as
@@ -281,9 +279,16 @@ first run — only do that if asked.
   `packages/shared` (demo creator Sam Nakamura, @sushiwithsam, hired by Tang Sushie with code
   SAM10). `components/influencer/common.tsx` has `CampaignCard`, `STAGES`, `eligibility`
   (verified platforms + follower minimum) and the "YYYY-MM-DD" date helpers;
-  `sheets.tsx` the apply / book visit / submit live links / dispute / filters / cash-out
+  `sheets.tsx` the apply / book visit / proof of posting (`ProofSheet`: live links + Story screenshots, re-sendable) / dispute / filters / cash-out
   sheets; `AccountSheet` links a social account (also used by the influencer-only
   `auth/LinkSocialsScreen` step after Fill Profile).
+  More → **Referrals & Events** (`EventsScreen`, route `Events`, param `tab: active | completed`)
+  lists every code, Active / Completed (a campaign is done at `completed`, an event once its
+  date has passed). Per campaign code `referrals` (`joined` = got the app and became a member
+  of the business, `visits`, `revenue` those members spent there) plus `redemptions`; per event
+  code clicks, tickets, ticket revenue and commission. There is no event browsing tab any more
+  (EventDetail's request flow is still there). More's FeatureCards carry no meta stats.
+  Counts and totals only, never customer details.
 
 ## Docs index
 

@@ -45,7 +45,7 @@ export function AccountSheet({
       header={
         platform ? (
           <View className="flex-row items-center gap-3">
-            <View className="w-11 h-11 rounded-2xl bg-muted items-center justify-center">
+            <View className="w-11 h-11 items-center justify-center">
               <PlatformIcon platform={platform} size={22} />
             </View>
             <View className="flex-1">

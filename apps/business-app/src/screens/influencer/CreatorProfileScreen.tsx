@@ -1,17 +1,20 @@
-import React, { useState } from "react";
-import { View } from "react-native";
-import { Avatar, Badge, Button, Card, LinkButton, Note, notYet, Screen, Section, Text, useHeaderButton } from "../../components/business/kit";
+import React, { useEffect, useRef, useState } from "react";
+import { Alert, View } from "react-native";
+import { colors } from "@sparkr/ui";
+import { Avatar, Badge, Button, Card, Icon, LinkButton, Screen, Section, Text, useHeaderButton } from "../../components/business/kit";
 import Field from "../../components/business/Field";
 import { PickerSheet, SelectField } from "../../components/business/Picker";
 import { useToast } from "../../components/business/Toast";
+import { compactFollowers } from "../../components/influencer/common";
 import { useInfluencer } from "../../context/InfluencerContext";
+import { pickMedia } from "../../lib/media";
 import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes";
 
-// Creator profile (Features 20–21): what businesses see on an application and what the AI
-// uses to rank campaigns — creator title, bio, content categories and location (US state or
-// Canadian province, which businesses filter by). Sparkr admin approves each profile.
+// Creator profile (Features 20–21): the influencer edits the details businesses see on an
+// application — photo, name, creator title, bio and location (US state or Canadian province,
+// which businesses filter by). The only figure shown is the total follower count across
+// verified accounts. Sparkr admin approves each profile.
 
-const CATEGORIES = ["Japanese", "Sushi", "Korean", "Chinese", "Italian", "Brunch", "Coffee", "Desserts", "Cocktails", "Date night", "Budget eats", "Fine dining", "Nails", "Beauty", "Spa & wellness", "Lifestyle"];
 const REGIONS = [
   ["NY", "New York"],
   ["NJ", "New Jersey"],
@@ -25,89 +28,141 @@ const REGIONS = [
   ["BC", "British Columbia (Canada)"],
   ["QC", "Quebec (Canada)"],
 ] as const;
+const BIO_MAX = 200;
+
+const APPROVAL = {
+  approved: { label: "Approved by Sparkr", tone: "success", icon: "shield-checkmark" },
+  pending: { label: "Waiting for approval", tone: "accent", icon: "hourglass-outline" },
+  rejected: { label: "Changes needed", tone: "warning", icon: "alert-circle-outline" },
+} as const;
 
 export default function CreatorProfileScreen({ navigation }: InfluencerMoreScreenProps<"CreatorProfile">) {
   const toast = useToast();
   const { profile, updateProfile } = useInfluencer();
+  const [photoUri, setPhotoUri] = useState(profile.photoUri);
+  const [name, setName] = useState(profile.name);
   const [title, setTitle] = useState(profile.title);
   const [bio, setBio] = useState(profile.bio);
   const [city, setCity] = useState(profile.city);
   const [region, setRegion] = useState(profile.region);
-  const [categories, setCategories] = useState(profile.categories);
-  const [sheet, setSheet] = useState<"region" | "categories" | null>(null);
+  const [regionOpen, setRegionOpen] = useState(false);
+  const [touched, setTouched] = useState(false);
+  const saved = useRef(false);
 
-  const dirty = title !== profile.title || bio !== profile.bio || city !== profile.city || region !== profile.region || categories.join() !== profile.categories.join();
+  const errors = {
+    name: !name.trim() ? "Add your name." : null,
+    title: !title.trim() ? "Add a title, e.g. NYC food creator." : null,
+    city: !city.trim() ? "Add your city." : null,
+  };
+  const valid = !errors.name && !errors.title && !errors.city;
+  const dirty =
+    photoUri !== profile.photoUri || name !== profile.name || title !== profile.title || bio !== profile.bio || city !== profile.city || region !== profile.region;
+
   const save = () => {
-    if (!title.trim()) return toast.error("Add a creator title", "It's how campaigns are matched to you.");
-    updateProfile({ title: title.trim(), bio: bio.trim(), city: city.trim(), region, categories });
-    toast.success("Profile saved", "Recommendations update with your new details.");
+    setTouched(true);
+    if (!valid) return;
+    updateProfile({ photoUri, name: name.trim(), title: title.trim(), bio: bio.trim(), city: city.trim(), region });
+    saved.current = true;
+    toast.success("Profile saved");
     navigation.goBack();
   };
   useHeaderButton(navigation, dirty ? { label: "Save", icon: "checkmark", onPress: save } : null);
+
+  // Leaving with unsaved edits asks first.
+  useEffect(
+    () =>
+      navigation.addListener("beforeRemove", (e) => {
+        if (!dirty || saved.current) return;
+        e.preventDefault();
+        Alert.alert("Discard changes?", "Your profile edits haven't been saved.", [
+          { text: "Keep editing", style: "cancel" },
+          { text: "Discard", style: "destructive", onPress: () => navigation.dispatch(e.data.action) },
+        ]);
+      }),
+    [navigation, dirty]
+  );
+
+  const changePhoto = async () => {
+    const m = await pickMedia();
+    if (m) setPhotoUri(m.uri);
+  };
+  const followers = profile.accounts.filter((a) => a.status === "verified").reduce((n, a) => n + (a.followers ?? 0), 0);
+  const approval = APPROVAL[profile.approval];
 
   return (
     <Screen
       hero={
         <Card>
-          <View className="flex-row items-center">
-            <Avatar name={profile.name} size={64} tone="accent" />
-            <View className="flex-1 ml-4">
-              <Text className="text-lg font-bold">{profile.name}</Text>
-              <Text className="text-[13px] text-textMuted">{profile.handle} · since {profile.memberSince}</Text>
-              <View className="mt-2">
-                <Badge label={profile.approval === "approved" ? "Approved by Sparkr" : "Waiting for approval"} tone={profile.approval === "approved" ? "success" : "accent"} icon="shield-checkmark" />
-              </View>
+          <View className="items-center pt-1">
+            <View>
+              <Avatar name={name || profile.name} uri={photoUri} size={96} tone="accent" />
+              <Button
+                size="icon"
+                className="absolute bottom-0 right-0 w-9 h-9 rounded-full border-[3px] border-white"
+                onPress={changePhoto}
+                accessibilityLabel={photoUri ? "Change photo" : "Add photo"}
+              >
+                <Icon name="camera" size={16} color={colors.white} />
+              </Button>
             </View>
+            <Text className="text-xl font-bold mt-3 text-center" numberOfLines={1}>
+              {name.trim() || profile.name}
+            </Text>
+            <Text className="text-[13px] text-textMuted text-center" numberOfLines={1}>
+              {[profile.handle, title.trim()].filter(Boolean).join(" · ")}
+            </Text>
+            <View className="flex-row flex-wrap justify-center gap-2 mt-3">
+              <Badge label={`${compactFollowers(followers)} followers`} tone="primary" icon="people" />
+              <Badge label={approval.label} tone={approval.tone} icon={approval.icon} />
+            </View>
+            {photoUri ? (
+              <View className="mt-1">
+                <LinkButton label="Remove photo" onPress={() => setPhotoUri(undefined)} />
+              </View>
+            ) : null}
           </View>
-          <LinkButton label="Change photo" onPress={() => notYet("Change photo", "Takes a new photo with the camera or picks one from your library.")} />
         </Card>
       }
     >
       <Section title="About you">
-        <Field label="Creator title" hint="e.g. NYC food creator" value={title} onChangeText={setTitle} helper="AI matches campaigns to this first." />
-        <Field label="Bio" hint="What you post and who follows you" value={bio} onChangeText={setBio} multiline className="mt-2" helper={`${bio.length}/200`} maxLength={200} />
-      </Section>
-
-      <Section title="Content categories" action={<LinkButton label="Edit" onPress={() => setSheet("categories")} />}>
-        <View className="flex-row flex-wrap gap-2">
-          {categories.map((c) => (
-            <Badge key={c} label={c} tone="primary" />
-          ))}
-          {!categories.length ? <Text className="text-sm text-textMuted">Pick a few so the right places find you.</Text> : null}
+        <View className="gap-2">
+          <Field label="Full name" value={name} onChangeText={setName} autoCapitalize="words" error={touched ? errors.name : null} />
+          <Field
+            label="Creator title"
+            hint="e.g. NYC food creator"
+            value={title}
+            onChangeText={setTitle}
+            error={touched ? errors.title : null}
+          />
+          <Field
+            label="Bio"
+            hint="What you post and who follows you"
+            value={bio}
+            onChangeText={setBio}
+            multiline
+            maxLength={BIO_MAX}
+            helper={`${bio.length}/${BIO_MAX}`}
+          />
         </View>
-        <Note>Your title and categories decide which campaigns are recommended first, together with how busy each business is on Sparkr.</Note>
       </Section>
 
       <Section title="Location">
-        <View className="flex-row gap-5">
-          <Field className="flex-1" label="City" hint="e.g. New York" value={city} onChangeText={setCity} />
-          <SelectField className="flex-1" label="State / province" value={REGIONS.find(([k]) => k === region)?.[1]} onPress={() => setSheet("region")} />
+        <View className="gap-2">
+          <Field label="City" hint="e.g. New York" value={city} onChangeText={setCity} error={touched ? errors.city : null} />
+          <SelectField label="State or province" value={REGIONS.find(([k]) => k === region)?.[1]} onPress={() => setRegionOpen(true)} />
         </View>
-        <Note>Businesses filter influencers by state or province. Campaigns near you show first.</Note>
       </Section>
 
-      {dirty ? (
-        <Button size="lg" onPress={save}>
-          <Text>Save changes</Text>
-        </Button>
-      ) : null}
-
       <PickerSheet
-        visible={sheet === "region"}
-        onClose={() => setSheet(null)}
+        visible={regionOpen}
+        onClose={() => setRegionOpen(false)}
         title="State or province"
         options={REGIONS.map(([key, label]) => ({ key, label }))}
         value={region}
-        onSelect={setRegion}
-      />
-      <PickerSheet
-        visible={sheet === "categories"}
-        onClose={() => setSheet(null)}
-        title="Content categories"
-        subtitle="Pick everything you post about."
-        options={CATEGORIES.map((c) => ({ key: c, label: c }))}
-        values={categories}
-        onToggle={(c) => setCategories((list) => (list.includes(c) ? list.filter((x) => x !== c) : [...list, c]))}
+        onSelect={(k) => {
+          setRegion(k);
+          setRegionOpen(false);
+        }}
       />
     </Screen>
   );

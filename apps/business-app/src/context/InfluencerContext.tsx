@@ -37,7 +37,8 @@ type Ctx = {
   declineInvite: (id: string) => void;
   bookVisit: (id: string, iso: string, minutes: number, guests: number) => void;
   cancelVisit: (id: string) => void;
-  submitLinks: (id: string, links: { platform: InfluencerPlatform; url: string }[]) => void;
+  /** Send (or update) proof of posting: live links plus screenshots for Stories. */
+  submitProof: (id: string, proof: { links: { platform: InfluencerPlatform; url: string }[]; screenshots: { platform: InfluencerPlatform; uri: string }[] }) => void;
   confirmRevision: (id: string) => void;
 
   threads: CreatorThread[];
@@ -125,13 +126,19 @@ export function InfluencerProvider({ children }: { children: React.ReactNode }) 
       bookVisit: (id, iso, minutes, guests) =>
         patch(id, { stage: "scheduled", stageNote: "Visit booked", visit: { iso, minutes, guests }, postDueIso: addDaysIso(iso, 10) }),
       cancelVisit: (id) => patch(id, { stage: "hired", stageNote: "Book your visit", visit: undefined, postDueIso: undefined }),
-      submitLinks: (id, links) =>
-        patch(id, {
+      submitProof: (id, { links, screenshots }) => {
+        // A first send moves the campaign to Posted; sending again (an edit, or after a
+        // revision request) replaces the proof and puts it back in review.
+        const update = !!campaigns.find((c) => c.id === id)?.liveLinks?.length;
+        patch(id, (c) => ({
           stage: "posted",
-          stageNote: `Posted ${today()}`,
-          liveLinks: links.map((l) => ({ ...l, submitted: today() })),
-          review: { status: "in_review", autoApprovesIn: "7 days" },
-        }),
+          stageNote: update ? `Proof updated ${today()}` : `Posted ${today()}`,
+          liveLinks: links.map((l) => ({ ...l, submitted: c.liveLinks?.find((x) => x.platform === l.platform && x.url === l.url)?.submitted ?? today() })),
+          screenshots: screenshots.map((s) => ({ ...s, submitted: c.screenshots?.find((x) => x.uri === s.uri)?.submitted ?? today() })),
+          review: { status: "in_review", autoApprovesIn: c.review?.autoApprovesIn ?? "7 days" },
+        }));
+        if (update) say(id, "me", "I've updated my proof of posting on Sparkr.");
+      },
       confirmRevision: (id) => {
         patch(id, (c) => ({ review: { status: "in_review", autoApprovesIn: c.review?.autoApprovesIn ?? "7 days" } }));
         say(id, "me", "Caption updated with the hashtag and tag. Thanks!");
