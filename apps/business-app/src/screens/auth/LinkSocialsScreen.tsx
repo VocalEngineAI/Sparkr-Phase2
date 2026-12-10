@@ -67,7 +67,7 @@ export default function LinkSocialsScreen({ navigation }: Props) {
           <IconField value={title} onChangeText={setTitle} placeholder="Creator title" hint="e.g. NYC food creator" autoCapitalize="sentences" />
         </View>
         <Text className="text-xs text-textMuted mt-2 leading-4">
-          Your title helps match you with the right places. Follower counts are self-reported; businesses check them before hiring.
+          Your title helps match you with the right places.
         </Text>
 
         {error ? <Text className="text-sm text-coral text-center mt-4">{error}</Text> : null}

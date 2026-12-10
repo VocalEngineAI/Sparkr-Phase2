@@ -45,7 +45,7 @@ export function AccountSheet({
       header={
         platform ? (
           <View className="flex-row items-center gap-3">
-            <View className="w-11 h-11 items-center justify-center">
+            <View className="w-16 h-11 items-center justify-center pl-5">
               <PlatformIcon platform={platform} size={22} />
             </View>
             <View className="flex-1">
@@ -82,7 +82,6 @@ export function AccountSheet({
           onChangeText={setFollowers}
           keyboardType="number-pad"
           error={touched ? followersError : null}
-          helper="As shown on your profile today. Businesses check it themselves."
         />
       </View>
     </BottomSheet>

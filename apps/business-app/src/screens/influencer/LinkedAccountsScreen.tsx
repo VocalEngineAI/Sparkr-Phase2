@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import type { InfluencerPlatform } from "@sparkr/shared";
-import { Badge, ListCard, ListRow, Note, PlatformIcon, platformLabel, Screen, Section, Text, type Tone } from "../../components/business/kit";
+import { Badge, ListCard, ListRow, PlatformIcon, platformLabel, Screen, Section, Text, type Tone } from "../../components/business/kit";
 import { PickerSheet } from "../../components/business/Picker";
 import { useToast } from "../../components/business/Toast";
 import { AccountSheet } from "../../components/influencer/AccountSheet";
@@ -77,7 +77,6 @@ export default function LinkedAccountsScreen(_: InfluencerMoreScreenProps<"Linke
             );
           })}
         </ListCard>
-        <Note>Follower counts aren't fetched from the platforms. Keep them current so businesses see the right reach.</Note>
       </Section>
 
       <PickerSheet
