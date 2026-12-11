@@ -1,0 +1,37 @@
+import { Alert, Linking } from "react-native";
+import * as ImagePicker from "expo-image-picker";
+
+// Pick or take a photo (Memories walls, the profile photo): ask for permission, explain if it's
+// denied, and return the local URI, or null when the user backs out. Uploads come with the
+// backend; until then the local URI is shown straight back.
+
+async function allowed(request: () => Promise<{ granted: boolean }>, what: string) {
+  const perm = await request();
+  if (perm.granted) return true;
+  Alert.alert(`${what} access needed`, `Allow Sparkr to use your ${what.toLowerCase()} in Settings.`, [
+    { text: "Not now", style: "cancel" },
+    { text: "Open Settings", onPress: () => Linking.openSettings() },
+  ]);
+  return false;
+}
+
+export async function pickPhoto(options: { square?: boolean } = {}): Promise<string | null> {
+  if (!(await allowed(ImagePicker.requestMediaLibraryPermissionsAsync, "Photos"))) return null;
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ["images"],
+    allowsEditing: true,
+    aspect: options.square ? [1, 1] : [4, 3],
+    quality: 0.85,
+  });
+  return result.canceled ? null : (result.assets[0]?.uri ?? null);
+}
+
+export async function takePhoto(options: { square?: boolean } = {}): Promise<string | null> {
+  if (!(await allowed(ImagePicker.requestCameraPermissionsAsync, "Camera"))) return null;
+  const result = await ImagePicker.launchCameraAsync({
+    allowsEditing: true,
+    aspect: options.square ? [1, 1] : [4, 3],
+    quality: 0.85,
+  });
+  return result.canceled ? null : (result.assets[0]?.uri ?? null);
+}

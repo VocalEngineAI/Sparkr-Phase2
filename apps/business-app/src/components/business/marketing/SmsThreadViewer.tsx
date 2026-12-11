@@ -4,9 +4,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import type { SmsCampaign } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
-import { Avatar, Badge, Button, GUTTER, IconCircle, Text, tileTone, type Tone } from "../kit";
+import { Avatar, Badge, Button, GUTTER, IconCircle, Text, tileTone, type Tone } from "@sparkr/ui/components/kit";
 import { PhotoSign } from "./SmsComposerSheet";
-import { cn } from "../../../lib/utils";
+import { cn } from "@sparkr/ui/lib/utils";
 
 // Every message the business has sent, read as a chat: one blue bubble per send, oldest at
 // the top, newest at the bottom, with the delivery and tap counts under each. The audiences

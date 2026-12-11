@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radii } from "@sparkr/ui";
 import { mockFaqs, mockGuideArticles, type GuideArticle } from "@sparkr/shared";
-import { Button, ListCard, ListRow, notYet, OptionCard, Screen, Section, Text } from "../../../components/business/kit";
+import { Button, ListCard, ListRow, notYet, OptionCard, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import { DisputeSheet, GuideArticleSheet, ReportProblemSheet } from "../../../components/business/more/HelpSheets";
 
 // Business user guide (slide 27), FAQs, disputes (slide 43: either side can raise one if

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import type { BusinessPost } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
-import { Button, GUTTER, Text } from "../kit";
+import { Button, GUTTER, Text } from "@sparkr/ui/components/kit";
 import { PostCard } from "./PostCard";
 
 // Opened from a thumbnail in the Posts grid: the tapped post as a full feed card, and a swipe

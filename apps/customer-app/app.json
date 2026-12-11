@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "Sparkr",
+    "slug": "sparkr-customer",
+    "scheme": "sparkr",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.sparkr.customer",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.sparkr.customer",
+      "adaptiveIcon": {
+        "backgroundColor": "#FBF5EC",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#01A6E4",
+          "image": "./assets/splash/sparkr/splash-s.png",
+          "imageWidth": 54,
+          "resizeMode": "contain"
+        }
+      ],
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Sparkr uses your photos when you add a memory to a business's wall.",
+          "cameraPermission": "Sparkr uses the camera when you snap a memory at a business."
+        }
+      ]
+    ]
+  }
+}

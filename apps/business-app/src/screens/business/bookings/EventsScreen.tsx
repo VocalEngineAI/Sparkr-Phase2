@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { type BusinessEvent } from "@sparkr/shared";
-import { Button, EmptyState, IconTile, LinkButton, OptionCard, Screen, Section, Segmented, Text, useHeaderButton, type JumpLink } from "../../../components/business/kit";
+import { Button, EmptyState, IconTile, LinkButton, OptionCard, Screen, Section, Segmented, Text, useHeaderButton, type JumpLink } from "@sparkr/ui/components/kit";
 import { eventPhase } from "../../../components/business/events/common";
 import { EventTile, NextUpCard, PosterCard, venueShort } from "../../../components/business/events/EventPoster";
 import { NewEventSheet } from "../../../components/business/events/NewEventSheet";

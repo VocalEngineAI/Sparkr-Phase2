@@ -15,11 +15,11 @@ import {
   SwitchRow,
   Text,
   Chips,
-} from "../../../components/business/kit";
-import { BottomSheet } from "../../../components/business/BottomSheet";
-import Field from "../../../components/business/Field";
-import { PickerSheet } from "../../../components/business/Picker";
-import { useToast } from "../../../components/business/Toast";
+} from "@sparkr/ui/components/kit";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import Field from "@sparkr/ui/components/Field";
+import { PickerSheet } from "@sparkr/ui/components/Picker";
+import { useToast } from "@sparkr/ui/components/Toast";
 
 // Account info, notifications, language (multi-language like One-Tab), and integrations:
 // Google Business Profile, Stripe Connect. Social accounts live on the Business Profile,

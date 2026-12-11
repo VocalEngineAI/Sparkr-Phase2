@@ -3,5 +3,31 @@
   "version": "0.0.0",
   "private": true,
   "main": "./theme.js",
-  "types": "./theme.d.ts"
+  "types": "./theme.d.ts",
+  "peerDependencies": {
+    "@expo/vector-icons": "*",
+    "@rn-primitives/slot": "*",
+    "@sparkr/shared": "*",
+    "class-variance-authority": "*",
+    "clsx": "*",
+    "expo-camera": "*",
+    "expo-linear-gradient": "*",
+    "expo-status-bar": "*",
+    "lucide-react-native": "*",
+    "react": "*",
+    "react-native": "*",
+    "react-native-calendars": "*",
+    "react-native-qrcode-svg": "*",
+    "react-native-reanimated": "*",
+    "react-native-safe-area-context": "*",
+    "react-native-svg": "*",
+    "react-native-webview": "*",
+    "tailwind-merge": "*"
+  },
+  "peerDependenciesMeta": {
+    "expo-camera": { "optional": true },
+    "react-native-calendars": { "optional": true },
+    "react-native-qrcode-svg": { "optional": true },
+    "react-native-webview": { "optional": true }
+  }
 }

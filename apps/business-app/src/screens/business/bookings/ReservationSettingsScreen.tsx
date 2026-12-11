@@ -12,9 +12,9 @@ import {
   Segmented,
   SwitchRow,
   Text,
-} from "../../../components/business/kit";
+} from "@sparkr/ui/components/kit";
 import { useBookings } from "../../../context/BookingsContext";
-import type { HelpItem } from "../../../components/business/Help";
+import type { HelpItem } from "@sparkr/ui/components/Help";
 
 const NO_SHOW_HELP: HelpItem[] = [
   { title: "Cancelling", text: "Guests cancel free up to the cut-off you set. After it, the late-cancel penalty applies." },

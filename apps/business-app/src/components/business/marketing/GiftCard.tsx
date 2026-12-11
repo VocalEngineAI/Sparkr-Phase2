@@ -5,9 +5,9 @@ import Svg, { Ellipse, Path } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import type { GiftCardProduct } from "@sparkr/shared";
 import { colors, radii, shadows } from "@sparkr/ui";
-import { BottomSheet } from "../BottomSheet";
-import { Dots, GUTTER, mix, money, Text } from "../kit";
-import type { HelpItem } from "../Help";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import { Dots, GUTTER, mix, money, Text } from "@sparkr/ui/components/kit";
+import type { HelpItem } from "@sparkr/ui/components/Help";
 
 // The business's gift cards, drawn like wrapped presents: a peach-to-coral card with a
 // darker coral ribbon crossing it and a bow (SVG) where the ribbons meet, the amount

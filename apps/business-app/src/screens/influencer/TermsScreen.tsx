@@ -1,5 +1,5 @@
 import React from "react";
-import { TermsPage, type TermsSection } from "../../components/business/Terms";
+import { TermsPage, type TermsSection } from "@sparkr/ui/components/Terms";
 
 // Influencer Terms & Conditions (More → Terms & Conditions): the policy text that used to sit
 // in banners on Discover's sheets, Inbox, Wallet, Linked Accounts, Events and Disputes.

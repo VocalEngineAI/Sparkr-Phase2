@@ -1,6 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import { Avatar, Button, EmptyState, HubStats, ListCard, ListRow, Screen, Text, tileTone } from "../../components/business/kit";
+import { Avatar, Button, EmptyState, HubStats, ListCard, ListRow, Screen, Text, tileTone } from "@sparkr/ui/components/kit";
 import { stageMeta } from "../../components/influencer/common";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { InboxScreenProps } from "../../navigation/influencerTypes";

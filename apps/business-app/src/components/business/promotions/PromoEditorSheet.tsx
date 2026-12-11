@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import type { MemberOffer, MemberPromotion, MemberPromotionKind } from "@sparkr/shared";
-import { BottomSheet } from "../BottomSheet";
-import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "../DateTimeSheets";
-import { SelectField } from "../Picker";
-import Field from "../Field";
-import { Button, DayPicker, FieldGroup, ListCard, Preset, PresetRow, Segmented, SwitchRow, Text } from "../kit";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
+import { SelectField } from "@sparkr/ui/components/Picker";
+import Field from "@sparkr/ui/components/Field";
+import { Button, DayPicker, FieldGroup, ListCard, Preset, PresetRow, Segmented, SwitchRow, Text } from "@sparkr/ui/components/kit";
 import { isValidHM } from "../../../lib/dealTime";
 import { fmtDate, KIND, OFFER_TYPES } from "./common";
 import { PromoCard } from "./PromoCard";

@@ -3,13 +3,13 @@ import { Alert, Image, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockSegments, type SmsCampaign } from "@sparkr/shared";
-import { BottomSheet } from "../BottomSheet";
-import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "../DateTimeSheets";
-import Field from "../Field";
-import { Button, Chips, Segmented, Text } from "../kit";
-import { PickerSheet, SelectField } from "../Picker";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
+import Field from "@sparkr/ui/components/Field";
+import { Button, Chips, Segmented, Text } from "@sparkr/ui/components/kit";
+import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
 import { pickMedia } from "../../../lib/media";
-import { cn } from "../../../lib/utils";
+import { cn } from "@sparkr/ui/lib/utils";
 
 // Features 4–5: one new message to opted-in customers, as a plain text or a picture message
 // (the team photo with each customer's first name written on the sign by AI). Send it to

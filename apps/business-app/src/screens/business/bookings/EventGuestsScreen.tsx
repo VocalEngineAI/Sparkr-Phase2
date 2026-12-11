@@ -3,10 +3,10 @@ import { Alert, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { Ticket } from "@sparkr/shared";
-import { Avatar, Badge, EmptyState, LinkButton, Screen, Segmented, Text, useHeaderButton } from "../../../components/business/kit";
-import { Input } from "../../../components/ui/input";
+import { Avatar, Badge, EmptyState, LinkButton, Screen, Segmented, Text, useHeaderButton } from "@sparkr/ui/components/kit";
+import { Input } from "@sparkr/ui/components/ui/input";
 import { isClosed } from "../../../components/business/events/common";
-import { useToast } from "../../../components/business/Toast";
+import { useToast } from "@sparkr/ui/components/Toast";
 import { useBookings } from "../../../context/BookingsContext";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 

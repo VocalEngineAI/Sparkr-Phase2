@@ -4,9 +4,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import type { MemberPromotion } from "@sparkr/shared";
 import { colors, radii, shadows } from "@sparkr/ui";
-import { Button, Metric, money, Text, toneColors } from "../kit";
-import { TextClassContext } from "../../ui/text";
-import { cn } from "../../../lib/utils";
+import { Button, Metric, money, Text, toneColors } from "@sparkr/ui/components/kit";
+import { TextClassContext } from "@sparkr/ui/components/ui/text";
+import { cn } from "@sparkr/ui/lib/utils";
 import { describeSchedule, KIND, offerHeadline, offerLine, promoStatus, STATUS_CHIP, whenLabel } from "./common";
 
 // One member offer, in the language of the Vouchers tickets and the Happy Hours deal cards:

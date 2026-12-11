@@ -4,8 +4,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import type { BusinessEvent } from "@sparkr/shared";
 import { colors, radii, shadows } from "@sparkr/ui";
-import { Button, ProgressBar, Text, toneColors, type Tone } from "../kit";
-import { cn } from "../../../lib/utils";
+import { Button, ProgressBar, Text, toneColors, type Tone } from "@sparkr/ui/components/kit";
+import { cn } from "@sparkr/ui/lib/utils";
 import { countdown, dateParts, eventPhase, fmtTime, isClosed, salesState, soldPct, timeRange } from "./common";
 
 // Events as posters, after the reference's "Explore events" screen: the photo is the card.

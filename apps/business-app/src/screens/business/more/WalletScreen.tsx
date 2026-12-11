@@ -4,11 +4,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors, shadows } from "@sparkr/ui";
 import { mockBusiness, mockWalletTopUps, splitPayout, type PaymentMethod, type WalletDue, type WalletTransaction } from "@sparkr/shared";
 import { BankCard } from "../../../components/business/BankCard";
-import { BottomSheet } from "../../../components/business/BottomSheet";
-import { DatePickerSheet, formatDate, isoDate } from "../../../components/business/DateTimeSheets";
-import Field from "../../../components/business/Field";
-import { PickerSheet, SelectField } from "../../../components/business/Picker";
-import { useToast } from "../../../components/business/Toast";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import { DatePickerSheet, formatDate, isoDate } from "@sparkr/ui/components/DateTimeSheets";
+import Field from "@sparkr/ui/components/Field";
+import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
+import { useToast } from "@sparkr/ui/components/Toast";
 import {
   Badge,
   Button,
@@ -24,11 +24,11 @@ import {
   Text,
   useHeaderButton,
   type JumpLink,
-} from "../../../components/business/kit";
+} from "@sparkr/ui/components/kit";
 import { cardLabel, useWallet } from "../../../context/WalletContext";
 import { downloadReportPdf, type Report } from "../../../lib/report";
 import type { MoreScreenProps } from "../../../navigation/businessTypes";
-import type { HelpItem } from "../../../components/business/Help";
+import type { HelpItem } from "@sparkr/ui/components/Help";
 
 // Business wallet (slides 10, 47): non-refundable top-ups fund campaigns, add-ons, SMS
 // bundles, sponsored placements and AI features, and an approved paid campaign has to be

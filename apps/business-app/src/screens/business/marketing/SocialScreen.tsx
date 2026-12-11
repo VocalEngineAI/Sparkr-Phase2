@@ -4,14 +4,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockBusiness, mockSocialAccounts, mockSocialPosts, type ScheduledSocialPost, type SocialAccount, type SocialPlatform } from "@sparkr/shared";
-import { bandGradient, Button, HeaderBand, HeaderPillButton, OVERSCROLL, Page, platformIconName, platformLabel, Segmented, Text, EmptyState } from "../../../components/business/kit";
+import { bandGradient, Button, HeaderBand, HeaderPillButton, OVERSCROLL, Page, platformIconName, platformLabel, Segmented, Text, EmptyState } from "@sparkr/ui/components/kit";
 import { G, GButton, GIconButton, GNotice, GText, Reveal } from "../../../components/business/google";
-import { BottomSheet } from "../../../components/business/BottomSheet";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { ContentPlanner, SocialPostCard, type ComposePrefill } from "../../../components/business/marketing/ContentPlanner";
 import { byTime, dayLabel, timeOf } from "../../../components/business/marketing/plannerDates";
 import { PlatformCheckRow, ProfileAvatar, SocialComposerSheet } from "../../../components/business/marketing/SocialComposerSheet";
-import { PickerSheet } from "../../../components/business/Picker";
-import { useToast } from "../../../components/business/Toast";
+import { PickerSheet } from "@sparkr/ui/components/Picker";
+import { useToast } from "@sparkr/ui/components/Toast";
 import type { LibraryMedia } from "../../../lib/sampleMedia";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 

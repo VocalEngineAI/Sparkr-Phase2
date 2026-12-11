@@ -1,6 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import { Badge, Card, EmptyState, IconTile, Screen, Section, Text, type Tone } from "../../components/business/kit";
+import { Badge, Card, EmptyState, IconTile, Screen, Section, Text, type Tone } from "@sparkr/ui/components/kit";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes";
 

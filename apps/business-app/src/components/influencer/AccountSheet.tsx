@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import type { CreatorAccount, InfluencerPlatform } from "@sparkr/shared";
-import { BottomSheet } from "../business/BottomSheet";
-import Field from "../business/Field";
-import { Button, PlatformIcon, platformLabel, Text } from "../business/kit";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import Field from "@sparkr/ui/components/Field";
+import { Button, PlatformIcon, platformLabel, Text } from "@sparkr/ui/components/kit";
 
 // Link or edit one social account (Feature 20): handle and the follower count the influencer
 // reports themselves. Used by Linked Accounts and the influencer sign-up step. Linking

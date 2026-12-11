@@ -1,6 +1,6 @@
 import type { MemberOffer, MemberPromotion, MemberPromotionKind } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
-import { mix, money, type IconName } from "../kit";
+import { mix, money, type IconName } from "@sparkr/ui/components/kit";
 
 // Shared vocabulary for Member Promotions (Feature 13): kinds, offer wording, schedules,
 // status and the "when" chip. Every member sees the same offers; there are no customer tiers.

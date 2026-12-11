@@ -9,8 +9,8 @@ import Checkbox from "../../components/auth/Checkbox";
 import PrimaryButton from "../../components/auth/PrimaryButton";
 import FooterLink from "../../components/auth/FooterLink";
 import { OrDivider, SocialRow } from "../../components/auth/Social";
-import { LinkButton } from "../../components/business/kit";
-import { Text } from "../../components/ui/text";
+import { LinkButton } from "@sparkr/ui/components/kit";
+import { Text } from "@sparkr/ui/components/ui/text";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "Login">;
 

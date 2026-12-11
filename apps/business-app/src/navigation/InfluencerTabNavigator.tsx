@@ -1,7 +1,7 @@
 import React from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import type { IconName } from "../components/business/icons";
+import type { IconName } from "@sparkr/ui/components/icons";
 import { InfluencerProvider } from "../context/InfluencerContext";
 import HomeScreen from "../screens/influencer/HomeScreen";
 import DiscoverScreen from "../screens/influencer/DiscoverScreen";

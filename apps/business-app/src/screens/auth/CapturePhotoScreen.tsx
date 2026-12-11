@@ -8,7 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { AuthStackParamList } from "../../navigation/AuthNavigator";
 import PrimaryButton from "../../components/auth/PrimaryButton";
-import { Text } from "../../components/ui/text";
+import { Text } from "@sparkr/ui/components/ui/text";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "CapturePhoto">;
 

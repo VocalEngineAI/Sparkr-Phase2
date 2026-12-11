@@ -17,10 +17,10 @@ import {
   Text,
   type IconName,
   type Tone,
-} from "../../../components/business/kit";
-import { Coin } from "../../../components/business/Coin";
+} from "@sparkr/ui/components/kit";
+import { Coin } from "@sparkr/ui/components/Coin";
 import { useCustomers } from "../../../context/CustomersContext";
-import { cn } from "../../../lib/utils";
+import { cn } from "@sparkr/ui/lib/utils";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
 
 // One member's record: contact details, birthday, SMS consent, then their coins: a

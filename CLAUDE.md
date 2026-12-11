@@ -31,11 +31,12 @@ backend share types/contracts.
 ```
 apps/
   business-app/   Expo RN app (business + influencer logins) — Phase 1
-  customer-app/   Expo RN app — Phase 2 (not started)
+  customer-app/   Expo RN app (customers) — Phase 2, scaffolded; its own store app
   admin-web/      Next.js app — Phase 3 (not started)
 packages/
   shared/         @sparkr/shared — TS types + mock data, used by all frontends (and later the backend)
-  ui/             @sparkr/ui — design tokens shared by the two RN apps (admin-web has its own Tailwind config)
+  ui/             @sparkr/ui — design tokens + the shared RN UI kit (components/, lib/utils) used by both mobile apps
+                  (admin-web has its own Tailwind config)
 backend/          NestJS API — not started; placeholder README only
 docs/             project documentation (this index continues below)
 ```
@@ -128,7 +129,16 @@ first run — only do that if asked.
   types live in `src/navigation/businessTypes.ts`; screens are in
   `src/screens/business/{marketing,customers,bookings,more}/`. Cross-tab links use
   `navigate("<Tab>", { screen, initial: false })` so the hub stays underneath.
-- **Business UI kit:** `src/components/business/kit.tsx` — build business screens from it:
+- **Shared UI kit (`packages/ui`).** The generic components live in the `@sparkr/ui` package so
+  the customer app uses the same ones; import them by path, e.g. `@sparkr/ui/components/kit`,
+  `@sparkr/ui/components/ui/button`, `@sparkr/ui/lib/utils` (`cn`). Bare `@sparkr/ui` is only
+  the theme tokens: there is deliberately no barrel, so an app bundles (and must install the
+  native deps of) only what it imports. Inside the package, files import each other and
+  `../theme` relatively and never reach into an app; the package's `peerDependencies` list
+  what the apps must install. Both apps' `tailwind.config.js` scan `packages/ui/components`.
+  Business-only components (marketing, deals, events, Google kit, `Terms`, `BankCard`,
+  `RadiusMap`) stay in `apps/business-app/src/components/business/`.
+- **UI kit:** `@sparkr/ui/components/kit` — build screens from it:
   shells `Screen` (props `hub`, `title`, `hero`, `bandContent`, `overlap`, and `jumpLinks` —
   the row of section chips under the band; each `Section` with a matching `id` is a scroll
   target, as on the Google screen), `HeaderBand`, `Page`, `Section`; surfaces `Card` (tones white / tint / primary / accent / warning — use it rather
@@ -150,14 +160,14 @@ first run — only do that if asked.
   (single-select row of them), and
   `DayPicker` (Mo–Su circles, picked days soft grey, plus Weekdays / Weekends / Every day); helpers `money`, `compact`, `initialsOf`, `toneColors`, `tileTone`,
   `notYet`. Tones are `primary | accent | warning | success | neutral` (teal / gold / coral /
-  green / grey). `QrScanner.tsx` is the shared camera scanner (ticket entry + cashier coins).
+  green / grey). `components/QrScanner.tsx` is the shared camera scanner (ticket entry + cashier coins).
   Everything tappable is the ui `Button` (pill; variants default / secondary / outline /
   ghost / destructive), an `OptionCard`/`FeatureCard`/`ListRow`, a `LinkButton` (standalone
   text link) or `FooterLink` (prompt + action in one line, `onBand` for the white version),
   or a native RN control (`Switch`, `TextInput` via ui `Input`) — don't hand-style
   `Pressable`s. A raw `Pressable` is only right for a backdrop scrim, a chart hit target or
   an inline affordance inside a field, and those say so in a comment.
-  **Icons** go through `components/business/icons.tsx` `Icon` (also re-exported by the kit),
+  **Icons** go through `@sparkr/ui/components/icons` `Icon` (also re-exported by the kit),
   never a direct `Ionicons` / Lucide import in a screen. Name icons the Ionicons way
   (`"calendar-outline"`). Both sides draw **Ionicons** (the client preferred them after
   trying Lucide on the influencer side). `Icon` can still draw Lucide for a subtree wrapped
@@ -172,18 +182,19 @@ first run — only do that if asked.
   derived from the same theme tokens; don't put raw hex values in screens. Google-styled
   screens use the G kit's own surfaces — `GCard`, and `GTapCard` for a tappable one — rather
   than reaching into the Sparkr kit, so the two design languages stay apart.
-- **Text fields:** `components/business/Field.tsx` is the one text input. The `label` sits in
+- **Text fields:** `@sparkr/ui/components/Field` is the one text input. The `label` sits in
   the field while empty and lifts on focus; pass a `hint` (example text, e.g.
   "name@example.com") that appears once it lifts, and `helper` / `error` for the line beneath.
   It is the same underline look everywhere (auth cards, business forms, sheets): no box per
   field. `auth/IconField.tsx` is a thin wrapper, and the Google kit's `GTextField` and the
   picker's `SelectField` render the same shape. Plain ui `Input` is only for the search pill.
-- **Choosing one option:** `components/business/Picker.tsx` — `PickerSheet` (bottom sheet of
+- **Choosing one option:** `@sparkr/ui/components/Picker` — `PickerSheet` (bottom sheet of
   option cards; single-select with `value`/`onSelect`, multi with `values`/`onToggle`, or an
   action menu with no `value` and `destructive` options) and `SelectField` (the field that
   opens it; `underline` variant for auth cards). Use it instead of `Alert.alert` option lists.
   `Chips` / `Segmented` remain right for 2–4 short options.
-- **Feedback:** `components/business/Toast.tsx` — `ToastProvider` is mounted in `App.tsx`;
+- **Feedback:** `@sparkr/ui/components/Toast` — `ToastProvider` is mounted in `App.tsx` (its
+  `aboveTabBar` prop is set while signed in);
   call `useToast()` and `toast.success / error / info(message, detail?)` (or `show(msg,
   "neutral")`) for non-blocking confirmations. Native `Alert.alert` is only for decisions
   (log out, cancel a booking, disconnect) and for `notYet` placeholders. Form validation
@@ -194,7 +205,7 @@ first run — only do that if asked.
   `components/business/Terms.tsx` `TermsPage`, one `Section` per feature), never as a banner
   on the feature screen; a one-sentence tip sits under its control as a kit `Note` (small
   grey text); anything longer goes behind the ⓘ beside a section title, `Section`'s `help`
-  prop (`HelpItem[]`, rendered by `components/business/Help.tsx` as a "How this section works"
+  prop (`HelpItem[]`, rendered by `@sparkr/ui/components/Help` as a "How this section works"
   sheet of titled paragraphs). No other explanatory paragraphs, no banners mid-page, no
   descriptions under picker options.
   **Create / edit sheets carry no explanation at all** (the client found them congested): no
@@ -260,7 +271,7 @@ first run — only do that if asked.
   `MembershipCard.tsx`), and `memberCount` / `coinsOutstanding` for the hub, derived from the
   mock totals plus whatever changed since launch. Customer Data is the plain member list;
   a member's visits and coin history are on their page, not a separate Activity screen.
-- **Other shared business components** (in `src/components/business/`): `BottomSheet` (modal
+- **Other shared components** (in `packages/ui/components/`): `BottomSheet` (modal
   sheet with a keyboard-safe `footer`; base for sheets/pickers), `DateTimeSheets` (date via
   `react-native-calendars`, time via hour·minute·AM/PM columns, both opened from a
   `SelectField`; dates are `"YYYY-MM-DD"` strings), `motion.tsx` (Reanimated `Reveal` etc.,
@@ -293,6 +304,43 @@ first run — only do that if asked.
   code clicks, tickets, ticket revenue and commission. There is no event browsing tab any more
   (EventDetail's request flow is still there). More's FeatureCards carry no meta stats.
   Counts and totals only, never customer details.
+
+## customer-app
+
+A **separate store app** from business-app (own `app.json` identity "Sparkr" /
+`com.sparkr.customer`, both placeholders; own `package.json`, icon, splash, builds and
+releases). It shares only `@sparkr/shared` and `@sparkr/ui` with business-app, never screens.
+Same stack and wiring (Expo SDK 58, NativeWind, React Navigation, the same Metro/Tailwind/Babel
+config); run `npx expo start` / `npx tsc --noEmit` from `apps/customer-app/`, or `npm run
+customer` from the root. Build its screens from the shared kit in `@sparkr/ui` under the same
+rules as above.
+
+- **Flow:** the same animated splash → `screens/auth/LoginScreen.tsx` (one `AuthShell` card with
+  a Log in / Sign up `Segmented`; no welcome screen, by request) → `CustomerTabNavigator`. Mock
+  `AuthContext`: log in = demo customer **Maya Rodriguez** (`mockCustomers` c_1); sign up passes
+  the form's name / email / phone / birthday as `account`, and the store then starts empty.
+- **Tabs:** Discover · Map · Events · Wallet · Me. Each is a native stack whose hub has no header;
+  every detail screen (`DetailParamList` in `navigation/types.ts`: Place, Event, Ticket,
+  Membership, Voucher, GiftCard, Booking, Search, Deals, Leaderboard, …) is registered in **every**
+  tab's stack, so a place opened from the map stays in Map. Use `useAppNavigation()` and
+  `useParams<"Route">()` from there; cross-tab hubs are `navigate("Wallet", { screen: "WalletHub",
+  params: { tab } })`.
+- **State:** `context/CustomerContext.tsx` (`useCustomer()`, wraps the tab navigator) holds the
+  profile, follows, saves and likes, memberships (join / top-up), owned vouchers, gift cards
+  (send / claim), bookings and waitlist, tickets (promo codes), check-ins, Memories and
+  notifications. Data comes from `packages/shared` `types/customerApp.ts` + `mocks/customerApp.ts`
+  (`mockPlaces`: Tang Sushie, built from the business mocks, plus eight other NYC places;
+  `mockPlaceDeals`, `mockPlaceEvents`, …). Keep Tang Sushie's customer-side data derived from the
+  business mocks so the two apps agree.
+- **App components** (`src/components/`): `PlaceCards`, `DealCards` (+ `DealSheet`), `EventCards`,
+  `PostCard`, `Photo` (photo with a gradient fallback), `QrBlock`, `TicketList`, `Memories`,
+  `PaySheet` (mock checkout: every purchase, top-up and deposit goes through it), `Sheets` (join,
+  voucher, gift card, reserve, waitlist, top-up, tickets) and `map/PlacesMap` (keyless Leaflet
+  in a WebView, an iframe on web; pins post back taps). Helpers: `lib/places.ts` (categories,
+  distance, open/closed, directions/call/share hand-offs, booking slots), `lib/format.ts` (dates).
+- Sparkr policy for customers lives on Me → Terms & Conditions (`TermsPage`); feature screens
+  carry no policy banners. Not wired yet: real payments, GPS (location is mocked to SoHo),
+  social sign-in, push.
 
 ## Docs index
 

@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, View } from "react-native";
-import { Text } from "../ui/text";
-import { cn } from "../../lib/utils";
+import { Text } from "@sparkr/ui/components/ui/text";
+import { cn } from "@sparkr/ui/lib/utils";
 
 // "Already have an account? Sign in" — muted prompt, brand-coloured bold action. `onBand`
 // is the same line in white, for the one that sits over the welcome reel.

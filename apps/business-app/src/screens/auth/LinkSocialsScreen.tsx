@@ -8,7 +8,7 @@ import AuthShell from "../../components/auth/AuthShell";
 import CongratsModal from "../../components/auth/CongratsModal";
 import IconField from "../../components/auth/IconField";
 import PrimaryButton from "../../components/auth/PrimaryButton";
-import { Badge, CheckCircle, OptionCard, PlatformIcon, platformLabel, Text } from "../../components/business/kit";
+import { Badge, CheckCircle, OptionCard, PlatformIcon, platformLabel, Text } from "@sparkr/ui/components/kit";
 import { AccountSheet } from "../../components/influencer/AccountSheet";
 import { compactFollowers } from "../../components/influencer/common";
 

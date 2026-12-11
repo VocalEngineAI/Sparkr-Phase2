@@ -4,9 +4,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import type { Deal, DealKind } from "@sparkr/shared";
 import { colors, radii, shadows } from "@sparkr/ui";
-import { Button, compact, Metric, mix, money, Text, toneColors, type Tone } from "../kit";
-import { TextClassContext } from "../../ui/text";
-import { cn } from "../../../lib/utils";
+import { Button, compact, Metric, mix, money, Text, toneColors, type Tone } from "@sparkr/ui/components/kit";
+import { TextClassContext } from "@sparkr/ui/components/ui/text";
+import { cn } from "@sparkr/ui/lib/utils";
 import { dealPhase, formatCountdown, useNow } from "../../../lib/dealTime";
 import { KIND, remainingRedemptions } from "./common";
 

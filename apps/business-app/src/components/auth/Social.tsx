@@ -3,10 +3,10 @@ import { Platform, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { shadows } from "@sparkr/ui";
 import { GoogleLogo } from "../GoogleLogo";
-import { Button } from "../ui/button";
-import { Text } from "../ui/text";
-import { cn } from "../../lib/utils";
-import { notYet } from "../business/kit";
+import { Button } from "@sparkr/ui/components/ui/button";
+import { Text } from "@sparkr/ui/components/ui/text";
+import { cn } from "@sparkr/ui/lib/utils";
+import { notYet } from "@sparkr/ui/components/kit";
 
 // Social sign-in is frontend-only for now: the buttons exist so the flow reads right, and
 // tapping one says so. Two white pills side by side (Google, Facebook) as in the sample;

@@ -2,9 +2,9 @@ import React from "react";
 import { View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors, radii, shadows } from "@sparkr/ui";
-import { money, Text } from "./kit";
-import { Icon } from "./icons";
-import { cn } from "../../lib/utils";
+import { money, Text } from "@sparkr/ui/components/kit";
+import { Icon } from "@sparkr/ui/components/icons";
+import { cn } from "@sparkr/ui/lib/utils";
 
 /**
  * The sample's gradient bank card that tops both Wallet screens (business and influencer):

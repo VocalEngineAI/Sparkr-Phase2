@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 import { colors } from "@sparkr/ui";
-import { Avatar, Badge, Button, Card, Icon, LinkButton, Screen, Section, Text, useHeaderButton } from "../../components/business/kit";
-import Field from "../../components/business/Field";
-import { PickerSheet, SelectField } from "../../components/business/Picker";
-import { useToast } from "../../components/business/Toast";
+import { Avatar, Badge, Button, Card, Icon, LinkButton, Screen, Section, Text, useHeaderButton } from "@sparkr/ui/components/kit";
+import Field from "@sparkr/ui/components/Field";
+import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
+import { useToast } from "@sparkr/ui/components/Toast";
 import { compactFollowers } from "../../components/influencer/common";
 import { useInfluencer } from "../../context/InfluencerContext";
 import { pickMedia } from "../../lib/media";

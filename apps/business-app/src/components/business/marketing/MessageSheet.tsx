@@ -2,9 +2,9 @@ import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import { BottomSheet } from "../BottomSheet";
-import Field from "../Field";
-import { Button, Text } from "../kit";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import Field from "@sparkr/ui/components/Field";
+import { Button, Text } from "@sparkr/ui/components/kit";
 
 // A short message to one person with a few ready-made openers: used to request caption or
 // hashtag changes on an influencer's post (in-app messaging). `quote` shows what the message

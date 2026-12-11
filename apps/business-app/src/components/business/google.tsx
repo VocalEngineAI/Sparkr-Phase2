@@ -41,9 +41,9 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { colors, shadows } from "@sparkr/ui";
-import { Button } from "../ui/button";
-import Field from "./Field";
-import { cn } from "../../lib/utils";
+import { Button } from "@sparkr/ui/components/ui/button";
+import Field from "@sparkr/ui/components/Field";
+import { cn } from "@sparkr/ui/lib/utils";
 
 export type MaterialIconName = React.ComponentProps<typeof MaterialIcons>["name"];
 

@@ -5,6 +5,10 @@
     "apps/*",
     "packages/*"
   ],
+  "scripts": {
+    "business": "npm run start --workspace business-app",
+    "customer": "npm run start --workspace customer-app"
+  },
   "devDependencies": {
     "@types/react": "~19.3.0"
   }

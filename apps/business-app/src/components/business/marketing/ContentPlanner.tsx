@@ -5,7 +5,7 @@ import { colors, shadows, radii } from "@sparkr/ui";
 import type { ScheduledSocialPost } from "@sparkr/shared";
 import { socialPostMedia, type LibraryMedia } from "../../../lib/sampleMedia";
 import { G, GButton, GChip, GText, Reveal } from "../google";
-import { Button, compact, platformLabel, PlatformRow, Segmented } from "../kit";
+import { Button, compact, platformLabel, PlatformRow, Segmented } from "@sparkr/ui/components/kit";
 import { MediaThumb } from "./MediaThumb";
 import {
   byTime,

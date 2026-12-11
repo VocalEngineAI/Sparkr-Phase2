@@ -16,10 +16,10 @@ import {
   Section,
   Text,
   useHeaderButton,
-} from "../../../components/business/kit";
+} from "@sparkr/ui/components/kit";
 import { SmsComposerSheet } from "../../../components/business/marketing/SmsComposerSheet";
 import { contactsOf, SmsThreadViewer } from "../../../components/business/marketing/SmsThreadViewer";
-import { useToast } from "../../../components/business/Toast";
+import { useToast } from "@sparkr/ui/components/Toast";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 import { useWallet } from "../../../context/WalletContext";
 

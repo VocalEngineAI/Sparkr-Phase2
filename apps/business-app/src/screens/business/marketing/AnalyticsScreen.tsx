@@ -20,9 +20,9 @@ import {
   useHeaderButton,
   type IconName,
   type Tone,
-} from "../../../components/business/kit";
-import { PickerSheet } from "../../../components/business/Picker";
-import { useToast } from "../../../components/business/Toast";
+} from "@sparkr/ui/components/kit";
+import { PickerSheet } from "@sparkr/ui/components/Picker";
+import { useToast } from "@sparkr/ui/components/Toast";
 import { downloadReportPdf, shareReportText, type Report } from "../../../lib/report";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 

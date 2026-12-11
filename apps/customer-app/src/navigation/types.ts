@@ -1,0 +1,57 @@
+import { useNavigation, useRoute, type CompositeNavigationProp, type NavigatorScreenParams, type RouteProp } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
+import type { BusinessCategory } from "@sparkr/shared";
+
+// Every tab is a native stack: its hub, then the same set of detail screens (a business, an
+// event, a ticket, a membership, …) registered in each, so whatever you open stays on the tab
+// you opened it from and Back returns there.
+
+export type DetailParamList = {
+  Place: { placeId: string };
+  Memories: { placeId: string };
+  Event: { eventId: string };
+  Ticket: { ticketId: string };
+  Tickets: undefined;
+  Membership: { placeId: string };
+  Voucher: { voucherId: string };
+  GiftCard: { giftCardId: string };
+  Booking: { bookingId: string };
+  Bookings: undefined;
+  Search: { category?: BusinessCategory; focus?: boolean } | undefined;
+  Deals: undefined;
+  Leaderboard: undefined;
+  Notifications: undefined;
+  Saved: undefined;
+  MyMemories: undefined;
+  Account: undefined;
+  Settings: undefined;
+  Help: undefined;
+  Terms: undefined;
+};
+
+export type AppStackParamList = DetailParamList & {
+  DiscoverHub: undefined;
+  MapHub: undefined;
+  EventsHub: { tab?: "browse" | "tickets" } | undefined;
+  WalletHub: { tab?: "cards" | "vouchers" | "gifts" } | undefined;
+  MeHub: undefined;
+};
+
+export type TabParamList = {
+  Discover: NavigatorScreenParams<AppStackParamList>;
+  Map: NavigatorScreenParams<AppStackParamList>;
+  Events: NavigatorScreenParams<AppStackParamList>;
+  Wallet: NavigatorScreenParams<AppStackParamList>;
+  Me: NavigatorScreenParams<AppStackParamList>;
+};
+
+export type AppNavigation = CompositeNavigationProp<NativeStackNavigationProp<AppStackParamList>, BottomTabNavigationProp<TabParamList>>;
+
+/** The current stack's navigation, able to push any detail screen or switch tabs. */
+export const useAppNavigation = () => useNavigation<AppNavigation>();
+
+/** The current route's params. Detail routes always have theirs; hubs' are optional. */
+export function useParams<K extends keyof AppStackParamList>() {
+  return useRoute<RouteProp<AppStackParamList, K>>().params as AppStackParamList[K];
+}

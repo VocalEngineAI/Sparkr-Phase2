@@ -31,11 +31,11 @@ import {
   Text,
   tileTone,
   useHeaderButton,
-} from "../../../components/business/kit";
-import { useToast } from "../../../components/business/Toast";
+} from "@sparkr/ui/components/kit";
+import { useToast } from "@sparkr/ui/components/Toast";
 import { InfluencerSheet, type InfluencerSummary } from "../../../components/business/marketing/InfluencerSheet";
 import { MessageSheet } from "../../../components/business/marketing/MessageSheet";
-import { PickerSheet } from "../../../components/business/Picker";
+import { PickerSheet } from "@sparkr/ui/components/Picker";
 import { useMarketing } from "../../../context/MarketingContext";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 import { CampaignSheet } from "../../../components/business/marketing/CampaignSheet";

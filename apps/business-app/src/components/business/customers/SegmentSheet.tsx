@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import type { CustomerSegment } from "@sparkr/shared";
-import { BottomSheet } from "../BottomSheet";
-import Field from "../Field";
-import { Button, Text } from "../kit";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import Field from "@sparkr/ui/components/Field";
+import { Button, Text } from "@sparkr/ui/components/kit";
 
 // Create or edit a segment's name and description. Pass `segment` to edit one; membership
 // (which customers are in it) is picked separately, from the segment's own page.

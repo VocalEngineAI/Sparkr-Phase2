@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import type { Reservation, ReservationSettings } from "@sparkr/shared";
-import { BottomSheet } from "../BottomSheet";
-import { formatMinutes, TimePickerSheet } from "../DateTimeSheets";
-import Field from "../Field";
-import { Button, InfoBanner, money, SwitchRow, Text } from "../kit";
-import { PickerSheet, SelectField } from "../Picker";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import { formatMinutes, TimePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
+import Field from "@sparkr/ui/components/Field";
+import { Button, InfoBanner, money, SwitchRow, Text } from "@sparkr/ui/components/kit";
+import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
 
 // Feature 16's one booking form, used both for a manual phone booking (`mode="add"`) and
 // for modifying an existing one (`mode="edit"`): party size, time, table and notes, with the

@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import type { InfluencerPlatform } from "@sparkr/shared";
-import { Badge, ListCard, ListRow, Note, PlatformIcon, platformLabel, Screen, Section, Text, type Tone } from "../../components/business/kit";
-import { PickerSheet } from "../../components/business/Picker";
-import { useToast } from "../../components/business/Toast";
+import { Badge, ListCard, ListRow, Note, PlatformIcon, platformLabel, Screen, Section, Text, type Tone } from "@sparkr/ui/components/kit";
+import { PickerSheet } from "@sparkr/ui/components/Picker";
+import { useToast } from "@sparkr/ui/components/Toast";
 import { AccountSheet } from "../../components/influencer/AccountSheet";
 import { compactFollowers } from "../../components/influencer/common";
 import { useInfluencer } from "../../context/InfluencerContext";
