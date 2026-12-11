@@ -160,7 +160,7 @@ export function InfluencerProvider({ children }: { children: React.ReactNode }) 
       cashOut: (amount) => {
         setBalance((b) => Math.round((b - amount) * 100) / 100);
         setPayouts((list) => [
-          { id: `cp_${Date.now()}`, title: `Withdrawal to ${mockCreatorWallet.payoutMethod.split("· ")[1] ?? "bank"}`, business: "Stripe", kind: "withdrawal", gross: amount, fee: 0, net: amount, status: "processing", date: today() },
+          { id: `cp_${Date.now()}`, title: `Withdrawal to ${mockCreatorWallet.payoutMethod.split("· ")[1] ?? "bank"}`, business: "Stripe", kind: "withdrawal", gross: amount, fee: 0, net: amount, status: "processing", date: today(), time: nowLabel() },
           ...list,
         ]);
       },

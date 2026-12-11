@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Alert, View } from "react-native";
+import React, { useState } from "react";
+import { View } from "react-native";
 import { colors } from "@sparkr/ui";
-import { Avatar, Badge, Button, Card, Icon, LinkButton, Screen, Section, Text, useHeaderButton } from "../../components/business/kit";
+import { Avatar, Badge, Button, Card, Icon, LinkButton, Screen, Section, Text } from "../../components/business/kit";
 import Field from "../../components/business/Field";
 import { PickerSheet, SelectField } from "../../components/business/Picker";
 import { useToast } from "../../components/business/Toast";
@@ -13,7 +13,9 @@ import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes
 // Creator profile (Features 20–21): the influencer edits the details businesses see on an
 // application — photo, name, creator title, bio and location (US state or Canadian province,
 // which businesses filter by). The only figure shown is the total follower count across
-// verified accounts. Sparkr admin approves each profile.
+// verified accounts. Sparkr admin approves each profile. Laid out like the business profile
+// (slide 38): the profile card floats over the band edge, then the editable sections; Save
+// sits at the bottom and only lights up once something changed.
 
 const REGIONS = [
   ["NY", "New York"],
@@ -47,7 +49,6 @@ export default function CreatorProfileScreen({ navigation }: InfluencerMoreScree
   const [region, setRegion] = useState(profile.region);
   const [regionOpen, setRegionOpen] = useState(false);
   const [touched, setTouched] = useState(false);
-  const saved = useRef(false);
 
   const errors = {
     name: !name.trim() ? "Add your name." : null,
@@ -60,27 +61,13 @@ export default function CreatorProfileScreen({ navigation }: InfluencerMoreScree
 
   const save = () => {
     setTouched(true);
-    if (!valid) return;
+    if (!valid) {
+      toast.error("Check the highlighted fields");
+      return;
+    }
     updateProfile({ photoUri, name: name.trim(), title: title.trim(), bio: bio.trim(), city: city.trim(), region });
-    saved.current = true;
-    toast.success("Profile saved");
-    navigation.goBack();
+    toast.success("Profile saved", "Businesses see the update on your next application.");
   };
-  useHeaderButton(navigation, dirty ? { label: "Save", icon: "checkmark", onPress: save } : null);
-
-  // Leaving with unsaved edits asks first.
-  useEffect(
-    () =>
-      navigation.addListener("beforeRemove", (e) => {
-        if (!dirty || saved.current) return;
-        e.preventDefault();
-        Alert.alert("Discard changes?", "Your profile edits haven't been saved.", [
-          { text: "Keep editing", style: "cancel" },
-          { text: "Discard", style: "destructive", onPress: () => navigation.dispatch(e.data.action) },
-        ]);
-      }),
-    [navigation, dirty]
-  );
 
   const changePhoto = async () => {
     const m = await pickMedia();
@@ -90,68 +77,52 @@ export default function CreatorProfileScreen({ navigation }: InfluencerMoreScree
   const approval = APPROVAL[profile.approval];
 
   return (
-    <Screen
-      hero={
-        <Card>
-          <View className="items-center pt-1">
-            <View>
-              <Avatar name={name || profile.name} uri={photoUri} size={96} tone="accent" />
-              <Button
-                size="icon"
-                className="absolute bottom-0 right-0 w-9 h-9 rounded-full border-[3px] border-white"
-                onPress={changePhoto}
-                accessibilityLabel={photoUri ? "Change photo" : "Add photo"}
-              >
-                <Icon name="camera" size={16} color={colors.white} />
-              </Button>
-            </View>
-            <Text className="text-xl font-bold mt-3 text-center" numberOfLines={1}>
-              {name.trim() || profile.name}
-            </Text>
-            <Text className="text-[13px] text-textMuted text-center" numberOfLines={1}>
-              {[profile.handle, title.trim()].filter(Boolean).join(" · ")}
-            </Text>
-            <View className="flex-row flex-wrap justify-center gap-2 mt-3">
-              <Badge label={`${compactFollowers(followers)} followers`} tone="primary" icon="people" />
-              <Badge label={approval.label} tone={approval.tone} icon={approval.icon} />
-            </View>
-            {photoUri ? (
-              <View className="mt-1">
-                <LinkButton label="Remove photo" onPress={() => setPhotoUri(undefined)} />
-              </View>
-            ) : null}
+    <Screen overlap>
+      <Card>
+        <View className="items-center pt-1">
+          <View>
+            <Avatar name={name || profile.name} uri={photoUri} size={96} tone="accent" />
+            <Button
+              size="icon"
+              className="absolute bottom-0 right-0 w-9 h-9 rounded-full border-[3px] border-white"
+              onPress={changePhoto}
+              accessibilityLabel={photoUri ? "Change photo" : "Add photo"}
+            >
+              <Icon name="camera" size={16} color={colors.white} />
+            </Button>
           </View>
-        </Card>
-      }
-    >
+          <Text className="text-xl font-bold mt-3 text-center" numberOfLines={1}>
+            {name.trim() || profile.name}
+          </Text>
+          <Text className="text-[13px] text-textMuted text-center" numberOfLines={1}>
+            {[profile.handle, title.trim()].filter(Boolean).join(" · ")}
+          </Text>
+          <Text className="text-base font-bold text-primaryDeep text-center mt-2">{compactFollowers(followers)} followers</Text>
+          <View className="flex-row flex-wrap justify-center gap-2 mt-3">
+            <Badge label={approval.label} tone={approval.tone} icon={approval.icon} />
+          </View>
+          {photoUri ? (
+            <View className="mt-1">
+              <LinkButton label="Remove photo" onPress={() => setPhotoUri(undefined)} />
+            </View>
+          ) : null}
+        </View>
+      </Card>
+
       <Section title="About you">
         <View className="gap-2">
           <Field label="Full name" value={name} onChangeText={setName} autoCapitalize="words" error={touched ? errors.name : null} />
-          <Field
-            label="Creator title"
-            hint="e.g. NYC food creator"
-            value={title}
-            onChangeText={setTitle}
-            error={touched ? errors.title : null}
-          />
-          <Field
-            label="Bio"
-            hint="What you post and who follows you"
-            value={bio}
-            onChangeText={setBio}
-            multiline
-            maxLength={BIO_MAX}
-            helper={`${bio.length}/${BIO_MAX}`}
-          />
-        </View>
-      </Section>
-
-      <Section title="Location">
-        <View className="gap-2">
+          <Field label="Creator title" hint="e.g. NYC food creator" value={title} onChangeText={setTitle} error={touched ? errors.title : null} />
+          <Field label="Bio" hint="What you post and who follows you" value={bio} onChangeText={setBio} multiline maxLength={BIO_MAX} helper={`${bio.length}/${BIO_MAX}`} />
           <Field label="City" hint="e.g. New York" value={city} onChangeText={setCity} error={touched ? errors.city : null} />
           <SelectField label="State or province" value={REGIONS.find(([k]) => k === region)?.[1]} onPress={() => setRegionOpen(true)} />
         </View>
       </Section>
+
+      <Button size="lg" onPress={save} disabled={!dirty}>
+        <Icon name={dirty ? "checkmark" : "checkmark-done"} size={18} color={colors.onPrimary} />
+        <Text>{dirty ? "Save changes" : "All changes saved"}</Text>
+      </Button>
 
       <PickerSheet
         visible={regionOpen}

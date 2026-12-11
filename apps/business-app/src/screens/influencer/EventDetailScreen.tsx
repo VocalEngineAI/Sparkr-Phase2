@@ -1,13 +1,13 @@
 import React, { useLayoutEffect } from "react";
 import { Share, View } from "react-native";
 import { Icon, type IconName } from "../../components/business/icons";
-import { colors } from "@sparkr/ui";
+import { colors, shadows } from "@sparkr/ui";
 import { Badge, Button, Card, EmptyState, IconTile, money, ProgressBar, Screen, Section, StatGrid, Text } from "../../components/business/kit";
 import { useToast } from "../../components/business/Toast";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { HelpItem } from "../../components/business/Help";
 import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes";
-import { EVENT_STATUS, eventDate } from "./EventsScreen";
+import { Cover, DateTile, EVENT_STATUS, eventDate } from "./EventsScreen";
 
 // One promotable event: what it pays per ticket, ask to join, and once the business approves,
 // the unique code and link to share plus referral tracking (tickets, clicks, commission).
@@ -41,29 +41,29 @@ export default function EventDetailScreen({ navigation, route }: InfluencerMoreS
 
   return (
     <Screen
+      overlap
       hero={
-        <Card>
-          <View className="flex-row items-start">
-            <View className="w-16 h-[72px] rounded-2xl bg-peachTint items-center justify-center mr-3">
-              <Text className="text-[11px] font-semibold text-peach uppercase">{d.month}</Text>
-              <Text className="text-2xl font-extrabold text-peach leading-8">{d.day}</Text>
-              <Text className="text-[11px] text-peach">{d.weekday}</Text>
+        <View className="rounded-card bg-surface overflow-hidden" style={shadows.card}>
+          <View style={{ height: 160 }}>
+            <Cover uri={e.photoUri} />
+            <View style={{ position: "absolute", top: 12, right: 12 }}>
+              <DateTile d={d} overlay />
             </View>
-            <View className="flex-1">
-              <Text className="text-xl font-extrabold leading-7">{e.title}</Text>
-              <Text className="text-[13px] text-textMuted mt-1">
-                {e.time} · {e.venue}
-              </Text>
+            <View style={{ position: "absolute", top: 12, left: 12 }}>
+              <Badge label={s.label} tone={s.tone} />
             </View>
           </View>
-          <View className="flex-row items-end justify-between mt-4">
-            <View>
+          <View className="p-4">
+            <Text className="text-xl font-extrabold leading-7">{e.title}</Text>
+            <Text className="text-[13px] text-textMuted mt-1">
+              {e.time} · {e.venue}
+            </Text>
+            <View className="mt-4">
               <Text className="text-xs text-textMuted">You earn</Text>
               <Text className="text-[22px] font-extrabold text-primaryDeep">{money(e.commission)} per ticket</Text>
             </View>
-            <Badge label={s.label} tone={s.tone} />
           </View>
-        </Card>
+        </View>
       }
     >
       {e.status === "open" ? (
@@ -89,7 +89,7 @@ export default function EventDetailScreen({ navigation, route }: InfluencerMoreS
         </Card>
       ) : (
         <>
-          <Card tone="primary">
+          <Card tone="primary" className="mt-3">
             <Text className="text-xs text-white/80">Your code</Text>
             <View className="flex-row items-center justify-between mt-0.5">
               <Text className="text-[28px] font-extrabold text-white tracking-widest">{e.code}</Text>

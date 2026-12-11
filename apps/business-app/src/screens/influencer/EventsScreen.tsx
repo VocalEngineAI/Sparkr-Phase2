@@ -1,10 +1,12 @@
 import React, { useState } from "react";
-import { Share, View } from "react-native";
-import { colors } from "@sparkr/ui";
+import { Image, Share, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { colors, shadows } from "@sparkr/ui";
 import type { PromoEvent } from "@sparkr/shared";
 import {
   Badge,
   Button,
+  Card,
   EmptyState,
   HubStats,
   Icon,
@@ -18,6 +20,7 @@ import {
   Text,
   type Tone,
 } from "../../components/business/kit";
+import { Input } from "../../components/ui/input";
 import { CATEGORY, todayIso } from "../../components/influencer/common";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes";
@@ -68,10 +71,14 @@ export default function EventsScreen({ navigation, route }: InfluencerMoreScreen
     .sort((a, b) => b.revenue - a.revenue);
   const promoting = events.filter((e) => e.status === "approved" && e.code);
   const [tab, setTab] = useState<"active" | "completed">(route.params?.tab ?? "active");
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
   const campaignDone = (stage?: string) => stage === "completed";
   const eventDone = (e: PromoEvent) => e.dateIso < todayIso();
-  const shownCodes = coded.filter((x) => campaignDone(x.c.stage) === (tab === "completed"));
-  const shownEvents = promoting.filter((e) => eventDone(e) === (tab === "completed"));
+  const matches = (title: string, business: string, code?: string) =>
+    !q || title.toLowerCase().includes(q) || business.toLowerCase().includes(q) || (code ?? "").toLowerCase().includes(q);
+  const shownCodes = coded.filter((x) => campaignDone(x.c.stage) === (tab === "completed") && matches(x.c.title, x.c.business, x.c.code));
+  const shownEvents = promoting.filter((e) => eventDone(e) === (tab === "completed") && matches(e.title, e.business, e.code));
   const activeCount = coded.filter((x) => !campaignDone(x.c.stage)).length + promoting.filter((e) => !eventDone(e)).length;
   const completedCount = coded.length + promoting.length - activeCount;
 
@@ -83,6 +90,8 @@ export default function EventsScreen({ navigation, route }: InfluencerMoreScreen
   const openCampaign = (campaignId: string) => navigation.navigate("Campaigns", { screen: "CampaignDetail", params: { campaignId }, initial: false });
   const share = (code: string, business: string) =>
     Share.share({ message: `Use my code ${code} on Sparkr to join ${business} and get their member offer.` }).catch(() => {});
+  const shareEvent = (ev: PromoEvent) =>
+    Share.share({ message: `Grab tickets for ${ev.title} at ${ev.business} (${eventDate(ev.dateIso).weekday} ${eventDate(ev.dateIso).month} ${eventDate(ev.dateIso).day}, ${ev.time}). Use my code ${ev.code}: ${ev.link}` }).catch(() => {});
 
   return (
     <Screen
@@ -91,11 +100,21 @@ export default function EventsScreen({ navigation, route }: InfluencerMoreScreen
           items={[
             { label: "People joined", value: String(joined), icon: "people", tone: "primary" },
             { label: "Revenue brought in", value: money(revenue, true), icon: "trending-up", tone: "success" },
-            { label: "Commission earned", value: money(commission, true), icon: "cash", tone: "accent" },
+            { label: "Commission", value: money(commission, true), icon: "cash", tone: "accent" },
           ]}
         />
       }
+      overlap
     >
+      <Card className="flex-row items-center gap-3 p-3">
+        <View className="flex-1">
+          <Input value={query} onChangeText={setQuery} placeholder="Search codes, campaigns or events" className="pl-11 bg-muted border-transparent rounded-full" autoCorrect={false} returnKeyType="search" />
+          <View className="absolute left-4 top-0 bottom-0 justify-center" pointerEvents="none">
+            <Icon name="search" size={18} color={colors.textMuted} />
+          </View>
+        </View>
+      </Card>
+
       <Segmented
         options={[
           ["active", `Active (${activeCount})`],
@@ -157,27 +176,36 @@ export default function EventsScreen({ navigation, route }: InfluencerMoreScreen
                   {shownEvents.map((e) => {
                     const d = eventDate(e.dateIso);
                     return (
-                      <OptionCard key={e.id} column onPress={() => navigation.navigate("EventDetail", { eventId: e.id })}>
-                        <View className="flex-row items-start">
-                          <DateTile d={d} />
-                          <View className="flex-1">
-                            <Text className="text-xs text-textMuted" numberOfLines={1}>
-                              {e.business}
-                            </Text>
-                            <Text className="text-[15px] font-bold" numberOfLines={2}>
-                              {e.title}
-                            </Text>
+                      <OptionCard key={e.id} column pad="p-0" style={{ overflow: "hidden" }} onPress={() => navigation.navigate("EventDetail", { eventId: e.id })}>
+                        <View style={{ height: 140 }}>
+                          <Cover uri={e.photoUri} />
+                          <View style={{ position: "absolute", top: 12, right: 12 }}>
+                            <DateTile d={d} overlay />
                           </View>
                         </View>
-                        <View className="mt-3">
-                          <CodePill code={e.code!} />
+                        <View className="px-4 pt-3 pb-4">
+                          <Text className="text-xs text-textMuted" numberOfLines={1}>
+                            {e.business}
+                          </Text>
+                          <Text className="text-[15px] font-bold" numberOfLines={2}>
+                            {e.title}
+                          </Text>
+                          <View className="flex-row items-center mt-3">
+                            <CodePill code={e.code!} />
+                            {!eventDone(e) ? (
+                              <Button variant="ghost" size="sm" className="ml-auto h-8 px-2 gap-1" onPress={() => shareEvent(e)} accessibilityLabel={`Share code ${e.code}`}>
+                                <Icon name="share-outline" size={15} color={colors.primaryDeep} />
+                                <Text className="text-primaryDeep">Share</Text>
+                              </Button>
+                            ) : null}
+                          </View>
+                          <View className="flex-row flex-wrap mt-3">
+                            <Metric value={String(e.clicks ?? 0)} label="link clicks" />
+                            <Metric value={String(e.ticketsSold ?? 0)} label="tickets" />
+                            <Metric value={money((e.ticketsSold ?? 0) * e.commission, true)} label="earned" />
+                          </View>
+                          <RevenueLine label="Ticket revenue brought in" value={ticketRevenue(e)} />
                         </View>
-                        <View className="flex-row flex-wrap mt-3">
-                          <Metric value={String(e.clicks ?? 0)} label="link clicks" />
-                          <Metric value={String(e.ticketsSold ?? 0)} label="tickets" />
-                          <Metric value={money((e.ticketsSold ?? 0) * e.commission, true)} label="earned" />
-                        </View>
-                        <RevenueLine label="Ticket revenue brought in" value={ticketRevenue(e)} />
                       </OptionCard>
                     );
                   })}
@@ -188,20 +216,43 @@ export default function EventsScreen({ navigation, route }: InfluencerMoreScreen
       ) : (
         <EmptyState
           icon="qr-code-outline"
-          title={tab === "active" ? "No active codes" : "Nothing completed yet"}
-          detail={tab === "active" ? "You get a code when a business hires you or approves you for an event." : "Codes move here once their campaign or event is over."}
+          title={q ? "No matches" : tab === "active" ? "No active codes" : "Nothing completed yet"}
+          detail={
+            q
+              ? "Try a different code, campaign or business name."
+              : tab === "active"
+                ? "You get a code when a business hires you or approves you for an event."
+                : "Codes move here once their campaign or event is over."
+          }
         />
       )}
     </Screen>
   );
 }
 
-function DateTile({ d }: { d: ReturnType<typeof eventDate> }) {
+export function DateTile({ d, overlay }: { d: ReturnType<typeof eventDate>; overlay?: boolean }) {
   return (
-    <View className="w-14 h-16 rounded-2xl bg-peachTint items-center justify-center mr-3">
-      <Text className="text-[10px] font-semibold text-peach uppercase">{d.month}</Text>
-      <Text className="text-xl font-extrabold text-peach leading-7">{d.day}</Text>
-      <Text className="text-[10px] text-peach">{d.weekday}</Text>
+    <View className={overlay ? "w-14 h-16 rounded-2xl bg-surface items-center justify-center" : "w-14 h-16 rounded-2xl bg-peachTint items-center justify-center mr-3"} style={overlay ? shadows.card : undefined}>
+      <Text className={overlay ? "text-[10px] font-semibold text-textMuted uppercase" : "text-[10px] font-semibold text-peach uppercase"}>{d.month}</Text>
+      <Text className={overlay ? "text-xl font-extrabold leading-7" : "text-xl font-extrabold text-peach leading-7"}>{d.day}</Text>
+      <Text className={overlay ? "text-[10px] text-textMuted" : "text-[10px] text-peach"}>{d.weekday}</Text>
     </View>
+  );
+}
+
+/** The photo (or the brand-gradient stand-in) filling an event card's cover, as on the
+    business side — a card never shows a broken image. */
+export function Cover({ uri }: { uri?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (uri && !failed) {
+    return <Image source={{ uri }} onError={() => setFailed(true)} resizeMode="cover" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />;
+  }
+  return (
+    <LinearGradient
+      colors={[colors.cyan, colors.primary, colors.deepBlue]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
+    />
   );
 }

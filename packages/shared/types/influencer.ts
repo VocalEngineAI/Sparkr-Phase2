@@ -141,7 +141,10 @@ export type CreatorPayout = {
   fee: number;
   net: number;
   status: "paid" | "processing" | "pending";
+  /** "YYYY-MM-DD". */
   date: string;
+  /** Clock time within that date, e.g. "2:14 PM". */
+  time: string;
 };
 
 export type CreatorMessage = { id: string; from: "me" | "business"; text: string; at: string };
@@ -165,6 +168,8 @@ export type PromoEvent = {
   dateIso: string;
   time: string;
   venue: string;
+  /** The event's cover photo, same as the business side shows. */
+  photoUri?: string;
   price: number;
   /** Earned per ticket sold through the influencer's code / link. */
   commission: number;

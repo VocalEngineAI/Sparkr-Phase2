@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { View } from "react-native";
-import { Badge, Card, EmptyState, IconTile, Screen, Section, Text, type Tone } from "../../components/business/kit";
+import { Badge, EmptyState, OptionCard, Screen, Segmented, Text, type Tone } from "../../components/business/kit";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes";
 
@@ -18,34 +18,36 @@ export default function DisputesScreen({ navigation }: InfluencerMoreScreenProps
   const { disputes } = useInfluencer();
   const open = disputes.filter((d) => d.status !== "resolved");
   const closed = disputes.filter((d) => d.status === "resolved");
+  const [tab, setTab] = useState<"open" | "resolved">("open");
+  const shown = tab === "open" ? open : closed;
+
+  const openCampaign = (campaignId: string) => navigation.navigate("Campaigns", { screen: "CampaignDetail", params: { campaignId }, initial: false });
 
   const list = (items: typeof disputes) => (
     <View className="gap-3">
       {items.map((d) => {
         const s = STATUS[d.status];
         return (
-          <Card key={d.id}>
-            <View className="flex-row items-start">
-              <IconTile icon={d.status === "resolved" ? "checkmark-done" : "alert-circle-outline"} tone={d.status === "resolved" ? "success" : "warning"} size={42} />
-              <View className="flex-1 ml-3">
-                <View className="flex-row items-center justify-between gap-2">
-                  <Text className="font-semibold flex-1" numberOfLines={1}>
-                    {d.reason}
-                  </Text>
-                  <Badge label={s.label} tone={s.tone} />
-                </View>
-                <Text className="text-xs text-textMuted mt-0.5">
-                  {d.campaignTitle} · {d.business} · opened {d.opened}
+          <OptionCard key={d.id} column pad="p-4" onPress={() => openCampaign(d.campaignId)}>
+            <Text className="text-xs font-bold text-primaryDeep">Opened {d.opened}</Text>
+            <View className="mt-2">
+              <View className="flex-row items-center justify-between gap-2">
+                <Text className="font-semibold flex-1" numberOfLines={1}>
+                  {d.reason}
                 </Text>
-                <Text className="text-[13px] mt-2 leading-[18px]">{d.detail}</Text>
-                {d.resolution ? (
-                  <View className="mt-3 rounded-2xl bg-greenTint p-3">
-                    <Text className="text-[13px] leading-[18px]">{d.resolution}</Text>
-                  </View>
-                ) : null}
+                <Badge label={s.label} tone={s.tone} />
               </View>
+              <Text className="text-xs text-textMuted mt-0.5">
+                {d.campaignTitle} · {d.business}
+              </Text>
+              <Text className="text-[13px] mt-2 leading-[18px]">{d.detail}</Text>
+              {d.resolution ? (
+                <View className="mt-3 rounded-2xl bg-greenTint p-3">
+                  <Text className="text-[13px] leading-[18px]">{d.resolution}</Text>
+                </View>
+              ) : null}
             </View>
-          </Card>
+          </OptionCard>
         );
       })}
     </View>
@@ -53,18 +55,23 @@ export default function DisputesScreen({ navigation }: InfluencerMoreScreenProps
 
   return (
     <Screen>
+      <Segmented
+        options={[
+          ["open", `Open (${open.length})`],
+          ["resolved", `Resolved (${closed.length})`],
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
 
-      <Section title="Open" count={open.length}>
-        {open.length ? list(open) : <Text className="text-sm text-textMuted">No open disputes.</Text>}
-      </Section>
-
-      {closed.length ? (
-        <Section title="Resolved" count={closed.length}>
-          {list(closed)}
-        </Section>
-      ) : null}
-
-      {!disputes.length ? <EmptyState icon="shield-checkmark-outline" title="No disputes" detail="Hopefully it stays that way!" /> : null}
+      {shown.length ? (
+        list(shown)
+      ) : (
+        <EmptyState
+          icon={tab === "open" ? "checkmark-done-outline" : "shield-checkmark-outline"}
+          title={tab === "open" ? "No open disputes" : "No resolved disputes"}
+        />
+      )}
     </Screen>
   );
 }

@@ -41,7 +41,7 @@ const SECTIONS: JumpLink[] = [
   { key: "pending", icon: "time-outline", label: "On the way" },
   { key: "cashout", icon: "arrow-up-circle-outline", label: "Cash out" },
   { key: "account", icon: "business-outline", label: "Payout account" },
-  { key: "activity", icon: "swap-vertical-outline", label: "Activity" },
+  { key: "activity", icon: "swap-vertical-outline", label: "Transactions" },
 ];
 
 const STATUS: Record<CreatorPayout["status"], { label: string; tone: Tone }> = {
@@ -141,7 +141,6 @@ export default function InfluencerWalletScreen({ navigation }: InfluencerMoreScr
         <Section
           id="pending"
           title="On the way"
-          subtitle={money(onTheWay, true)}
           action={
             <Button variant="ghost" size="icon" className="w-8 h-8 -mr-1" onPress={() => setHelp(true)} accessibilityLabel="How payouts work">
               <Icon name="information-circle-outline" size={22} color={colors.textMuted} />
@@ -219,7 +218,7 @@ export default function InfluencerWalletScreen({ navigation }: InfluencerMoreScr
         </View>
       </Section>
 
-      <Section id="activity" title="Activity">
+      <Section id="activity" title="Transactions">
         {/* Plain ledger, as on the business Wallet: a small grey day label, then that day's movements. */}
         {days.length === 0 ? (
           <EmptyState icon="receipt-outline" title="Nothing yet" detail="Payouts and cash-outs show up here." />
@@ -246,11 +245,9 @@ export default function InfluencerWalletScreen({ navigation }: InfluencerMoreScr
                       </View>
                       <View className="flex-1">
                         <Text className="text-[15px] font-semibold leading-[21px]" numberOfLines={1}>
-                          {p.title}
+                          {out ? p.title : p.business}
                         </Text>
-                        <Text className="text-xs text-textMuted leading-4" numberOfLines={1}>
-                          {out ? (p.status === "paid" ? "Sent to your bank" : "On its way to your bank") : `${p.business} · ${p.kind === "event" ? "Event commission" : "Campaign"}`}
-                        </Text>
+                        <Text className="text-xs text-textMuted leading-4">{p.time}</Text>
                       </View>
                       {/* Cash-outs read as plain ink with no sign; the coral arrow already says it went out. */}
                       <Text className={`ml-3 text-[15px] font-bold ${out ? "text-text" : "text-green"}`}>
@@ -302,9 +299,6 @@ function IncomingCard({ payout, onOpen }: { payout: CreatorPayout; onOpen: () =>
       <View className="flex-row items-center justify-between mt-4">
         <View>
           <Text className="text-xl font-extrabold">{money(payout.net, true)}</Text>
-          <Text className="text-xs text-textMuted">
-            {payout.fee ? `${money(payout.gross)} minus ${money(payout.fee)} Sparkr fee` : "No fee"} · {payout.status === "processing" ? `lands ${payout.date}` : "within 72h of approval"}
-          </Text>
         </View>
         <LinkButton label="Details" onPress={onOpen} />
       </View>
@@ -365,7 +359,13 @@ function PayoutSheet({ payout, onClose }: { payout: CreatorPayout | null; onClos
       visible={!!payout}
       onClose={onClose}
       title={payout?.title ?? ""}
-      subtitle={payout ? (out ? `Cash-out · ${payout.date}` : `${payout.business} · ${payout.date}`) : undefined}
+      subtitle={
+        payout
+          ? out
+            ? `Cash-out · ${payout.time}`
+            : `${payout.business} · ${payout.kind === "event" ? "Event commission" : "Campaign"} · ${payout.time}`
+          : undefined
+      }
       footer={
         <Button variant="secondary" onPress={onClose}>
           <Text>Done</Text>
@@ -387,10 +387,7 @@ function PayoutSheet({ payout, onClose }: { payout: CreatorPayout | null; onClos
               <Row label="You receive" value={money(payout.net, true)} bold />
             </>
           )}
-          <View className="flex-row items-center justify-between py-3">
-            <Text className="text-sm text-textMuted">Status</Text>
-            <Badge tone={STATUS[payout.status].tone} label={STATUS[payout.status].label} />
-          </View>
+          {!out ? <Row label="Timing" value={payout.status === "processing" ? `Lands ${payout.date}` : "Within 72h of approval"} /> : null}
         </>
       ) : null}
     </BottomSheet>

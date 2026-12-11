@@ -47,11 +47,13 @@ export default function InfluencerMoreScreen({ navigation }: InfluencerMoreScree
             <Avatar name={profile.name} uri={profile.photoUri} size={56} tone="accent" />
             <View className="flex-1 ml-3">
               <Text className="text-lg font-bold">{profile.name}</Text>
-              <Text className="text-[13px] text-textMuted">
-                {profile.handle} · {profile.title}
-              </Text>
+              <Text className="text-[13px] text-textMuted">{profile.title}</Text>
             </View>
-            <Badge label={profile.approval === "approved" ? "Approved" : profile.approval === "pending" ? "In review" : "Not approved"} tone={profile.approval === "approved" ? "success" : "warning"} icon={profile.approval === "approved" ? "checkmark-circle" : "time"} />
+            <Badge
+              label={profile.approval === "approved" ? "Approved" : profile.approval === "pending" ? "In review" : "Not approved"}
+              tone={profile.approval === "approved" ? "success" : "warning"}
+              icon={profile.approval === "approved" ? "shield-checkmark" : "time"}
+            />
           </View>
           <View className="flex-row items-center justify-between mt-4 rounded-2xl bg-muted px-4 py-3">
             <View>

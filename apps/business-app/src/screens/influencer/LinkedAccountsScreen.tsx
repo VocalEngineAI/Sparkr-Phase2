@@ -68,8 +68,8 @@ export default function LinkedAccountsScreen(_: InfluencerMoreScreenProps<"Linke
                     <PlatformIcon platform={a.platform} size={22} />
                   </View>
                 }
-                title={platformLabel(a.platform)}
-                subtitle={a.status === "not_linked" ? "Tap to link" : `${a.handle} · ${compactFollowers(a.followers ?? 0)} followers`}
+                title={a.status === "not_linked" ? platformLabel(a.platform) : a.handle ?? platformLabel(a.platform)}
+                subtitle={a.status === "not_linked" ? "Tap to link" : `${compactFollowers(a.followers ?? 0)} followers`}
                 right={<Badge label={s.label} tone={s.tone} />}
                 onPress={() => manage(a.platform)}
                 last={i === profile.accounts.length - 1}
@@ -85,8 +85,8 @@ export default function LinkedAccountsScreen(_: InfluencerMoreScreenProps<"Linke
         title={menuFor ? platformLabel(menuFor) : ""}
         subtitle={menuAccount ? `${menuAccount.handle} · ${compactFollowers(menuAccount.followers ?? 0)} followers` : undefined}
         options={[
-          { key: "edit", label: "Edit handle or followers", description: "Update what businesses see.", icon: "create-outline" as const },
-          { key: "unlink", label: "Unlink", description: "Stop seeing campaigns on this platform.", icon: "unlink-outline" as const, destructive: true },
+          { key: "edit", label: "Edit handle or followers", icon: "create-outline" as const },
+          { key: "unlink", label: "Unlink", icon: "unlink-outline" as const, destructive: true },
         ]}
         onSelect={(k) => {
           const p = menuFor;

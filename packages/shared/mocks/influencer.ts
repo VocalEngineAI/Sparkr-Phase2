@@ -479,12 +479,12 @@ export const mockCreatorWallet: CreatorWallet = {
 };
 
 export const mockCreatorPayouts: CreatorPayout[] = [
-  { id: "cp_1", title: "Fall Tasting Menu", business: "Bistro 22", kind: "campaign", gross: 120, fee: 18, net: 102, status: "pending", date: "After approval" },
-  { id: "cp_2", title: "Sake & Sushi Pairing Night", business: "Tang Sushie", kind: "event", gross: 70, fee: 0, net: 70, status: "processing", date: "Dec 9" },
-  { id: "cp_3", title: "Secret Menu Launch", business: "Noodle House", kind: "campaign", gross: 100, fee: 10, net: 90, status: "paid", date: "Nov 26" },
-  { id: "cp_4", title: "Withdrawal to Chase ••4821", business: "Stripe", kind: "withdrawal", gross: 300, fee: 0, net: 300, status: "paid", date: "Nov 20" },
-  { id: "cp_5", title: "Brunch Club Launch", business: "Café Bloom", kind: "campaign", gross: 200, fee: 30, net: 170, status: "paid", date: "Nov 8" },
-  { id: "cp_6", title: "Ramen Night Pop-up", business: "Ramen Ichi", kind: "event", gross: 45, fee: 0, net: 45, status: "paid", date: "Oct 30" },
+  { id: "cp_1", title: "Fall Tasting Menu", business: "Bistro 22", kind: "campaign", gross: 120, fee: 18, net: 102, status: "pending", date: "After approval", time: "" },
+  { id: "cp_2", title: "Sake & Sushi Pairing Night", business: "Tang Sushie", kind: "event", gross: 70, fee: 0, net: 70, status: "processing", date: "Dec 9", time: "" },
+  { id: "cp_3", title: "Secret Menu Launch", business: "Noodle House", kind: "campaign", gross: 100, fee: 10, net: 90, status: "paid", date: "Nov 26", time: "4:52 PM" },
+  { id: "cp_4", title: "Withdrawal to Chase ••4821", business: "Stripe", kind: "withdrawal", gross: 300, fee: 0, net: 300, status: "paid", date: "Nov 20", time: "10:15 AM" },
+  { id: "cp_5", title: "Brunch Club Launch", business: "Café Bloom", kind: "campaign", gross: 200, fee: 30, net: 170, status: "paid", date: "Nov 8", time: "1:30 PM" },
+  { id: "cp_6", title: "Ramen Night Pop-up", business: "Ramen Ichi", kind: "event", gross: 45, fee: 0, net: 45, status: "paid", date: "Oct 30", time: "7:08 PM" },
 ];
 
 export const mockCreatorThreads: CreatorThread[] = [
@@ -543,6 +543,7 @@ export const mockPromoEvents: PromoEvent[] = [
     dateIso: "2026-12-18",
     time: "7:00 PM",
     venue: "Tang Sushie · Grand St",
+    photoUri: "https://images.unsplash.com/photo-1553621042-f6e147245754?w=900&h=600&q=70&auto=format&fit=crop",
     price: 85,
     commission: 5,
     ticketsLeft: 12,
@@ -560,6 +561,7 @@ export const mockPromoEvents: PromoEvent[] = [
     dateIso: "2026-12-20",
     time: "5:00 PM",
     venue: "Domino Park, Williamsburg",
+    photoUri: "https://images.unsplash.com/photo-1516100882582-96c3a05fe590?w=900&h=600&q=70&auto=format&fit=crop",
     price: 15,
     commission: 2,
     ticketsLeft: 380,
@@ -573,6 +575,7 @@ export const mockPromoEvents: PromoEvent[] = [
     dateIso: "2026-12-27",
     time: "11:30 AM",
     venue: "Smoke & Barrel · Flatiron",
+    photoUri: "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=900&h=600&q=70&auto=format&fit=crop",
     price: 65,
     commission: 6,
     ticketsLeft: 22,
@@ -586,6 +589,7 @@ export const mockPromoEvents: PromoEvent[] = [
     dateIso: "2026-12-31",
     time: "9:00 PM",
     venue: "Tang Sushie · Grand St",
+    photoUri: "https://images.unsplash.com/photo-1555244162-803834f70033?w=900&h=600&q=70&auto=format&fit=crop",
     price: 180,
     commission: 12,
     ticketsLeft: 8,
@@ -595,6 +599,16 @@ export const mockPromoEvents: PromoEvent[] = [
 ];
 
 export const mockCreatorDisputes: CreatorDispute[] = [
+  {
+    id: "cd_2",
+    campaignId: "cc_1",
+    campaignTitle: "Winter Roll Launch",
+    business: "Tang Sushie",
+    reason: "Payment not received",
+    detail: "The post went up on Nov 18 but the payout for this collab hasn't landed in my wallet.",
+    status: "open",
+    opened: "Nov 20",
+  },
   {
     id: "cd_1",
     campaignId: "cc_x",

@@ -6,7 +6,19 @@
 
 import React from "react";
 import { Icon, useIconSet } from "./icons";
-import { Alert, Image, ScrollView, Switch, View, type LayoutChangeEvent, type ScrollViewInstance, type ScrollViewProps, type ViewStyle } from "react-native";
+import {
+  Alert,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Switch,
+  View,
+  type LayoutChangeEvent,
+  type ScrollViewInstance,
+  type ScrollViewProps,
+  type ViewStyle,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle, Path, Polygon } from "react-native-svg";
@@ -302,62 +314,66 @@ export const Screen = React.forwardRef<ScrollViewInstance, ScreenProps>(function
   };
 
   return (
-    // The scroll view itself carries the band's top colour so an iOS pull-down shows the
-    // band continuing; the cream page is painted well past the bottom (padding/negative
-    // margin) for the same reason at the other end.
-    <ScrollView
-      overScrollMode="never"
-      ref={setScrollRef}
-      className="flex-1"
-      style={{ backgroundColor: band ? bandGradient(hub)[0] : colors.background }}
-      contentContainerStyle={{ flexGrow: 1 }}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      {...props}
-    >
-      <View
-        className="flex-1 bg-background"
-        style={{ paddingTop: band ? 0 : hub ? insets.top + 12 : 16, paddingBottom: 40 + OVERSCROLL, marginBottom: -OVERSCROLL }}
+    // Wrapped so a focused field never ends up under the keyboard, on every screen built from
+    // Screen (the sheets have their own KeyboardAvoidingView already).
+    <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      {/* The scroll view itself carries the band's top colour so an iOS pull-down shows the
+          band continuing; the cream page is painted well past the bottom (padding/negative
+          margin) for the same reason at the other end. */}
+      <ScrollView
+        overScrollMode="never"
+        ref={setScrollRef}
+        className="flex-1"
+        style={{ backgroundColor: band ? bandGradient(hub)[0] : colors.background }}
+        contentContainerStyle={{ flexGrow: 1 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        {...props}
       >
-        {band ? (
-          <HeaderBand
-            hub={hub}
-            title={title}
-            subtitle={subtitle}
-            eyebrow={eyebrow}
-            headerRight={headerRight}
-            hero={hero}
-            compact={!hub && !title && !hero && !bandContent}
-            lifted={lift}
-          >
-            {bandContent}
-          </HeaderBand>
-        ) : null}
         <View
-          ref={content}
-          className={cn("px-5 gap-7", contentClassName)}
-          style={{ marginTop: band ? (lift ? -LIFT : 20) : 0 }}
-          onLayout={(e) => {
-            contentTop.current = e.nativeEvent.layout.y;
-            onContentLayout?.(e);
-          }}
+          className="flex-1 bg-background"
+          style={{ paddingTop: band ? 0 : hub ? insets.top + 12 : 16, paddingBottom: 40 + OVERSCROLL, marginBottom: -OVERSCROLL }}
         >
-          <JumpContext.Provider value={jumpLinks ? registry : null}>
-            {jumpLinks && jumpLinks.length > 0 ? (
-              // On a lifted page the first block is the card that floats over the band edge,
-              // so the chips go under it; otherwise they lead.
-              (() => {
-                const kids = React.Children.toArray(children);
-                const chips = <JumpChips key="__jump" links={jumpLinks} active={active} onPress={jumpTo} />;
-                return lift && kids.length > 0 ? [kids[0], chips, ...kids.slice(1)] : [chips, ...kids];
-              })()
-            ) : (
-              children
-            )}
-          </JumpContext.Provider>
+          {band ? (
+            <HeaderBand
+              hub={hub}
+              title={title}
+              subtitle={subtitle}
+              eyebrow={eyebrow}
+              headerRight={headerRight}
+              hero={hero}
+              compact={!hub && !title && !hero && !bandContent}
+              lifted={lift}
+            >
+              {bandContent}
+            </HeaderBand>
+          ) : null}
+          <View
+            ref={content}
+            className={cn("px-5 gap-7", contentClassName)}
+            style={{ marginTop: band ? (lift ? -LIFT : 20) : 0 }}
+            onLayout={(e) => {
+              contentTop.current = e.nativeEvent.layout.y;
+              onContentLayout?.(e);
+            }}
+          >
+            <JumpContext.Provider value={jumpLinks ? registry : null}>
+              {jumpLinks && jumpLinks.length > 0 ? (
+                // On a lifted page the first block is the card that floats over the band edge,
+                // so the chips go under it; otherwise they lead.
+                (() => {
+                  const kids = React.Children.toArray(children);
+                  const chips = <JumpChips key="__jump" links={jumpLinks} active={active} onPress={jumpTo} />;
+                  return lift && kids.length > 0 ? [kids[0], chips, ...kids.slice(1)] : [chips, ...kids];
+                })()
+              ) : (
+                children
+              )}
+            </JumpContext.Provider>
+          </View>
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 });
 

@@ -1,6 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { View } from "react-native";
-import { Avatar, Button, EmptyState, HubStats, ListCard, ListRow, Screen, Text, tileTone } from "../../components/business/kit";
+import { colors } from "@sparkr/ui";
+import { Avatar, Button, Card, EmptyState, HubStats, Icon, ListCard, ListRow, Screen, Text, tileTone } from "../../components/business/kit";
+import { Input } from "../../components/ui/input";
 import { stageMeta } from "../../components/influencer/common";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { InboxScreenProps } from "../../navigation/influencerTypes";
@@ -10,8 +12,12 @@ import type { InboxScreenProps } from "../../navigation/influencerTypes";
 
 export default function InboxScreen({ navigation }: InboxScreenProps<"InboxHub">) {
   const { threads, campaign } = useInfluencer();
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
   const unread = threads.reduce((n, t) => n + t.unread, 0);
-  const sorted = [...threads].sort((a, b) => Number(b.unread > 0) - Number(a.unread > 0));
+  const sorted = [...threads]
+    .filter((t) => !q || t.business.toLowerCase().includes(q) || t.messages.some((m) => m.text.toLowerCase().includes(q)))
+    .sort((a, b) => Number(b.unread > 0) - Number(a.unread > 0));
   const active = threads.filter((t) => campaign(t.campaignId)?.stage !== "completed").length;
 
   return (
@@ -29,6 +35,15 @@ export default function InboxScreen({ navigation }: InboxScreenProps<"InboxHub">
         />
       }
     >
+      <Card className="flex-row items-center gap-3 p-3">
+        <View className="flex-1">
+          <Input value={query} onChangeText={setQuery} placeholder="Search chats" className="pl-11 bg-muted border-transparent rounded-full" autoCorrect={false} returnKeyType="search" />
+          <View className="absolute left-4 top-0 bottom-0 justify-center" pointerEvents="none">
+            <Icon name="search" size={18} color={colors.textMuted} />
+          </View>
+        </View>
+      </Card>
+
       {sorted.length ? (
         <ListCard>
           {sorted.map((t, i) => {
@@ -59,6 +74,8 @@ export default function InboxScreen({ navigation }: InboxScreenProps<"InboxHub">
             );
           })}
         </ListCard>
+      ) : q ? (
+        <EmptyState icon="search-outline" title="No chats match" detail="Try a different search." />
       ) : (
         <EmptyState
           icon="chatbubbles-outline"

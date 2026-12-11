@@ -4,8 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "../../components/business/icons";
 import { colors } from "@sparkr/ui";
 import Field from "../../components/business/Field";
-import { Avatar, Badge, Button, EmptyState, Text } from "../../components/business/kit";
-import { stageMeta } from "../../components/influencer/common";
+import { Avatar, Button, EmptyState, Text } from "../../components/business/kit";
 import { useInfluencer } from "../../context/InfluencerContext";
 import { cn } from "../../lib/utils";
 import type { InboxScreenProps } from "../../navigation/influencerTypes";
@@ -56,7 +55,6 @@ export default function ChatScreen({ navigation, route }: InboxScreenProps<"Chat
           <Text className="font-bold">{c?.title ?? t.business}</Text>
           <Text className="text-xs text-textMuted">{t.contact} · {t.business}</Text>
         </View>
-        {c?.stage ? <Badge label={stageMeta(c.stage).label} tone={stageMeta(c.stage).tone} /> : null}
         <Icon name="chevron-forward" size={16} color={colors.textMuted} />
       </Button>
 
