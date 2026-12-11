@@ -187,6 +187,9 @@ export function CampaignCard({
           <Text className="text-base font-bold leading-[22px]" numberOfLines={2}>
             {c.title}
           </Text>
+          <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
+            {c.slotsLeft} {c.slotsLeft === 1 ? "slot" : "slots"} left
+          </Text>
         </View>
         {onToggleSave ? (
           <Button
@@ -201,18 +204,24 @@ export function CampaignCard({
         ) : null}
       </View>
 
-      <View className="flex-row items-center justify-between mt-3">
-        {/* Credit only on the card; the cash payment (after Sparkr's fee) is on the detail screen. */}
-        <Text className="text-[15px] font-extrabold text-primaryDeep">{money(c.credit)} credit</Text>
-        <PlatformRow platforms={c.platforms} size={16} />
-      </View>
+      {showStage && stage ? (
+        <View className="flex-row items-center gap-2 mt-3">
+          <Badge label={stage.label} tone={stage.tone} icon={stage.icon} />
+          {c.stageNote ? (
+            <Text className="flex-1 text-xs text-textMuted text-right" numberOfLines={1}>
+              {c.stageNote}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
 
-      {/* Badge on the left, what it is and how many slots are left on the right. */}
-      <View className="flex-row items-center gap-2 mt-3">
-        {showStage && stage ? <Badge label={stage.label} tone={stage.tone} icon={stage.icon} /> : null}
-        <Text className="flex-1 text-xs text-textMuted text-right" numberOfLines={1}>
-          {showStage && c.stageNote ? c.stageNote : `${c.type === "paid" ? "Paid" : "Barter"} · ${c.slotsLeft} ${c.slotsLeft === 1 ? "slot" : "slots"} left`}
-        </Text>
+      <View className="flex-row items-end justify-between mt-3">
+        <View>
+          <Text className="text-xs text-textMuted">{c.type === "paid" ? "Paid" : "Barter"}</Text>
+          {/* Credit only on the card; the cash payment (after Sparkr's fee) is on the detail screen. */}
+          <Text className="text-[15px] font-extrabold text-primaryDeep">{money(c.credit)} credit</Text>
+        </View>
+        <PlatformRow platforms={c.platforms} size={16} />
       </View>
     </OptionCard>
   );
