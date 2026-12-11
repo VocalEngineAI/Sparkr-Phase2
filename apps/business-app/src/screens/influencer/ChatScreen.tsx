@@ -1,12 +1,12 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Icon, type IconName } from "../../components/business/icons";
+import { Icon, type IconName } from "@sparkr/ui/components/icons";
 import { colors } from "@sparkr/ui";
-import Field from "../../components/business/Field";
-import { Avatar, Button, EmptyState, Text } from "../../components/business/kit";
+import Field from "@sparkr/ui/components/Field";
+import { Avatar, Button, EmptyState, Text } from "@sparkr/ui/components/kit";
 import { useInfluencer } from "../../context/InfluencerContext";
-import { cn } from "../../lib/utils";
+import { cn } from "@sparkr/ui/lib/utils";
 import type { InboxScreenProps } from "../../navigation/influencerTypes";
 
 // Chat with a business about one campaign (Feature 22), in the same shape as the business

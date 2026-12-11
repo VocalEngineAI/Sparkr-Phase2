@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { useCustomers } from "../../../context/CustomersContext";
-import { FeatureCard, HubStats, Screen, tileTone, type IconName } from "../../../components/business/kit";
+import { FeatureCard, HubStats, Screen, tileTone, type IconName } from "@sparkr/ui/components/kit";
 import type { CustomersScreenProps, CustomersStackParamList } from "../../../navigation/businessTypes";
 
 // Customers: relationships, memberships and loyalty (Features 10–14).

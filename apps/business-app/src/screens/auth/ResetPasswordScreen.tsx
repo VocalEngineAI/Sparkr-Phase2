@@ -4,8 +4,8 @@ import type { AuthStackParamList } from "../../navigation/AuthNavigator";
 import AuthShell from "../../components/auth/AuthShell";
 import IconField from "../../components/auth/IconField";
 import PrimaryButton from "../../components/auth/PrimaryButton";
-import { Text } from "../../components/ui/text";
-import { useToast } from "../../components/business/Toast";
+import { Text } from "@sparkr/ui/components/ui/text";
+import { useToast } from "@sparkr/ui/components/Toast";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "ResetPassword">;
 

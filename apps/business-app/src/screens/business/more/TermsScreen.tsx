@@ -1,5 +1,5 @@
 import React from "react";
-import { TermsPage, type TermsSection } from "../../../components/business/Terms";
+import { TermsPage, type TermsSection } from "@sparkr/ui/components/Terms";
 
 // Business Terms & Conditions (More → Settings → Legal): how Sparkr's fees and payments work
 // per feature, so the feature screens themselves carry no policy banners.

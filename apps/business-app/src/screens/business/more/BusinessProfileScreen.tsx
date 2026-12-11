@@ -23,18 +23,18 @@ import {
   useHeaderButton,
   EmptyState,
   Note,
-} from "../../../components/business/kit";
-import { BottomSheet } from "../../../components/business/BottomSheet";
-import Field from "../../../components/business/Field";
-import { PickerSheet, SelectField } from "../../../components/business/Picker";
-import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "../../../components/business/DateTimeSheets";
+} from "@sparkr/ui/components/kit";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import Field from "@sparkr/ui/components/Field";
+import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
+import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
 import { minutesOf } from "../../../components/business/marketing/plannerDates";
-import { useToast } from "../../../components/business/Toast";
+import { useToast } from "@sparkr/ui/components/Toast";
 import { pickMedia } from "../../../lib/media";
 import { SAMPLE_PHOTOS } from "../../../lib/sampleMedia";
-import { cn } from "../../../lib/utils";
+import { cn } from "@sparkr/ui/lib/utils";
 import type { MoreScreenProps } from "../../../navigation/businessTypes";
-import type { HelpItem } from "../../../components/business/Help";
+import type { HelpItem } from "@sparkr/ui/components/Help";
 
 // Customer-facing business profile (slide 38). The top card is the profile as customers see
 // it (cover, logo, name, category · rating); below it a strength meter lists what is

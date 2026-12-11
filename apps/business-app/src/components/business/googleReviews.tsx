@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import type { GoogleReplyTone, GoogleReview } from "@sparkr/shared";
 import { shadows } from "@sparkr/ui";
-import { Button } from "../ui/button";
+import { Button } from "@sparkr/ui/components/ui/button";
 import { Expand, G, GAvatar, GButton, GChip, GStars, GText, GTextField, Reveal } from "./google";
 import { draftReply } from "../../lib/googleDrafts";
 

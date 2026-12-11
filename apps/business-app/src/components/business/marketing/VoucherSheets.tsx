@@ -3,10 +3,10 @@ import { Alert, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { Voucher } from "@sparkr/shared";
-import { BottomSheet } from "../BottomSheet";
-import Field from "../Field";
-import { Button, Card, money, Preset, PresetRow, Segmented, Text } from "../kit";
-import { cn } from "../../../lib/utils";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import Field from "@sparkr/ui/components/Field";
+import { Button, Card, money, Preset, PresetRow, Segmented, Text } from "@sparkr/ui/components/kit";
+import { cn } from "@sparkr/ui/lib/utils";
 
 // Feature 6 editors. A voucher is paid (customers buy it upfront, e.g. $125 of food for
 // $100) or free (claimed, redeemed in store); the business sets the value, validity and

@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { Alert, View } from "react-native";
-import { Avatar, Button, EmptyState, LinkButton, ListCard, ListRow, Screen, Section, Text, tileTone, useHeaderButton } from "../../../components/business/kit";
-import { useToast } from "../../../components/business/Toast";
-import { PickerSheet } from "../../../components/business/Picker";
+import { Avatar, Button, EmptyState, LinkButton, ListCard, ListRow, Screen, Section, Text, tileTone, useHeaderButton } from "@sparkr/ui/components/kit";
+import { useToast } from "@sparkr/ui/components/Toast";
+import { PickerSheet } from "@sparkr/ui/components/Picker";
 import { SegmentSheet } from "../../../components/business/customers/SegmentSheet";
 import { useCustomers } from "../../../context/CustomersContext";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";

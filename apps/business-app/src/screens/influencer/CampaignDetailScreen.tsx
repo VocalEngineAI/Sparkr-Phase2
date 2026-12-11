@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useState } from "react";
 import { Alert, Image, Linking, Share, View } from "react-native";
-import { Icon } from "../../components/business/icons";
+import { Icon } from "@sparkr/ui/components/icons";
 import { colors } from "@sparkr/ui";
 import { splitPayout, type CreatorCampaign } from "@sparkr/shared";
 import {
@@ -22,12 +22,12 @@ import {
   Section,
   Text,
   type IconName,
-} from "../../components/business/kit";
-import { useToast } from "../../components/business/Toast";
+} from "@sparkr/ui/components/kit";
+import { useToast } from "@sparkr/ui/components/Toast";
 import { CATEGORY, compactFollowers, DELIVERABLE_ITEMS, daysUntil, missingProof, dayLabel, eligibility, milesBetween, milesLabel, payLabel, relDays, stageMeta, visitLabel } from "../../components/influencer/common";
 import { ApplySheet, BookVisitSheet, DisputeSheet, ProofSheet } from "../../components/influencer/sheets";
 import { netPay, useInfluencer } from "../../context/InfluencerContext";
-import { cn } from "../../lib/utils";
+import { cn } from "@sparkr/ui/lib/utils";
 import type { CampaignsScreenProps, DiscoverScreenProps } from "../../navigation/influencerTypes";
 
 // One campaign (Features 21–23), registered in Discover and Campaigns. The top card is the

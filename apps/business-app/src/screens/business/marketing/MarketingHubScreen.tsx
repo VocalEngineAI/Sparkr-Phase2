@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { mockDeals, mockPostReviews, mockSmsCredits } from "@sparkr/shared";
-import { FeatureCard, HubStats, Screen, tileTone, type IconName } from "../../../components/business/kit";
+import { FeatureCard, HubStats, Screen, tileTone, type IconName } from "@sparkr/ui/components/kit";
 import { useMarketing } from "../../../context/MarketingContext";
 import { useMemberPromotions } from "../../../context/MemberPromotionsContext";
 import { promoStatus } from "../../../components/business/promotions/common";

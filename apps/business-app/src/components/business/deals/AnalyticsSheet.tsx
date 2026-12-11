@@ -2,9 +2,9 @@ import React, { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { Deal } from "@sparkr/shared";
-import { Button, Chips, OptionCard, Segmented, Text } from "../kit";
-import { BottomSheet } from "../BottomSheet";
-import { cn } from "../../../lib/utils";
+import { Button, Chips, OptionCard, Segmented, Text } from "@sparkr/ui/components/kit";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import { cn } from "@sparkr/ui/lib/utils";
 import { LineChart } from "./charts";
 import { D, dailySeries, fmtMetric, metricLabel, METRICS, shortDate, sumSeries, type MetricKey } from "./common";
 

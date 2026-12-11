@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors } from "@sparkr/ui";
 import { mockBusiness, type BusinessPost } from "@sparkr/shared";
-import { Avatar, Badge, Button, Card, compact, mix, Text, TILE_TONES, toneColors } from "../kit";
+import { Avatar, Badge, Button, Card, compact, mix, Text, TILE_TONES, toneColors } from "@sparkr/ui/components/kit";
 import { samplePhoto, sampleReel } from "../../../lib/sampleMedia";
 import { aspectFor, MediaFrame } from "./MediaFrame";
 

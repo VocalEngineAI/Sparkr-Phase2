@@ -3,10 +3,10 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { BusinessEvent, Ticket } from "@sparkr/shared";
-import QrScanner from "../../../components/business/QrScanner";
-import { Button, Card, Text } from "../../../components/business/kit";
+import QrScanner from "@sparkr/ui/components/QrScanner";
+import { Button, Card, Text } from "@sparkr/ui/components/kit";
 import { isClosed } from "../../../components/business/events/common";
-import { useToast } from "../../../components/business/Toast";
+import { useToast } from "@sparkr/ui/components/Toast";
 import { useBookings } from "../../../context/BookingsContext";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 

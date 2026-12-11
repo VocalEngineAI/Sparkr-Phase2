@@ -2,7 +2,7 @@ import React from "react";
 import { Alert, View } from "react-native";
 import { mockBusiness, mockOneTab } from "@sparkr/shared";
 import { useAuth } from "../../../context/AuthContext";
-import { Avatar, Badge, Card, ListCard, ListRow, Screen, Text } from "../../../components/business/kit";
+import { Avatar, Badge, Card, ListCard, ListRow, Screen, Text } from "@sparkr/ui/components/kit";
 import type { MoreScreenProps } from "../../../navigation/businessTypes";
 
 // Account-level and remaining business-management features.

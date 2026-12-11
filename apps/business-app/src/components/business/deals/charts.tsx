@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { colors } from "@sparkr/ui";
 import { Pressable, View } from "react-native";
 import Svg, { Circle, Line, Path, Polyline, Rect, Text as SvgText } from "react-native-svg";
-import { Text } from "../../ui/text";
+import { Text } from "@sparkr/ui/components/ui/text";
 import { D } from "./common";
 
 // Lightweight charts on react-native-svg (already installed) — no chart library needed.

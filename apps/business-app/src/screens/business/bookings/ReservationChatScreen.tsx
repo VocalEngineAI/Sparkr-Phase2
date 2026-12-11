@@ -3,10 +3,10 @@ import { KeyboardAvoidingView, Platform, ScrollView, View, type ScrollViewInstan
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import Field from "../../../components/business/Field";
-import { Avatar, Badge, Button, EmptyState, Text } from "../../../components/business/kit";
+import Field from "@sparkr/ui/components/Field";
+import { Avatar, Badge, Button, EmptyState, Text } from "@sparkr/ui/components/kit";
 import { useBookings } from "../../../context/BookingsContext";
-import { cn } from "../../../lib/utils";
+import { cn } from "@sparkr/ui/lib/utils";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 
 // Feature 16's business-initiated chat: message the guest on a reservation when something

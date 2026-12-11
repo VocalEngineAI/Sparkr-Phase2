@@ -23,19 +23,19 @@ import {
   useHeaderButton,
   type JumpLink,
   Note,
-} from "../../../components/business/kit";
-import { PickerSheet } from "../../../components/business/Picker";
-import { formatDate } from "../../../components/business/DateTimeSheets";
+} from "@sparkr/ui/components/kit";
+import { PickerSheet } from "@sparkr/ui/components/Picker";
+import { formatDate } from "@sparkr/ui/components/DateTimeSheets";
 import { eventPhase, isClosed, moneyOf, SPARKR_TICKET_FEE, timeRange } from "../../../components/business/events/common";
 import { dateLabel, HeroPoster } from "../../../components/business/events/EventPoster";
 import { NewEventSheet, requirePayouts } from "../../../components/business/events/NewEventSheet";
 import { PromoCodeSheet } from "../../../components/business/events/PromoCodeSheet";
 import { InfluencerOfferSheet } from "../../../components/business/events/InfluencerOfferSheet";
-import { useToast } from "../../../components/business/Toast";
+import { useToast } from "@sparkr/ui/components/Toast";
 import { downloadReportPdf } from "../../../lib/report";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 import { useBookings } from "../../../context/BookingsContext";
-import MapPreview from "../../../components/business/map/MapPreview";
+import MapPreview from "@sparkr/ui/components/map/MapPreview";
 
 // One event (slides 48–50): the photo on top, the title and when, pill links to the sections,
 // the description and the action for where the event is (publish a draft; scan tickets and

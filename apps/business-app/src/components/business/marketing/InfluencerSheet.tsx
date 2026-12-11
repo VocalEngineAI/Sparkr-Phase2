@@ -3,8 +3,8 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { InfluencerPlatform } from "@sparkr/shared";
-import { BottomSheet } from "../BottomSheet";
-import { Avatar, Badge, Button, compact, PlatformIcon, platformLabel, Text } from "../kit";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import { Avatar, Badge, Button, compact, PlatformIcon, platformLabel, Text } from "@sparkr/ui/components/kit";
 
 // An influencer's profile as the business sees it (slide 41): avatar, handle, where they
 // are, their accounts with follower counts, past Sparkr collaborations, and one action:

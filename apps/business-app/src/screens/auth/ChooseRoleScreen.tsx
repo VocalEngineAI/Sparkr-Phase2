@@ -10,8 +10,8 @@ import type { AuthRole, AuthStackParamList } from "../../navigation/AuthNavigato
 import AuthShell from "../../components/auth/AuthShell";
 import PrimaryButton from "../../components/auth/PrimaryButton";
 import FooterLink from "../../components/auth/FooterLink";
-import { Text } from "../../components/ui/text";
-import { CheckCircle, OptionCard, toneColors, type Tone } from "../../components/business/kit";
+import { Text } from "@sparkr/ui/components/ui/text";
+import { CheckCircle, OptionCard, toneColors, type Tone } from "@sparkr/ui/components/kit";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "ChooseRole">;
 

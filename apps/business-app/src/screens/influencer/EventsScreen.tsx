@@ -19,8 +19,8 @@ import {
   Segmented,
   Text,
   type Tone,
-} from "../../components/business/kit";
-import { Input } from "../../components/ui/input";
+} from "@sparkr/ui/components/kit";
+import { Input } from "@sparkr/ui/components/ui/input";
 import { CATEGORY, todayIso } from "../../components/influencer/common";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes";

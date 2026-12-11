@@ -7,7 +7,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { Ionicons } from "@expo/vector-icons";
 import { mockBusiness, type BusinessPost } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
-import { Avatar, Button, compact, Text } from "../kit";
+import { Avatar, Button, compact, Text } from "@sparkr/ui/components/kit";
 import { sampleReel } from "../../../lib/sampleMedia";
 import { layoutTransform } from "./MediaFrame";
 

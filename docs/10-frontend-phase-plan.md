@@ -35,6 +35,16 @@ reviewed independently. Full feature definitions are in [03](03-business-app-fea
   profile photos/gallery, account settings)
 - [x] Influencer side screens (Home, Discover, My Campaigns, campaign detail, Inbox/chat,
   wallet, linked accounts, creator profile, event promotion, disputes, sign-up account linking)
+- [x] `customer-app` scaffolded as its own store app ("Sparkr", `com.sparkr.customer`, placeholders):
+  same stack and monorepo wiring as business-app
+- [x] Customer app screens on mock data (demo customer Maya Rodriguez, 9 NYC businesses incl.
+  Tang Sushie): splash → one Log in / Sign up screen (no welcome screen) → Discover · Map · Events ·
+  Wallet · Me. Discover feed, search, deals, Top Visited leaderboard, notifications; business
+  profile (follow, check-in, join, deals, offers, vouchers, gift cards, reserve / waitlist, events,
+  posts, Memories wall, menu, info); interactive map with filters and pin card; events, ticket
+  checkout with promo codes, My Tickets QR + receipt; wallet of member cards (QR, coins, top-up,
+  history), vouchers and gift cards; bookings, saved, my memories, account, settings, help, terms
+- [ ] Customer app: real payments (Stripe), GPS location, social sign-in, push notifications
 
 ## Phase 1 — Business & Influencer App (mobile)
 

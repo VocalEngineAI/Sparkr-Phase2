@@ -10,3 +10,4 @@ export * from "./mocks/customers";
 export * from "./mocks/bookings";
 export * from "./mocks/account";
 export * from "./mocks/influencer";
+export * from "./mocks/customerApp";

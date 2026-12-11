@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
-import { Icon, type IconName } from "../../components/business/icons";
+import { Icon, type IconName } from "@sparkr/ui/components/icons";
 import { colors } from "@sparkr/ui";
 import { mockCreatorAreas, type CreatorCampaign } from "@sparkr/shared";
-import { Button, Card, Chips, EmptyState, GUTTER, LinkButton, Screen, Section, SHADOW_ROOM, Text } from "../../components/business/kit";
-import { Input } from "../../components/ui/input";
+import { Button, Card, Chips, EmptyState, GUTTER, LinkButton, Screen, Section, SHADOW_ROOM, Text } from "@sparkr/ui/components/kit";
+import { Input } from "@sparkr/ui/components/ui/input";
 import { CampaignCard, daysUntil, eligibility, milesBetween } from "../../components/influencer/common";
 import { activeFilterCount, DEFAULT_FILTERS, FiltersSheet, type DiscoverFilters } from "../../components/influencer/sheets";
 import { netPay, useInfluencer } from "../../context/InfluencerContext";

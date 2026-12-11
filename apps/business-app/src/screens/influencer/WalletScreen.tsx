@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
-import { Icon, type IconName } from "../../components/business/icons";
+import { Icon, type IconName } from "@sparkr/ui/components/icons";
 import { colors } from "@sparkr/ui";
 import { mockCreatorWallet, type CreatorPayout } from "@sparkr/shared";
 import { BankCard } from "../../components/business/BankCard";
-import { BottomSheet } from "../../components/business/BottomSheet";
-import Field from "../../components/business/Field";
-import { useToast } from "../../components/business/Toast";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import Field from "@sparkr/ui/components/Field";
+import { useToast } from "@sparkr/ui/components/Toast";
 import {
   Badge,
   Button,
@@ -22,7 +22,7 @@ import {
   useHeaderButton,
   type JumpLink,
   type Tone,
-} from "../../components/business/kit";
+} from "@sparkr/ui/components/kit";
 import { useInfluencer } from "../../context/InfluencerContext";
 import { downloadReportPdf } from "../../lib/report";
 import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes";

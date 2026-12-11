@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
 import { mockBranches, type Campaign, type InfluencerPlatform } from "@sparkr/shared";
-import { BottomSheet } from "../BottomSheet";
-import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "../DateTimeSheets";
-import Field from "../Field";
-import { SelectField } from "../Picker";
-import { Button, Card, compact, DayPicker, FieldGroup, money, OptionCard, PlatformIcon, platformLabel, Preset, PresetRow, Segmented, Text } from "../kit";
-import { useToast } from "../Toast";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
+import Field from "@sparkr/ui/components/Field";
+import { SelectField } from "@sparkr/ui/components/Picker";
+import { Button, Card, compact, DayPicker, FieldGroup, money, OptionCard, PlatformIcon, platformLabel, Preset, PresetRow, Segmented, Text } from "@sparkr/ui/components/kit";
+import { useToast } from "@sparkr/ui/components/Toast";
 import { useMarketing } from "../../../context/MarketingContext";
-import { cn } from "../../../lib/utils";
+import { cn } from "@sparkr/ui/lib/utils";
 import { ANY_HOURS, formatTimeRange, formatVisitHours, parseVisitHours, type VisitWindow } from "./visitHours";
 
 // Feature 1: the campaign builder (slides 36–40), as a sheet like the rest of the app's

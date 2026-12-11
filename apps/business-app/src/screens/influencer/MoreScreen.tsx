@@ -1,6 +1,6 @@
 import React from "react";
 import { Alert, View } from "react-native";
-import { Avatar, Badge, Card, FeatureCard, ListCard, ListRow, notYet, PlatformRow, Screen, Text, tileTone, type IconName } from "../../components/business/kit";
+import { Avatar, Badge, Card, FeatureCard, ListCard, ListRow, notYet, PlatformRow, Screen, Text, tileTone, type IconName } from "@sparkr/ui/components/kit";
 import { compactFollowers } from "../../components/influencer/common";
 import { useAuth } from "../../context/AuthContext";
 import { useInfluencer } from "../../context/InfluencerContext";

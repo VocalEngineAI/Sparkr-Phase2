@@ -10,3 +10,4 @@ export * from "./types/customers";
 export * from "./types/bookings";
 export * from "./types/account";
 export * from "./types/influencer";
+export * from "./types/customerApp";

@@ -1,12 +1,12 @@
 import React from "react";
 import { ScrollView, View } from "react-native";
-import { Icon } from "../../components/business/icons";
+import { Icon } from "@sparkr/ui/components/icons";
 import { colors } from "@sparkr/ui";
 import type { CreatorCampaign } from "@sparkr/shared";
-import { ActionCircle, Avatar, Button, Card, GUTTER, IconCircle, IconTile, LinkButton, ListCard, money, Note, Screen, Section, Text, tileTone, type IconName, type JumpLink, type Tone } from "../../components/business/kit";
+import { ActionCircle, Avatar, Button, Card, GUTTER, IconCircle, IconTile, LinkButton, ListCard, money, Note, Screen, Section, Text, tileTone, type IconName, type JumpLink, type Tone } from "@sparkr/ui/components/kit";
 import { CampaignCard, CATEGORY, daysUntil, eligibility, relDays, visitLabel } from "../../components/influencer/common";
 import { useInfluencer } from "../../context/InfluencerContext";
-import { cn } from "../../lib/utils";
+import { cn } from "@sparkr/ui/lib/utils";
 import type { InfluencerHomeProps } from "../../navigation/influencerTypes";
 
 type Nav = InfluencerHomeProps["navigation"];

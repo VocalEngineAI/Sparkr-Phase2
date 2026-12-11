@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { Note, Screen, Section, Segmented, SwitchRow } from "../../../components/business/kit";
-import { PickerSheet, SelectField } from "../../../components/business/Picker";
+import { Note, Screen, Section, Segmented, SwitchRow } from "@sparkr/ui/components/kit";
+import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
 import { useCustomers } from "../../../context/CustomersContext";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
 import { mockBusiness } from "@sparkr/shared";

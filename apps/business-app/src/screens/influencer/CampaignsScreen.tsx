@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Calendar } from "react-native-calendars";
-import { Icon } from "../../components/business/icons";
+import { Icon } from "@sparkr/ui/components/icons";
 import { colors } from "@sparkr/ui";
 import type { CreatorCampaign, CreatorStage } from "@sparkr/shared";
-import { Button, Card, Chips, EmptyState, IconTile, ListCard, ListRow, Screen, Section, Text, type IconName, type Tone } from "../../components/business/kit";
-import { Input } from "../../components/ui/input";
-import { BottomSheet } from "../../components/business/BottomSheet";
+import { Button, Card, Chips, EmptyState, IconTile, ListCard, ListRow, Screen, Section, Text, type IconName, type Tone } from "@sparkr/ui/components/kit";
+import { Input } from "@sparkr/ui/components/ui/input";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { CampaignCard, CATEGORY, dayLabel, STAGES, todayIso } from "../../components/influencer/common";
-import { formatMinutes } from "../../components/business/DateTimeSheets";
+import { formatMinutes } from "@sparkr/ui/components/DateTimeSheets";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { CampaignsScreenProps, MyCampaignsView } from "../../navigation/influencerTypes";
 

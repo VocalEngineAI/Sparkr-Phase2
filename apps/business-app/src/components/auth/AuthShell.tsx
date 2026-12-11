@@ -4,10 +4,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, shadows } from "@sparkr/ui";
-import { Button } from "../ui/button";
-import { Text } from "../ui/text";
+import { Button } from "@sparkr/ui/components/ui/button";
+import { Text } from "@sparkr/ui/components/ui/text";
 import { LinearGradient } from "expo-linear-gradient";
-import { bandGradient, Card, Doodles } from "../business/kit";
+import { bandGradient, Card, Doodles } from "@sparkr/ui/components/kit";
 
 // Frame shared by every signed-out screen, after the sample's "Sign up" page: a blue band
 // across the top (back button, optional small title), a white card floating over its edge

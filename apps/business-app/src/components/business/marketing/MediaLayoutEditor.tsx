@@ -6,7 +6,7 @@ import { useVideoPlayer } from "expo-video";
 import { Ionicons } from "@expo/vector-icons";
 import type { MediaLayout } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
-import { Button, Text } from "../kit";
+import { Button, Text } from "@sparkr/ui/components/kit";
 import { aspectFor, DEFAULT_LAYOUT, MediaFrame } from "./MediaFrame";
 import type { PickedMedia } from "../../../lib/media";
 

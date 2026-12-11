@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import type { BusinessEvent, PromoCode } from "@sparkr/shared";
-import { BottomSheet } from "../BottomSheet";
-import Field from "../Field";
-import { DatePickerSheet, formatDate, isoDate } from "../DateTimeSheets";
-import { Button, money, Segmented, Text } from "../kit";
-import { SelectField } from "../Picker";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import Field from "@sparkr/ui/components/Field";
+import { DatePickerSheet, formatDate, isoDate } from "@sparkr/ui/components/DateTimeSheets";
+import { Button, money, Segmented, Text } from "@sparkr/ui/components/kit";
+import { SelectField } from "@sparkr/ui/components/Picker";
 
 // A promo code for one event (slide 49): a code customers type at checkout, a percentage or
 // a fixed amount off, how many times it can be used and the last day it works. The sheet

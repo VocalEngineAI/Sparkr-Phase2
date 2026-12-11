@@ -39,10 +39,10 @@ import {
   type Tone,
   type JumpLink,
   HubStats,
-} from "../../components/business/kit";
+} from "@sparkr/ui/components/kit";
 import { useWallet } from "../../context/WalletContext";
-import { cn } from "../../lib/utils";
-import { useToast } from "../../components/business/Toast";
+import { cn } from "@sparkr/ui/lib/utils";
+import { useToast } from "@sparkr/ui/components/Toast";
 import type { HomeScreenProps } from "../../navigation/businessTypes";
 
 type Nav = HomeScreenProps["navigation"];

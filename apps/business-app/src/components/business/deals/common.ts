@@ -1,6 +1,6 @@
 import type { Deal, DealDaily, DealKind, DealStatus } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
-import { compact, money, type IconName } from "../kit";
+import { compact, money, type IconName } from "@sparkr/ui/components/kit";
 
 // Shared vocabulary for the Happy Hours & Deals screen.
 //

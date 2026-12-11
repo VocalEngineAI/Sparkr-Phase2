@@ -5,7 +5,7 @@ import AuthShell from "../../components/auth/AuthShell";
 import IconField from "../../components/auth/IconField";
 import PrimaryButton from "../../components/auth/PrimaryButton";
 import FooterLink from "../../components/auth/FooterLink";
-import { Text } from "../../components/ui/text";
+import { Text } from "@sparkr/ui/components/ui/text";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "ForgotPassword">;
 

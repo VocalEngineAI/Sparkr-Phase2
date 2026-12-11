@@ -9,8 +9,8 @@ import AuthShell from "../../components/auth/AuthShell";
 import CongratsModal from "../../components/auth/CongratsModal";
 import IconField from "../../components/auth/IconField";
 import PrimaryButton from "../../components/auth/PrimaryButton";
-import { Text } from "../../components/ui/text";
-import { PickerSheet, SelectField } from "../../components/business/Picker";
+import { Text } from "@sparkr/ui/components/ui/text";
+import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "FillProfile">;
 

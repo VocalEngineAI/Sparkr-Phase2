@@ -14,10 +14,10 @@ import {
   Screen,
   Section,
   Text,
-} from "../../../components/business/kit";
-import Field from "../../../components/business/Field";
-import { cn } from "../../../lib/utils";
-import { useToast } from "../../../components/business/Toast";
+} from "@sparkr/ui/components/kit";
+import Field from "@sparkr/ui/components/Field";
+import { cn } from "@sparkr/ui/lib/utils";
+import { useToast } from "@sparkr/ui/components/Toast";
 import type { MoreScreenProps } from "../../../navigation/businessTypes";
 
 // Feature 9: paid One-Tab add-on. Setup form in the app → admin approves within 5 business

@@ -1,7 +1,7 @@
 import React from "react";
-import { Button, type ButtonProps } from "../ui/button";
-import { Text } from "../ui/text";
-import { cn } from "../../lib/utils";
+import { Button, type ButtonProps } from "@sparkr/ui/components/ui/button";
+import { Text } from "@sparkr/ui/components/ui/text";
+import { cn } from "@sparkr/ui/lib/utils";
 
 // The app's main call to action: full-width blue pill with a white bold label.
 export default function PrimaryButton({ label, className, ...props }: ButtonProps & { label: string }) {

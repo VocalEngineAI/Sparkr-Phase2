@@ -13,7 +13,7 @@ import {
   type CustomerCoinEntry,
   type CustomerSegment,
 } from "@sparkr/shared";
-import type { CardColor, CardFields } from "../components/business/MembershipCard";
+import type { CardColor, CardFields } from "@sparkr/ui/components/MembershipCard";
 
 // Mock in-memory store for the Customers tab, seeded from @sparkr/shared, so the screens agree
 // with each other: the member list (imports land in it, a member's record can be corrected),

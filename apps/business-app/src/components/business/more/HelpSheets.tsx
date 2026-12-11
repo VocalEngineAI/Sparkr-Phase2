@@ -3,11 +3,11 @@ import { Image, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockCampaigns, mockHiredInfluencers, type GuideArticle } from "@sparkr/shared";
-import { BottomSheet } from "../BottomSheet";
-import Field from "../Field";
-import { Button, LinkButton, Text } from "../kit";
-import { PickerSheet, SelectField } from "../Picker";
-import { useToast } from "../Toast";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import Field from "@sparkr/ui/components/Field";
+import { Button, LinkButton, Text } from "@sparkr/ui/components/kit";
+import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
+import { useToast } from "@sparkr/ui/components/Toast";
 import { pickMedia } from "../../../lib/media";
 
 // Help & Support's sheets: a reader for the user-guide articles, and the two forms that go

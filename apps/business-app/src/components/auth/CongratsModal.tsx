@@ -10,7 +10,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, shadows } from "@sparkr/ui";
-import { Text } from "../ui/text";
+import { Text } from "@sparkr/ui/components/ui/text";
 
 // "Congratulations!" card over a dimmed screen: blue badge with blue / peach / coral
 // confetti, message, a dotted spinner, then `onDone` fires after `delayMs`.

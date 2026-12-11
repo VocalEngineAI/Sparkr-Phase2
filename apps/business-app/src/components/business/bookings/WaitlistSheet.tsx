@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
-import { BottomSheet } from "../BottomSheet";
-import Field from "../Field";
-import { Button, Text } from "../kit";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import Field from "@sparkr/ui/components/Field";
+import { Button, Text } from "@sparkr/ui/components/kit";
 
 // Walk-ins waiting outside get the next table that opens up, whichever one it is — so
 // unlike a reservation there's no table to assign up front, just a name and party size.

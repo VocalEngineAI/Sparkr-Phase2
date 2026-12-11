@@ -25,11 +25,11 @@ import {
   tileTone,
   type IconName,
   type Tone,
-} from "../../../components/business/kit";
-import { CoinPill } from "../../../components/business/Coin";
-import Field from "../../../components/business/Field";
-import { PickerSheet, SelectField } from "../../../components/business/Picker";
-import { useToast } from "../../../components/business/Toast";
+} from "@sparkr/ui/components/kit";
+import { CoinPill } from "@sparkr/ui/components/Coin";
+import Field from "@sparkr/ui/components/Field";
+import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
+import { useToast } from "@sparkr/ui/components/Toast";
 import {
   checkRows,
   detectColumns,
@@ -43,12 +43,12 @@ import {
   type ImportField,
   type RowEdits,
 } from "../../../lib/csvImport";
-import { BottomSheet } from "../../../components/business/BottomSheet";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { downloadCsv } from "../../../lib/exportFile";
-import { cn } from "../../../lib/utils";
+import { cn } from "@sparkr/ui/lib/utils";
 import { useCustomers } from "../../../context/CustomersContext";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
-import type { HelpItem } from "../../../components/business/Help";
+import type { HelpItem } from "@sparkr/ui/components/Help";
 
 // Feature 11: CSV from any rewards tool → match its columns → check every row → optional free
 // welcome message (SMS or email, one channel per customer, first send free up to the cap).

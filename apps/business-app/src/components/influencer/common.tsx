@@ -1,10 +1,10 @@
 import React from "react";
 import { View } from "react-native";
-import { Icon } from "../../components/business/icons";
+import { Icon } from "@sparkr/ui/components/icons";
 import { colors } from "@sparkr/ui";
 import { PLATFORM_DELIVERABLES, type CreatorCampaign, type CreatorCategory, type CreatorProfile, type CreatorStage, type GeoPoint } from "@sparkr/shared";
-import { Badge, Button, IconTile, money, OptionCard, PlatformRow, Text, type IconName, type Tone } from "../business/kit";
-import { formatMinutes } from "../business/DateTimeSheets";
+import { Badge, Button, IconTile, money, OptionCard, PlatformRow, Text, type IconName, type Tone } from "@sparkr/ui/components/kit";
+import { formatMinutes } from "@sparkr/ui/components/DateTimeSheets";
 
 // Building blocks for the influencer screens, on top of the business kit so both roles share
 // one visual language: campaign cards, the pipeline stages, eligibility and date helpers.

@@ -15,14 +15,14 @@ import {
   Text,
   useHeaderButton,
   money,
-} from "../../../components/business/kit";
+} from "@sparkr/ui/components/kit";
 import { MediaFrame, REEL_ASPECT } from "../../../components/business/marketing/MediaFrame";
 import { postGradient } from "../../../components/business/marketing/PostCard";
 import { PostComposerSheet } from "../../../components/business/marketing/PostComposerSheet";
 import { PostViewer } from "../../../components/business/marketing/PostViewer";
 import { ReelViewer } from "../../../components/business/marketing/ReelViewer";
-import { PickerSheet } from "../../../components/business/Picker";
-import { useToast } from "../../../components/business/Toast";
+import { PickerSheet } from "@sparkr/ui/components/Picker";
+import { useToast } from "@sparkr/ui/components/Toast";
 import { samplePhoto, sampleReel } from "../../../lib/sampleMedia";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 import { useMarketing } from "../../../context/MarketingContext";

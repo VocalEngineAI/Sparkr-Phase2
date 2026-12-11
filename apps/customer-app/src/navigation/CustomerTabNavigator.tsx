@@ -1,0 +1,143 @@
+import React from "react";
+import { View } from "react-native";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
+import { colors, shadows } from "@sparkr/ui";
+import { Icon, type IconName } from "@sparkr/ui/components/icons";
+import { CustomerProvider } from "../context/CustomerContext";
+import { pushTransition, tabTransition } from "./transitions";
+import type { AppStackParamList, DetailParamList, TabParamList } from "./types";
+import DiscoverScreen from "../screens/discover/DiscoverScreen";
+import SearchScreen from "../screens/discover/SearchScreen";
+import DealsScreen from "../screens/discover/DealsScreen";
+import LeaderboardScreen from "../screens/discover/LeaderboardScreen";
+import NotificationsScreen from "../screens/discover/NotificationsScreen";
+import PlaceScreen from "../screens/place/PlaceScreen";
+import MemoriesScreen from "../screens/place/MemoriesScreen";
+import MapScreen from "../screens/map/MapScreen";
+import EventsScreen from "../screens/events/EventsScreen";
+import EventScreen from "../screens/events/EventScreen";
+import TicketScreen from "../screens/events/TicketScreen";
+import TicketsScreen from "../screens/events/TicketsScreen";
+import WalletScreen from "../screens/wallet/WalletScreen";
+import MembershipScreen from "../screens/wallet/MembershipScreen";
+import VoucherScreen from "../screens/wallet/VoucherScreen";
+import GiftCardScreen from "../screens/wallet/GiftCardScreen";
+import MeScreen from "../screens/me/MeScreen";
+import BookingsScreen from "../screens/me/BookingsScreen";
+import BookingScreen from "../screens/me/BookingScreen";
+import SavedScreen from "../screens/me/SavedScreen";
+import MyMemoriesScreen from "../screens/me/MyMemoriesScreen";
+import AccountScreen from "../screens/me/AccountScreen";
+import SettingsScreen from "../screens/me/SettingsScreen";
+import HelpScreen from "../screens/me/HelpScreen";
+import TermsScreen from "../screens/me/TermsScreen";
+
+// Customer tabs: Discover · Map · Events · Wallet · Me, in the business app's shell (floating
+// white tab bar, blue native headers, hub screens with their own band).
+
+export const stackOptions: NativeStackNavigationOptions = {
+  headerShadowVisible: false,
+  headerTintColor: colors.onPrimary,
+  headerTitleStyle: { fontFamily: "DMSans_700Bold", fontSize: 17, color: colors.onPrimary },
+  headerBackButtonDisplayMode: "minimal",
+  headerStyle: { backgroundColor: colors.primaryDeep },
+  contentStyle: { backgroundColor: colors.background },
+  ...pushTransition,
+};
+
+const hub = { headerShown: false } as const;
+
+/** The detail screens every tab can open, with their header titles. */
+const DETAIL: { [K in keyof DetailParamList]: { component: React.ComponentType<any>; title: string } } = {
+  Place: { component: PlaceScreen, title: "" },
+  Memories: { component: MemoriesScreen, title: "Memories" },
+  Event: { component: EventScreen, title: "Event" },
+  Ticket: { component: TicketScreen, title: "Ticket" },
+  Tickets: { component: TicketsScreen, title: "My Tickets" },
+  Membership: { component: MembershipScreen, title: "Membership" },
+  Voucher: { component: VoucherScreen, title: "Voucher" },
+  GiftCard: { component: GiftCardScreen, title: "Gift Card" },
+  Booking: { component: BookingScreen, title: "Booking" },
+  Bookings: { component: BookingsScreen, title: "My Bookings" },
+  Search: { component: SearchScreen, title: "Search" },
+  Deals: { component: DealsScreen, title: "Happy Hours & Deals" },
+  Leaderboard: { component: LeaderboardScreen, title: "Top Visited" },
+  Notifications: { component: NotificationsScreen, title: "Notifications" },
+  Saved: { component: SavedScreen, title: "Saved & Following" },
+  MyMemories: { component: MyMemoriesScreen, title: "My Memories" },
+  Account: { component: AccountScreen, title: "Account" },
+  Settings: { component: SettingsScreen, title: "Settings" },
+  Help: { component: HelpScreen, title: "Help & Support" },
+  Terms: { component: TermsScreen, title: "Terms & Conditions" },
+};
+
+const Stack = createNativeStackNavigator<AppStackParamList>();
+
+function detailScreens() {
+  return (Object.keys(DETAIL) as (keyof DetailParamList)[]).map((name) => (
+    <Stack.Screen key={name} name={name} component={DETAIL[name].component} options={{ title: DETAIL[name].title }} />
+  ));
+}
+
+function makeStack(hubName: "DiscoverHub" | "MapHub" | "EventsHub" | "WalletHub" | "MeHub", component: React.ComponentType<any>) {
+  return function TabStack() {
+    return (
+      <Stack.Navigator screenOptions={stackOptions}>
+        <Stack.Screen name={hubName} component={component} options={hub} />
+        {detailScreens()}
+      </Stack.Navigator>
+    );
+  };
+}
+
+const DiscoverStack = makeStack("DiscoverHub", DiscoverScreen);
+const MapStack = makeStack("MapHub", MapScreen);
+const EventsStack = makeStack("EventsHub", EventsScreen);
+const WalletStack = makeStack("WalletHub", WalletScreen);
+const MeStack = makeStack("MeHub", MeScreen);
+
+const ICONS: Record<keyof TabParamList, [IconName, IconName, string]> = {
+  Discover: ["compass", "compass-outline", "Discover"],
+  Map: ["map", "map-outline", "Map"],
+  Events: ["ticket", "ticket-outline", "Events"],
+  Wallet: ["wallet", "wallet-outline", "Wallet"],
+  Me: ["person-circle", "person-circle-outline", "Me"],
+};
+
+function TabIcon({ icon, focused }: { icon: IconName; focused: boolean }) {
+  return (
+    <View style={{ width: 48, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: focused ? colors.primaryTint : "transparent" }}>
+      <Icon name={icon} size={22} color={focused ? colors.primaryDeep : colors.textMuted} />
+    </View>
+  );
+}
+
+const Tab = createBottomTabNavigator<TabParamList>();
+
+export default function CustomerTabNavigator() {
+  return (
+    <CustomerProvider>
+      <Tab.Navigator
+        screenOptions={({ route }) => ({
+          headerShown: false,
+          tabBarShowLabel: false,
+          tabBarActiveTintColor: colors.primaryDeep,
+          tabBarInactiveTintColor: colors.textMuted,
+          tabBarAccessibilityLabel: ICONS[route.name][2],
+          tabBarStyle: { backgroundColor: colors.surface, borderTopWidth: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, ...shadows.bar },
+          tabBarItemStyle: { paddingVertical: 4 },
+          sceneStyle: { backgroundColor: colors.background },
+          ...tabTransition,
+          tabBarIcon: ({ focused }) => <TabIcon icon={focused ? ICONS[route.name][0] : ICONS[route.name][1]} focused={focused} />,
+        })}
+      >
+        <Tab.Screen name="Discover" component={DiscoverStack} />
+        <Tab.Screen name="Map" component={MapStack} />
+        <Tab.Screen name="Events" component={EventsStack} />
+        <Tab.Screen name="Wallet" component={WalletStack} />
+        <Tab.Screen name="Me" component={MeStack} />
+      </Tab.Navigator>
+    </CustomerProvider>
+  );
+}

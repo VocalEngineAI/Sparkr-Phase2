@@ -3,15 +3,15 @@ import { ScrollView, View } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { ScheduledSocialPost, SocialAccount, SocialPlatform } from "@sparkr/shared";
-import { BottomSheet } from "../BottomSheet";
-import Field from "../Field";
-import { Button, PlatformIcon, platformLabel, Segmented, Text } from "../kit";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import Field from "@sparkr/ui/components/Field";
+import { Button, PlatformIcon, platformLabel, Segmented, Text } from "@sparkr/ui/components/kit";
 import { G, GButton, GText } from "../google";
 import { pickMedia } from "../../../lib/media";
 import { MEDIA_LIBRARY, type LibraryMedia } from "../../../lib/sampleMedia";
 import { MediaThumb } from "./MediaThumb";
-import { DatePickerSheet, formatMinutes, isoDate, TimePickerSheet } from "../DateTimeSheets";
-import { SelectField } from "../Picker";
+import { DatePickerSheet, formatMinutes, isoDate, TimePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
+import { SelectField } from "@sparkr/ui/components/Picker";
 import { bestTimes, dateAt, dayLabel, minutesOf, offsetOf } from "./plannerDates";
 
 // Social media management: write once, then post now or schedule to the platforms you tick

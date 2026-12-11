@@ -1,7 +1,7 @@
 import React from "react";
 import type { TextStyle } from "react-native";
 import type { Deal } from "@sparkr/shared";
-import { Text } from "../../ui/text";
+import { Text } from "@sparkr/ui/components/ui/text";
 import { dealPhase, formatCountdown, useNow } from "../../../lib/dealTime";
 
 /**

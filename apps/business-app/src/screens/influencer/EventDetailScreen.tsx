@@ -1,11 +1,11 @@
 import React, { useLayoutEffect } from "react";
 import { Share, View } from "react-native";
-import { Icon, type IconName } from "../../components/business/icons";
+import { Icon, type IconName } from "@sparkr/ui/components/icons";
 import { colors, shadows } from "@sparkr/ui";
-import { Badge, Button, Card, EmptyState, IconTile, money, ProgressBar, Screen, Section, StatGrid, Text } from "../../components/business/kit";
-import { useToast } from "../../components/business/Toast";
+import { Badge, Button, Card, EmptyState, IconTile, money, ProgressBar, Screen, Section, StatGrid, Text } from "@sparkr/ui/components/kit";
+import { useToast } from "@sparkr/ui/components/Toast";
 import { useInfluencer } from "../../context/InfluencerContext";
-import type { HelpItem } from "../../components/business/Help";
+import type { HelpItem } from "@sparkr/ui/components/Help";
 import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes";
 import { Cover, DateTile, EVENT_STATUS, eventDate } from "./EventsScreen";
 

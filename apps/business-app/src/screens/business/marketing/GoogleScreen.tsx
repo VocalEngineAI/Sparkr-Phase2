@@ -16,7 +16,7 @@ import {
 } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
 import { GoogleLogo } from "../../../components/GoogleLogo";
-import { Button, compact, HeaderBand, OVERSCROLL, Page } from "../../../components/business/kit";
+import { Button, compact, HeaderBand, OVERSCROLL, Page } from "@sparkr/ui/components/kit";
 import {
   G,
   GAnimatedBar,
@@ -40,8 +40,8 @@ import {
 } from "../../../components/business/google";
 import { ReviewCard, type Reply } from "../../../components/business/googleReviews";
 import { ConnectCard, LocationsSheet, PostComposerSheet, ToneSheet, type PostDraft } from "../../../components/business/googleSheets";
-import { PickerSheet } from "../../../components/business/Picker";
-import { useToast } from "../../../components/business/Toast";
+import { PickerSheet } from "@sparkr/ui/components/Picker";
+import { useToast } from "@sparkr/ui/components/Toast";
 import { draftReply, TONES } from "../../../lib/googleDrafts";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 

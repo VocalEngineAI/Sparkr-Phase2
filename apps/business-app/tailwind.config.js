@@ -2,7 +2,7 @@ const { colors, radii } = require("@sparkr/ui/theme");
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: ["./App.tsx", "./src/**/*.{js,jsx,ts,tsx}"],
+  content: ["./App.tsx", "./src/**/*.{js,jsx,ts,tsx}", "../../packages/ui/components/**/*.{js,jsx,ts,tsx}"],
   presets: [require("nativewind/preset")],
   theme: {
     extend: {

@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from "react";
 import { Alert, View } from "react-native";
 import { mockDeals, type Deal, type DealKind, type DealStatus } from "@sparkr/shared";
-import { Button, EmptyState, money, Screen, Segmented, StatGrid, Text, useHeaderButton, type IconName } from "../../../components/business/kit";
-import { PickerSheet } from "../../../components/business/Picker";
-import { useToast } from "../../../components/business/Toast";
+import { Button, EmptyState, money, Screen, Segmented, StatGrid, Text, useHeaderButton, type IconName } from "@sparkr/ui/components/kit";
+import { PickerSheet } from "@sparkr/ui/components/Picker";
+import { useToast } from "@sparkr/ui/components/Toast";
 import { DealTicket } from "../../../components/business/deals/DealTicket";
 import { DealEditorSheet, DealTypeSheet } from "../../../components/business/deals/NewDealFlow";
 import { dailySeries, sumSeries } from "../../../components/business/deals/common";

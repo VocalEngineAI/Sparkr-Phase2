@@ -3,10 +3,10 @@ import { Animated, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import type { Voucher } from "@sparkr/shared";
 import { colors, radii, shadows } from "@sparkr/ui";
-import { BottomSheet } from "../BottomSheet";
-import { TextClassContext } from "../../ui/text";
-import { Button, mix, money, Text, TILE_TONES, toneColors } from "../kit";
-import type { HelpItem } from "../Help";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import { TextClassContext } from "@sparkr/ui/components/ui/text";
+import { Button, mix, money, Text, TILE_TONES, toneColors } from "@sparkr/ui/components/kit";
+import type { HelpItem } from "@sparkr/ui/components/Help";
 
 // A voucher drawn as a two-sided coupon ticket. The front shows only what matters at a
 // glance: the value, what the customer pays (or "free") and the name. Tapping flips it

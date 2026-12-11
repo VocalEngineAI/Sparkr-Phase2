@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { Badge, Button, EmptyState, IconCircle, ListCard, ListRow, Note, Screen, Section, Text, useHeaderButton } from "../../../components/business/kit";
-import { useToast } from "../../../components/business/Toast";
+import { Badge, Button, EmptyState, IconCircle, ListCard, ListRow, Note, Screen, Section, Text, useHeaderButton } from "@sparkr/ui/components/kit";
+import { useToast } from "@sparkr/ui/components/Toast";
 import { SegmentSheet } from "../../../components/business/customers/SegmentSheet";
 import { useCustomers } from "../../../context/CustomersContext";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";

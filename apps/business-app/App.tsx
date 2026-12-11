@@ -10,11 +10,11 @@ import {
   useFonts,
 } from "@expo-google-fonts/dm-sans";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { AuthProvider } from "./src/context/AuthContext";
+import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import { SplashDoneContext } from "./src/context/SplashContext";
 import RootNavigator from "./src/navigation/RootNavigator";
 import AnimatedSplash from "./src/components/splash/AnimatedSplash";
-import { ToastProvider } from "./src/components/business/Toast";
+import { ToastProvider } from "@sparkr/ui/components/Toast";
 
 // Keep the native splash up until AnimatedSplash has drawn its identical first frame,
 // then hide it instantly (no fade) so the hand-off is invisible.
@@ -39,13 +39,19 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <ToastProvider>
+        <SignedInToasts>
           <SplashDoneContext.Provider value={splashDone}>
             {fontsLoaded ? <RootNavigator /> : null}
           </SplashDoneContext.Provider>
-        </ToastProvider>
+        </SignedInToasts>
         {splashGone ? null : <AnimatedSplash onFinishing={() => setSplashDone(true)} onFinish={() => setSplashGone(true)} />}
       </AuthProvider>
     </SafeAreaProvider>
   );
+}
+
+// Toasts sit above the tab bar once signed in (the auth screens have none).
+function SignedInToasts({ children }: { children: React.ReactNode }) {
+  const { role } = useAuth();
+  return <ToastProvider aboveTabBar={!!role}>{children}</ToastProvider>;
 }

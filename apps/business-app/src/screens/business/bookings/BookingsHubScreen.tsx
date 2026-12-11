@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { View } from "react-native";
-import { FeatureCard, HubStats, Screen } from "../../../components/business/kit";
-import { PickerSheet } from "../../../components/business/Picker";
+import { FeatureCard, HubStats, Screen } from "@sparkr/ui/components/kit";
+import { PickerSheet } from "@sparkr/ui/components/Picker";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 import { useBookings } from "../../../context/BookingsContext";
 import { countdown, eventPhase } from "../../../components/business/events/common";

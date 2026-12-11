@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import { colors } from "@sparkr/ui";
-import { Avatar, Button, Card, EmptyState, HubStats, Icon, ListCard, ListRow, Screen, Text, tileTone } from "../../components/business/kit";
-import { Input } from "../../components/ui/input";
+import { Avatar, Button, Card, EmptyState, HubStats, Icon, ListCard, ListRow, Screen, Text, tileTone } from "@sparkr/ui/components/kit";
+import { Input } from "@sparkr/ui/components/ui/input";
 import { stageMeta } from "../../components/influencer/common";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { InboxScreenProps } from "../../navigation/influencerTypes";

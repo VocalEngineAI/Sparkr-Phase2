@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import type { BusinessEvent } from "@sparkr/shared";
-import { BottomSheet } from "../BottomSheet";
-import Field from "../Field";
-import { Button, money, Text } from "../kit";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import Field from "@sparkr/ui/components/Field";
+import { Button, money, Text } from "@sparkr/ui/components/kit";
 import { SPARKR_TICKET_FEE } from "./common";
 
 // Open a published event to influencers (slide 50): the business sets the commission it pays

@@ -3,11 +3,11 @@ import { Alert, Image, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors } from "@sparkr/ui";
 import { mockBusiness } from "@sparkr/shared";
-import { Button, LinkButton, ListCard, Screen, Section, SwitchRow, Text } from "../../../components/business/kit";
-import MembershipCard, { CARD_COLORS, type CardColor, type CardFields } from "../../../components/business/MembershipCard";
+import { Button, LinkButton, ListCard, Screen, Section, SwitchRow, Text } from "@sparkr/ui/components/kit";
+import MembershipCard, { CARD_COLORS, type CardColor, type CardFields } from "@sparkr/ui/components/MembershipCard";
 import { pickMedia } from "../../../lib/media";
 import { memberQrValue } from "../../../lib/memberQr";
-import { useToast } from "../../../components/business/Toast";
+import { useToast } from "@sparkr/ui/components/Toast";
 import { useCustomers } from "../../../context/CustomersContext";
 
 // Feature 12: the business-branded virtual card (logo, a colour; name, birthday, coin

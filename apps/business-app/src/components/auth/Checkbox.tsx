@@ -2,8 +2,8 @@ import React from "react";
 import { Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import { Text } from "../ui/text";
-import { cn } from "../../lib/utils";
+import { Text } from "@sparkr/ui/components/ui/text";
+import { cn } from "@sparkr/ui/lib/utils";
 
 type Props = { checked: boolean; onChange: (next: boolean) => void; label: string };
 
