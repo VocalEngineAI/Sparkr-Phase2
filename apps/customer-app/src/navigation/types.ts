@@ -20,6 +20,9 @@ export type DetailParamList = {
   Bookings: undefined;
   Search: { category?: BusinessCategory; focus?: boolean } | undefined;
   Deals: undefined;
+  /** The full-screen map of every business, opened from Discover's "Near you". */
+  /** `radius` / `deals` / `placeId`: the filters and open pin carried over from Discover's map. */
+  Map: { radius?: "any" | "5" | "10" | "25"; deals?: "live" | "week"; placeId?: string } | undefined;
   Leaderboard: undefined;
   Notifications: undefined;
   Saved: undefined;
@@ -32,7 +35,7 @@ export type DetailParamList = {
 
 export type AppStackParamList = DetailParamList & {
   DiscoverHub: undefined;
-  MapHub: undefined;
+  ReelsHub: undefined;
   EventsHub: { tab?: "browse" | "tickets" } | undefined;
   WalletHub: { tab?: "cards" | "vouchers" | "gifts" } | undefined;
   MeHub: undefined;
@@ -40,7 +43,7 @@ export type AppStackParamList = DetailParamList & {
 
 export type TabParamList = {
   Discover: NavigatorScreenParams<AppStackParamList>;
-  Map: NavigatorScreenParams<AppStackParamList>;
+  Reels: NavigatorScreenParams<AppStackParamList>;
   Events: NavigatorScreenParams<AppStackParamList>;
   Wallet: NavigatorScreenParams<AppStackParamList>;
   Me: NavigatorScreenParams<AppStackParamList>;

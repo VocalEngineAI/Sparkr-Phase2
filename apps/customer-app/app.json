@@ -41,7 +41,8 @@
           "photosPermission": "Sparkr uses your photos when you add a memory to a business's wall.",
           "cameraPermission": "Sparkr uses the camera when you snap a memory at a business."
         }
-      ]
+      ],
+      "expo-video"
     ]
   }
 }

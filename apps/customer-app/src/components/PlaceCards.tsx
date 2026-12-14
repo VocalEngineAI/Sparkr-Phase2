@@ -2,7 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import type { Place } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
-import { Badge, Button, Icon, IconTile, OptionCard, Text, toneColors } from "@sparkr/ui/components/kit";
+import { Badge, Button, Icon, OptionCard, Text, toneColors } from "@sparkr/ui/components/kit";
 import { CoinPill } from "@sparkr/ui/components/Coin";
 import { cn } from "@sparkr/ui/lib/utils";
 import { Photo, ScrimPhoto } from "./Photo";
@@ -83,20 +83,5 @@ export function PlaceTile({ place, onPress, width = 220, height = 150, badge }: 
         </ScrimPhoto>
       </Button>
     </View>
-  );
-}
-
-/** Round category shortcut for the Discover screen. */
-export function CategoryTile({ category, onPress }: { category: Place["category"]; onPress: () => void }) {
-  const c = CATEGORY[category];
-  return (
-    <OptionCard column pad="py-3.5 px-2" className="flex-1 items-center" onPress={onPress} accessibilityLabel={c.plural}>
-      <View className="items-center">
-        <IconTile icon={c.icon} tone={c.tone} size={44} />
-        <Text className="text-xs font-semibold mt-2" numberOfLines={1}>
-          {c.plural}
-        </Text>
-      </View>
-    </OptionCard>
   );
 }

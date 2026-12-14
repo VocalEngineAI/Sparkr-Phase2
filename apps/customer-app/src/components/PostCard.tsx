@@ -9,7 +9,8 @@ import { PlaceMark } from "./PlaceCards";
 import { placeLink } from "../lib/places";
 import { useCustomer } from "../context/CustomerContext";
 
-// A business post in the feed (Feature 8): the business, the photo, the caption, like / save /
+// A business post (Feature 8) as a card, in Reels → Posts, on a business page and in Saved:
+// the business, the photo (a reel's cover, marked with a play badge), the caption, like / save /
 // share (a Sparkr link, so whoever opens it signs up first) and, when the post links one, the
 // voucher it sells. No comments: Sparkr has none.
 
@@ -33,7 +34,15 @@ export function PostCard({ post, onOpenPlace, onOpenVoucher }: { post: PlacePost
         </View>
         {post.sponsored ? <Badge label="Sponsored" tone="accent" /> : null}
       </Button>
-      <Photo uri={post.image} style={{ width: "100%", aspectRatio: 1 }} />
+      <View>
+        <Photo uri={post.image} style={{ width: "100%", aspectRatio: 1 }} />
+        {post.kind === "video" ? (
+          // A reel shows its cover here; it plays in the Reels tab.
+          <View pointerEvents="none" className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/40 items-center justify-center">
+            <Icon name="play" size={18} color={colors.white} />
+          </View>
+        ) : null}
+      </View>
       <View className="px-4 pt-3">
         <Text className="text-sm leading-5">{post.caption}</Text>
       </View>
