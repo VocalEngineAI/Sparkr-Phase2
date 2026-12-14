@@ -138,7 +138,7 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
           <View className="flex-row flex-wrap gap-2 mt-3">
             {c.stage ? <Badge label={stageMeta(c.stage).label} tone={stageMeta(c.stage).tone} icon={stageMeta(c.stage).icon} /> : null}
             {c.featured ? <Badge label="Featured" tone="accent" icon="star" /> : null}
-            <Badge label={`${c.slotsLeft} of ${c.slotsTotal} slots left`} />
+            <Badge label={`${c.slotsLeft} of ${c.slotsTotal} slots left`} tone={c.slotsLeft <= 2 ? "warning" : "accent"} icon="flash" />
           </View>
         </Card>
       }
@@ -497,7 +497,11 @@ function NextStep({
           <View className="flex-1">
             <Text className="font-bold text-base">You qualify for this campaign</Text>
             <Text className="text-[13px] text-textMuted mt-0.5 leading-[18px]">
-              {c.slotsLeft} of {c.slotsTotal} slots left · {c.business} reviews applications and replies in Inbox.
+              <Text className={cn("text-[13px] font-extrabold", c.slotsLeft <= 2 ? "text-coral" : "text-primaryDeep")}>
+                {c.slotsLeft} of {c.slotsTotal} slots left
+              </Text>
+              {" · "}
+              {c.business} reviews applications and replies in Inbox.
             </Text>
           </View>
         </View>

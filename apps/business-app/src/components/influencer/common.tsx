@@ -187,9 +187,13 @@ export function CampaignCard({
           <Text className="text-base font-bold leading-[22px]" numberOfLines={2}>
             {c.title}
           </Text>
-          <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
-            {c.slotsLeft} {c.slotsLeft === 1 ? "slot" : "slots"} left
-          </Text>
+          <View className="mt-1.5">
+            <Badge
+              label={`${c.slotsLeft} ${c.slotsLeft === 1 ? "slot" : "slots"} left`}
+              tone={c.slotsLeft <= 2 ? "warning" : "accent"}
+              icon="flash"
+            />
+          </View>
         </View>
         {onToggleSave ? (
           <Button
