@@ -298,31 +298,27 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
 
       <Section id="post" title="What you'll post" subtitle={postSummary}>
         <View>
-          {c.platforms.map((p, i) => {
-            const handle = ctx.profile.accounts.find((a) => a.platform === p)?.handle;
-            return (
-              <View key={p} className={cn("flex-row items-start py-3.5", i < c.platforms.length - 1 && "border-b border-border")}>
-                <View className="w-[42px] h-[42px] items-center justify-center">
-                  <PlatformIcon platform={p} size={22} />
-                </View>
-                <View className="flex-1 ml-3">
-                  <View className="flex-row items-baseline gap-2">
-                    <Text className="text-[15px] font-bold">{platformLabel(p)}</Text>
-                    {handle ? <Text className="text-xs text-textMuted">{handle}</Text> : null}
-                  </View>
-                  <View className="flex-row flex-wrap gap-1.5 mt-2">
-                    {DELIVERABLE_ITEMS[p].map((d) => (
-                      // White on the cream page with a hairline, so each piece reads as its own item.
-                      <View key={d.label} className="flex-row items-center gap-1.5 rounded-full bg-surface border border-border pl-2.5 pr-3 py-1.5">
-                        <Icon name={d.icon} size={16} color={colors.primaryDeep} />
-                        <Text className="text-xs font-semibold">{d.label}</Text>
+          {c.platforms.map((p, i) => (
+            <View key={p} className={cn("flex-row items-center py-2", i < c.platforms.length - 1 && "border-b border-border")}>
+              <View className="w-[42px] h-[42px] items-center justify-center">
+                <PlatformIcon platform={p} size={22} />
+              </View>
+              <View className="flex-1 ml-3 flex-row items-center justify-between">
+                <Text className="text-[15px] font-bold">{platformLabel(p)}</Text>
+                <View className="flex-row flex-wrap items-center">
+                  {DELIVERABLE_ITEMS[p].map((d, j) => (
+                    <View key={d.label} className="flex-row items-center">
+                      {j > 0 ? <Text className="text-[13px] text-primaryDeep mx-1.5">·</Text> : null}
+                      <View className="flex-row items-center gap-1">
+                        <Icon name={d.icon} size={14} color={colors.primaryDeep} />
+                        <Text className="text-[13px] text-primaryDeep font-semibold">{d.label}</Text>
                       </View>
-                    ))}
-                  </View>
+                    </View>
+                  ))}
                 </View>
               </View>
-            );
-          })}
+            </View>
+          ))}
         </View>
         <Note>Post on your own accounts. Due 10 days after your visit.</Note>
       </Section>
