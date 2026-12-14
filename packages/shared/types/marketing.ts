@@ -61,6 +61,19 @@ export type HiredInfluencer = {
   name: string;
 };
 
+export type InfluencerMessage = { id: string; from: "me" | "influencer"; text: string; at: string };
+
+/** Chat with a hired influencer, one thread per hire — the business-side counterpart to the
+ * influencer app's own Inbox. */
+export type InfluencerThread = {
+  id: string;
+  handle: string;
+  name: string;
+  campaignTitle: string;
+  messages: InfluencerMessage[];
+  unread: number;
+};
+
 // --- Feature 2: Analytics & ROI ---------------------------------------------
 
 export type InfluencerPerformance = {

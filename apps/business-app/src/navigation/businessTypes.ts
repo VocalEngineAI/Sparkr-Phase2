@@ -17,6 +17,8 @@ export type MarketingStackParamList = {
   Deals: undefined;
   MemberPromotions: undefined;
   Posts: undefined;
+  InfluencerInbox: undefined;
+  InfluencerChat: { threadId: string };
 };
 
 export type CustomersStackParamList = {

@@ -9,8 +9,8 @@ import AuthNavigator from "./AuthNavigator";
 import BusinessTabNavigator from "./BusinessTabNavigator";
 import InfluencerTabNavigator from "./InfluencerTabNavigator";
 import { switchTransition } from "./transitions";
-import { Button } from "../components/ui/button";
-import { Text } from "../components/ui/text";
+import { Button } from "@sparkr/ui/components/ui/button";
+import { Text } from "@sparkr/ui/components/ui/text";
 
 // TEMP (testing only): skip sign-in entirely, pick a role and drop straight into its tabs.
 // Remove this and restore `<Root.Screen name="Auth" component={AuthNavigator} />` below.

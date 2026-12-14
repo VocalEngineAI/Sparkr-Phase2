@@ -268,7 +268,7 @@ function QuickActions({ navigation }: { navigation: Nav }) {
   const items: { label: string; icon: IconName; open: (n: Nav) => void }[] = [
     { label: "Campaign", icon: "megaphone", open: go.campaigns },
     { label: "Deal", icon: "pricetag", open: go.deals },
-    { label: "SMS", icon: "chatbubble-ellipses", open: go.sms },
+    { label: "Promo", icon: "chatbubble-ellipses", open: go.sms },
     { label: "Scan QR", icon: "qr-code", open: go.scan },
     { label: "Bookings", icon: "restaurant", open: go.reservations },
     { label: "Events", icon: "ticket", open: go.events },

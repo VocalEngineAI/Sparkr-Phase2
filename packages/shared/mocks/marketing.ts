@@ -12,6 +12,7 @@ import type {
   HiredInfluencer,
   InfluencerPerformance,
   InfluencerProfile,
+  InfluencerThread,
   OfferPerformance,
   PerformanceHighlight,
   ScheduledSocialPost,
@@ -223,6 +224,64 @@ export const mockHiredInfluencers: HiredInfluencer[] = [
   { id: "hi_3", campaignTitle: "Omakase Night", handle: "@eats.with.lina", name: "Lina Park" },
   { id: "hi_4", campaignTitle: "Omakase Night", handle: "@nycbites", name: "Marco Reyes" },
   { id: "hi_5", campaignTitle: "Summer Sake Patio", handle: "@nycbites", name: "Marco Reyes" },
+];
+
+/** One thread per hired influencer, newest message last. */
+export const mockInfluencerThreads: InfluencerThread[] = [
+  {
+    id: "th_1",
+    handle: "@sushiwithsam",
+    name: "Sam Nakamura",
+    campaignTitle: "Winter Roll Launch",
+    unread: 0,
+    messages: [
+      { id: "m1", from: "me", text: "Welcome aboard, Sam! Your code is SAM10. Followers get a free spicy tuna hand roll with it.", at: "Nov 28" },
+      { id: "m2", from: "influencer", text: "Thank you! Booked Thursday Dec 10 at 6:30 for two.", at: "Nov 28" },
+      { id: "m3", from: "me", text: "Perfect. Ask for the counter, Chef Tang will walk you through the winter rolls.", at: "Today · 9:12 AM" },
+    ],
+  },
+  {
+    id: "th_2",
+    handle: "@ramenandrolls",
+    name: "Priya Desai",
+    campaignTitle: "Winter Roll Launch",
+    unread: 1,
+    messages: [
+      { id: "m1", from: "influencer", text: "Hi! Excited for this one — can I bring a guest for the visit?", at: "Dec 1" },
+      { id: "m2", from: "me", text: "Of course, up to 2 including you. Tue–Fri, 5–7 PM works best.", at: "Dec 1" },
+      { id: "m3", from: "influencer", text: "Perfect, booking Thursday at 6.", at: "Today · 11:40 AM" },
+    ],
+  },
+  {
+    id: "th_3",
+    handle: "@eats.with.lina",
+    name: "Lina Park",
+    campaignTitle: "Omakase Night",
+    unread: 1,
+    messages: [
+      { id: "m1", from: "me", text: "Hi Lina, so glad to have you on Omakase Night! Saturdays 6–9 PM for the counter.", at: "Nov 25" },
+      { id: "m2", from: "influencer", text: "Full review is up — 12-course omakase in Chinatown, code LINA for members.", at: "Today · 8:05 AM" },
+    ],
+  },
+  {
+    id: "th_4",
+    handle: "@nycbites",
+    name: "Marco Reyes",
+    campaignTitle: "Omakase Night",
+    unread: 0,
+    messages: [
+      { id: "m1", from: "influencer", text: "Locked in Sunday 7 PM for the tasting, bringing a +1.", at: "Nov 30" },
+      { id: "m2", from: "me", text: "Great, we'll have a seat ready at the counter.", at: "Nov 30" },
+    ],
+  },
+  {
+    id: "th_5",
+    handle: "@nycbites",
+    name: "Marco Reyes",
+    campaignTitle: "Summer Sake Patio",
+    unread: 0,
+    messages: [{ id: "m1", from: "me", text: "Thanks for a great summer, Marco — your post wrapped the campaign perfectly.", at: "Aug 29" }],
+  },
 ];
 
 export const mockInfluencerPerformance: InfluencerPerformance[] = [

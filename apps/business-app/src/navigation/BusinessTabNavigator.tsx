@@ -25,6 +25,8 @@ import MessagingScreen from "../screens/business/marketing/MessagingScreen";
 import VouchersScreen from "../screens/business/marketing/VouchersScreen";
 import DealsScreen from "../screens/business/marketing/DealsScreen";
 import PostsScreen from "../screens/business/marketing/PostsScreen";
+import InfluencerInboxScreen from "../screens/business/marketing/InfluencerInboxScreen";
+import InfluencerChatScreen from "../screens/business/marketing/InfluencerChatScreen";
 
 import CustomersHubScreen from "../screens/business/customers/CustomersHubScreen";
 import CustomerDatabaseScreen from "../screens/business/customers/CustomerDatabaseScreen";
@@ -87,11 +89,13 @@ function MarketingStack() {
         <Marketing.Screen name="Analytics" component={AnalyticsScreen} options={{ title: "Analytics & ROI" }} />
         <Marketing.Screen name="Google" component={GoogleScreen} options={{ title: "Google Management" }} />
         <Marketing.Screen name="Social" component={SocialScreen} options={{ title: "Social Media" }} />
-        <Marketing.Screen name="Messaging" component={MessagingScreen} options={{ title: "SMS & Segments" }} />
+        <Marketing.Screen name="Messaging" component={MessagingScreen} options={{ title: "Promotional Messages & Segments" }} />
         <Marketing.Screen name="Vouchers" component={VouchersScreen} options={{ title: "Vouchers & Gift Cards" }} />
         <Marketing.Screen name="Deals" component={DealsScreen} options={{ title: "Happy Hours & Deals" }} />
         <Marketing.Screen name="MemberPromotions" component={MemberPromotionsScreen} options={{ title: "Member Promotions" }} />
         <Marketing.Screen name="Posts" component={PostsScreen} options={{ title: "Business Posts" }} />
+        <Marketing.Screen name="InfluencerInbox" component={InfluencerInboxScreen} options={{ title: "Influencer Inbox" }} />
+        <Marketing.Screen name="InfluencerChat" component={InfluencerChatScreen} options={{ title: "Chat" }} />
       </Marketing.Navigator>
     </MarketingProvider>
   );

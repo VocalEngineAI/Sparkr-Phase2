@@ -9,7 +9,7 @@ import type { MarketingScreenProps, MarketingStackParamList } from "../../../nav
 
 // Marketing: everything related to attracting and engaging customers (Features 1–8).
 const FEATURES: {
-  route: Exclude<keyof MarketingStackParamList, "MarketingHub">;
+  route: Exclude<keyof MarketingStackParamList, "MarketingHub" | "InfluencerChat">;
   icon: IconName;
   title: string;
   description: string;
@@ -19,6 +19,12 @@ const FEATURES: {
     icon: "megaphone",
     title: "Influencer Campaigns",
     description: "Create campaigns, review applications, hire influencers and track posts.",
+  },
+  {
+    route: "InfluencerInbox",
+    icon: "chatbubble-ellipses",
+    title: "Influencer Inbox",
+    description: "Message influencers you've hired about their visit and posts.",
   },
   {
     route: "Analytics",
@@ -41,8 +47,8 @@ const FEATURES: {
   {
     route: "Messaging",
     icon: "chatbubbles",
-    title: "SMS",
-    description: "Message everyone or chosen segments by SMS or picture message, with AI copy.",
+    title: "Promotional Messages",
+    description: "Message everyone or chosen segments by text or picture message, with AI copy.",
   },
   {
     route: "Vouchers",
@@ -81,7 +87,7 @@ export default function MarketingHubScreen({ navigation }: MarketingScreenProps<
   const stats = [
     { label: "Live\nnow", value: String(live), icon: "megaphone" as IconName, tone: "primary" as const },
     { label: "Posts\nto review", value: String(mockPostReviews.length), icon: "images" as IconName, tone: "warning" as const },
-    { label: "SMS\ncredits", value: mockSmsCredits.sms.toLocaleString("en-US"), icon: "chatbubble" as IconName, tone: "accent" as const },
+    { label: "Promo\ncredits", value: mockSmsCredits.sms.toLocaleString("en-US"), icon: "chatbubble" as IconName, tone: "accent" as const },
   ];
   return (
     <Screen

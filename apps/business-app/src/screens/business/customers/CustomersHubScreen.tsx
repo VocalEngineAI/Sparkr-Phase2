@@ -26,7 +26,7 @@ export default function CustomersHubScreen({ navigation }: CustomersScreenProps<
 
   const stats = [
     { label: "Members", value: memberCount.toLocaleString("en-US"), icon: "people" as IconName, tone: "primary" as const },
-    { label: "SMS\nopt-in", value: `${optInPct}%`, icon: "chatbubble" as IconName, tone: "accent" as const },
+    { label: "Promo\nopt-in", value: `${optInPct}%`, icon: "chatbubble" as IconName, tone: "accent" as const },
     { label: "Coins\nheld", value: coinsOutstanding.toLocaleString("en-US"), icon: "cash" as IconName, tone: "warning" as const },
   ];
 
