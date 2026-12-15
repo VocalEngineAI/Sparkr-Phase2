@@ -47,6 +47,7 @@ export default function BookingScreen() {
 
   return (
     <Screen
+      overlap={false}
       hero={
         <Card>
           <View className="flex-row items-start justify-between">

@@ -49,23 +49,26 @@ export default function AccountScreen() {
   };
 
   return (
-    <Screen>
-      <View className="items-center">
-        <Avatar name={name || "?"} uri={photoUri} size={96} tone="accent" />
-        <Button
-          variant="secondary"
-          size="sm"
-          className="mt-3"
-          onPress={async () => {
-            const uri = await pickPhoto({ square: true });
-            if (uri) setPhotoUri(uri);
-          }}
-        >
-          <Icon name="camera-outline" size={16} color={colors.primaryDeep} />
-          <Text>{photoUri ? "Change photo" : "Add photo"}</Text>
-        </Button>
-      </View>
-
+    <Screen
+      overlap={false}
+      hero={
+        <View className="items-center">
+          <Avatar name={name || "?"} uri={photoUri} size={96} tone="accent" ring />
+          <Button
+            variant="secondary"
+            size="sm"
+            className="mt-3"
+            onPress={async () => {
+              const uri = await pickPhoto({ square: true });
+              if (uri) setPhotoUri(uri);
+            }}
+          >
+            <Icon name="camera-outline" size={16} color={colors.primaryDeep} />
+            <Text>{photoUri ? "Change photo" : "Add photo"}</Text>
+          </Button>
+        </View>
+      }
+    >
       <Section title="Your details">
         <View className="gap-5">
           <Field label="Full name" value={name} onChangeText={setName} autoCapitalize="words" error={tried ? errors.name : undefined} />

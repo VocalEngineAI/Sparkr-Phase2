@@ -1,8 +1,9 @@
 import React, { useLayoutEffect, useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
-import type { PlaceDeal, PlaceVoucher, SocialPlatform } from "@sparkr/shared";
+import type { PlacePost, PlaceDeal, PlaceVoucher, SocialPlatform } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import MapPreview from "@sparkr/ui/components/map/MapPreview";
+import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { PickerSheet } from "@sparkr/ui/components/Picker";
 import {
   ActionCircle,
@@ -32,7 +33,7 @@ import { DealCard, DealSheet } from "../../components/DealCards";
 import { EventRow } from "../../components/EventCards";
 import { MemoryGrid, useAddMemory } from "../../components/Memories";
 import { Photo } from "../../components/Photo";
-import { placeLine } from "../../components/PlaceCards";
+import { placeLine, PlaceMark } from "../../components/PlaceCards";
 import { PostCard } from "../../components/PostCard";
 import { GiftCardSheet, JoinSheet, ReserveSheet, VoucherSheet, WaitlistSheet } from "../../components/Sheets";
 import { useCustomer } from "../../context/CustomerContext";
@@ -57,11 +58,11 @@ export default function PlaceScreen() {
   const member = c.membershipOf(placeId);
   const following = c.isFollowing(placeId);
   const checkedIn = c.checkedInToday(placeId);
-  const counts = c.checkInsOf(placeId);
   const open = openState(place);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [deal, setDeal] = useState<PlaceDeal | null>(null);
   const [voucher, setVoucher] = useState<PlaceVoucher | null>(null);
+  const [post, setPost] = useState<PlacePost | null>(null);
   const memory = useAddMemory(placeId);
 
   useLayoutEffect(() => nav.setOptions({ title: place.name }), [nav, place.name]);
@@ -103,41 +104,38 @@ export default function PlaceScreen() {
       <Screen
         jumpLinks={links}
         hero={
+          // Compact, like the business app's own profile card: a shallow cover, the mark
+          // overlapping its bottom edge, name and a single meta line — no stat box.
           <Card className="p-0 overflow-hidden">
-            <View style={{ height: 170 }}>
+            <View style={{ height: 110 }}>
               <Photo uri={place.cover} fill icon={CATEGORY[place.category].icon} />
               <View className="absolute top-3 left-3 flex-row gap-2">
                 <Badge label={CATEGORY[place.category].label} tone={CATEGORY[place.category].tone} icon={CATEGORY[place.category].icon} />
                 {place.sponsored ? <Badge label="Featured" tone="accent" icon="star" /> : null}
               </View>
             </View>
-            <View className="p-4">
-              <Text className="text-xl font-extrabold">{place.name}</Text>
-              <Text className="text-[13px] text-textMuted mt-0.5">{placeLine(place)}</Text>
+            <View className="px-4 pb-4">
+              <View className="flex-row items-end -mt-7">
+                <View className="w-16 h-16 rounded-full bg-surface items-center justify-center" style={{ borderWidth: 3, borderColor: colors.surface }}>
+                  <PlaceMark place={place} size={56} />
+                </View>
+              </View>
+              <Text className="text-xl font-extrabold mt-2">{place.name}</Text>
+              <Text className="text-[13px] text-textMuted mt-0.5" numberOfLines={1}>
+                {placeLine(place)} · {place.neighborhood}
+              </Text>
               <View className="flex-row items-center gap-1.5 mt-1.5">
                 <View className={cn("w-1.5 h-1.5 rounded-full", open.open ? "bg-green" : "bg-coral")} />
                 <Text className={cn("text-xs font-semibold", open.open ? "text-green" : "text-textMuted")}>{open.label}</Text>
-                <Text className="text-xs text-textMuted"> · {place.neighborhood}</Text>
+                <Text className="text-xs text-textMuted"> · {compact(c.followersOf(placeId))} followers</Text>
               </View>
-              <View className="flex-row mt-4 rounded-2xl bg-muted py-3">
-                {[
-                  [compact(c.followersOf(placeId)), "followers"],
-                  [compact(counts.all), "check-ins"],
-                  [String(memories.length), "memories"],
-                ].map(([v, l], i) => (
-                  <View key={l} className={cn("flex-1 items-center", i > 0 && "border-l border-border")}>
-                    <Text className="font-extrabold text-base">{v}</Text>
-                    <Text className="text-[11px] text-textMuted">{l}</Text>
-                  </View>
-                ))}
-              </View>
-              <View className="flex-row gap-2.5 mt-4">
-                <Button className="flex-1" variant={following ? "secondary" : "default"} onPress={toggleFollow} accessibilityState={{ selected: following }}>
-                  <Icon name={following ? "checkmark" : "add"} size={17} color={following ? colors.primaryDeep : colors.white} />
+              <View className="flex-row gap-2.5 mt-3">
+                <Button className="flex-1" size="sm" variant={following ? "secondary" : "default"} onPress={toggleFollow} accessibilityState={{ selected: following }}>
+                  <Icon name={following ? "checkmark" : "add"} size={16} color={following ? colors.primaryDeep : colors.white} />
                   <Text>{following ? "Following" : "Follow"}</Text>
                 </Button>
-                <Button className="flex-1" variant="outline" onPress={checkIn} disabled={checkedIn}>
-                  <Icon name={checkedIn ? "checkmark-circle" : "location-outline"} size={17} color={colors.primaryDeep} />
+                <Button className="flex-1" size="sm" variant="outline" onPress={checkIn} disabled={checkedIn}>
+                  <Icon name={checkedIn ? "checkmark-circle" : "location-outline"} size={16} color={colors.primaryDeep} />
                   <Text>{checkedIn ? "Checked in" : "Check in"}</Text>
                 </Button>
               </View>
@@ -288,10 +286,29 @@ export default function PlaceScreen() {
         ) : null}
 
         {posts.length ? (
-          <Section title="Posts">
-            <View className="gap-4">
+          <Section title="Posts" count={posts.length}>
+            <View className="flex-row flex-wrap" style={{ marginHorizontal: -4 }}>
               {posts.map((p) => (
-                <PostCard key={p.id} post={p} onOpenPlace={() => {}} onOpenVoucher={(id) => setVoucher(c.vouchersOnSale.find((v) => v.id === id) ?? null)} />
+                <View key={p.id} style={{ width: "33.333%", padding: 4 }}>
+                  <Button
+                    variant="ghost"
+                    className="h-auto p-0 rounded-2xl overflow-hidden active:bg-transparent active:opacity-80"
+                    style={{ aspectRatio: 1 }}
+                    onPress={() => setPost(p)}
+                    accessibilityLabel={p.caption}
+                  >
+                    <Photo uri={p.image} fill />
+                    {p.kind === "video" ? (
+                      <View pointerEvents="none" className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/40 items-center justify-center">
+                        <Icon name="play" size={12} color={colors.white} />
+                      </View>
+                    ) : null}
+                    <View pointerEvents="none" className="absolute left-1.5 bottom-1.5 flex-row items-center gap-1">
+                      <Icon name="heart" size={12} color={colors.white} />
+                      <Text className="text-[10px] font-bold text-white">{compact(p.likes)}</Text>
+                    </View>
+                  </Button>
+                </View>
               ))}
             </View>
           </Section>
@@ -374,6 +391,18 @@ export default function PlaceScreen() {
       />
       <DealSheet deal={deal} onClose={() => setDeal(null)} onOpenPlace={deal?.membersOnly && !member ? () => setSheet("join") : undefined} />
       <VoucherSheet voucher={voucher} onClose={() => setVoucher(null)} onBought={(id) => nav.navigate("Voucher", { voucherId: id })} />
+      <BottomSheet visible={!!post} onClose={() => setPost(null)} title="Post">
+        {post ? (
+          <PostCard
+            post={post}
+            onOpenPlace={() => {}}
+            onOpenVoucher={(id) => {
+              setPost(null);
+              setVoucher(c.vouchersOnSale.find((v) => v.id === id) ?? null);
+            }}
+          />
+        ) : null}
+      </BottomSheet>
       {memory.sheet}
     </>
   );

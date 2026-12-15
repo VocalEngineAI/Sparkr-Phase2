@@ -2,8 +2,9 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import type { BusinessCategory, PlaceDeal } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
-import { Card, Chips, EmptyState, Icon, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { Button, Card, EmptyState, Icon, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import { Input } from "@sparkr/ui/components/ui/input";
+import { PickerSheet } from "@sparkr/ui/components/Picker";
 import { DealCard, DealSheet } from "../../components/DealCards";
 import { EventRow } from "../../components/EventCards";
 import { PlaceRow } from "../../components/PlaceCards";
@@ -26,6 +27,8 @@ export default function SearchScreen() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>(params?.category ?? "all");
   const [deal, setDeal] = useState<PlaceDeal | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const nFilters = filter === "all" ? 0 : 1;
 
   const q = query.trim().toLowerCase();
   const inFilter = (category: BusinessCategory) => filter === "all" || category === filter;
@@ -40,8 +43,8 @@ export default function SearchScreen() {
     <>
       <Screen
         hero={
-          <Card className="p-3">
-            <View>
+          <Card className="flex-row items-center gap-3 p-3">
+            <View className="flex-1">
               <Input
                 value={query}
                 onChangeText={setQuery}
@@ -55,18 +58,19 @@ export default function SearchScreen() {
                 <Icon name="search" size={18} color={colors.textMuted} />
               </View>
             </View>
+            <View>
+              <Button variant={nFilters ? "default" : "secondary"} size="icon" className="rounded-full w-12 h-12" onPress={() => setFiltersOpen(true)} accessibilityLabel={`Filters${nFilters ? `, ${nFilters} on` : ""}`}>
+                <Icon name="options-outline" size={20} color={nFilters ? colors.onPrimary : colors.primaryDeep} />
+              </Button>
+              {nFilters ? (
+                <View pointerEvents="none" className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-coral items-center justify-center border-2 border-surface">
+                  <Text className="text-[10px] font-bold text-white">{nFilters}</Text>
+                </View>
+              ) : null}
+            </View>
           </Card>
         }
       >
-        <Chips
-          options={[
-            ["all", "All"],
-            ...(["restaurant", "nail_salon", "spa"] as const).map((c) => [c, CATEGORY[c].plural] as const),
-          ]}
-          value={filter}
-          onChange={setFilter}
-        />
-
         {nothing ? (
           <EmptyState icon="search-outline" title="No matches" detail={`Nothing on Sparkr matches "${query.trim()}" yet.`} />
         ) : null}
@@ -98,6 +102,20 @@ export default function SearchScreen() {
         {!q ? <Text className="text-xs text-textMuted text-center">Every Sparkr business, including ones you haven't joined.</Text> : null}
       </Screen>
       <DealSheet deal={deal} onClose={() => setDeal(null)} onOpenPlace={(id) => nav.navigate("Place", { placeId: id })} />
+      <PickerSheet
+        visible={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        title="Category"
+        options={[
+          { key: "all", label: "All" },
+          ...(["restaurant", "nail_salon", "spa"] as const).map((c) => ({ key: c, label: CATEGORY[c].plural })),
+        ]}
+        value={filter}
+        onSelect={(k) => {
+          setFilter(k as Filter);
+          setFiltersOpen(false);
+        }}
+      />
     </>
   );
 }

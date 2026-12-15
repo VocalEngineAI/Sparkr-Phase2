@@ -16,12 +16,11 @@ export default function MeScreen() {
   const nav = useAppNavigation();
   const { signOut } = useAuth();
   const c = useCustomer();
-  const upcomingBookings = c.bookings.filter((b) => b.status === "upcoming").length + c.waitlist.length;
   const upcomingTickets = c.tickets.filter((t) => t.status === "valid" && daysUntil(c.eventOf(t.eventId)?.date ?? "1970-01-01") >= 0).length;
   const visits = Object.values(c.myCheckIns).reduce((n, v) => n + v, 0);
 
   const items: { route: Route; icon: IconName; title: string; description: string; meta?: string }[] = [
-    { route: "Bookings", icon: "calendar", title: "Bookings", description: "Tables, appointments and waitlist spots.", meta: upcomingBookings ? `${upcomingBookings} upcoming` : undefined },
+    { route: "Bookings", icon: "calendar", title: "Bookings", description: "Tables, appointments and waitlist spots." },
     { route: "Tickets", icon: "ticket", title: "My Tickets", description: "Event tickets with their QR codes.", meta: upcomingTickets ? `${upcomingTickets} upcoming` : undefined },
     { route: "Saved", icon: "bookmark", title: "Saved", description: "Deals and posts you've kept for later." },
     { route: "MyMemories", icon: "images", title: "My Memories", description: "Photos you've added to Memories walls." },

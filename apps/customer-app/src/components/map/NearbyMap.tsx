@@ -106,7 +106,6 @@ export function NearbyMap() {
         .sort((a, b) => distanceMi(a) - distanceMi(b)),
     [places, deals, radius, dealFilter, area]
   );
-  const liveCount = visible.filter((p) => deals.some((d) => d.placeId === p.id && d.liveNow)).length;
   const openPlace = open ? visible.find((p) => p.id === open) : undefined;
   const lit = open ?? focus;
 
@@ -184,16 +183,12 @@ export function NearbyMap() {
               <PlacePinCard place={openPlace} compact onClose={() => setOpen(null)} />
             </View>
           ) : (
-            <View className="absolute left-3 right-3 bottom-3 flex-row items-center justify-between" pointerEvents="box-none">
+            <View className="absolute left-3 right-3 bottom-3 flex-row items-center" pointerEvents="box-none">
               <Button variant="secondary" size="sm" className="h-9 px-3 rounded-full bg-surface active:bg-muted" style={shadows.card} onPress={() => setPicking(true)} accessibilityLabel={`Distance: ${RADII.find(([k]) => k === radius)![1]}. Change`}>
                 <Icon name="locate-outline" size={15} color={colors.primaryDeep} />
                 <Text className="text-[13px] font-semibold text-text">{RADII.find(([k]) => k === radius)![1]}</Text>
                 <Icon name="chevron-down" size={14} color={colors.textMuted} />
               </Button>
-              <View className="rounded-full bg-surface px-3 h-9 flex-row items-center gap-1.5" style={shadows.card} pointerEvents="none">
-                {liveCount ? <View className="w-2 h-2 rounded-full bg-green" /> : null}
-                <Text className="text-[12px] font-semibold">{liveCount ? `${liveCount} with deals on now` : "Tap a pin"}</Text>
-              </View>
             </View>
           )}
         </View>

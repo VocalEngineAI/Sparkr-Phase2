@@ -30,6 +30,7 @@ export default function TicketScreen() {
 
   return (
     <Screen
+      overlap={false}
       hero={
         <View>
           <ScrollView

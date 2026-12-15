@@ -33,21 +33,20 @@ export default function SettingsScreen() {
 
       <Section title="Notifications">
         <View>
-          <SwitchRow icon="flash-outline" title="Deals from businesses I follow" value={notify.deals} onValueChange={set("deals")} />
-          <SwitchRow icon="logo-bitcoin" title="Coins earned and expiring" value={notify.coins} onValueChange={set("coins")} />
-          <SwitchRow icon="ticket-outline" title="Events and tickets" value={notify.events} onValueChange={set("events")} />
-          <SwitchRow icon="calendar-outline" title="Booking reminders" value={notify.bookings} onValueChange={set("bookings")} />
-          <SwitchRow icon="megaphone-outline" title="Offers by text and email" value={notify.marketing} onValueChange={set("marketing")} last />
+          <SwitchRow title="Deals from businesses I follow" value={notify.deals} onValueChange={set("deals")} />
+          <SwitchRow title="Coins earned and expiring" value={notify.coins} onValueChange={set("coins")} />
+          <SwitchRow title="Events and tickets" value={notify.events} onValueChange={set("events")} />
+          <SwitchRow title="Booking reminders" value={notify.bookings} onValueChange={set("bookings")} />
+          <SwitchRow title="Offers by text and email" value={notify.marketing} onValueChange={set("marketing")} last />
         </View>
       </Section>
 
       <Section title="Privacy">
-        <SwitchRow icon="navigate-outline" title="Use my location for nearby places" value={notify.location} onValueChange={set("location")} last />
+        <SwitchRow title="Use my location for nearby places" value={notify.location} onValueChange={set("location")} last />
       </Section>
 
       <Section title="Account">
         <ListRow
-          icon="trash-outline"
           title="Delete account"
           destructive
           chevron={false}

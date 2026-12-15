@@ -236,7 +236,7 @@ export default function ReelsScreen() {
   return (
     <>
       {mode === "posts" ? (
-        <Screen hub bandContent={toggle}>
+        <Screen hub bandContent={toggle} overlap={false}>
           {photos.length ? (
             <View className="gap-4">
               {photos.map((p) => (

@@ -34,9 +34,22 @@ export function TicketRow({ t, onPress, last }: { t: OwnedTicket; onPress: () =>
   );
 }
 
-export function TicketList({ onOpen }: { onOpen: (ticketId: string) => void }) {
+export function TicketList({
+  onOpen,
+  tab: tabProp,
+  onTabChange,
+  hideSegmented,
+}: {
+  onOpen: (ticketId: string) => void;
+  /** Controlled tab, when the page shows the toggle itself (e.g. up in the band). */
+  tab?: "upcoming" | "past";
+  onTabChange?: (t: "upcoming" | "past") => void;
+  hideSegmented?: boolean;
+}) {
   const { tickets, eventOf } = useCustomer();
-  const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
+  const [tabState, setTabState] = useState<"upcoming" | "past">("upcoming");
+  const tab = tabProp ?? tabState;
+  const setTab = onTabChange ?? setTabState;
   const isPast = (t: OwnedTicket) => {
     const e = eventOf(t.eventId);
     return !e || daysUntil(e.date) < 0 || t.status === "used";
@@ -46,14 +59,16 @@ export function TicketList({ onOpen }: { onOpen: (ticketId: string) => void }) {
     .sort((a, b) => (eventOf(a.eventId)?.date ?? "").localeCompare(eventOf(b.eventId)?.date ?? "") * (tab === "past" ? -1 : 1));
   return (
     <>
-      <Segmented
-        options={[
-          ["upcoming", "Upcoming"],
-          ["past", "Past"],
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
+      {hideSegmented ? null : (
+        <Segmented
+          options={[
+            ["upcoming", "Upcoming"],
+            ["past", "Past"],
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      )}
       {list.length ? (
         <Section title={tab === "upcoming" ? "Coming up" : "Been there"} count={list.length}>
           {list.map((t, i) => (
