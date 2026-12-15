@@ -41,7 +41,7 @@ export default function GiftCardScreen() {
   );
 
   return (
-    <Screen hero={hero}>
+    <Screen overlap={false} hero={hero}>
       {received ? (
         claimed ? (
           <QrBlock value={g.code} label="Show at the counter" caption={`Spend at ${place.name}`} />

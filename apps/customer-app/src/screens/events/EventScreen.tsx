@@ -35,6 +35,7 @@ export default function EventScreen() {
   return (
     <>
       <Screen
+        overlap={false}
         hero={
           <Card className="p-0 overflow-hidden">
             <View style={{ height: 190 }}>

@@ -42,6 +42,7 @@ export default function SearchScreen() {
   return (
     <>
       <Screen
+        overlap={false}
         hero={
           <Card className="flex-row items-center gap-3 p-3">
             <View className="flex-1">
