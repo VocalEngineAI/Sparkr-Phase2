@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { Alert, Image, ScrollView, Switch, View, type ImageSourcePropType } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
-import { mockBranches, mockBusiness, mockOpeningHours, mockSocialAccounts, type OpeningHours } from "@sparkr/shared";
+import { mockBranches, mockBusiness, mockOpeningHours, mockSocialAccounts, type OpeningHours, type SpecialDay } from "@sparkr/shared";
 import {
   Avatar,
   Badge,
@@ -80,8 +80,6 @@ const TODAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday",
 
 type Photo = { id: string; source: ImageSourcePropType };
 
-/** A date that overrides the weekly hours: a holiday closure or a one-off late night. */
-type SpecialDay = { id: string; date: string; label: string; closed: boolean; open?: string; close?: string };
 /** Each branch carries its own address and hours; the main one is what the profile leads with. */
 type Location = { id: string; name: string; address: string; isMain: boolean; hours: OpeningHours[]; special: SpecialDay[] };
 type SpecialDraft = Omit<SpecialDay, "id"> & { id?: string };
@@ -92,12 +90,7 @@ const initialLocations: Location[] = mockBranches.map((b) => ({
   address: b.address,
   isMain: !!b.isMain,
   hours: mockOpeningHours,
-  special: b.isMain
-    ? [
-        { id: "sp_1", date: "2026-12-24", label: "Christmas Eve", closed: false, open: "5:00 PM", close: "9:00 PM" },
-        { id: "sp_2", date: "2026-12-25", label: "Christmas Day", closed: true },
-      ]
-    : [],
+  special: b.special ?? [],
 }));
 const emptySpecial = (): SpecialDraft => ({ date: isoDate(new Date()), label: "", closed: true, open: "5:00 PM", close: "10:00 PM" });
 type Info = { name: string; category: string; phone: string; email: string; website: string; description: string };

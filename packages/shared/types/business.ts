@@ -35,6 +35,8 @@ export type Branch = {
   name: string;
   address: string;
   isMain?: boolean;
+  /** Holiday closures and one-off hours that override the weekly schedule on that date. */
+  special?: SpecialDay[];
 };
 
 export type OpeningHours = {
@@ -43,3 +45,19 @@ export type OpeningHours = {
   close?: string;
   closed?: boolean;
 };
+
+/** A date that overrides a branch's weekly hours: a holiday closure or a one-off late night. */
+export type SpecialDay = {
+  id: string;
+  /** ISO date, e.g. "2026-12-24". */
+  date: string;
+  label: string;
+  closed: boolean;
+  open?: string;
+  close?: string;
+};
+
+/** An itemized menu entry. The business's own editor (`MENU_LABEL`) uploads photo pages
+ *  instead; this structured form is what the customer app's menu section reads. */
+export type MenuItem = { name: string; price: number; description?: string; tag?: string };
+export type MenuSection = { title: string; items: MenuItem[] };

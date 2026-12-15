@@ -3,12 +3,9 @@
 // tickets, memories). Business-side records (with sales and analytics) live in the other
 // type files; these are the public, customer-facing shapes.
 
-import type { BusinessCategory, OpeningHours } from "./business";
+import type { BusinessCategory, MenuSection, OpeningHours, SpecialDay } from "./business";
 import type { DealKind, SocialPlatform } from "./marketing";
 import type { GeoPoint } from "./influencer";
-
-export type MenuItem = { name: string; price: number; description?: string; tag?: string };
-export type MenuSection = { title: string; items: MenuItem[] };
 
 /** A Sparkr business's public profile (Feature 18). */
 export type Place = {
@@ -28,6 +25,8 @@ export type Place = {
   email: string;
   website: string;
   hours: OpeningHours[];
+  /** Holiday closures and one-off hours that override the weekly schedule on that date. */
+  specialHours?: SpecialDay[];
   /** Profile handles, linked out to each platform. */
   socials: Partial<Record<SocialPlatform, string>>;
   /** Cover photo, then the gallery. */
@@ -95,8 +94,10 @@ export type PlaceVoucher = {
   price?: number;
   value: number;
   validity: string;
-  /** Days it stays valid after purchase. */
-  validDays: number;
+  /** Days it stays valid after purchase, when the voucher is duration-based. */
+  validDays?: number;
+  /** Fixed expiry date (ISO), when the voucher expires on a calendar date instead. */
+  validUntil?: string;
   conditions?: string;
 };
 

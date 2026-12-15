@@ -269,7 +269,7 @@ export function ReserveSheet({ placeId, visible, onClose, onBooked }: { placeId:
         }}
         onPay={() => {
           if (!time) return;
-          const id = reserve({ placeId, date, time, party, request: request.trim() || undefined, deposit: deposit || undefined, special: special || undefined });
+          const id = reserve({ placeId, date, time, party, request: request.trim() || undefined, deposit: deposit + specialFee || undefined, special: special || undefined });
           onClose();
           toast.success("Booking confirmed", `${dayLabel(date)} at ${clock(time)}`);
           onBooked(id);

@@ -196,7 +196,12 @@ export type Voucher = {
   sold: number;
   redeemed: number;
   revenue: number;
+  /** Display text, e.g. "Valid 90 days from purchase" or "Valid until Mar 31". */
   validity: string;
+  /** Days the voucher stays valid for, when `validity` is duration-based. */
+  validDays?: number;
+  /** Fixed expiry date (ISO), when `validity` is a calendar date instead of a duration. */
+  validUntil?: string;
   conditions?: string;
   status: "active" | "paused";
 };

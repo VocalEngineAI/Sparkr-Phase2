@@ -663,6 +663,7 @@ export const mockVouchers: Voucher[] = [
     redeemed: 11,
     revenue: 1900,
     validity: "Valid 90 days from purchase",
+    validDays: 90,
     conditions: "Dinner only · not on Omakase Night",
     status: "active",
   },
@@ -676,6 +677,7 @@ export const mockVouchers: Voucher[] = [
     redeemed: 2,
     revenue: 1260,
     validity: "Valid until Mar 31",
+    validUntil: "2027-03-31",
     status: "active",
   },
   {
@@ -687,6 +689,7 @@ export const mockVouchers: Voucher[] = [
     redeemed: 97,
     revenue: 0,
     validity: "Weekdays · valid 30 days",
+    validDays: 30,
     status: "paused",
   },
 ];

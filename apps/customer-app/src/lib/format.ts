@@ -72,7 +72,12 @@ export function todayShort() {
 
 /** "Feb 26, 2027": the day `days` from today, for validity lines. */
 export function longDateFromNow(days: number) {
-  const d = parseDay(addDays(todayIso(), days));
+  return longDate(addDays(todayIso(), days));
+}
+
+/** "Feb 26, 2027" */
+export function longDate(iso: string) {
+  const d = parseDay(iso);
   return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
 }
 

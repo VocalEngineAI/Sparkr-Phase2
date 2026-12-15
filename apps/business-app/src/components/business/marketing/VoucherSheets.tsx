@@ -109,6 +109,7 @@ export function VoucherEditorSheet({
       redeemed: initial?.redeemed ?? 0,
       revenue: initial?.revenue ?? 0,
       validity: `Valid ${VALIDITY.find((v) => v[0] === validity)![1]} from ${kind === "paid" ? "purchase" : "claim"}`,
+      validDays: Number(validity),
       conditions: cond || undefined,
       status: initial?.status ?? "active",
     });

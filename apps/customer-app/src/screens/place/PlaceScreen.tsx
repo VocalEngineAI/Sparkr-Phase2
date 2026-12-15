@@ -77,6 +77,7 @@ export default function PlaceScreen() {
   const myBooking = c.bookings.filter((b) => b.placeId === placeId && b.status === "upcoming").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
   const bookable = place.reservations || place.waitlist;
   const restaurant = place.category === "restaurant";
+  const upcomingSpecial = (place.specialHours ?? []).filter((d) => daysUntil(d.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
 
   const links: JumpLink[] = [
     ...(deals.length ? [{ key: "deals", label: "Deals", icon: "flash-outline" as const }] : []),
@@ -352,6 +353,19 @@ export default function PlaceScreen() {
               );
             })}
           </View>
+          {upcomingSpecial.length ? (
+            <View className="mt-4 gap-1.5">
+              <Text className="text-xs font-semibold text-textMuted">COMING UP</Text>
+              {upcomingSpecial.map((d) => (
+                <View key={d.id} className="flex-row items-center gap-1.5">
+                  <Icon name="sparkles" size={13} color={colors.gold} />
+                  <Text className="text-sm">
+                    {d.label ? `${d.label} · ${relDay(d.date)}` : relDay(d.date)} · {d.closed ? "Closed" : `${d.open} – ${d.close}`}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
           <View className="mt-4">
             <ListRow icon="call-outline" title={place.phone} subtitle="Call" onPress={() => void callPlace(place)} />
             <ListRow icon="mail-outline" title={place.email} subtitle="Email" onPress={() => void emailPlace(place)} />

@@ -1,8 +1,11 @@
 import React from "react";
+import { Alert } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import type { IconName } from "@sparkr/ui/components/icons";
-import { InfluencerProvider } from "../context/InfluencerContext";
+import { Button, EmptyState, Screen, Text } from "@sparkr/ui/components/kit";
+import { useAuth } from "../context/AuthContext";
+import { InfluencerProvider, useInfluencer } from "../context/InfluencerContext";
 import HomeScreen from "../screens/influencer/HomeScreen";
 import DiscoverScreen from "../screens/influencer/DiscoverScreen";
 import CampaignDetailScreen from "../screens/influencer/CampaignDetailScreen";
@@ -87,9 +90,40 @@ const ICONS: Record<keyof InfluencerTabParamList, [IconName, IconName]> = {
 
 const Tab = createBottomTabNavigator<InfluencerTabParamList>();
 
-export default function InfluencerTabNavigator() {
+const APPROVAL_COPY = {
+  pending: { title: "Your profile is in review", detail: "Sparkr's admin checks every creator profile before it can be used. This usually takes a day or two." },
+  rejected: { title: "Changes needed", detail: "Sparkr's admin asked for changes to your profile before you can continue. Check your email for details." },
+} as const;
+
+/** Feature 20: admin reviews and approves every creator profile before the app can be used —
+ *  blocks the tabs until `profile.approval` is "approved". */
+function InfluencerGate({ children }: { children: React.ReactNode }) {
+  const { signOut } = useAuth();
+  const { profile } = useInfluencer();
+  if (profile.approval === "approved") return <>{children}</>;
+  const copy = APPROVAL_COPY[profile.approval];
   return (
-    <InfluencerProvider>
+    <Screen title="Profile Status" hub>
+      <EmptyState
+        icon="hourglass-outline"
+        title={copy.title}
+        detail={copy.detail}
+        action={
+          <Button
+            variant="outline"
+            onPress={() => Alert.alert("Log out?", undefined, [{ text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: signOut }])}
+          >
+            <Text>Log out</Text>
+          </Button>
+        }
+      />
+    </Screen>
+  );
+}
+
+function InfluencerTabs() {
+  return (
+    <InfluencerGate>
       <Tab.Navigator
         screenOptions={({ route }) => ({
           ...tabBarOptions,
@@ -105,6 +139,14 @@ export default function InfluencerTabNavigator() {
         <Tab.Screen name="Inbox" component={InboxStack} />
         <Tab.Screen name="More" component={MoreStack} />
       </Tab.Navigator>
+    </InfluencerGate>
+  );
+}
+
+export default function InfluencerTabNavigator() {
+  return (
+    <InfluencerProvider>
+      <InfluencerTabs />
     </InfluencerProvider>
   );
 }

@@ -12,7 +12,6 @@ import type {
   GiftCard,
   Membership,
   Memory,
-  MenuSection,
   OpeningHours,
   OwnedTicket,
   OwnedVoucher,
@@ -23,7 +22,7 @@ import type {
   PlacePost,
   PlaceVoucher,
 } from "../types";
-import { mockBusiness, mockOpeningHours } from "./business";
+import { mockBranches, mockBusiness, mockMenu, mockOpeningHours } from "./business";
 import { mockBusinessPosts, mockDeals, mockGiftCards, mockVouchers } from "./marketing";
 import { mockEventInfluencers, mockEvents, mockPromoCodes, mockReservationSettings, mockTickets } from "./bookings";
 import { mockCustomerCoinHistory, mockCustomers, mockMemberPromotions, mockCoinSettings } from "./customers";
@@ -39,33 +38,6 @@ const hours = (open: string, close: string, closedOn?: string): OpeningHours[] =
   ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day) =>
     day === closedOn ? { day, closed: true } : { day, open, close }
   );
-
-const TANG_MENU: MenuSection[] = [
-  {
-    title: "Hand rolls",
-    items: [
-      { name: "Toro scallion", price: 9, tag: "Popular" },
-      { name: "Spicy tuna", price: 7 },
-      { name: "Yellowtail jalapeño", price: 8 },
-      { name: "Torched salmon", price: 8, description: "Yuzu kosho, sesame" },
-    ],
-  },
-  {
-    title: "Omakase",
-    items: [
-      { name: "Chef's 12-piece", price: 85, description: "Counter only, fish flown in daily" },
-      { name: "Chef's 18-piece", price: 125, tag: "Signature" },
-    ],
-  },
-  {
-    title: "Sake & drinks",
-    items: [
-      { name: "House sake (glass)", price: 9 },
-      { name: "Niigata sake flight", price: 18, description: "Three pours" },
-      { name: "Yuzu highball", price: 13 },
-    ],
-  },
-];
 
 // --- Businesses --------------------------------------------------------------
 
@@ -85,6 +57,7 @@ export const mockPlaces: Place[] = [
     email: mockBusiness.email,
     website: mockBusiness.website,
     hours: mockOpeningHours,
+    specialHours: mockBranches.find((b) => b.isMain)?.special,
     socials: { instagram: "@tangsushie", tiktok: "@tangsushie", facebook: "tangsushienyc", rednote: "TangSushie" },
     cover: img("1553621042-f6e147245754", 1200, 800),
     photos: [img("1579871494447-9811cf80d66c"), img("1617196034796-73dfa7b1fd56"), img("1615361200098-9e630ec29b4e"), img("1664477407933-dd42ed0c6c62")],
@@ -106,7 +79,7 @@ export const mockPlaces: Place[] = [
     specialReservations: mockReservationSettings.specialReservations,
     cardColor: "teal",
     giftCardAmounts: mockGiftCards.map((g) => g.amount),
-    menu: TANG_MENU,
+    menu: mockMenu,
     sponsored: true,
   },
   {
@@ -576,7 +549,8 @@ export const mockPlaceVouchers: PlaceVoucher[] = [
       price: v.price,
       value: v.value,
       validity: v.validity,
-      validDays: /90/.test(v.validity) ? 90 : 110,
+      validDays: v.validDays,
+      validUntil: v.validUntil,
       conditions: v.conditions,
     })),
   { id: "pv_bella_1", placeId: "pl_bella_nails", title: "$60 for $50 nail voucher", kind: "paid", price: 50, value: 60, validity: "Valid 60 days from purchase", validDays: 60 },

@@ -38,7 +38,7 @@ import {
 } from "@sparkr/shared";
 import { useAuth } from "./AuthContext";
 import { AREAS, setArea, type Area } from "../lib/places";
-import { longDateFromNow, makeCode, todayIso, todayShort } from "../lib/format";
+import { longDate, longDateFromNow, makeCode, todayIso, todayShort } from "../lib/format";
 
 // Everything the customer sees and owns, in one store round the signed-in app (every tab reads
 // it: a membership joined on a business profile shows up in Wallet, a ticket bought from
@@ -248,7 +248,7 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
             code: makeCode(`SPK-V-${initials}`),
             status: "active",
             bought: todayShort(),
-            validUntil: longDateFromNow(v.validDays),
+            validUntil: v.validUntil ? longDate(v.validUntil) : longDateFromNow(v.validDays ?? 90),
             conditions: v.conditions,
           },
           ...l,
