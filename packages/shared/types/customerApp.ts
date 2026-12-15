@@ -104,8 +104,13 @@ export type PlaceVoucher = {
 export type PlacePost = {
   id: string;
   placeId: string;
+  /** A photo post, or a video (shown as a reel). */
+  kind: "photo" | "video";
   caption: string;
+  /** The photo; for a video, its cover. */
   image: string;
+  /** A video's clip (hosted URL). */
+  video?: string;
   time: string;
   likes: number;
   /** Links straight to one of the business's vouchers. */

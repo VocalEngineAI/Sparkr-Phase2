@@ -15,6 +15,7 @@ import NotificationsScreen from "../screens/discover/NotificationsScreen";
 import PlaceScreen from "../screens/place/PlaceScreen";
 import MemoriesScreen from "../screens/place/MemoriesScreen";
 import MapScreen from "../screens/map/MapScreen";
+import ReelsScreen from "../screens/reels/ReelsScreen";
 import EventsScreen from "../screens/events/EventsScreen";
 import EventScreen from "../screens/events/EventScreen";
 import TicketScreen from "../screens/events/TicketScreen";
@@ -33,7 +34,7 @@ import SettingsScreen from "../screens/me/SettingsScreen";
 import HelpScreen from "../screens/me/HelpScreen";
 import TermsScreen from "../screens/me/TermsScreen";
 
-// Customer tabs: Discover · Map · Events · Wallet · Me, in the business app's shell (floating
+// Customer tabs: Discover · Reels · Events · Wallet · Me, in the business app's shell (floating
 // white tab bar, blue native headers, hub screens with their own band).
 
 export const stackOptions: NativeStackNavigationOptions = {
@@ -48,8 +49,8 @@ export const stackOptions: NativeStackNavigationOptions = {
 
 const hub = { headerShown: false } as const;
 
-/** The detail screens every tab can open, with their header titles. */
-const DETAIL: { [K in keyof DetailParamList]: { component: React.ComponentType<any>; title: string } } = {
+/** The detail screens every tab can open, with their header titles (`bare`: no native header). */
+const DETAIL: { [K in keyof DetailParamList]: { component: React.ComponentType<any>; title: string; bare?: boolean } } = {
   Place: { component: PlaceScreen, title: "" },
   Memories: { component: MemoriesScreen, title: "Memories" },
   Event: { component: EventScreen, title: "Event" },
@@ -62,6 +63,7 @@ const DETAIL: { [K in keyof DetailParamList]: { component: React.ComponentType<a
   Bookings: { component: BookingsScreen, title: "My Bookings" },
   Search: { component: SearchScreen, title: "Search" },
   Deals: { component: DealsScreen, title: "Happy Hours & Deals" },
+  Map: { component: MapScreen, title: "Map", bare: true },
   Leaderboard: { component: LeaderboardScreen, title: "Top Visited" },
   Notifications: { component: NotificationsScreen, title: "Notifications" },
   Saved: { component: SavedScreen, title: "Saved & Following" },
@@ -76,11 +78,11 @@ const Stack = createNativeStackNavigator<AppStackParamList>();
 
 function detailScreens() {
   return (Object.keys(DETAIL) as (keyof DetailParamList)[]).map((name) => (
-    <Stack.Screen key={name} name={name} component={DETAIL[name].component} options={{ title: DETAIL[name].title }} />
+    <Stack.Screen key={name} name={name} component={DETAIL[name].component} options={{ title: DETAIL[name].title, headerShown: !DETAIL[name].bare }} />
   ));
 }
 
-function makeStack(hubName: "DiscoverHub" | "MapHub" | "EventsHub" | "WalletHub" | "MeHub", component: React.ComponentType<any>) {
+function makeStack(hubName: "DiscoverHub" | "ReelsHub" | "EventsHub" | "WalletHub" | "MeHub", component: React.ComponentType<any>) {
   return function TabStack() {
     return (
       <Stack.Navigator screenOptions={stackOptions}>
@@ -92,14 +94,14 @@ function makeStack(hubName: "DiscoverHub" | "MapHub" | "EventsHub" | "WalletHub"
 }
 
 const DiscoverStack = makeStack("DiscoverHub", DiscoverScreen);
-const MapStack = makeStack("MapHub", MapScreen);
+const ReelsStack = makeStack("ReelsHub", ReelsScreen);
 const EventsStack = makeStack("EventsHub", EventsScreen);
 const WalletStack = makeStack("WalletHub", WalletScreen);
 const MeStack = makeStack("MeHub", MeScreen);
 
 const ICONS: Record<keyof TabParamList, [IconName, IconName, string]> = {
   Discover: ["compass", "compass-outline", "Discover"],
-  Map: ["map", "map-outline", "Map"],
+  Reels: ["film", "film-outline", "Reels"],
   Events: ["ticket", "ticket-outline", "Events"],
   Wallet: ["wallet", "wallet-outline", "Wallet"],
   Me: ["person-circle", "person-circle-outline", "Me"],
@@ -133,7 +135,7 @@ export default function CustomerTabNavigator() {
         })}
       >
         <Tab.Screen name="Discover" component={DiscoverStack} />
-        <Tab.Screen name="Map" component={MapStack} />
+        <Tab.Screen name="Reels" component={ReelsStack} />
         <Tab.Screen name="Events" component={EventsStack} />
         <Tab.Screen name="Wallet" component={WalletStack} />
         <Tab.Screen name="Me" component={MeStack} />

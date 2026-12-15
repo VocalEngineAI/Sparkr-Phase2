@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import Animated, { LinearTransition, useReducedMotion } from "react-native-reanimated";
 import type { GiftCard, Membership, OwnedVoucher } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
 import { CARD_COLORS } from "@sparkr/ui/components/MembershipCard";
@@ -8,6 +9,7 @@ import { Coin } from "@sparkr/ui/components/Coin";
 import { Badge, Button, EmptyState, HubStats, Icon, money, OptionCard, Screen, Section, Segmented, Text } from "@sparkr/ui/components/kit";
 import { cn } from "@sparkr/ui/lib/utils";
 import { useCustomer } from "../../context/CustomerContext";
+import { CATEGORY } from "../../lib/places";
 import { useAppNavigation, useParams } from "../../navigation/types";
 
 // Wallet (Features 12, 14, 6, 17): the customer's membership cards (coins and any top-up
@@ -16,34 +18,101 @@ import { useAppNavigation, useParams } from "../../navigation/types";
 
 type Tab = "cards" | "vouchers" | "gifts";
 
-/** A membership as a slim card in the business's colour. */
-function CardStrip({ m, onPress, last }: { m: Membership; onPress: () => void; last?: boolean }) {
+/** How much of a folded card shows above the one stacked over it. */
+const STRIP = 84;
+const TUCK = 20;
+
+/** A membership as a full-width wallet card in the business's colour: name and member
+ *  number on top, coins and top-up balance along the bottom, and coins about to lapse.
+ *  `folded`: stacked under the next card, only the top strip showing (coins move up there). */
+function MemberCard({ m, onPress, folded }: { m: Membership; onPress: () => void; folded?: boolean }) {
   const { placeOf } = useCustomer();
   const place = placeOf(m.placeId);
+  const reduce = useReducedMotion();
+  const initials = place.name.replace(/^The /, "").split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   return (
-    <View className={cn(!last && "mb-3")} style={[shadows.card, { borderRadius: 22 }]}>
-      <Button variant="ghost" className="h-auto p-0 items-stretch bg-transparent active:bg-transparent active:opacity-90" style={{ borderRadius: 22, overflow: "hidden" }} onPress={onPress} accessibilityLabel={`${place.name} member card`}>
-        <LinearGradient colors={CARD_COLORS[place.cardColor].gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 18, minHeight: 118 }}>
-          <View style={{ position: "absolute", right: -30, top: -40, width: 140, height: 140, borderRadius: 70, backgroundColor: "rgba(255,255,255,0.14)" }} />
-          <View className="flex-row items-start justify-between">
-            <View className="flex-1 mr-3">
-              <Text className="text-[11px] font-bold tracking-[1.5px] text-white/75">MEMBER</Text>
-              <Text className="text-lg font-extrabold text-white" numberOfLines={1}>
+    <Animated.View
+      layout={reduce ? undefined : LinearTransition.duration(260)}
+      style={[shadows.card, { borderRadius: 22 }, folded ? { height: STRIP, marginBottom: -TUCK, overflow: "hidden" } : null]}
+    >
+      <Button
+        variant="ghost"
+        className="h-auto p-0 flex-col items-stretch justify-start bg-transparent active:bg-transparent active:opacity-90"
+        style={{ borderRadius: 22, overflow: "hidden" }}
+        onPress={onPress}
+        accessibilityLabel={`${place.name} member card, ${m.coins} coins`}
+        accessibilityHint={folded ? "Brings this card to the front" : "Opens the membership"}
+      >
+        <LinearGradient colors={CARD_COLORS[place.cardColor].gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: "100%", aspectRatio: 1.7, padding: 18 }}>
+          <View pointerEvents="none" style={{ position: "absolute", right: -40, top: -50, width: 170, height: 170, borderRadius: 85, backgroundColor: "rgba(255,255,255,0.14)" }} />
+
+          <View className="flex-row items-center">
+            <View className="w-11 h-11 rounded-full bg-white/25 items-center justify-center">
+              <Text className="text-[15px] font-extrabold text-white">{initials}</Text>
+            </View>
+            <View className="flex-1 ml-3">
+              <Text className="text-[17px] font-extrabold text-white" numberOfLines={1}>
                 {place.name}
               </Text>
+              <Text className="text-xs text-white/80" numberOfLines={1}>
+                {CATEGORY[place.category].label} · Member since {m.since}
+              </Text>
             </View>
-            <Icon name="qr-code" size={22} color={colors.white} />
+            {folded ? (
+              <View className="flex-row items-center gap-1.5">
+                <Coin size={18} />
+                <Text className="text-lg font-extrabold text-white">{m.coins}</Text>
+              </View>
+            ) : (
+              <View className="w-10 h-10 rounded-xl bg-white/25 items-center justify-center">
+                <Icon name="qr-code" size={20} color={colors.white} />
+              </View>
+            )}
           </View>
-          <View className="flex-row items-end justify-between mt-4">
-            <View className="flex-row items-center gap-1.5">
-              <Coin size={20} />
-              <Text className="text-xl font-extrabold text-white">{m.coins}</Text>
-              <Text className="text-xs text-white/80">coins</Text>
+
+          <View className="flex-1" />
+
+          <View className="flex-row items-end">
+            <View className="flex-1">
+              <Text className="text-[10px] font-bold tracking-[1.2px] text-white/75">COINS</Text>
+              <View className="flex-row items-center gap-1.5 mt-0.5">
+                <Coin size={20} />
+                <Text className="text-2xl font-extrabold text-white">{m.coins}</Text>
+              </View>
             </View>
-            {m.wallet ? <Text className="text-sm font-bold text-white">{money(m.wallet)} wallet</Text> : <Text className="text-xs text-white/75">No. {m.memberNo}</Text>}
+            <View className="flex-1 items-end">
+              <Text className="text-[10px] font-bold tracking-[1.2px] text-white/75">{m.wallet ? "BALANCE" : "MEMBER NO."}</Text>
+              <Text className={cn("font-extrabold text-white mt-0.5", m.wallet ? "text-2xl" : "text-[15px] leading-8")}>{m.wallet ? money(m.wallet) : m.memberNo}</Text>
+            </View>
           </View>
+
+          {m.expiring ? (
+            <View className="flex-row items-center self-start gap-1.5 mt-3 rounded-full bg-black/20 px-2.5 py-1">
+              <Icon name="time-outline" size={13} color={colors.white} />
+              <Text className="text-[11px] font-semibold text-white">
+                {m.expiring.coins} coins expire {m.expiring.on}
+              </Text>
+            </View>
+          ) : null}
         </LinearGradient>
       </Button>
+    </Animated.View>
+  );
+}
+
+/** The member cards stacked like a phone wallet: every card folded to its top strip except
+ *  the one in front, shown whole at the bottom of the stack. Tap a strip to bring that card
+ *  forward; tap the front card to open its membership. */
+function CardStack({ memberships, onOpen }: { memberships: Membership[]; onOpen: (placeId: string) => void }) {
+  const [front, setFront] = useState(memberships[0]?.placeId);
+  const current = memberships.find((m) => m.placeId === front) ?? memberships[0];
+  // The front card always sits last, so nothing covers it.
+  const order = [...memberships.filter((m) => m !== current), current];
+  return (
+    <View>
+      {order.map((m) => (
+        <MemberCard key={m.placeId} m={m} folded={m !== current} onPress={() => (m === current ? onOpen(m.placeId) : setFront(m.placeId))} />
+      ))}
     </View>
   );
 }
@@ -61,10 +130,13 @@ function VoucherRow({ v, onPress, last }: { v: OwnedVoucher; onPress: () => void
           {v.title}
         </Text>
         <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
-          {placeOf(v.placeId).name} · {active ? `until ${v.validUntil}` : v.status === "redeemed" ? "Used" : "Expired"}
+          {placeOf(v.placeId).name}
+          {active ? ` · until ${v.validUntil}` : ""}
         </Text>
       </View>
-      {active ? <Icon name="qr-code-outline" size={22} color={colors.primaryDeep} /> : <Badge label={v.status === "redeemed" ? "Used" : "Expired"} tone="neutral" />}
+      <View className="self-stretch justify-center ml-2">
+        {active ? <Icon name="qr-code-outline" size={22} color={colors.primaryDeep} /> : <Badge label={v.status === "redeemed" ? "Used" : "Expired"} tone="neutral" />}
+      </View>
     </OptionCard>
   );
 }
@@ -85,7 +157,9 @@ function GiftRow({ g, onPress, last }: { g: GiftCard; onPress: () => void; last?
           {received ? `From ${g.person}` : `To ${g.person}`} · {g.date}
         </Text>
       </View>
-      <Badge label={received ? (g.status === "pending" ? "Claim" : "In wallet") : g.status === "pending" ? "Sent" : "Claimed"} tone={received && g.status === "pending" ? "accent" : g.status === "claimed" ? "success" : "neutral"} />
+      <View className="self-stretch justify-center ml-2">
+        <Badge label={received ? (g.status === "pending" ? "Claim" : "In wallet") : g.status === "pending" ? "Sent" : "Claimed"} tone={received && g.status === "pending" ? "accent" : g.status === "claimed" ? "success" : "neutral"} />
+      </View>
     </OptionCard>
   );
 }
@@ -93,7 +167,7 @@ function GiftRow({ g, onPress, last }: { g: GiftCard; onPress: () => void; last?
 export default function WalletScreen() {
   const nav = useAppNavigation();
   const params = useParams<"WalletHub">();
-  const { memberships, ownedVouchers, giftCards, placeOf } = useCustomer();
+  const { memberships, ownedVouchers, giftCards } = useCustomer();
   const [tab, setTab] = useState<Tab>(params?.tab ?? "cards");
   useEffect(() => {
     if (params?.tab) setTab(params.tab);
@@ -102,7 +176,6 @@ export default function WalletScreen() {
   const coins = memberships.reduce((n, m) => n + m.coins, 0);
   const balance = memberships.reduce((n, m) => n + m.wallet, 0);
   const activeVouchers = ownedVouchers.filter((v) => v.status === "active");
-  const expiring = memberships.filter((m) => m.expiring);
   const received = giftCards.filter((g) => g.direction === "received");
   const sent = giftCards.filter((g) => g.direction === "sent");
 
@@ -132,25 +205,9 @@ export default function WalletScreen() {
 
       {tab === "cards" ? (
         memberships.length ? (
-          <>
-            {expiring.length ? (
-              <View className="gap-2">
-                {expiring.map((m) => (
-                  <OptionCard key={m.placeId} flat className="bg-peachTint" pad="px-4 py-3" onPress={() => nav.navigate("Membership", { placeId: m.placeId })}>
-                    <Icon name="time-outline" size={18} color={colors.text} />
-                    <Text className="text-[13px] flex-1 ml-2.5">
-                      {m.expiring!.coins} coins at {placeOf(m.placeId).name} expire {m.expiring!.on}
-                    </Text>
-                  </OptionCard>
-                ))}
-              </View>
-            ) : null}
-            <Section title="Member cards" count={memberships.length}>
-              {memberships.map((m, i) => (
-                <CardStrip key={m.placeId} m={m} onPress={() => nav.navigate("Membership", { placeId: m.placeId })} last={i === memberships.length - 1} />
-              ))}
-            </Section>
-          </>
+          <Section title="Member cards" count={memberships.length}>
+            <CardStack memberships={memberships} onOpen={(placeId) => nav.navigate("Membership", { placeId })} />
+          </Section>
         ) : (
           <EmptyState
             icon="card-outline"

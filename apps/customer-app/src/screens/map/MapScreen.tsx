@@ -1,27 +1,23 @@
 import React, { useMemo, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { mockCustomerLocation, type BusinessCategory } from "@sparkr/shared";
+import type { BusinessCategory } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
-import { Badge, Button, Card, Chips, FieldGroup, Icon, PresetChoice, SwitchRow, Text, toneColors } from "@sparkr/ui/components/kit";
-import { CoinPill } from "@sparkr/ui/components/Coin";
-import { cn } from "@sparkr/ui/lib/utils";
+import { Button, Card, Chips, FieldGroup, Icon, PresetChoice, SwitchRow, Text, toneColors } from "@sparkr/ui/components/kit";
 import PlacesMap from "../../components/map/PlacesMap";
-import { Photo } from "../../components/Photo";
-import { placeLine } from "../../components/PlaceCards";
-import { JoinSheet, ReserveSheet, WaitlistSheet } from "../../components/Sheets";
+import { PlacePinCard } from "../../components/map/PlacePinCard";
 import { useCustomer } from "../../context/CustomerContext";
-import { CATEGORY, distanceMi, openDirections, openState } from "../../lib/places";
-import { useAppNavigation } from "../../navigation/types";
+import { CATEGORY, distanceMi, type Radius } from "../../lib/places";
+import { useAppNavigation, useParams } from "../../navigation/types";
 
 // The interactive map (Feature 19): every Sparkr business as a pin around the customer, with
-// type chips on top and radius / city / this week's specials behind Filters. Tapping a pin
+// type chips on top and radius / city / deals on now / this week's specials behind Filters. Tapping a pin
 // brings up its card: what's on, what members get, and directions, booking or joining from
-// right there. Starts in NYC; the location is mocked until the device's GPS is wired in.
+// right there. Opened full-screen from Discover's "Near you"; measured from the location picked
+// there (mocked until the device's GPS is wired in).
 
 type Filter = "all" | BusinessCategory;
-type Radius = "any" | "5" | "10" | "25";
 type City = "all" | "New York" | "Brooklyn" | "Queens";
 
 const CITIES: readonly (readonly [City, string])[] = [
@@ -34,14 +30,16 @@ const CITIES: readonly (readonly [City, string])[] = [
 export default function MapScreen() {
   const nav = useAppNavigation();
   const insets = useSafeAreaInsets();
-  const { places, deals, membershipOf } = useCustomer();
+  // Expanded from Discover's map: start with its filters and its open pin.
+  const params = useParams<"Map">();
+  const { places, deals, area } = useCustomer();
   const [type, setType] = useState<Filter>("all");
-  const [radius, setRadius] = useState<Radius>("any");
+  const [radius, setRadius] = useState<Radius>(params?.radius ?? "any");
   const [city, setCity] = useState<City>("all");
-  const [specials, setSpecials] = useState(false);
+  const [liveNow, setLiveNow] = useState(params?.deals === "live");
+  const [specials, setSpecials] = useState(params?.deals === "week");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<"join" | "reserve" | "waitlist" | null>(null);
+  const [selected, setSelected] = useState<string | null>(params?.placeId ?? null);
 
   const visible = useMemo(
     () =>
@@ -50,14 +48,13 @@ export default function MapScreen() {
           (type === "all" || p.category === type) &&
           (radius === "any" || distanceMi(p) <= Number(radius)) &&
           (city === "all" || p.city === city) &&
+          (!liveNow || deals.some((d) => d.placeId === p.id && d.liveNow)) &&
           (!specials || deals.some((d) => d.placeId === p.id && d.thisWeek))
       ),
-    [places, deals, type, radius, city, specials]
+    [places, deals, type, radius, city, liveNow, specials, area]
   );
-  const nFilters = (radius !== "any" ? 1 : 0) + (city !== "all" ? 1 : 0) + (specials ? 1 : 0);
+  const nFilters = (radius !== "any" ? 1 : 0) + (city !== "all" ? 1 : 0) + (liveNow ? 1 : 0) + (specials ? 1 : 0);
   const place = selected ? visible.find((p) => p.id === selected) : undefined;
-  const placeDeals = place ? deals.filter((d) => d.placeId === place.id && (d.liveNow || d.thisWeek)) : [];
-  const member = place ? membershipOf(place.id) : undefined;
 
   const pins = visible.map((p) => ({
     id: p.id,
@@ -71,16 +68,18 @@ export default function MapScreen() {
   return (
     <View className="flex-1 bg-muted">
       <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}>
-        <PlacesMap me={mockCustomerLocation} pins={pins} radiusMi={radius === "any" ? null : Number(radius)} fitKey={`${type}|${radius}|${city}|${specials}`} onPin={setSelected} onMap={() => setSelected(null)} />
+        <PlacesMap me={area} pins={pins} radiusMi={radius === "any" ? null : Number(radius)} fitKey={`${type}|${radius}|${city}|${liveNow}|${specials}|${area.key}`} onPin={setSelected} onMap={() => setSelected(null)} />
       </View>
 
       <View className="px-5" style={{ paddingTop: insets.top + 8 }} pointerEvents="box-none">
-        <Card className="flex-row items-center p-3 pl-4">
-          <Icon name="navigate" size={18} color={colors.primaryDeep} />
-          <View className="flex-1 ml-3">
+        <Card className="flex-row items-center p-3 pl-1.5">
+          <Button variant="ghost" size="icon" className="w-10 h-10 rounded-full" onPress={() => nav.goBack()} accessibilityLabel="Back">
+            <Icon name="chevron-back" size={24} color={colors.primaryDeep} />
+          </Button>
+          <View className="flex-1 ml-1">
             <Text className="text-xs text-textMuted">Near you</Text>
             <Text className="font-bold" numberOfLines={1}>
-              {mockCustomerLocation.label}
+              {area.label}
             </Text>
           </View>
           <View>
@@ -111,56 +110,7 @@ export default function MapScreen() {
 
       {place ? (
         <View className="absolute left-4 right-4 bottom-4">
-          <Card className="p-0 overflow-hidden" style={shadows.raised}>
-            <View className="flex-row p-3">
-              <Photo uri={place.cover} icon={CATEGORY[place.category].icon} style={{ width: 76, height: 76, borderRadius: 16 }} />
-              <View className="flex-1 ml-3">
-                <View className="flex-row items-start">
-                  <Text className="font-extrabold text-base flex-1" numberOfLines={1}>
-                    {place.name}
-                  </Text>
-                  <Button variant="ghost" size="icon" className="w-7 h-7 -mt-1 -mr-1 rounded-full" onPress={() => setSelected(null)} accessibilityLabel="Close">
-                    <Icon name="close" size={18} color={colors.textMuted} />
-                  </Button>
-                </View>
-                <Text className="text-xs text-textMuted" numberOfLines={1}>
-                  {placeLine(place)}
-                </Text>
-                <Text className={cn("text-xs font-semibold mt-1", openState(place).open ? "text-green" : "text-textMuted")}>{openState(place).label}</Text>
-                <View className="flex-row items-center gap-2 mt-1.5">
-                  {member ? <CoinPill coins={member.coins} /> : <Badge label={`Join free · ${place.coinRatePct}% coins`} tone="primary" icon="sparkles" />}
-                </View>
-              </View>
-            </View>
-            {placeDeals.length ? (
-              <View className="px-3 pb-1 gap-1.5">
-                {placeDeals.slice(0, 2).map((d) => (
-                  <View key={d.id} className="flex-row items-center gap-2 rounded-xl bg-muted px-3 py-2">
-                    <Text className="text-xs font-extrabold text-primaryDeep">{d.membersOnly && !member ? "MEMBERS" : d.highlight}</Text>
-                    <Text className="text-xs flex-1" numberOfLines={1}>
-                      {d.title} · {d.schedule}
-                    </Text>
-                    {d.liveNow ? <View className="w-2 h-2 rounded-full bg-green" /> : null}
-                  </View>
-                ))}
-              </View>
-            ) : null}
-            <View className="flex-row gap-2 p-3">
-              <Button variant="outline" size="sm" className="flex-1" onPress={() => void openDirections(place)}>
-                <Icon name="navigate-outline" size={15} color={colors.primaryDeep} />
-                <Text>Directions</Text>
-              </Button>
-              {place.reservations || place.waitlist ? (
-                <Button variant="outline" size="sm" className="flex-1" onPress={() => setSheet(place.reservations ? "reserve" : "waitlist")}>
-                  <Icon name="calendar-outline" size={15} color={colors.primaryDeep} />
-                  <Text>{place.reservations ? "Reserve" : "Waitlist"}</Text>
-                </Button>
-              ) : null}
-              <Button size="sm" className="flex-1" onPress={() => (member ? nav.navigate("Place", { placeId: place.id }) : setSheet("join"))}>
-                <Text>{member ? "View" : "Join"}</Text>
-              </Button>
-            </View>
-          </Card>
+          <PlacePinCard place={place} onClose={() => setSelected(null)} />
         </View>
       ) : (
         <View className="absolute left-0 right-0 bottom-4 items-center" pointerEvents="box-none">
@@ -184,6 +134,7 @@ export default function MapScreen() {
               onPress={() => {
                 setRadius("any");
                 setCity("all");
+                setLiveNow(false);
                 setSpecials(false);
               }}
             >
@@ -211,17 +162,13 @@ export default function MapScreen() {
           <FieldGroup label="Area">
             <PresetChoice options={CITIES} value={city} onChange={setCity} />
           </FieldGroup>
-          <SwitchRow title="Specials this week" value={specials} onValueChange={setSpecials} last />
+          <View>
+            <SwitchRow title="Deals on now" value={liveNow} onValueChange={setLiveNow} />
+            <SwitchRow title="Specials this week" value={specials} onValueChange={setSpecials} last />
+          </View>
         </View>
       </BottomSheet>
 
-      {place ? (
-        <>
-          <JoinSheet placeId={place.id} visible={sheet === "join"} onClose={() => setSheet(null)} />
-          <ReserveSheet placeId={place.id} visible={sheet === "reserve"} onClose={() => setSheet(null)} onBooked={(id) => nav.navigate("Booking", { bookingId: id })} />
-          <WaitlistSheet placeId={place.id} visible={sheet === "waitlist"} onClose={() => setSheet(null)} />
-        </>
-      ) : null}
     </View>
   );
 }

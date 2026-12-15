@@ -26,11 +26,44 @@ export const EVENT_KIND: Record<EventKind, { label: string; icon: IconName }> = 
   party: { label: "Parties", icon: "sparkles-outline" },
 };
 
+// --- Where the customer is ------------------------------------------------------
+// GPS is mocked: "Current location" is SoHo, and the customer can browse from another
+// neighbourhood instead (picked on Discover). The store (CustomerContext) owns the choice and
+// calls `setArea`, so every distance below is measured from it.
+
+export type Area = { key: string; label: string; lat: number; lng: number };
+
+export const AREAS: Area[] = [
+  { key: "current", ...mockCustomerLocation },
+  { key: "lower_east_side", label: "Lower East Side, New York", lat: 40.7155, lng: -73.9874 },
+  { key: "west_village", label: "West Village, New York", lat: 40.7336, lng: -74.0027 },
+  { key: "midtown", label: "Midtown, New York", lat: 40.7549, lng: -73.984 },
+  { key: "williamsburg", label: "Williamsburg, Brooklyn", lat: 40.7081, lng: -73.9571 },
+  { key: "astoria", label: "Astoria, Queens", lat: 40.7644, lng: -73.9235 },
+  { key: "flushing", label: "Flushing, Queens", lat: 40.7675, lng: -73.8331 },
+];
+
+let here: Area = AREAS[0];
+
+/** Map distance filter (Feature 19: 5, 10 or 25 mi). */
+export type Radius = "any" | "5" | "10" | "25";
+export const RADII: readonly (readonly [Radius, string])[] = [
+  ["any", "Any distance"],
+  ["5", "Within 5 mi"],
+  ["10", "Within 10 mi"],
+  ["25", "Within 25 mi"],
+];
+
+/** Moves the point distances are measured from. Only the store calls this. */
+export function setArea(a: Area) {
+  here = a;
+}
+
 /** Miles from the customer, as the crow flies. */
 export function distanceMi(p: Place) {
   const R = 3958.8;
   const rad = (d: number) => (d * Math.PI) / 180;
-  const a = mockCustomerLocation;
+  const a = here;
   const dLat = rad(p.location.lat - a.lat);
   const dLng = rad(p.location.lng - a.lng);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(p.location.lat)) * Math.sin(dLng / 2) ** 2;

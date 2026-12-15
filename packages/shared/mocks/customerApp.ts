@@ -589,26 +589,36 @@ export const mockPlaceVouchers: PlaceVoucher[] = [
 // --- Posts -------------------------------------------------------------------
 
 const TANG_POST_PHOTOS = [img("1579871494447-9811cf80d66c", 900, 900), img("1617196034796-73dfa7b1fd56", 900, 900), img("1615361200098-9e630ec29b4e", 900, 900), img("1553621042-f6e147245754", 900, 900)];
+// Sample clips for video posts (hosted, ~1–6 MB each), cycled in order.
+const CLIPS = [
+  "https://videos.pexels.com/video-files/8908335/8908335-sd_540_960_25fps.mp4",
+  "https://videos.pexels.com/video-files/13929685/13929685-sd_540_960_24fps.mp4",
+  "https://videos.pexels.com/video-files/7440200/7440200-sd_506_960_25fps.mp4",
+];
 const voucherIdFor = (title?: string) => (title ? mockVouchers.find((v) => v.title === title && v.status === "active")?.id : undefined);
 
+// Tang Sushie's are its own business posts: the first five, photos and videos as posted.
 export const mockPlacePosts: PlacePost[] = [
-  ...mockBusinessPosts.slice(0, 4).map((p, i) => ({
+  ...mockBusinessPosts.slice(0, 5).map((p, i) => ({
     id: p.id,
     placeId: TANG,
+    kind: p.kind,
     caption: p.caption,
     image: TANG_POST_PHOTOS[i % TANG_POST_PHOTOS.length],
+    video: p.kind === "video" ? CLIPS[mockBusinessPosts.filter((x) => x.kind === "video").indexOf(p) % CLIPS.length] : undefined,
     time: p.time,
     likes: p.likes,
     voucherId: voucherIdFor(p.linkedVoucher),
     sponsored: !!p.sponsoredDaysLeft,
   })),
-  { id: "pp_bella_1", placeId: "pl_bella_nails", caption: "Chrome French for the holidays. Book the glow hour and save 20%.", image: img("1604654894610-df63bc536371", 900, 900), time: "3h ago", likes: 241 },
-  { id: "pp_lotus_1", placeId: "pl_lotus_spa", caption: "The cedar sauna is open late all December. Tea's on us.", image: img("1540555700478-4be289fbecef", 900, 900), time: "5h ago", likes: 158, voucherId: "pv_lotus_1" },
-  { id: "pp_taco_1", placeId: "pl_brooklyn_taco", caption: "Birria Saturdays are back. Get here before noon.", image: img("1565299585323-38d6b0865b47", 900, 900), time: "Yesterday", likes: 517, sponsored: true },
-  { id: "pp_nonna_1", placeId: "pl_nonnas", caption: "Nonna rolled 300 tortellini this morning. Sunday sauce, all week.", image: img("1555949258-eb67b1ef0ceb", 900, 900), time: "Yesterday", likes: 302, voucherId: "pv_nonna_1" },
-  { id: "pp_velvet_1", placeId: "pl_velvet_room", caption: "Friday: the Leon Mars Trio, 9 PM. Tickets in the app.", image: img("1514933651103-005eec06c04b", 900, 900), time: "2 days ago", likes: 189 },
-  { id: "pp_jade_1", placeId: "pl_jade_garden", caption: "Soup dumplings, folded to order. Carts until 3.", image: img("1563245372-f21724e3856d", 900, 900), time: "3 days ago", likes: 276 },
-  { id: "pp_serenity_1", placeId: "pl_serenity_spa", caption: "Cold plunge, hot room, repeat. Night owl passes from 8 PM.", image: img("1600334089648-b0d9d3028eb2", 900, 900), time: "4 days ago", likes: 133 },
+  { id: "pp_taco_reel", placeId: "pl_brooklyn_taco", kind: "video", caption: "Pressing tortillas to order, all day Saturday.", image: img("1565299585323-38d6b0865b47", 900, 900), video: CLIPS[2], time: "6h ago", likes: 634 },
+  { id: "pp_bella_1", placeId: "pl_bella_nails", kind: "photo", caption: "Chrome French for the holidays. Book the glow hour and save 20%.", image: img("1604654894610-df63bc536371", 900, 900), time: "3h ago", likes: 241 },
+  { id: "pp_lotus_1", placeId: "pl_lotus_spa", kind: "photo", caption: "The cedar sauna is open late all December. Tea's on us.", image: img("1540555700478-4be289fbecef", 900, 900), time: "5h ago", likes: 158, voucherId: "pv_lotus_1" },
+  { id: "pp_taco_1", placeId: "pl_brooklyn_taco", kind: "photo", caption: "Birria Saturdays are back. Get here before noon.", image: img("1565299585323-38d6b0865b47", 900, 900), time: "Yesterday", likes: 517, sponsored: true },
+  { id: "pp_nonna_1", placeId: "pl_nonnas", kind: "photo", caption: "Nonna rolled 300 tortellini this morning. Sunday sauce, all week.", image: img("1555949258-eb67b1ef0ceb", 900, 900), time: "Yesterday", likes: 302, voucherId: "pv_nonna_1" },
+  { id: "pp_velvet_1", placeId: "pl_velvet_room", kind: "photo", caption: "Friday: the Leon Mars Trio, 9 PM. Tickets in the app.", image: img("1514933651103-005eec06c04b", 900, 900), time: "2 days ago", likes: 189 },
+  { id: "pp_jade_1", placeId: "pl_jade_garden", kind: "photo", caption: "Soup dumplings, folded to order. Carts until 3.", image: img("1563245372-f21724e3856d", 900, 900), time: "3 days ago", likes: 276 },
+  { id: "pp_serenity_1", placeId: "pl_serenity_spa", kind: "photo", caption: "Cold plunge, hot room, repeat. Night owl passes from 8 PM.", image: img("1600334089648-b0d9d3028eb2", 900, 900), time: "4 days ago", likes: 133 },
 ];
 
 // --- Events & tickets ---------------------------------------------------------

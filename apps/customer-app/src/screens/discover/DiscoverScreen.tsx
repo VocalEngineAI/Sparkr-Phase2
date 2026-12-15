@@ -1,23 +1,25 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { mockCustomerLocation, type PlaceDeal, type PlaceVoucher } from "@sparkr/shared";
+import type { PlaceDeal } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import { Avatar, Button, Card, GUTTER, Icon, LinkButton, OptionCard, Screen, Section, Text, type JumpLink } from "@sparkr/ui/components/kit";
 import { DealPoster, DealSheet } from "../../components/DealCards";
 import { EventPoster } from "../../components/EventCards";
-import { CategoryTile, PlaceRow, PlaceTile } from "../../components/PlaceCards";
-import { PostCard } from "../../components/PostCard";
-import { VoucherSheet } from "../../components/Sheets";
+import { PlaceTile } from "../../components/PlaceCards";
+import { PickerSheet } from "@sparkr/ui/components/Picker";
+import { NearbyMap } from "../../components/map/NearbyMap";
 import { RankRow } from "./LeaderboardScreen";
 import { useCustomer } from "../../context/CustomerContext";
 import { daysUntil } from "../../lib/format";
-import { distanceMi } from "../../lib/places";
+import { AREAS } from "../../lib/places";
 import { useAppNavigation } from "../../navigation/types";
 
 // Discover (Feature 17): every Sparkr business's deals, events and posts in one place. Blue
-// band with the greeting and a search card floating over its edge, the three categories, then
-// what's on now, featured spots, events this week, the Top Visited leaderboard, the feed and
-// everything nearby.
+// band with the greeting and a search card floating over its edge, then
+// the interactive map of businesses near the customer (NearbyMap: pins, filters, a card to join
+// from, and a swipeable row of the places in view), then what's on now, featured spots, events
+// this week and the Top Visited leaderboard. The location under the search picks where "near"
+// is measured from. Posts live in Reels.
 
 function greeting() {
   const h = new Date().getHours();
@@ -27,25 +29,20 @@ function greeting() {
 const LINKS: JumpLink[] = [
   { key: "now", label: "On now", icon: "flash-outline" },
   { key: "events", label: "Events", icon: "ticket-outline" },
-  { key: "feed", label: "Feed", icon: "images-outline" },
-  { key: "near", label: "Nearby", icon: "navigate-outline" },
 ];
 
 const scroller = { paddingHorizontal: GUTTER, paddingVertical: 6, gap: 12 };
 
 export default function DiscoverScreen() {
   const nav = useAppNavigation();
-  const { profile, unread, deals, places, events, posts, following, checkInsOf, vouchersOnSale } = useCustomer();
+  const { profile, unread, deals, places, events, checkInsOf, area, chooseArea } = useCustomer();
   const [deal, setDeal] = useState<PlaceDeal | null>(null);
-  const [voucher, setVoucher] = useState<PlaceVoucher | null>(null);
+  const [picking, setPicking] = useState(false);
 
   const onNow = deals.filter((d) => d.liveNow && !d.membersOnly);
   const featured = places.filter((p) => p.sponsored);
   const thisWeek = events.filter((e) => daysUntil(e.date) >= 0 && daysUntil(e.date) <= 7 && e.ticketsLeft > 0).sort((a, b) => a.date.localeCompare(b.date));
   const ranked = useMemo(() => [...places].sort((a, b) => checkInsOf(b.id).month - checkInsOf(a.id).month).slice(0, 3), [places, checkInsOf]);
-  // Followed businesses first, sponsored next, then the rest, as posted.
-  const feed = [...posts].sort((a, b) => Number(following.includes(b.placeId)) - Number(following.includes(a.placeId)) || Number(!!b.sponsored) - Number(!!a.sponsored));
-  const near = [...places].sort((a, b) => distanceMi(a) - distanceMi(b)).slice(0, 5);
 
   const openPlace = (placeId: string) => nav.navigate("Place", { placeId });
 
@@ -79,18 +76,15 @@ export default function DiscoverScreen() {
               <Icon name="search" size={19} color={colors.textMuted} />
               <Text className="text-[15px] text-textMuted ml-3 flex-1">Search places, deals, events</Text>
             </OptionCard>
-            <View className="flex-row items-center gap-1.5 mt-2.5 px-1">
-              <Icon name="location" size={14} color={colors.coral} />
-              <Text className="text-xs text-textMuted">{mockCustomerLocation.label}</Text>
-            </View>
+            <Button variant="ghost" size="sm" className="self-start h-9 px-2 mt-1.5 gap-1.5" onPress={() => setPicking(true)} accessibilityLabel={`Location: ${area.label}. Change`}>
+              <Icon name={area.key === "current" ? "navigate" : "location"} size={15} color={colors.coral} />
+              <Text className="text-[13px] font-semibold text-text">{area.label}</Text>
+              <Icon name="chevron-down" size={15} color={colors.textMuted} />
+            </Button>
           </Card>
         }
       >
-        <View className="flex-row gap-3">
-          {(["restaurant", "nail_salon", "spa"] as const).map((c) => (
-            <CategoryTile key={c} category={c} onPress={() => nav.navigate("Search", { category: c })} />
-          ))}
-        </View>
+        <NearbyMap />
 
         <Section id="now" title="On now" count={onNow.length} action={<LinkButton label="All deals" onPress={() => nav.navigate("Deals")} />}>
           <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={scroller}>
@@ -128,23 +122,17 @@ export default function DiscoverScreen() {
           ))}
         </Section>
 
-        <Section id="feed" title="Feed">
-          <View className="gap-4">
-            {feed.map((p) => (
-              <PostCard key={p.id} post={p} onOpenPlace={openPlace} onOpenVoucher={(id) => setVoucher(vouchersOnSale.find((v) => v.id === id) ?? null)} />
-            ))}
-          </View>
-        </Section>
-
-        <Section id="near" title="Near you" action={<LinkButton label="Map" onPress={() => nav.navigate("Map", { screen: "MapHub" })} />}>
-          {near.map((p, i) => (
-            <PlaceRow key={p.id} place={p} onPress={() => openPlace(p.id)} last={i === near.length - 1} />
-          ))}
-        </Section>
       </Screen>
 
       <DealSheet deal={deal} onClose={() => setDeal(null)} onOpenPlace={openPlace} />
-      <VoucherSheet voucher={voucher} onClose={() => setVoucher(null)} onBought={(id) => nav.navigate("Voucher", { voucherId: id })} />
+      <PickerSheet
+        visible={picking}
+        onClose={() => setPicking(false)}
+        title="Location"
+        options={AREAS.map((a) => ({ key: a.key, label: a.key === "current" ? `Current location · ${a.label}` : a.label, icon: a.key === "current" ? "navigate-outline" : "location-outline" }))}
+        value={area.key}
+        onSelect={chooseArea}
+      />
     </>
   );
 }

@@ -5,6 +5,8 @@ import type { GeoPoint } from "@sparkr/shared";
 // and PlacesMap.web.tsx (iframe). Keyless light-grey tiles, as on the business side's radius
 // map; with a backend and a Maps key this moves to Google Maps (react-native-maps). The app pushes
 // state in with `update(state)`; taps come back as `{ type: "pin", id }` or `{ type: "map" }`.
+// `locked` (set once, for a map inside a scrolling page) turns off drag and zoom so a swipe
+// over it scrolls the page; pins and taps still work.
 
 export type MapPin = { id: string; location: GeoPoint; color: string; label: string; selected?: boolean; live?: boolean };
 export type PlacesMapState = {
@@ -13,12 +15,16 @@ export type PlacesMapState = {
   radiusMi: number | null;
   /** Change it to re-frame the map (a new filter); selection changes keep the view. */
   fitKey: string;
+  /** A pin to bring into view (pans only if it's off screen). */
+  focus?: string | null;
+  /** Frame only these pins (and the customer), e.g. the nearest few; others stay on the map. */
+  fitIds?: string[];
 };
-export type PlacesMapProps = PlacesMapState & { onPin: (id: string) => void; onMap?: () => void };
+export type PlacesMapProps = PlacesMapState & { onPin: (id: string) => void; onMap?: () => void; locked?: boolean };
 
 const MILE_M = 1609.34;
 
-export function placesMapHtml(initial: PlacesMapState) {
+export function placesMapHtml(initial: PlacesMapState, locked = false) {
   const T = { ring: colors.primaryDeep, fill: colors.primary, me: colors.primaryDeep, bg: colors.muted, live: colors.green, ink: colors.text };
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -35,14 +41,15 @@ html,body,#m{margin:0;height:100%;background:${T.bg};font-family:-apple-system,R
 .live{position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:${T.live};border:2px solid #fff}
 .tag{background:#fff;color:${T.ink};font-weight:700;font-size:11px;padding:3px 7px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.2);display:none}
 .sel .tag{display:block}
+${locked ? ".leaflet-container{touch-action:pan-y!important}" : ""}
 .me{width:18px;height:18px;border-radius:50%;background:${T.me};border:3px solid #fff;box-shadow:0 0 0 8px rgba(11,134,216,.18),0 1px 6px rgba(0,0,0,.35)}
 </style></head><body><div id="m"></div><script>
 var T=${JSON.stringify(T)};
-var map=L.map('m',{zoomControl:false,attributionControl:true});
+var map=L.map('m',${locked ? "{zoomControl:false,attributionControl:true,dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false}" : "{zoomControl:false,attributionControl:true}"});
 var esri='https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_';
 L.tileLayer(esri+'Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Tiles &copy; Esri'}).addTo(map);
 L.tileLayer(esri+'Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16}).addTo(map);
-var pins=L.layerGroup().addTo(map),circle=null,me=null,lastFit=null;
+var pins=L.layerGroup().addTo(map),circle=null,me=null,lastFit=null,lastFocus=null;
 function send(o){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify(o));else parent.postMessage({placesMap:o},'*');}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function initials(s){return s.replace(/^The /,'').split(' ').map(function(w){return w[0];}).join('').slice(0,2).toUpperCase();}
@@ -61,8 +68,13 @@ function update(s){
   if(s.fitKey!==lastFit){
     lastFit=s.fitKey;
     if(circle){map.fitBounds(circle.getBounds(),{padding:[20,20]});}
-    else{var b=L.latLngBounds([c]);s.pins.forEach(function(p){b.extend([p.location.lat,p.location.lng]);});map.fitBounds(b,{padding:[48,48],maxZoom:14});}
+    else{var b=L.latLngBounds([c]);s.pins.forEach(function(p){if(!s.fitIds||s.fitIds.indexOf(p.id)>=0)b.extend([p.location.lat,p.location.lng]);});map.fitBounds(b,{padding:[48,48],maxZoom:14});}
   }
+  if(s.focus&&s.focus!==lastFocus){
+    var f=s.pins.filter(function(p){return p.id===s.focus;})[0];
+    if(f){var ll=L.latLng(f.location.lat,f.location.lng);if(!map.getBounds().pad(-0.15).contains(ll))map.panTo(ll,{animate:true});}
+  }
+  lastFocus=s.focus||null;
 }
 map.on('click',function(){send({type:'map'});});
 window.addEventListener('message',function(e){var d=e.data;if(d&&d.type==='update')update(d.state);});

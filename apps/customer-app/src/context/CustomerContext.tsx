@@ -37,6 +37,7 @@ import {
   type WaitlistSpot,
 } from "@sparkr/shared";
 import { useAuth } from "./AuthContext";
+import { AREAS, setArea, type Area } from "../lib/places";
 import { longDateFromNow, makeCode, todayIso, todayShort } from "../lib/format";
 
 // Everything the customer sees and owns, in one store round the signed-in app (every tab reads
@@ -47,6 +48,10 @@ import { longDateFromNow, makeCode, todayIso, todayShort } from "../lib/format";
 type Ctx = {
   profile: CustomerProfile;
   updateProfile: (patch: Partial<CustomerProfile>) => void;
+
+  /** Where distances are measured from: the (mocked) current location or a picked area. */
+  area: Area;
+  chooseArea: (key: string) => void;
 
   places: Place[];
   placeOf: (id: string) => Place;
@@ -116,6 +121,11 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
   // A new sign-up starts with a clean slate under their own name; logging in is the demo customer.
   const fresh = !!account?.name;
   const [profile, setProfile] = useState<CustomerProfile>({ ...mockCustomerProfile, ...(account ?? {}) });
+  // A fresh sign-in starts back at the current location.
+  const [area, setAreaState] = useState<Area>(() => {
+    setArea(AREAS[0]);
+    return AREAS[0];
+  });
   const [events, setEvents] = useState(mockPlaceEvents);
   const [following, setFollowing] = useState<string[]>(fresh ? [] : mockFollowing);
   const [savedPosts, setSavedPosts] = useState<string[]>(fresh ? [] : mockSavedPosts);
@@ -143,6 +153,13 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
     return {
       profile,
       updateProfile: (patch) => setProfile((p) => ({ ...p, ...patch })),
+
+      area,
+      chooseArea: (key) => {
+        const next = AREAS.find((a) => a.key === key) ?? AREAS[0];
+        setArea(next); // before the re-render, so every distance is measured from it
+        setAreaState(next);
+      },
 
       places: mockPlaces,
       placeOf,
@@ -311,7 +328,7 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
       markAllRead: () => setNotifications((l) => l.map((n) => ({ ...n, read: true }))),
       markRead: (id) => setNotifications((l) => l.map((n) => (n.id === id ? { ...n, read: true } : n))),
     };
-  }, [profile, events, following, savedPosts, savedDeals, likedPosts, memberships, ownedVouchers, giftCards, bookings, waitlist, tickets, myCheckIns, checkInDays, memories, notifications, placeOf, eventOf, fresh]);
+  }, [profile, area, events, following, savedPosts, savedDeals, likedPosts, memberships, ownedVouchers, giftCards, bookings, waitlist, tickets, myCheckIns, checkInDays, memories, notifications, placeOf, eventOf, fresh]);
 
   return <CustomerContext.Provider value={value}>{children}</CustomerContext.Provider>;
 }
