@@ -27,8 +27,8 @@ export default function SavedScreen() {
           <Segmented
             onBand
             options={[
-              ["deals", `Deals · ${myDeals.length}`],
-              ["posts", `Posts · ${myPosts.length}`],
+              ["deals", "Deals"],
+              ["posts", "Posts"],
             ]}
             value={tab}
             onChange={setTab}

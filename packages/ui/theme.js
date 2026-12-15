@@ -13,6 +13,7 @@
 
 const palette = {
   cream: "#FBF5EC", // page background
+  paper: "#FDFCFA", // near-white page (the customer app's background)
   white: "#FFFFFF", // cards, inputs, sheets
   tint: "#EAF8FB", // soft fills inside cards (chips, tracks, inner boxes)
 

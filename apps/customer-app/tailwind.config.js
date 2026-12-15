@@ -6,7 +6,8 @@ module.exports = {
   presets: [require("nativewind/preset")],
   theme: {
     extend: {
-      colors,
+      // The customer app's page is near-white rather than the business app's cream.
+      colors: { ...colors, background: colors.paper },
       borderRadius: {
         card: `${radii.card}px`,
         band: `${radii.band}px`,

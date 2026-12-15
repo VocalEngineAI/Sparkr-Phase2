@@ -20,6 +20,9 @@ export type DetailParamList = {
   Bookings: undefined;
   Search: { category?: BusinessCategory; focus?: boolean } | undefined;
   Deals: undefined;
+  GiftCards: undefined;
+  /** All Stores, or one category (Restaurants, Salons) from Discover's category row. */
+  Stores: { category?: BusinessCategory } | undefined;
   /** The full-screen map of every business, opened from Discover's "Near you". */
   /** `radius` / `deals` / `placeId`: the filters and open pin carried over from Discover's map. */
   Map: { radius?: "any" | "5" | "10" | "25"; deals?: "live" | "week"; placeId?: string } | undefined;

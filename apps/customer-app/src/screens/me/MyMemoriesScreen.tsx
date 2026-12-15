@@ -14,7 +14,7 @@ export default function MyMemoriesScreen() {
   return (
     <Screen>
       {mine.length ? (
-        <Section title="Your photos" count={mine.length}>
+        <Section title="Your photos">
           <MemoryGrid
             memories={mine}
             showPlace={(id) => placeOf(id).name}

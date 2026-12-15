@@ -1,5 +1,6 @@
 export declare const palette: {
   cream: string;
+  paper: string;
   white: string;
   tint: string;
   teal: string;

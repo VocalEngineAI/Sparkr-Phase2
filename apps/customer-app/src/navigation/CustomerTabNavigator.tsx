@@ -5,11 +5,14 @@ import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@
 import { colors, shadows } from "@sparkr/ui";
 import { Icon, type IconName } from "@sparkr/ui/components/icons";
 import { CustomerProvider } from "../context/CustomerContext";
+import { CardPopupProvider } from "../components/CardPopup";
 import { pushTransition, tabTransition } from "./transitions";
 import type { AppStackParamList, DetailParamList, TabParamList } from "./types";
 import DiscoverScreen from "../screens/discover/DiscoverScreen";
 import SearchScreen from "../screens/discover/SearchScreen";
 import DealsScreen from "../screens/discover/DealsScreen";
+import GiftCardsScreen from "../screens/discover/GiftCardsScreen";
+import StoresScreen from "../screens/discover/StoresScreen";
 import LeaderboardScreen from "../screens/discover/LeaderboardScreen";
 import NotificationsScreen from "../screens/discover/NotificationsScreen";
 import PlaceScreen from "../screens/place/PlaceScreen";
@@ -43,7 +46,7 @@ export const stackOptions: NativeStackNavigationOptions = {
   headerTitleStyle: { fontFamily: "DMSans_700Bold", fontSize: 17, color: colors.onPrimary },
   headerBackButtonDisplayMode: "minimal",
   headerStyle: { backgroundColor: colors.primaryDeep },
-  contentStyle: { backgroundColor: colors.background },
+  contentStyle: { backgroundColor: colors.paper },
   ...pushTransition,
 };
 
@@ -62,7 +65,9 @@ const DETAIL: { [K in keyof DetailParamList]: { component: React.ComponentType<a
   Booking: { component: BookingScreen, title: "Booking" },
   Bookings: { component: BookingsScreen, title: "My Bookings" },
   Search: { component: SearchScreen, title: "Search" },
-  Deals: { component: DealsScreen, title: "Happy Hours & Deals" },
+  Deals: { component: DealsScreen, title: "Hot Deals" },
+  GiftCards: { component: GiftCardsScreen, title: "Gift Cards" },
+  Stores: { component: StoresScreen, title: "All Stores" },
   Map: { component: MapScreen, title: "Map", bare: true },
   Leaderboard: { component: LeaderboardScreen, title: "Top Visited" },
   Notifications: { component: NotificationsScreen, title: "Notifications" },
@@ -120,26 +125,28 @@ const Tab = createBottomTabNavigator<TabParamList>();
 export default function CustomerTabNavigator() {
   return (
     <CustomerProvider>
-      <Tab.Navigator
-        screenOptions={({ route }) => ({
-          headerShown: false,
-          tabBarShowLabel: false,
-          tabBarActiveTintColor: colors.primaryDeep,
-          tabBarInactiveTintColor: colors.textMuted,
-          tabBarAccessibilityLabel: ICONS[route.name][2],
-          tabBarStyle: { backgroundColor: colors.surface, borderTopWidth: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, ...shadows.bar },
-          tabBarItemStyle: { paddingVertical: 4 },
-          sceneStyle: { backgroundColor: colors.background },
-          ...tabTransition,
-          tabBarIcon: ({ focused }) => <TabIcon icon={focused ? ICONS[route.name][0] : ICONS[route.name][1]} focused={focused} />,
-        })}
-      >
-        <Tab.Screen name="Discover" component={DiscoverStack} />
-        <Tab.Screen name="Reels" component={ReelsStack} />
-        <Tab.Screen name="Events" component={EventsStack} />
-        <Tab.Screen name="Wallet" component={WalletStack} />
-        <Tab.Screen name="Me" component={MeStack} />
-      </Tab.Navigator>
+      <CardPopupProvider>
+        <Tab.Navigator
+          screenOptions={({ route }) => ({
+            headerShown: false,
+            tabBarShowLabel: false,
+            tabBarActiveTintColor: colors.primaryDeep,
+            tabBarInactiveTintColor: colors.textMuted,
+            tabBarAccessibilityLabel: ICONS[route.name][2],
+            tabBarStyle: { backgroundColor: colors.surface, borderTopWidth: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, ...shadows.bar },
+            tabBarItemStyle: { paddingVertical: 4 },
+            sceneStyle: { backgroundColor: colors.paper },
+            ...tabTransition,
+            tabBarIcon: ({ focused }) => <TabIcon icon={focused ? ICONS[route.name][0] : ICONS[route.name][1]} focused={focused} />,
+          })}
+        >
+          <Tab.Screen name="Discover" component={DiscoverStack} />
+          <Tab.Screen name="Reels" component={ReelsStack} />
+          <Tab.Screen name="Events" component={EventsStack} />
+          <Tab.Screen name="Wallet" component={WalletStack} />
+          <Tab.Screen name="Me" component={MeStack} />
+        </Tab.Navigator>
+      </CardPopupProvider>
     </CustomerProvider>
   );
 }

@@ -72,7 +72,7 @@ export default function SearchScreen() {
         ) : null}
 
         {foundPlaces.length ? (
-          <Section title={q ? "Places" : filter === "all" ? "All places" : CATEGORY[filter].plural} count={foundPlaces.length}>
+          <Section title={q ? "Places" : filter === "all" ? "All places" : CATEGORY[filter].plural}>
             {foundPlaces.map((p, i) => (
               <PlaceRow key={p.id} place={p} onPress={() => nav.navigate("Place", { placeId: p.id })} last={i === foundPlaces.length - 1} />
             ))}
@@ -80,7 +80,7 @@ export default function SearchScreen() {
         ) : null}
 
         {foundDeals.length ? (
-          <Section title="Deals" count={foundDeals.length}>
+          <Section title="Deals">
             {foundDeals.map((d, i) => (
               <DealCard key={d.id} deal={d} onPress={() => setDeal(d)} last={i === foundDeals.length - 1} />
             ))}
@@ -88,7 +88,7 @@ export default function SearchScreen() {
         ) : null}
 
         {foundEvents.length ? (
-          <Section title="Events" count={foundEvents.length}>
+          <Section title="Events">
             {foundEvents.map((e, i) => (
               <EventRow key={e.id} e={e} onPress={() => nav.navigate("Event", { eventId: e.id })} last={i === foundEvents.length - 1} />
             ))}

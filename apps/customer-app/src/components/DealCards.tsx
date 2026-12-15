@@ -1,8 +1,8 @@
 import React from "react";
 import { View } from "react-native";
-import type { PlaceDeal } from "@sparkr/shared";
+import type { PlaceDeal, PlaceOffer, PlaceVoucher } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
-import { Badge, Button, Icon, OptionCard, Text } from "@sparkr/ui/components/kit";
+import { Badge, Button, Icon, IconCircle, money, OptionCard, Text } from "@sparkr/ui/components/kit";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { cn } from "@sparkr/ui/lib/utils";
@@ -12,7 +12,8 @@ import { useCustomer } from "../context/CustomerContext";
 
 // Happy hours and deals as customers meet them (Feature 7): free, nothing to buy, shown at the
 // counter. `DealCard` is the list card (photo, headline, schedule), `DealPoster` the carousel
-// card, and `DealSheet` the detail a tap opens.
+// card, and `DealSheet` the detail a tap opens. Member promotions (`OfferCard`) and vouchers
+// (`VoucherCard`) live here too, so Hot Deals and a business's page show them the same way.
 
 function LiveDot() {
   return (
@@ -142,5 +143,56 @@ export function DealSheet({ deal, onClose, onOpenPlace }: { deal: PlaceDeal | nu
         ))}
       </View>
     </BottomSheet>
+  );
+}
+
+/** A member promotion (Feature 13): anyone sees it, members use it. Locked until you join. */
+export function OfferCard({ offer, onPress, showPlace = true, last }: { offer: PlaceOffer; onPress: () => void; showPlace?: boolean; last?: boolean }) {
+  const { placeOf, membershipOf } = useCustomer();
+  const member = !!membershipOf(offer.placeId);
+  return (
+    <OptionCard className={cn(!last && "mb-3")} pad="p-3" onPress={onPress} accessibilityLabel={offer.title}>
+      <IconCircle icon={member ? "gift-outline" : "lock-closed-outline"} tone={member ? "accent" : "neutral"} size={48} />
+      <View className="flex-1 ml-3">
+        <Text className="font-bold text-[15px]" numberOfLines={1}>
+          {offer.title}
+        </Text>
+        <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
+          {offer.detail}
+        </Text>
+        <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
+          {showPlace ? `${placeOf(offer.placeId).name} · ` : ""}
+          {offer.schedule}
+        </Text>
+      </View>
+      {!member ? <Text className="text-[10px] font-semibold text-textMuted ml-2">Members</Text> : null}
+    </OptionCard>
+  );
+}
+
+/** A voucher on sale (Feature 6): what it's worth, what it costs, members only. */
+export function VoucherCard({ voucher, onPress, showPlace = true, last }: { voucher: PlaceVoucher; onPress: () => void; showPlace?: boolean; last?: boolean }) {
+  const { placeOf, membershipOf } = useCustomer();
+  const member = !!membershipOf(voucher.placeId);
+  return (
+    <OptionCard className={cn(!last && "mb-3")} pad="p-3" onPress={onPress} accessibilityLabel={voucher.title}>
+      <View className="w-14 h-14 rounded-2xl bg-primaryTint items-center justify-center">
+        <Text className="text-[11px] font-bold text-primaryDeep">WORTH</Text>
+        <Text className="text-sm font-extrabold text-primaryDeep">{money(voucher.value)}</Text>
+      </View>
+      <View className="flex-1 ml-3">
+        <Text className="font-bold text-[15px]" numberOfLines={1}>
+          {voucher.title}
+        </Text>
+        <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
+          {showPlace ? `${placeOf(voucher.placeId).name} · ` : ""}
+          {voucher.validity}
+        </Text>
+      </View>
+      <View className="ml-2 items-end">
+        <Text className="font-extrabold text-primaryDeep">{voucher.price ? money(voucher.price) : "Free"}</Text>
+        {!member ? <Text className="text-[10px] text-textMuted">Members</Text> : null}
+      </View>
+    </OptionCard>
   );
 }

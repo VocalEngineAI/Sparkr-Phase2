@@ -55,7 +55,7 @@ export function TicketList({ onOpen }: { onOpen: (ticketId: string) => void }) {
         onChange={setTab}
       />
       {list.length ? (
-        <Section title={tab === "upcoming" ? "Coming up" : "Been there"} count={list.length}>
+        <Section title={tab === "upcoming" ? "Coming up" : "Been there"}>
           {list.map((t, i) => (
             <TicketRow key={t.id} t={t} onPress={() => onOpen(t.id)} last={i === list.length - 1} />
           ))}

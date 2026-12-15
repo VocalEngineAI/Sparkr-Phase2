@@ -2,9 +2,9 @@ import React, { useEffect, useMemo, useRef } from "react";
 import { placesMapHtml, type PlacesMapProps } from "./placesMapHtml";
 
 /** Web: the map in an iframe (WebView has no web build); talks over postMessage. */
-export default function PlacesMap({ me, pins, radiusMi, fitKey, focus, fitIds, onPin, onMap, locked }: PlacesMapProps) {
+export default function PlacesMap({ me, pins, radiusMi, fitKey, focus, focusTop, fitIds, onPin, onMap, locked }: PlacesMapProps) {
   const frame = useRef<HTMLIFrameElement | null>(null);
-  const state = { me, pins, radiusMi, fitKey, focus, fitIds };
+  const state = { me, pins, radiusMi, fitKey, focus, focusTop, fitIds };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const html = useMemo(() => placesMapHtml(state, locked), []);
   const json = JSON.stringify(state);
