@@ -16,8 +16,11 @@ root; the docs/ files are a structured breakdown of it.
 
 **Frontend-only**, building in this order:
 1. Business & Influencer App (mobile) — **in progress**
-2. Customer App (mobile)
-3. Admin Dashboard (web)
+2. Customer App (mobile) — **in progress**
+3. Admin Dashboard (web) — **every Phase 3 screen is built** (see `admin-web`'s own section
+   below): shell, mocked staff auth, Overview, Feature Control, Approvals, Disputes &
+   Moderation, Coupons, Payments & Fees, Reports, Announcements, Featured Marketing. All
+   on mocked data/local state, same as the two mobile apps — no backend to persist to yet.
 
 No backend/API integration yet — screens use mocked/static data from `packages/shared`.
 See [`docs/10-frontend-phase-plan.md`](docs/10-frontend-phase-plan.md) for the screen
@@ -32,7 +35,7 @@ backend share types/contracts.
 apps/
   business-app/   Expo RN app (business + influencer logins) — Phase 1
   customer-app/   Expo RN app (customers) — Phase 2, scaffolded; its own store app
-  admin-web/      Next.js app — Phase 3 (not started)
+  admin-web/      Next.js app — Phase 3, in progress
 packages/
   shared/         @sparkr/shared — TS types + mock data, used by all frontends (and later the backend)
   ui/             @sparkr/ui — design tokens + the shared RN UI kit (components/, lib/utils) used by both mobile apps
@@ -341,6 +344,86 @@ rules as above.
 - Sparkr policy for customers lives on Me → Terms & Conditions (`TermsPage`); feature screens
   carry no policy banners. Not wired yet: real payments, GPS (location is mocked to SoHo),
   social sign-in, push.
+
+## admin-web
+
+Next.js 16 (App Router) + React 19 + Tailwind v4, staff-only, **not mobile** — a completely
+separate stack from the two Expo apps (no `@sparkr/ui`, no NativeWind). Run `npx next dev` /
+`npx next build` / `npx tsc --noEmit` from `apps/admin-web/`, or `npm run admin` from the
+root. `next.config.ts` sets `transpilePackages: ["@sparkr/shared"]` so Next can consume that
+package's raw `.ts` exports the same way both mobile apps do.
+
+- **Theme is deliberately not the mobile apps' brand.** `packages/ui/theme.js`'s bright
+  teal/cyan/gold consumer palette is for the product; this is internal staff tooling, kept
+  in step with VocalEngineAI's other Sparkr admin product
+  (`../SparkrMedia-TemplateWebsite/frontend`, a sibling repo, different product — business
+  onboarding/landing-page generator, not this app) on purpose, so every Sparkr admin surface
+  the client sees reads as the same tool. Fixed light palette only (`app/globals.css`'
+  `@theme inline` tokens): `brand-navy` `#0b1220` (sidebar), `brand-blue` `#2563eb` /
+  `brand-blue-dark` (active nav, primary buttons), `app` `#f3f5f9` (page), `card` white,
+  `subtle` `#e5e7eb` (borders), `primary`/`secondary` text, `success`/`warning`/`danger`.
+  Inter font. The admin shell's fluid `clamp()`-based sizing (`--admin-sidebar-w`,
+  `--admin-topbar-h`, `.admin-gutter-x/y`, `.admin-card-pad`, `.admin-title`,
+  `.admin-stat-value`) is copied from that same sibling project — don't reintroduce fixed
+  Tailwind breakpoints for the shell itself. `public/images/sparkr-tile.png` (the real Sparkr
+  app-icon mark, copied from `business-app/assets/brand/`) is the one piece of actual Sparkr
+  Phase 2 brand identity in the sidebar/login, not the sibling project's own "Sparkr Media"
+  wordmark.
+- **Auth is mocked**, same approach as both mobile apps' role pickers: `lib/auth-context.tsx`
+  `AuthProvider`/`useAuth` holds `{ name, email }` in React state, persisted to
+  `localStorage` only so a browser refresh doesn't bounce the admin back to `/login` — not a
+  security boundary. `app/login/page.tsx` accepts any name+email. `app/(admin)/layout.tsx`
+  client-side-redirects to `/login` when signed out and otherwise wraps children in
+  `AdminShell`; `app/page.tsx` redirects `/` to whichever of `/dashboard` / `/login` applies.
+- **Shell**: `components/admin/AdminShell.tsx` (fixed `h-screen`, sidebar + topbar + scrolling
+  `main`, mirrors the sibling project's shell structure), `Sidebar.tsx` (nav items for every
+  Phase 3 screen, in `docs/10-frontend-phase-plan.md`'s build order — Overview, Feature
+  Control, Approvals, Disputes & Moderation, Coupons, Payments & Fees, Reports,
+  Announcements, Featured Marketing), `TopBar.tsx` (admin name/initials menu, log out).
+  `components/ui/` has the generic primitives (`Card`/`CardHeader`/`CardContent`/…,
+  `Button`, `Badge`, `StatCard`, `Switch`, `Toast` + `useToast()`), copied from the sibling
+  project's equivalents and trimmed to what this app actually uses (no `Avatar`/`Modal`/
+  real-notifications bell yet — there's no backend to back a notification feed).
+- **Every Phase 3 screen is built** (all under `app/(admin)/`, gated by the layout above).
+  Every mutation on every page (approve/reject, create/disable/delete a coupon, post/take
+  down an announcement, feature/sponsor something, advance a dispute, remove/pause/cancel
+  content) only updates that page's own local React state — there's no backend yet to
+  persist to, same "frontend-only, mocked data" rule as both mobile apps. Two new shared
+  types exist purely for this app to seed from: `types/admin.ts`'s `Coupon` and
+  `Announcement` (+ `mocks/admin.ts`'s `mockCoupons`/`mockAnnouncements`) — the mobile apps
+  don't read or render these yet (no announcement banner on their dashboards, no coupon
+  redemption flow); wiring that up is a separate, explicit follow-up.
+  - **Overview** (`dashboard/page.tsx`) — cross-app stat cards + a "needs attention" panel,
+    real numbers from `@sparkr/shared` (`mockBusiness`, `mockPlaces`, `mockCreator`,
+    `mockCreatorDisputes`, `mockOneTab`, `mockTickets`).
+  - **Feature Control** (`features/page.tsx`) — Feature 24's "every feature, managed from
+    admin": a `Switch` per numbered feature (1–23 from docs/03–07) grouped by app surface,
+    plus Social Media Management and Events & Tickets. Flipping one only updates this page;
+    there's no feature-flag service on the mobile apps to actually gate yet.
+  - **Approvals** (`approvals/page.tsx`) — the one queue for influencer profiles and
+    One-Tab pages (Feature 25), seeded from `mockCreator.approval` / `mockOneTab.status`.
+  - **Disputes & Moderation** (`disputes/page.tsx`) — `mockCreatorDisputes` (advance
+    open → under review → resolved) plus moderation lists for campaigns
+    (`mockCreatorCampaigns`, 14 across several businesses), Tang Sushie's own business posts
+    (`mockBusinessPosts`), vouchers (`mockVouchers`) and events (`mockEvents`), each with a
+    remove/pause/cancel action.
+  - **Coupons** (`coupons/page.tsx`) — full generator: create (code, percent/fixed, target
+    business via `mockPlaces`, max uses, expiry), disable, delete; seeded from `mockCoupons`.
+  - **Payments & Fees** (`payments/page.tsx`) — unpaid-campaign alerts from
+    `mockWalletDues` (remind/disable/ban, the 72-hour enforcement rule) above the fee
+    structure (the 5% voucher/gift-card rate is the one admin-editable field, per the
+    proposal's "adjustable"; the 10% ticket fee and 10/15/20% campaign tiers from
+    `packages/shared/fees.ts`'s `sparkrFeePct` are fixed, not editable) and
+    `mockBusiness.payoutsConnected`'s Stripe status.
+  - **Reports** (`reports/page.tsx`) — Tang Sushie's real KPIs (`mockAnalyticsKpis`), a
+    wallet-spend-by-category bar breakdown (`mockWalletSpend`, plain divs, no chart
+    library), and the same auto-generated invoices (`mockInvoices`) the business app's own
+    wallet screen shows.
+  - **Announcements** (`announcements/page.tsx`) — create/toggle-active/delete, targeting
+    one or more dashboards (`AnnouncementAudience`); seeded from `mockAnnouncements`.
+  - **Featured Marketing** (`featured/page.tsx`) — toggles `CreatorCampaign.featured` across
+    all 14 campaigns, and sets `BusinessPost`/`Deal.sponsoredDaysLeft` (1/3/7-day buys) on
+    Tang Sushie's own posts and deals — both real fields on the shared types, not new ones.
 
 ## Docs index
 

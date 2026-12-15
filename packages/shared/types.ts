@@ -11,3 +11,4 @@ export * from "./types/bookings";
 export * from "./types/account";
 export * from "./types/influencer";
 export * from "./types/customerApp";
+export * from "./types/admin";

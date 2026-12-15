@@ -45,6 +45,19 @@ reviewed independently. Full feature definitions are in [03](03-business-app-fea
   checkout with promo codes, My Tickets QR + receipt; wallet of member cards (QR, coins, top-up,
   history), vouchers and gift cards; bookings, saved, my memories, account, settings, help, terms
 - [ ] Customer app: real payments (Stripe), GPS location, social sign-in, push notifications
+- [x] `admin-web` scaffolded (Next.js 16 + React 19 + Tailwind v4), theme kept in step with
+  VocalEngineAI's other Sparkr admin product (its sibling repo, a different product) so every
+  Sparkr admin surface reads as the same tool — not the mobile apps' consumer brand
+- [x] Admin: mocked staff auth, shell (sidebar/topbar), every Phase 3 screen built on mocked
+  data/local state — Overview (real cross-app metrics), Feature Control (toggle per numbered
+  feature 1–23), Approvals queue, Disputes & Moderation (disputes + campaign/post/voucher/
+  event moderation), Coupon Generator, Payments & Fees (unpaid-campaign alerts, editable 5%
+  voucher rate, fixed fee tiers, Stripe status), Reports (KPIs, spend breakdown, invoices),
+  Announcement Carousel manager, Featured Marketing manager (featured campaigns + sponsored
+  posts/deals)
+- [ ] Admin → mobile wiring: announcements/coupons aren't yet read or rendered by the business/
+  customer/influencer apps (new `Announcement`/`Coupon` types exist in `packages/shared` but
+  nothing consumes them outside admin-web); feature-flag enforcement is also admin-only so far
 
 ## Phase 1 — Business & Influencer App (mobile)
 

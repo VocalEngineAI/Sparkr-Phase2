@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+/*
+ * Admin platform brand tokens — kept in step with VocalEngineAI's other Sparkr admin
+ * product (SparkrMedia-TemplateWebsite/frontend/app/globals.css) so every Sparkr admin
+ * surface reads as the same tool: fixed navy/blue palette, not the mobile apps' bright
+ * teal/gold consumer brand (packages/ui/theme.js) — this is staff tooling, not the product.
+ */
+:root {
+  --background: #f3f5f9;
+  --foreground: #0f172a;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter);
+
+  --color-brand-blue: #2563eb;
+  --color-brand-blue-dark: #1d4ed8;
+  --color-brand-navy: #0b1220;
+  --color-app: #f3f5f9;
+  --color-card: #ffffff;
+  --color-subtle: #e5e7eb;
+  --color-primary: #0f172a;
+  --color-secondary: #64748b;
+  --color-success: #16a34a;
+  --color-warning: #f59e0b;
+  --color-danger: #dc2626;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+/*
+ * Admin shell fluid scale — same clamp() approach as the template project, so the
+ * sidebar/topbar/content fit the viewport (no page-level scroll) across common desktop
+ * resolutions instead of jumping in discrete Tailwind breakpoint steps.
+ */
+:root {
+  --admin-sidebar-w: clamp(200px, 2vw + 180px, 220px);
+  --admin-topbar-h: clamp(56px, 4vh + 32px, 80px);
+}
+
+.admin-topbar-h {
+  height: var(--admin-topbar-h);
+}
+
+.admin-gutter-x {
+  padding-inline: clamp(16px, 2vw, 32px);
+}
+
+.admin-gutter-y {
+  padding-block: clamp(8px, 2vh, 24px);
+}
+
+.admin-section-gap {
+  gap: clamp(12px, 1.2vh + 6.4px, 24px);
+}
+
+.admin-card-pad {
+  padding: clamp(12px, 1.2vh + 6.4px, 20px);
+}
+
+.admin-title {
+  font-size: clamp(22px, 1.5vh + 17.6px, 30px);
+}
+
+.admin-stat-value {
+  font-size: clamp(18px, 1.1vh + 12px, 24px);
+}
