@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import type { PlaceDeal, PlaceVoucher } from "@sparkr/shared";
 import { Chips, EmptyState, Screen, Section } from "@sparkr/ui/components/kit";
-import { DealCard, DealSheet, OfferCard, VoucherCard } from "../../components/DealCards";
+import { DealCard, DealSheet, VoucherCard } from "../../components/DealCards";
+import { PromoGrid } from "../../components/OfferCards";
 import { VoucherSheet } from "../../components/Sheets";
 import { useCustomer } from "../../context/CustomerContext";
 import { distanceMi } from "../../lib/places";
@@ -25,7 +26,7 @@ const KINDS: readonly (readonly [Kind, string])[] = [
 
 export default function DealsScreen() {
   const nav = useAppNavigation();
-  const { deals, offers, vouchersOnSale, placeOf } = useCustomer();
+  const { deals, offers, vouchersOnSale, placeOf, membershipOf } = useCustomer();
   const [kind, setKind] = useState<Kind>("all");
   const [deal, setDeal] = useState<PlaceDeal | null>(null);
   const [voucher, setVoucher] = useState<PlaceVoucher | null>(null);
@@ -66,16 +67,15 @@ export default function DealsScreen() {
 
         {show("promos") && promos.length ? (
           <Section title="Member promotions">
-            {promos.map((o, i) => (
-              <OfferCard key={o.id} offer={o} onPress={() => openPlace(o.placeId)} last={i === promos.length - 1} />
-            ))}
+            {/* Square tiles, two to a row, each naming its business. */}
+            <PromoGrid offers={promos} member={(id) => !!membershipOf(id)} onOpen={(o) => openPlace(o.placeId)} showPlace={(id) => placeOf(id).name} />
           </Section>
         ) : null}
 
         {show("vouchers") && vouchers.length ? (
           <Section title="Vouchers & coupons">
             {vouchers.map((v, i) => (
-              <VoucherCard key={v.id} voucher={v} onPress={() => setVoucher(v)} last={i === vouchers.length - 1} />
+              <VoucherCard key={v.id} voucher={v} index={i} onPress={() => setVoucher(v)} last={i === vouchers.length - 1} />
             ))}
           </Section>
         ) : null}

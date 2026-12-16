@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
 import {
   mockBookings,
+  mockChats,
   mockCustomerNotifications,
   mockCustomerProfile,
   mockEventPromos,
@@ -20,6 +21,7 @@ import {
   mockSavedDeals,
   mockSavedPosts,
   type Booking,
+  type ChatMessage,
   type CustomerNotification,
   type CustomerProfile,
   type EventPromo,
@@ -90,6 +92,10 @@ type Ctx = {
   reserve: (b: Omit<Booking, "id" | "status" | "confirmation">) => string;
   cancelBooking: (id: string) => void;
   waitlist: WaitlistSpot[];
+  /** Chats with businesses, by place id. */
+  chatWith: (placeId: string) => ChatMessage[];
+  /** Sends a message; the business answers a moment later (mocked until the backend). */
+  sendChat: (placeId: string, text: string) => void;
   joinWaitlist: (placeId: string, party: number) => WaitlistSpot;
   leaveWaitlist: (id: string) => void;
 
@@ -136,6 +142,7 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
   const [giftCards, setGiftCards] = useState<GiftCard[]>(fresh ? [] : mockGiftCardsOwned);
   const [bookings, setBookings] = useState<Booking[]>(fresh ? [] : mockBookings);
   const [waitlist, setWaitlist] = useState<WaitlistSpot[]>([]);
+  const [chats, setChats] = useState<Record<string, ChatMessage[]>>(fresh ? {} : mockChats);
   const [tickets, setTickets] = useState<OwnedTicket[]>(fresh ? [] : mockOwnedTickets);
   const [myCheckIns, setMyCheckIns] = useState<Record<string, number>>(fresh ? {} : mockMyCheckIns);
   const [checkInDays, setCheckInDays] = useState<Record<string, string>>({});
@@ -275,6 +282,14 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
       },
       cancelBooking: (id) => setBookings((l) => l.map((b) => (b.id === id ? { ...b, status: "cancelled" } : b))),
       waitlist,
+      chatWith: (placeId) => chats[placeId] ?? [],
+      sendChat: (placeId, text) => {
+        const add = (m: Omit<ChatMessage, "id" | "at">) =>
+          setChats((all) => ({ ...all, [placeId]: [...(all[placeId] ?? []), { ...m, id: makeCode("cm"), at: `Today ${new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` }] }));
+        add({ from: "me", text });
+        // A stand-in reply from the business, so the thread reads like a conversation.
+        setTimeout(() => add({ from: "business", text: `Thanks for your message! Someone from ${placeOf(placeId).name} will reply shortly.` }), 1500);
+      },
       joinWaitlist: (placeId, party) => {
         const spot: WaitlistSpot = { id: makeCode("wl"), placeId, party, position: 2 + Math.floor(Math.random() * 4), quoteMins: 15 + party * 5, joinedAt: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) };
         setWaitlist((l) => [spot, ...l.filter((w) => w.placeId !== placeId)]);
@@ -328,7 +343,7 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
       markAllRead: () => setNotifications((l) => l.map((n) => ({ ...n, read: true }))),
       markRead: (id) => setNotifications((l) => l.map((n) => (n.id === id ? { ...n, read: true } : n))),
     };
-  }, [profile, area, events, following, savedPosts, savedDeals, likedPosts, memberships, ownedVouchers, giftCards, bookings, waitlist, tickets, myCheckIns, checkInDays, memories, notifications, placeOf, eventOf, fresh]);
+  }, [profile, area, events, following, savedPosts, savedDeals, likedPosts, memberships, ownedVouchers, giftCards, bookings, waitlist, chats, tickets, myCheckIns, checkInDays, memories, notifications, placeOf, eventOf, fresh]);
 
   return <CustomerContext.Provider value={value}>{children}</CustomerContext.Provider>;
 }

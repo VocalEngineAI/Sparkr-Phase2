@@ -76,6 +76,15 @@ export type PlaceDeal = {
   membersOnly?: boolean;
   minSpend?: number;
   limit?: string;
+  /** Last day the deal can be used ("YYYY-MM-DD"), for its terms & conditions. */
+  validUntil?: string;
+  /** The business's own conditions, one per line, on top of the ones derived from the fields above. */
+  terms?: string[];
+  /**
+   * Flash deals and secret menu items only: hidden behind a scratch-to-reveal card that pops
+   * up every time the customer opens the business's profile.
+   */
+  scratch?: boolean;
 };
 
 /** A member offer (Feature 13): seen by everyone, used only by members. */
@@ -85,6 +94,8 @@ export type PlaceOffer = {
   title: string;
   detail: string;
   schedule: string;
+  /** Photo for the promotion's tile (hosted sample photos until uploads come with the backend). */
+  image?: string;
 };
 
 /** A voucher on sale (Feature 6): paid ("$125 for $100") or free. Members only. */
@@ -101,6 +112,8 @@ export type PlaceVoucher = {
   /** Fixed expiry date (ISO), when the voucher expires on a calendar date instead. */
   validUntil?: string;
   conditions?: string;
+  /** Photo for the coupon card; without one the card uses the business's own photos. */
+  image?: string;
 };
 
 /** A business post in the discovery feed (Feature 8). */
@@ -224,6 +237,15 @@ export type Booking = {
   special?: boolean;
   request?: string;
   confirmation: string;
+};
+
+/** One message between a customer and a business (the profile's Chat). */
+export type ChatMessage = {
+  id: string;
+  from: "me" | "business";
+  text: string;
+  /** "Today 6:12 PM", as shown under the bubble. */
+  at: string;
 };
 
 export type WaitlistSpot = {

@@ -17,6 +17,7 @@ import LeaderboardScreen from "../screens/discover/LeaderboardScreen";
 import NotificationsScreen from "../screens/discover/NotificationsScreen";
 import PlaceScreen from "../screens/place/PlaceScreen";
 import MemoriesScreen from "../screens/place/MemoriesScreen";
+import ChatScreen from "../screens/place/ChatScreen";
 import MapScreen from "../screens/map/MapScreen";
 import ReelsScreen from "../screens/reels/ReelsScreen";
 import EventsScreen from "../screens/events/EventsScreen";
@@ -52,10 +53,14 @@ export const stackOptions: NativeStackNavigationOptions = {
 
 const hub = { headerShown: false } as const;
 
-/** The detail screens every tab can open, with their header titles (`bare`: no native header). */
-const DETAIL: { [K in keyof DetailParamList]: { component: React.ComponentType<any>; title: string; bare?: boolean } } = {
-  Place: { component: PlaceScreen, title: "" },
+/**
+ * The detail screens every tab can open, with their header titles (`bare`: no native header;
+ * `overlay`: a transparent header over the page's own top, which the screen paints in on scroll).
+ */
+const DETAIL: { [K in keyof DetailParamList]: { component: React.ComponentType<any>; title: string; bare?: boolean; overlay?: boolean } } = {
+  Place: { component: PlaceScreen, title: "", overlay: true },
   Memories: { component: MemoriesScreen, title: "Memories" },
+  Chat: { component: ChatScreen, title: "Chat" },
   Event: { component: EventScreen, title: "Event" },
   Ticket: { component: TicketScreen, title: "Ticket" },
   Tickets: { component: TicketsScreen, title: "My Tickets" },
@@ -83,7 +88,16 @@ const Stack = createNativeStackNavigator<AppStackParamList>();
 
 function detailScreens() {
   return (Object.keys(DETAIL) as (keyof DetailParamList)[]).map((name) => (
-    <Stack.Screen key={name} name={name} component={DETAIL[name].component} options={{ title: DETAIL[name].title, headerShown: !DETAIL[name].bare }} />
+    <Stack.Screen
+      key={name}
+      name={name}
+      component={DETAIL[name].component}
+      options={{
+        title: DETAIL[name].title,
+        headerShown: !DETAIL[name].bare,
+        ...(DETAIL[name].overlay ? { headerTransparent: true, headerStyle: { backgroundColor: "transparent" } } : null),
+      }}
+    />
   ));
 }
 

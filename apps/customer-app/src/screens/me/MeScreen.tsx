@@ -1,6 +1,8 @@
 import React from "react";
-import { Alert, View } from "react-native";
-import { Avatar, Card, FeatureCard, ListCard, ListRow, Screen, Text, tileTone, type IconName } from "@sparkr/ui/components/kit";
+import { Alert, View, type ImageSourcePropType } from "react-native";
+import { colors } from "@sparkr/ui";
+import { Avatar, FeatureCard, Icon, ListCard, ListRow, OptionCard, Screen, Text, tileTone, type IconName } from "@sparkr/ui/components/kit";
+import { NavCircles } from "../../components/CategoryNav";
 import { useAuth } from "../../context/AuthContext";
 import { useCustomer } from "../../context/CustomerContext";
 import type { DetailParamList } from "../../navigation/types";
@@ -15,14 +17,15 @@ export default function MeScreen() {
   const nav = useAppNavigation();
   const { signOut } = useAuth();
   const c = useCustomer();
-  const visits = Object.values(c.myCheckIns).reduce((n, v) => n + v, 0);
 
-  const items: { route: Route; icon: IconName; title: string; description: string; meta?: string }[] = [
-    { route: "Bookings", icon: "calendar", title: "Bookings", description: "Tables, appointments and waitlist spots." },
-    { route: "Tickets", icon: "ticket", title: "My Tickets", description: "Event tickets with their QR codes." },
-    { route: "Saved", icon: "bookmark", title: "Saved", description: "Deals and posts you've kept for later." },
-    { route: "MyMemories", icon: "images", title: "My Memories", description: "Photos you've added to Memories walls." },
-    { route: "Account", icon: "person", title: "Account", description: "Your name, photo, contact details and birthday." },
+  // The customer's own things, as the round picture shortcuts Discover, Events and Wallet use.
+  const shortcuts: { route: Route; label: string; image: ImageSourcePropType }[] = [
+    { route: "Bookings", label: "Bookings", image: require("../../../assets/categories/bookings.png") },
+    { route: "Tickets", label: "My Tickets", image: require("../../../assets/categories/my-tickets.png") },
+    { route: "Saved", label: "Saved", image: require("../../../assets/categories/saved.png") },
+    { route: "MyMemories", label: "Memories", image: require("../../../assets/categories/memories.png") },
+  ];
+  const items: { route: Route; icon: IconName; title: string; description: string }[] = [
     { route: "Settings", icon: "settings", title: "Settings", description: "Language and notifications." },
     { route: "Help", icon: "help-buoy", title: "Help & Support", description: "FAQs and how to reach Sparkr." },
     { route: "Terms", icon: "document-text", title: "Terms & Conditions", description: "Memberships, coins, payments and bookings." },
@@ -35,38 +38,25 @@ export default function MeScreen() {
     ]);
 
   return (
-    <Screen
-      hub
-      title="Me"
-      hero={
-        <Card>
-          <View className="flex-row items-center">
-            <Avatar name={c.profile.name} uri={c.profile.photoUri} size={56} tone="accent" />
-            <View className="flex-1 ml-3">
-              <Text className="text-lg font-bold">{c.profile.name}</Text>
-              <Text className="text-[13px] text-textMuted" numberOfLines={1}>
-                {c.profile.email}
-              </Text>
-            </View>
-          </View>
-          <View className="flex-row mt-4 rounded-2xl bg-muted py-3">
-            {[
-              [String(c.memberships.length), "memberships"],
-              [String(c.following.length), "following"],
-              [String(visits), "check-ins"],
-            ].map(([v, l], i) => (
-              <View key={l} className={i > 0 ? "flex-1 items-center border-l border-border" : "flex-1 items-center"}>
-                <Text className="font-extrabold text-base">{v}</Text>
-                <Text className="text-[11px] text-textMuted">{l}</Text>
-              </View>
-            ))}
-          </View>
-        </Card>
-      }
-    >
+    // Laid out like Discover, Events and Wallet: the short brand band with the title, then the
+    // account (tap to edit it), the picture shortcuts, and the settings list.
+    <Screen hub title="Me" overlap={false}>
+      <OptionCard onPress={() => nav.navigate("Account")} accessibilityLabel="Your account">
+        <Avatar name={c.profile.name} uri={c.profile.photoUri} size={56} tone="accent" />
+        <View className="flex-1 ml-3">
+          <Text className="text-lg font-bold">{c.profile.name}</Text>
+          <Text className="text-[13px] text-textMuted" numberOfLines={1}>
+            {c.profile.email}
+          </Text>
+        </View>
+        <Icon name="chevron-forward" size={18} color={colors.textMuted} />
+      </OptionCard>
+
+      <NavCircles items={shortcuts.map((it) => ({ key: it.route, label: it.label, image: it.image, onPress: () => nav.navigate(it.route) }))} />
+
       <View>
         {items.map((it, i) => (
-          <FeatureCard key={it.route} icon={it.icon} tone={tileTone(i)} title={it.title} description={it.description} meta={it.meta} onPress={() => nav.navigate(it.route)} last={i === items.length - 1} />
+          <FeatureCard key={it.route} icon={it.icon} tone={tileTone(i)} title={it.title} description={it.description} onPress={() => nav.navigate(it.route)} last={i === items.length - 1} />
         ))}
       </View>
 

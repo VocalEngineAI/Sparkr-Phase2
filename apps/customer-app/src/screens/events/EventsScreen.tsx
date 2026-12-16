@@ -3,7 +3,8 @@ import { ScrollView, View } from "react-native";
 import type { EventKind } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
-import { Button, Chips, EmptyState, FieldGroup, GUTTER, HubStats, Icon, PresetChoice, Screen, Section, Segmented, Text } from "@sparkr/ui/components/kit";
+import { Button, Chips, EmptyState, FieldGroup, GUTTER, Icon, PresetChoice, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { NavCircles } from "../../components/CategoryNav";
 import { EventPoster, EventRow } from "../../components/EventCards";
 import { TicketList } from "../../components/TicketList";
 import { useCustomer } from "../../context/CustomerContext";
@@ -32,7 +33,7 @@ function inWindow(iso: string, when: When) {
 export default function EventsScreen() {
   const nav = useAppNavigation();
   const params = useParams<"EventsHub">();
-  const { events, placeOf, tickets, eventOf } = useCustomer();
+  const { events, placeOf } = useCustomer();
   const [tab, setTab] = useState<"browse" | "tickets">(params?.tab ?? "browse");
   const [kind, setKind] = useState<"all" | EventKind>("all");
   const [when, setWhen] = useState<When>("any");
@@ -51,32 +52,21 @@ export default function EventsScreen() {
     [upcoming, kind, when, area, placeOf]
   );
   const popular = [...upcoming].filter((e) => e.ticketsLeft > 0).sort((a, b) => a.ticketsLeft / a.ticketsTotal - b.ticketsLeft / b.ticketsTotal).slice(0, 4);
-  const myUpcoming = tickets.filter((t) => t.status === "valid" && (eventOf(t.eventId) ? daysUntil(eventOf(t.eventId)!.date) >= 0 : false));
   const nFilters = (when !== "any" ? 1 : 0) + (area !== "all" ? 1 : 0);
   const kinds = (Object.keys(EVENT_KIND) as EventKind[]).filter((k) => upcoming.some((e) => e.kind === k));
 
   return (
     <>
-      <Screen
-        hub
-        title="Events"
-        hero={
-          <HubStats
-            items={[
-              { label: "Coming up", value: String(upcoming.length), icon: "calendar", tone: "primary" },
-              { label: "This week", value: String(upcoming.filter((e) => daysUntil(e.date) <= 7).length), icon: "flash", tone: "warning" },
-              { label: "My tickets", value: String(myUpcoming.reduce((n, t) => n + t.qty, 0)), icon: "ticket", tone: "accent" },
-            ]}
-          />
-        }
-      >
-        <Segmented
-          options={[
-            ["browse", "Browse"],
-            ["tickets", "My tickets"],
+      {/* Laid out like Discover: the short brand band with just the title, then Browse and
+          My tickets as the same round picture shortcuts as Discover's category row (they work
+          as the page's two tabs here). */}
+      <Screen hub title="Events" overlap={false}>
+        <NavCircles
+          selected={tab}
+          items={[
+            { key: "browse", label: "Browse", image: require("../../../assets/categories/browse-events.png"), onPress: () => setTab("browse") },
+            { key: "tickets", label: "My tickets", image: require("../../../assets/categories/my-tickets.png"), onPress: () => setTab("tickets") },
           ]}
-          value={tab}
-          onChange={setTab}
         />
 
         {tab === "tickets" ? (

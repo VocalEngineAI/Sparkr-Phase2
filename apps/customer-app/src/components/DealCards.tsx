@@ -1,13 +1,15 @@
-import React from "react";
+import React, { useState } from "react";
 import { View } from "react-native";
 import type { PlaceDeal, PlaceOffer, PlaceVoucher } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
 import { Badge, Button, Icon, IconCircle, money, OptionCard, Text } from "@sparkr/ui/components/kit";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import { LinearGradient } from "expo-linear-gradient";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { cn } from "@sparkr/ui/lib/utils";
 import { Photo, ScrimPhoto } from "./Photo";
 import { DEAL_KIND } from "../lib/places";
+import { daysUntil, longDate } from "../lib/format";
 import { useCustomer } from "../context/CustomerContext";
 
 // Happy hours and deals as customers meet them (Feature 7): free, nothing to buy, shown at the
@@ -88,11 +90,9 @@ export function DealSheet({ deal, onClose, onOpenPlace }: { deal: PlaceDeal | nu
   const k = DEAL_KIND[deal.kind];
   const saved = savedDeals.includes(deal.id);
   const locked = deal.membersOnly && !membershipOf(deal.placeId);
-  const rows: [string, string][] = [
-    ["When", deal.schedule],
-    ...(deal.minSpend ? ([["Minimum spend", `$${deal.minSpend}`]] as [string, string][]) : []),
-    ...(deal.limit ? ([["Limit", deal.limit]] as [string, string][]) : []),
-  ];
+  // When it runs, minimum spend and limit are all conditions, so they're listed once, under
+  // Terms & conditions, rather than in rows above it as well.
+  const terms = dealTerms(deal, place.name);
   return (
     <BottomSheet
       visible
@@ -127,23 +127,47 @@ export function DealSheet({ deal, onClose, onOpenPlace }: { deal: PlaceDeal | nu
       <View style={{ height: 170, borderRadius: 20, overflow: "hidden" }}>
         <Photo uri={deal.image} fill icon={k.icon} />
       </View>
+      {/* One plain badge under the photo: "Members only" when it is (the kind is already in
+          the headline, e.g. SECRET MENU), otherwise the kind. No glyphs, no "On now". */}
       <View className="flex-row items-center gap-2 mt-4">
-        <Badge label={k.label} tone={k.tone} icon={k.icon} />
-        {deal.liveNow ? <Badge label="On now" tone="success" /> : null}
-        {deal.membersOnly ? <Badge label="Members only" tone="neutral" icon="lock-closed" /> : null}
+        {deal.membersOnly ? <Badge label="Members only" tone="neutral" /> : <Badge label={k.label} tone={k.tone} />}
       </View>
       <Text className="text-2xl font-extrabold text-primaryDeep mt-3">{deal.highlight}</Text>
       <Text className="text-base mt-1">{locked ? "Join to see this one." : deal.offer}</Text>
-      <View className="mt-3">
-        {rows.map(([label, value], i) => (
-          <View key={label} className={cn("flex-row justify-between py-3", i < rows.length - 1 && "border-b border-border")}>
-            <Text className="text-sm text-textMuted">{label}</Text>
-            <Text className="text-sm font-semibold">{value}</Text>
-          </View>
-        ))}
-      </View>
+      {terms.length ? (
+        <View className="mt-5">
+          <Text className="text-xs font-semibold text-textMuted mb-2">TERMS & CONDITIONS</Text>
+          {terms.map((t) => (
+            <View key={t} className="flex-row items-start gap-2 py-1">
+              <Text className="text-sm text-textMuted">•</Text>
+              <Text className="text-sm flex-1 leading-5">{t}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </BottomSheet>
   );
+}
+
+/**
+ * The deal's terms & conditions: members only, when it runs, the last valid day, minimum
+ * spend and limit from its fields, then whatever the business wrote itself.
+ */
+function dealTerms(deal: PlaceDeal, placeName: string) {
+  // "Every day" → "Available every day"; "Today • 8 PM – 10 PM" → "Available today, 8 PM – 10 PM".
+  const when = deal.schedule
+    .split("•")
+    .map((s) => s.trim())
+    .filter((s) => s && !/^members only$/i.test(s))
+    .join(", ");
+  return [
+    ...(deal.membersOnly ? [`For ${placeName} members only. Joining is free.`] : []),
+    ...(when ? [`Available ${when.charAt(0).toLowerCase()}${when.slice(1)}`] : []),
+    ...(deal.validUntil ? [daysUntil(deal.validUntil) === 0 ? `Valid today only (${longDate(deal.validUntil)})` : `Valid until ${longDate(deal.validUntil)}`] : []),
+    ...(deal.minSpend ? [`Minimum spend $${deal.minSpend}`] : []),
+    ...(deal.limit ? [`${deal.limit}`] : []),
+    ...(deal.terms ?? []),
+  ];
 }
 
 /** A member promotion (Feature 13): anyone sees it, members use it. Locked until you join. */
@@ -170,29 +194,131 @@ export function OfferCard({ offer, onPress, showPlace = true, last }: { offer: P
   );
 }
 
-/** A voucher on sale (Feature 6): what it's worth, what it costs, members only. */
-export function VoucherCard({ voucher, onPress, showPlace = true, last }: { voucher: PlaceVoucher; onPress: () => void; showPlace?: boolean; last?: boolean }) {
-  const { placeOf, membershipOf } = useCustomer();
-  const member = !!membershipOf(voucher.placeId);
+/**
+ * A voucher on sale (Feature 6), as a coupon: the business, the value and "Terms of use" on
+ * the left, a photo on the right, a V notch cut into the left edge. Every third one is dark,
+ * so a list doesn't read as one block. Nothing else is on the card: a tap opens
+ * `VoucherInfoSheet` (the terms, like a happy hour's), and its Buy / Claim hands over to
+ * `onPress`, which opens `VoucherSheet` to pay, joining first if needed.
+ */
+export function VoucherCard({
+  voucher,
+  onPress,
+  showPlace = true,
+  index = 0,
+  last,
+  pageColor = colors.paper,
+}: {
+  voucher: PlaceVoucher;
+  /** Buy / Claim, from the info sheet. */
+  onPress: () => void;
+  showPlace?: boolean;
+  /** Position in the list; every third card is the dark one. */
+  index?: number;
+  last?: boolean;
+  /** The page behind the card, which the notch is cut out of. */
+  pageColor?: string;
+}) {
+  const { placeOf } = useCustomer();
+  const [info, setInfo] = useState(false);
+  const place = placeOf(voucher.placeId);
+  const paid = voucher.kind === "paid" && !!voucher.price;
+  const dark = index % 3 === 1;
+  const bg = dark ? colors.ink : colors.surface;
   return (
-    <OptionCard className={cn(!last && "mb-3")} pad="p-3" onPress={onPress} accessibilityLabel={voucher.title}>
-      <View className="w-14 h-14 rounded-2xl bg-primaryTint items-center justify-center">
-        <Text className="text-[11px] font-bold text-primaryDeep">WORTH</Text>
-        <Text className="text-sm font-extrabold text-primaryDeep">{money(voucher.value)}</Text>
+    <View className={cn(!last && "mb-3")} style={[shadows.card, { borderRadius: 20 }]}>
+      <Button
+        variant="ghost"
+        className={cn("h-auto p-0 rounded-[20px] overflow-hidden items-stretch justify-start", dark ? "active:opacity-90" : "active:bg-muted")}
+        // The light card keeps a hairline edge so it (and its notch) read on the pale page.
+        // Grows with its text (a long name wraps rather than being cut off), never below 136.
+        style={{ minHeight: 136, backgroundColor: bg, borderWidth: dark ? 0 : 1, borderColor: colors.border }}
+        onPress={() => setInfo(true)}
+        accessibilityLabel={`${voucher.title}${showPlace ? ` at ${place.name}` : ""}. Terms of use`}
+      >
+        <View className="flex-row flex-1 w-full">
+          <View className="flex-1 justify-between gap-2.5 pl-7 pr-3 py-4">
+            <Text className={cn("text-[10px] font-extrabold tracking-[1.2px] leading-[14px]", dark ? "text-white" : "text-text")}>
+              {(showPlace ? place.name : voucher.title).toUpperCase()}
+            </Text>
+            <View>
+              <Text className={cn("text-[30px] font-extrabold leading-[34px]", dark ? "text-primary" : "text-primaryDeep")} numberOfLines={1} adjustsFontSizeToFit>
+                {paid ? money(voucher.value) : "FREE"}
+              </Text>
+              <Text className={cn("text-[13px] font-semibold leading-[17px]", dark ? "text-white/70" : "text-textMuted")}>
+                {paid ? `VOUCHER FOR ${money(voucher.price ?? 0)}` : showPlace ? voucher.title.replace(/^free\s+/i, "").toUpperCase() : "VOUCHER"}
+              </Text>
+            </View>
+            <View className="flex-row items-center gap-1.5">
+              <Icon name="information-circle" size={15} color={dark ? "rgba(255,255,255,0.55)" : colors.textMuted} />
+              <Text className={cn("text-[10px] font-bold tracking-[1px]", dark ? "text-white/60" : "text-textMuted")}>TERMS OF USE</Text>
+            </View>
+          </View>
+          <View style={{ width: "40%" }}>
+            <Photo uri={voucher.image ?? place.photos[0] ?? place.cover} fill icon="pricetag-outline" />
+            {/* The card's colour fading over the photo's left edge, so the two meet softly. */}
+            <LinearGradient colors={[bg, `${bg}00`]} start={{ x: 0, y: 0 }} end={{ x: 0.45, y: 0 }} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }} />
+          </View>
+        </View>
+      </Button>
+      {/* The notch: a page-coloured diamond half over the left edge. */}
+      <View pointerEvents="none" style={{ position: "absolute", left: -9, top: "50%", marginTop: -9, width: 18, height: 18, backgroundColor: pageColor, transform: [{ rotate: "45deg" }] }} />
+      <VoucherInfoSheet
+        voucher={info ? voucher : null}
+        onClose={() => setInfo(false)}
+        onBuy={() => {
+          setInfo(false);
+          // iOS can't present the pay sheet while this one is still closing.
+          setTimeout(onPress, 350);
+        }}
+      />
+    </View>
+  );
+}
+
+/** A voucher's details, revealed on tap like a happy hour's: photo, value, terms of use. */
+export function VoucherInfoSheet({ voucher, onClose, onBuy }: { voucher: PlaceVoucher | null; onClose: () => void; onBuy: () => void }) {
+  const { placeOf, membershipOf } = useCustomer();
+  if (!voucher) return null;
+  const place = placeOf(voucher.placeId);
+  const member = !!membershipOf(voucher.placeId);
+  const paid = voucher.kind === "paid" && !!voucher.price;
+  const action = paid ? `Buy for ${money(voucher.price ?? 0)}` : "Claim";
+  const terms = [
+    `For ${place.name} members only. Joining is free.`,
+    paid ? `Worth ${money(voucher.value)} at ${place.name}, for ${money(voucher.price ?? 0)}` : null,
+    voucher.validUntil ? `Valid until ${longDate(voucher.validUntil)}` : voucher.validity,
+    voucher.conditions ?? null,
+  ].filter((t): t is string => !!t);
+  return (
+    <BottomSheet
+      visible
+      onClose={onClose}
+      title={voucher.title}
+      subtitle={place.name}
+      footer={
+        <Button onPress={onBuy}>
+          <Text>{member ? action : `Join & ${action.charAt(0).toLowerCase()}${action.slice(1)}`}</Text>
+        </Button>
+      }
+    >
+      <View style={{ height: 170, borderRadius: 20, overflow: "hidden" }}>
+        <Photo uri={voucher.image ?? place.photos[0] ?? place.cover} fill icon="pricetag-outline" />
       </View>
-      <View className="flex-1 ml-3">
-        <Text className="font-bold text-[15px]" numberOfLines={1}>
-          {voucher.title}
-        </Text>
-        <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
-          {showPlace ? `${placeOf(voucher.placeId).name} · ` : ""}
-          {voucher.validity}
-        </Text>
+      <View className="flex-row items-center gap-2 mt-4">
+        <Badge label="Members only" tone="neutral" />
       </View>
-      <View className="ml-2 items-end">
-        <Text className="font-extrabold text-primaryDeep">{voucher.price ? money(voucher.price) : "Free"}</Text>
-        {!member ? <Text className="text-[10px] text-textMuted">Members</Text> : null}
+      <Text className="text-2xl font-extrabold text-primaryDeep mt-3">{paid ? `${money(voucher.value)} VOUCHER` : "FREE"}</Text>
+      {paid ? <Text className="text-base mt-1">For {money(voucher.price ?? 0)}</Text> : null}
+      <View className="mt-5">
+        <Text className="text-xs font-semibold text-textMuted mb-2">TERMS OF USE</Text>
+        {terms.map((t) => (
+          <View key={t} className="flex-row items-start gap-2 py-1">
+            <Text className="text-sm text-textMuted">•</Text>
+            <Text className="text-sm flex-1 leading-5">{t}</Text>
+          </View>
+        ))}
       </View>
-    </OptionCard>
+    </BottomSheet>
   );
 }

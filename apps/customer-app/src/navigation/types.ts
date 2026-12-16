@@ -10,6 +10,7 @@ import type { BusinessCategory } from "@sparkr/shared";
 export type DetailParamList = {
   Place: { placeId: string };
   Memories: { placeId: string };
+  Chat: { placeId: string };
   Event: { eventId: string };
   Ticket: { ticketId: string };
   Tickets: undefined;

@@ -1,5 +1,6 @@
 import React from "react";
 import { Image, ScrollView, View, type ImageSourcePropType } from "react-native";
+import { colors } from "@sparkr/ui";
 import { Button, GUTTER, Text } from "@sparkr/ui/components/kit";
 import { useAppNavigation } from "../navigation/types";
 
@@ -26,6 +27,16 @@ const CIRCLE = 60;
 /** `bleed`: the padding of the card it sits in, so the strip scrolls out to the card's edges. */
 export function CategoryNav({ bleed = GUTTER }: { bleed?: number }) {
   const nav = useAppNavigation();
+  return <NavCircles items={ITEMS.map((it) => ({ key: it.key, label: it.label, image: it.image, onPress: () => it.go(nav) }))} bleed={bleed} />;
+}
+
+export type NavCircle = { key: string; label: string; image: ImageSourcePropType; onPress: () => void };
+
+/**
+ * The row's look on its own, for other hubs (Events: Browse / My tickets). With `selected` it
+ * works as tabs: the picked circle takes the brand tint and a brand ring, its label goes bold.
+ */
+export function NavCircles({ items, selected, bleed = GUTTER }: { items: NavCircle[]; selected?: string; bleed?: number }) {
   return (
     <ScrollView
       horizontal
@@ -35,23 +46,30 @@ export function CategoryNav({ bleed = GUTTER }: { bleed?: number }) {
       style={{ marginHorizontal: -bleed }}
       contentContainerStyle={{ paddingHorizontal: Math.max(0, bleed - 12) }}
     >
-      {ITEMS.map((it) => (
-        <Button
-          key={it.key}
-          variant="ghost"
-          className="h-auto px-0 py-1 flex-col gap-2 bg-transparent active:bg-transparent active:opacity-70"
-          style={{ width: ITEM_W }}
-          onPress={() => it.go(nav)}
-          accessibilityLabel={it.label}
-        >
-          <View className="bg-muted items-center justify-center" style={{ width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2 }}>
-            <Image source={it.image} style={{ width: 36, height: 36 }} resizeMode="contain" accessibilityIgnoresInvertColors />
-          </View>
-          <Text className="text-[13px] font-normal text-text" numberOfLines={1}>
-            {it.label}
-          </Text>
-        </Button>
-      ))}
+      {items.map((it) => {
+        const on = selected === it.key;
+        return (
+          <Button
+            key={it.key}
+            variant="ghost"
+            className="h-auto px-0 py-1 flex-col gap-2 bg-transparent active:bg-transparent hover:bg-transparent active:opacity-70"
+            style={{ width: ITEM_W }}
+            onPress={it.onPress}
+            accessibilityLabel={it.label}
+            accessibilityState={selected !== undefined ? { selected: on } : undefined}
+          >
+            <View
+              className={on ? "bg-primaryTint items-center justify-center" : "bg-muted items-center justify-center"}
+              style={{ width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2, borderWidth: 2, borderColor: on ? colors.primaryDeep : "transparent" }}
+            >
+              <Image source={it.image} style={{ width: 36, height: 36 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+            </View>
+            <Text className={on ? "text-[13px] font-bold text-primaryDeep" : "text-[13px] font-normal text-text"} numberOfLines={1}>
+              {it.label}
+            </Text>
+          </Button>
+        );
+      })}
     </ScrollView>
   );
 }

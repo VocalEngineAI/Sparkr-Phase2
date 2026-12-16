@@ -1,21 +1,85 @@
 import React, { useState } from "react";
 import { ScrollView, View, useWindowDimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import type { PlaceDeal } from "@sparkr/shared";
+import type { PlaceDeal, PlaceOffer } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
-import { Button, GUTTER, Icon, Text, toneColors } from "@sparkr/ui/components/kit";
+import { Button, GUTTER, Icon, mix, Text, toneColors } from "@sparkr/ui/components/kit";
 import { Photo } from "./Photo";
 import { DEAL_KIND } from "../lib/places";
 
 // How a business profile shows what it's offering, after the client's references:
 // `DealBanners` — happy hours and deals as a swipeable row of promo banners (tinted card, the
-// kind and a live dot, the big headline, the deal's name, a "View deal" pill, and the deal's
-// photo fading in from the right); `CouponCard` — member promotions, vouchers and gift cards as
+// kind and a live dot, the big headline, the deal's name, and the deal's photo fading
+// in from the right; the whole banner opens the deal, there's no button); `CouponCard` — member promotions, vouchers and gift cards as
 // coupons (a coloured stub down the left with a scalloped edge and its kind written up it, the
 // headline and two lines of detail, and whatever sits on the right: a price, a lock, a chevron).
 
 const BANNER_H = 160;
 const BANNER_GAP = 12;
+const TILE_GAP = 12;
+
+/**
+ * Member promotions as square tiles, two to a row: a coral slip (the member colour) with the
+ * offer's title big, what you get and when underneath. Members tap through to their card;
+ * anyone else is asked to join (free).
+ */
+export function PromoGrid({ offers, member, onOpen, showPlace }: { offers: PlaceOffer[]; member: (placeId: string) => boolean; onOpen: (o: PlaceOffer) => void; showPlace?: (placeId: string) => string }) {
+  const { width: screen } = useWindowDimensions();
+  const size = Math.floor((screen - GUTTER * 2 - TILE_GAP) / 2);
+  return (
+    <View className="flex-row flex-wrap" style={{ gap: TILE_GAP }}>
+      {offers.map((o, i) => {
+        const isMember = member(o.placeId);
+        // Alternate the fade so neighbouring tiles differ while staying in the coral family.
+        const end = i % 2 ? mix(colors.coral, colors.gold, 0.55) : mix(colors.coral, colors.ink, 0.25);
+        const deep = mix(end, colors.ink, 0.35);
+        return (
+          <View key={o.id} style={[shadows.card, { width: size, height: size, borderRadius: 22 }]}>
+            <Button
+              variant="ghost"
+              className="h-auto p-0 items-stretch justify-start bg-transparent active:bg-transparent active:opacity-90"
+              style={{ width: size, height: size, borderRadius: 22, overflow: "hidden" }}
+              onPress={() => onOpen(o)}
+              accessibilityLabel={`${o.title}. ${o.detail}. ${isMember ? "Members offer" : "Join to use"}`}
+            >
+              {/* The promotion's photo, fading into the coral member colour where the words sit;
+                  with no photo the tile is the plain coral slip. */}
+              <LinearGradient colors={[colors.coral, end]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }} />
+              {o.image ? (
+                <>
+                  <Photo uri={o.image} fill />
+                  <LinearGradient
+                    colors={[`${end}00`, `${end}B3`, deep]}
+                    locations={[0.15, 0.55, 1]}
+                    style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}
+                  />
+                </>
+              ) : null}
+              <View className="flex-1 justify-between p-3.5">
+                <View className="self-start rounded-full px-2.5 py-1" style={{ backgroundColor: "rgba(22,48,74,0.45)" }}>
+                  <Text className="text-[9px] font-bold tracking-[1.2px] text-white" numberOfLines={1}>
+                    {showPlace ? showPlace(o.placeId).toUpperCase() : "MEMBERS ONLY"}
+                  </Text>
+                </View>
+                <View>
+                  <Text className="text-[17px] font-extrabold text-white leading-[21px]" numberOfLines={3}>
+                    {o.title}
+                  </Text>
+                  <Text className="text-xs font-semibold text-white/90 mt-1.5" numberOfLines={1}>
+                    {o.detail}
+                  </Text>
+                  <Text className="text-[11px] text-white/80 mt-0.5" numberOfLines={1}>
+                    {isMember ? o.schedule : "Join free to use"}
+                  </Text>
+                </View>
+              </View>
+            </Button>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
 
 /** One promo banner. Whole banner is the button; the pill is only its visual call to action. */
 function DealBanner({ deal, width, onPress }: { deal: PlaceDeal; width: number; onPress: () => void }) {
@@ -37,12 +101,15 @@ function DealBanner({ deal, width, onPress }: { deal: PlaceDeal; width: number; 
           <LinearGradient colors={[tone.bg, `${tone.bg}00`]} start={{ x: 0, y: 0.5 }} end={{ x: 0.55, y: 0.5 }} style={{ position: "absolute", left: 0, top: 0, bottom: 0, right: 0 }} />
         </View>
 
-        <View className="flex-1 justify-between" style={{ padding: 16, paddingRight: photoW * 0.55 }}>
+        <View className="flex-1 justify-center" style={{ padding: 16, paddingRight: photoW * 0.55 }}>
           <View>
             <View className="flex-row items-center gap-1.5">
-              <Text className="text-[11px] font-bold tracking-[1.2px]" style={{ color: tone.fg }} numberOfLines={1}>
-                {kind.label.toUpperCase()}
-              </Text>
+              {/* The kind, unless the headline already says it (a secret menu's "SECRET MENU"). */}
+              {deal.highlight.toUpperCase() !== kind.label.toUpperCase() ? (
+                <Text className="text-[11px] font-bold tracking-[1.2px]" style={{ color: tone.fg }} numberOfLines={1}>
+                  {kind.label.toUpperCase()}
+                </Text>
+              ) : null}
               {deal.liveNow ? (
                 <View className="flex-row items-center gap-1 rounded-full bg-surface px-1.5 py-0.5">
                   <View className="w-1.5 h-1.5 rounded-full bg-green" />
@@ -56,10 +123,6 @@ function DealBanner({ deal, width, onPress }: { deal: PlaceDeal; width: number; 
             <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
               {deal.title}
             </Text>
-          </View>
-          <View pointerEvents="none" className="self-start flex-row items-center gap-1 rounded-full bg-primaryDeep px-3.5 h-8">
-            <Text className="text-[13px] font-semibold text-white">{deal.membersOnly ? "Members" : "View deal"}</Text>
-            <Icon name={deal.membersOnly ? "lock-closed" : "arrow-forward"} size={14} color={colors.white} />
           </View>
         </View>
       </Button>

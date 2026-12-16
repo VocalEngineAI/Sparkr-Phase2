@@ -1057,6 +1057,7 @@ export function Segmented<K extends string>({
   onChange,
   className,
   onBand,
+  soft,
   disabledKeys,
 }: {
   options: readonly (readonly [K, string])[];
@@ -1065,13 +1066,15 @@ export function Segmented<K extends string>({
   className?: string;
   /** Drawn on the blue band: translucent track, white selected pill with blue text. */
   onBand?: boolean;
+  /** On the page as a soft tinted track with no shadow, as tall as the search pill. */
+  soft?: boolean;
   /** Options shown but not selectable, e.g. a day-only choice on a future date. */
   disabledKeys?: K[];
 }) {
   return (
     <View
-      className={cn("flex-row rounded-full p-1", onBand ? "bg-white/20" : "bg-surface", className)}
-      style={onBand ? undefined : shadows.card}
+      className={cn("flex-row rounded-full", soft ? "bg-muted p-1.5" : "p-1", onBand ? "bg-white/20" : soft ? null : "bg-surface", className)}
+      style={onBand || soft ? undefined : shadows.card}
     >
       {options.map(([key, label]) => {
         const on = value === key;
@@ -1083,12 +1086,12 @@ export function Segmented<K extends string>({
             key={key}
             size="sm"
             variant={on && !onBand ? "default" : "ghost"}
-            className={cn("flex-1 px-1 h-9", on ? (onBand ? "bg-white active:bg-white" : "active:bg-primaryDeep") : "active:bg-transparent", off && "opacity-40")}
+            className={cn("flex-1 px-1", soft ? "h-11" : "h-9", on ? (onBand ? "bg-white active:bg-white" : "active:bg-primaryDeep") : "active:bg-transparent", off && "opacity-40")}
             onPress={() => !off && onChange(key)}
             disabled={off}
             accessibilityState={{ selected: on, disabled: off }}
           >
-            <Text numberOfLines={1} className={cn("text-[13px] font-semibold", on ? (onBand ? "text-primaryDeep" : "text-white") : onBand ? "text-white" : "text-textMuted")}>
+            <Text numberOfLines={1} className={cn(soft ? "text-[15px] font-semibold" : "text-[13px] font-semibold", on ? (onBand ? "text-primaryDeep" : "text-white") : onBand ? "text-white" : "text-textMuted")}>
               {label}
             </Text>
           </Button>

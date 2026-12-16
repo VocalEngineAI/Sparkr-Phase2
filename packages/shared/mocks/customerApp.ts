@@ -6,6 +6,7 @@
 
 import type {
   Booking,
+  ChatMessage,
   CustomerNotification,
   CustomerProfile,
   EventPromo,
@@ -376,6 +377,19 @@ export const mockPlaces: Place[] = [
 // --- Happy hours & deals -----------------------------------------------------
 
 // Tang Sushie's come from the business side (everything not ended); the rest are local.
+/** Today as "YYYY-MM-DD" in local time (for tonight-only sample deals). */
+function localDay() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// The business side has no end date or written terms for an ongoing deal yet, so these are
+// the customer-facing samples until the deal editor collects them.
+const TANG_VALID_UNTIL: Record<string, string> = { d_2: "2027-01-31" };
+const TANG_TERMS: Record<string, string[]> = {
+  d_2: ["Ask for it by name at the counter", "Dine-in only", "One per member per visit", "Can't be combined with other deals"],
+  d_3: ["Dine-in only", "While the flight menu lasts", "Can't be combined with other deals"],
+};
 const tangDeals: PlaceDeal[] = mockDeals
   .filter((d) => d.status !== "ended" && d.active)
   .map((d) => ({
@@ -383,15 +397,22 @@ const tangDeals: PlaceDeal[] = mockDeals
     placeId: TANG,
     kind: d.kind,
     title: d.title,
-    highlight: d.highlight ?? "",
+    // A secret menu item is headlined as what it is; "members only" is its own flag (badge and
+    // terms), so it's dropped from the schedule line rather than said twice.
+    highlight: d.kind === "secret_menu" && d.highlight === "OFF-MENU" ? "SECRET MENU" : (d.highlight ?? ""),
     offer: d.offer ?? d.title,
-    schedule: d.schedule,
+    schedule: d.schedule.replace(/^Members only\s*•\s*/i, "").replace(/^./, (c) => c.toUpperCase()),
     image: d.image ?? img("1553621042-f6e147245754"),
     liveNow: d.status === "live",
     thisWeek: d.status === "live",
     membersOnly: d.kind === "secret_menu",
     minSpend: d.minSpend,
     limit: d.redemptionLimit ? (d.kind === "happy_hour" ? `Up to ${d.redemptionLimit} per visit` : `First ${d.redemptionLimit} only`) : undefined,
+    // A dated deal is valid until its window closes; ongoing ones carry a sample end date.
+    validUntil: d.timing.type === "window" ? d.timing.endsAt.slice(0, 10) : TANG_VALID_UNTIL[d.id],
+    terms: TANG_TERMS[d.id],
+    // Tang Sushie hides its flash deals and secret menu behind the scratch card.
+    scratch: d.kind === "flash" || d.kind === "secret_menu",
   }));
 
 export const mockPlaceDeals: PlaceDeal[] = [
@@ -408,6 +429,23 @@ export const mockPlaceDeals: PlaceDeal[] = [
     liveNow: true,
     thisWeek: true,
     limit: "One per visit",
+  },
+  {
+    id: "pd_bella_2",
+    placeId: "pl_bella_nails",
+    kind: "secret_menu",
+    title: "Off-menu chrome set",
+    highlight: "FREE CHROME",
+    offer: "Free chrome or cat-eye finish on any gel set",
+    schedule: "Every day • while it lasts",
+    image: img("1604654894610-df63bc536371", 400, 400),
+    liveNow: true,
+    thisWeek: true,
+    membersOnly: true,
+    limit: "One per member",
+    validUntil: "2027-01-31",
+    terms: ["With any full-price gel set", "Ask for it at booking or at the desk", "Can't be combined with other deals"],
+    scratch: true,
   },
   {
     id: "pd_lotus_1",
@@ -440,13 +478,15 @@ export const mockPlaceDeals: PlaceDeal[] = [
     placeId: "pl_brooklyn_taco",
     kind: "secret_menu",
     title: "Birria ramen",
-    highlight: "OFF-MENU",
-    offer: "Birria broth ramen with consommé, members only",
+    highlight: "SECRET MENU",
+    offer: "Birria broth ramen with consommé",
     schedule: "Weekends • while it lasts",
     image: img("1599974579688-8dbdd335c77f", 400, 400),
     liveNow: false,
     thisWeek: true,
     membersOnly: true,
+    validUntil: "2027-02-28",
+    terms: ["Weekends only, while it lasts", "Dine-in only"],
   },
   {
     id: "pd_nonna_1",
@@ -460,6 +500,10 @@ export const mockPlaceDeals: PlaceDeal[] = [
     liveNow: false,
     thisWeek: true,
     limit: "First 20 tables",
+    // A flash deal for tonight only.
+    validUntil: localDay(),
+    terms: ["Dine-in only", "With two pasta mains", "Can't be combined with other deals"],
+    scratch: true,
   },
   {
     id: "pd_velvet_1",
@@ -525,12 +569,22 @@ const clock = (t?: string) => {
   return `${hh}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`;
 };
 
+// Tile photos for Tang Sushie's member promotions, by title (the business side has no
+// promotion photos yet).
+const TANG_PROMO_IMAGES: Record<string, string> = {
+  "Free sake on Tuesdays": img("1664477407933-dd42ed0c6c62", 500, 500),
+  "Double coins at lunch": img("1579871494447-9811cf80d66c", 500, 500),
+  "Miso soup with any lunch set": img("1547592166-23ac45744acd", 500, 500),
+  "Christmas Eve tasting menu": img("1615361200098-9e630ec29b4e", 500, 500),
+};
+
 export const mockPlaceOffers: PlaceOffer[] = [
   ...mockMemberPromotions
     .filter((p) => p.active && (!p.endDate || p.endDate >= "2026-12-12"))
     .map((p) => ({
       id: p.id,
       placeId: TANG,
+      image: TANG_PROMO_IMAGES[p.title] ?? img("1553621042-f6e147245754", 500, 500),
       title: p.title,
       detail: offerDetail(p.offer) + (p.minSpend ? ` · min spend $${p.minSpend}` : ""),
       schedule:
@@ -538,14 +592,20 @@ export const mockPlaceOffers: PlaceOffer[] = [
           ? `On ${new Date(p.startDate + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
           : `${p.days ? p.days.map((d) => WEEKDAY[d]).join(", ") : "Every day"}${p.startTime ? ` · ${clock(p.startTime)} – ${clock(p.endTime)}` : ""}`,
     })),
-  { id: "po_bella_1", placeId: "pl_bella_nails", title: "Birthday nail art", detail: "Free art on two nails in your birthday month", schedule: "Your birthday month" },
-  { id: "po_lotus_1", placeId: "pl_lotus_spa", title: "Sauna add-on", detail: "Free 30 minutes of cedar sauna with any massage", schedule: "Weekdays" },
-  { id: "po_taco_1", placeId: "pl_brooklyn_taco", title: "Double coins Tuesday", detail: "2× coins on every bill", schedule: "Tue · all day" },
-  { id: "po_nonna_1", placeId: "pl_nonnas", title: "Tiramisu on us", detail: "Free tiramisu for tables of four or more", schedule: "Sun – Thu" },
-  { id: "po_jade_1", placeId: "pl_jade_garden", title: "Members' tea", detail: "Free pot of jasmine tea", schedule: "Every day" },
+  { id: "po_bella_1", placeId: "pl_bella_nails", title: "Birthday nail art", detail: "Free art on two nails in your birthday month", schedule: "Your birthday month", image: img("1604654894610-df63bc536371", 500, 500) },
+  { id: "po_lotus_1", placeId: "pl_lotus_spa", title: "Sauna add-on", detail: "Free 30 minutes of cedar sauna with any massage", schedule: "Weekdays", image: img("1540555700478-4be289fbecef", 500, 500) },
+  { id: "po_taco_1", placeId: "pl_brooklyn_taco", title: "Double coins Tuesday", detail: "2× coins on every bill", schedule: "Tue · all day", image: img("1613514785940-daed07799d9b", 500, 500) },
+  { id: "po_nonna_1", placeId: "pl_nonnas", title: "Tiramisu on us", detail: "Free tiramisu for tables of four or more", schedule: "Sun – Thu", image: img("1571877227200-a0d98ea607e9", 500, 500) },
+  { id: "po_jade_1", placeId: "pl_jade_garden", title: "Members' tea", detail: "Free pot of jasmine tea", schedule: "Every day", image: img("1564890369478-c89ca6d9cde9", 500, 500) },
 ];
 
 // --- Vouchers ----------------------------------------------------------------
+
+// Coupon photos for Tang Sushie's vouchers (the business side has no voucher photos yet).
+const TANG_VOUCHER_IMAGES: Record<string, string> = {
+  v_1: img("1553621042-f6e147245754", 500, 500),
+  v_2: img("1617196034796-73dfa7b1fd56", 500, 500),
+};
 
 export const mockPlaceVouchers: PlaceVoucher[] = [
   ...mockVouchers
@@ -561,6 +621,7 @@ export const mockPlaceVouchers: PlaceVoucher[] = [
       validDays: v.validDays,
       validUntil: v.validUntil,
       conditions: v.conditions,
+      image: TANG_VOUCHER_IMAGES[v.id],
     })),
   { id: "pv_bella_1", placeId: "pl_bella_nails", title: "$60 for $50 nail voucher", kind: "paid", price: 50, value: 60, validity: "Valid 60 days from purchase", validDays: 60 },
   { id: "pv_bella_2", placeId: "pl_bella_nails", title: "Free nail art on two nails", kind: "free", value: 10, validity: "Valid 30 days", validDays: 30, conditions: "With any gel manicure" },
@@ -872,3 +933,13 @@ export const mockCustomerNotifications: CustomerNotification[] = [
   { id: "n_5", kind: "offer", title: "Free sake on Tuesdays", detail: "A members' offer at Tang Sushie", time: "Dec 2", placeId: TANG, read: true },
   { id: "n_6", kind: "booking", title: "Table confirmed", detail: "Tang Sushie · Fri, Dec 18 at 7:30 PM, 4 guests", time: "Dec 1", placeId: TANG, read: true },
 ];
+
+// --- Chats ---------------------------------------------------------------------------------
+
+/** The demo customer's chats with businesses, by place id (Tang Sushie's is about her booking). */
+export const mockChats: Record<string, ChatMessage[]> = {
+  [TANG]: [
+    { id: "cm_1", from: "me", text: "Hi! Could we sit at the counter for our booking tomorrow?", at: "Yesterday 4:05 PM" },
+    { id: "cm_2", from: "business", text: "Hi Maya, of course. Four counter seats are held for you at 7:30. See you then!", at: "Yesterday 4:18 PM" },
+  ],
+};

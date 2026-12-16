@@ -3,7 +3,8 @@ import { View } from "react-native";
 import Animated, { LinearTransition, useReducedMotion } from "react-native-reanimated";
 import type { GiftCard, Membership, OwnedVoucher } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
-import { Badge, Button, EmptyState, HubStats, Icon, money, OptionCard, Screen, Section, Segmented, Text } from "@sparkr/ui/components/kit";
+import { Badge, Button, EmptyState, Icon, money, OptionCard, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { NavCircles } from "../../components/CategoryNav";
 import { cn } from "@sparkr/ui/lib/utils";
 import { useCustomer } from "../../context/CustomerContext";
 import { useCardPopup } from "../../components/CardPopup";
@@ -123,34 +124,20 @@ export default function WalletScreen() {
     if (params?.tab) setTab(params.tab);
   }, [params?.tab]);
 
-  const coins = memberships.reduce((n, m) => n + m.coins, 0);
-  const balance = memberships.reduce((n, m) => n + m.wallet, 0);
-  const activeVouchers = ownedVouchers.filter((v) => v.status === "active");
   const received = giftCards.filter((g) => g.direction === "received");
   const sent = giftCards.filter((g) => g.direction === "sent");
 
   return (
-    <Screen
-      hub
-      title="Wallet"
-      hero={
-        <HubStats
-          items={[
-            { label: "Coins", value: String(coins), icon: "logo-bitcoin", tone: "accent" },
-            { label: "Wallet balance", value: money(balance), icon: "wallet", tone: "primary" },
-            { label: "Vouchers", value: String(activeVouchers.length), icon: "pricetags", tone: "success" },
-          ]}
-        />
-      }
-    >
-      <Segmented
-        options={[
-          ["cards", "Cards"],
-          ["vouchers", "Vouchers"],
-          ["gifts", "Gift cards"],
+    // The same page as Discover and Events: the short brand band with the title, then the
+    // round picture shortcuts, which work as the page's three tabs here.
+    <Screen hub title="Wallet" overlap={false}>
+      <NavCircles
+        selected={tab}
+        items={[
+          { key: "cards", label: "Cards", image: require("../../../assets/categories/member-cards.png"), onPress: () => setTab("cards") },
+          { key: "vouchers", label: "Vouchers", image: require("../../../assets/categories/vouchers.png"), onPress: () => setTab("vouchers") },
+          { key: "gifts", label: "Gift cards", image: require("../../../assets/categories/gift-cards.png"), onPress: () => setTab("gifts") },
         ]}
-        value={tab}
-        onChange={setTab}
       />
 
       {tab === "cards" ? (

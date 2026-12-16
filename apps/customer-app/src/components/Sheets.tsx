@@ -217,7 +217,20 @@ export function GiftCardSheet({ placeId, visible, onClose, onSent }: { placeId: 
 
 /** Book a table or appointment (Feature 16): free unless the business takes a deposit for the
  *  party size, or the guest picks a $0.25-per-guest special reservation. */
-export function ReserveSheet({ placeId, visible, onClose, onBooked }: { placeId: string; visible: boolean; onClose: () => void; onBooked: (bookingId: string) => void }) {
+export function ReserveSheet({
+  placeId,
+  visible,
+  onClose,
+  onBooked,
+  initial,
+}: {
+  placeId: string;
+  visible: boolean;
+  onClose: () => void;
+  onBooked: (bookingId: string) => void;
+  /** Day, time and party already picked on the profile's Reservations tab. */
+  initial?: { date: string; time: string; party: number };
+}) {
   const { placeOf, reserve } = useCustomer();
   const toast = useToast();
   const place = placeOf(placeId);
@@ -237,12 +250,15 @@ export function ReserveSheet({ placeId, visible, onClose, onBooked }: { placeId:
 
   useEffect(() => {
     if (visible) {
-      setDate(firstOpen);
-      setTime(null);
+      setDate(initial?.date ?? firstOpen);
+      setTime(initial?.time ?? null);
+      if (initial) setParty(initial.party);
       setRequest("");
       setSpecial(false);
       setError(null);
     }
+    // `initial` is read when the sheet opens, not tracked while it's up.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, firstOpen]);
 
   const deposit = place.deposit && party >= place.deposit.fromParty ? (place.deposit.mode === "per_person" ? place.deposit.amount * party : place.deposit.amount) : 0;
@@ -275,31 +291,48 @@ export function ReserveSheet({ placeId, visible, onClose, onBooked }: { placeId:
           onBooked(id);
         }}
       >
-        <FieldGroup label={restaurant ? "Guests" : "People"}>
-          <Stepper value={party} min={1} max={12} onChange={setParty} unit={["guest", "guests"]} />
-        </FieldGroup>
-        <View>
-          <SelectField label="Date" value={dayLabel(date)} onPress={() => setPickDate(true)} />
-        </View>
-        <FieldGroup label="Time" error={error}>
-          {slots.length ? (
-            <PresetRow>
-              {slots.map((s) => (
-                <Preset
-                  key={s}
-                  label={clock(s)}
-                  selected={time === s}
-                  onPress={() => {
-                    setTime(s);
-                    setError(null);
-                  }}
-                />
-              ))}
-            </PresetRow>
-          ) : (
-            <Text className="text-sm text-textMuted">Closed on this day.</Text>
-          )}
-        </FieldGroup>
+        {/* Picked on the profile's Reservations tab already: shown once here, not asked again. */}
+        {initial ? (
+          <View className="rounded-card bg-muted p-4 flex-row items-center gap-3">
+            <Icon name="calendar" size={22} color={colors.primaryDeep} />
+            <View className="flex-1">
+              <Text className="font-bold text-[15px]">
+                {dayLabel(date)} · {time ? clock(time) : ""}
+              </Text>
+              <Text className="text-xs text-textMuted mt-0.5">
+                {party} {restaurant ? (party === 1 ? "guest" : "guests") : party === 1 ? "person" : "people"}
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <>
+          <FieldGroup label={restaurant ? "Guests" : "People"}>
+            <Stepper value={party} min={1} max={12} onChange={setParty} unit={["guest", "guests"]} />
+          </FieldGroup>
+          <View>
+            <SelectField label="Date" value={dayLabel(date)} onPress={() => setPickDate(true)} />
+          </View>
+          <FieldGroup label="Time" error={error}>
+            {slots.length ? (
+              <PresetRow>
+                {slots.map((s) => (
+                  <Preset
+                    key={s}
+                    label={clock(s)}
+                    selected={time === s}
+                    onPress={() => {
+                      setTime(s);
+                      setError(null);
+                    }}
+                  />
+                ))}
+              </PresetRow>
+            ) : (
+              <Text className="text-sm text-textMuted">Closed on this day.</Text>
+            )}
+          </FieldGroup>
+          </>
+        )}
         <View>
           <Field label={restaurant ? "Special requests" : "Service and notes"} hint={restaurant ? "Counter seats, a birthday, allergies" : "Deep tissue, 60 min"} value={request} onChangeText={setRequest} maxLength={140} />
           {place.specialReservations ? <SwitchRow title="Special reservation" description="$0.25 per guest" value={special} onValueChange={setSpecial} last /> : null}
