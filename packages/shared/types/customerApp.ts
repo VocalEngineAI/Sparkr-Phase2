@@ -29,6 +29,8 @@ export type Place = {
   specialHours?: SpecialDay[];
   /** Profile handles, linked out to each platform. */
   socials: Partial<Record<SocialPlatform, string>>;
+  /** Square logo mark, shown on its own (Your businesses) and over the cover on the profile. */
+  logo: string;
   /** Cover photo, then the gallery. */
   cover: string;
   photos: string[];

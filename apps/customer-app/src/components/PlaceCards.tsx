@@ -2,7 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import type { Place } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
-import { Badge, Button, Icon, OptionCard, Text, toneColors } from "@sparkr/ui/components/kit";
+import { Button, Icon, OptionCard, Text, toneColors } from "@sparkr/ui/components/kit";
 import { CoinPill } from "@sparkr/ui/components/Coin";
 import { cn } from "@sparkr/ui/lib/utils";
 import { Photo, ScrimPhoto } from "./Photo";
@@ -12,7 +12,7 @@ import { useCustomer } from "../context/CustomerContext";
 // How a business appears in lists: `PlaceRow` (tappable list card with a thumbnail),
 // `PlaceTile` (photo card for carousels), `PlaceMark` (its round initials badge, tinted by
 // category), `PlaceLine` (tagline · price · distance) and `MyPlaceCard` (a business the
-// customer has joined, for the "Your businesses" row on Discover).
+// customer has joined: its logo card with its name under it, for the "Your businesses" row on Discover).
 
 export function PlaceMark({ place, size = 40 }: { place: Place; size?: number }) {
   const c = toneColors(CATEGORY[place.category].tone);
@@ -56,8 +56,8 @@ export function PlaceRow({ place, onPress, right, last }: { place: Place; onPres
   );
 }
 
-/** Photo card for horizontal carousels: cover, name and line over a scrim. */
-export function PlaceTile({ place, onPress, width = 220, height = 150, badge }: { place: Place; onPress: () => void; width?: number; height?: number; badge?: string }) {
+/** Photo card for horizontal carousels: cover, name and line over a scrim; `starred` adds the featured star. */
+export function PlaceTile({ place, onPress, width = 220, height = 150, starred }: { place: Place; onPress: () => void; width?: number; height?: number; starred?: boolean }) {
   return (
     <View style={[shadows.card, { width, height, borderRadius: 20 }]}>
       <Button
@@ -68,9 +68,10 @@ export function PlaceTile({ place, onPress, width = 220, height = 150, badge }: 
         accessibilityLabel={place.name}
       >
         <ScrimPhoto uri={place.cover} style={{ width, height }}>
-          {badge ? (
-            <View style={{ position: "absolute", top: 10, left: 10 }}>
-              <Badge label={badge} tone="accent" icon="star" />
+          {starred ? (
+            // A featured place carries a gold star, no wording.
+            <View className="absolute top-2.5 left-2.5 w-7 h-7 rounded-full bg-surface items-center justify-center" accessibilityLabel="Featured">
+              <Icon name="star" size={14} color={colors.gold} />
             </View>
           ) : null}
           <View style={{ position: "absolute", left: 12, right: 12, bottom: 12 }}>
@@ -87,47 +88,21 @@ export function PlaceTile({ place, onPress, width = 220, height = 150, badge }: 
   );
 }
 
-/** A business the customer has joined: photo, hours, coins, and its deal on now if there is one. */
-export function MyPlaceCard({ place, onPress, width = 264 }: { place: Place; onPress: () => void; width?: number }) {
-  const { deals, membershipOf } = useCustomer();
-  const member = membershipOf(place.id);
-  const live = deals.find((d) => d.placeId === place.id && d.liveNow);
-  const open = openState(place);
+/** A business as a logo tile, for the "Your businesses" and Featured rows: its logo in a rounded square card (`starred` adds the featured star), its name on one line under the card so the row's names share a baseline. */
+export function MyPlaceCard({ place, onPress, size = 116, starred }: { place: Place; onPress: () => void; size?: number; starred?: boolean }) {
   return (
-    <View style={{ width }}>
-      <OptionCard column pad="p-3" onPress={onPress} accessibilityLabel={place.name}>
-        <View className="flex-row items-center">
-          <Photo uri={place.cover} icon={CATEGORY[place.category].icon} style={{ width: 56, height: 56, borderRadius: 14 }} />
-          <View className="flex-1 ml-3">
-            <Text className="font-bold text-[15px]" numberOfLines={1}>
-              {place.name}
-            </Text>
-            <Text className="text-xs text-textMuted" numberOfLines={1}>
-              {CATEGORY[place.category].label} · {fmtMiles(distanceMi(place))}
-            </Text>
-            <Text className={cn("text-xs font-semibold mt-0.5", open.open ? "text-green" : "text-textMuted")} numberOfLines={1}>
-              {open.label}
-            </Text>
+    <Button variant="ghost" className="h-auto flex-col items-start px-0 py-1 gap-2 active:bg-transparent active:opacity-80" style={{ width: size }} onPress={onPress} accessibilityLabel={place.name}>
+      <View style={[shadows.card, { width: size, height: size, borderRadius: 20, backgroundColor: colors.surface }]}>
+        <Photo uri={place.logo} icon={CATEGORY[place.category].icon} style={{ width: size, height: size, borderRadius: 20 }} />
+        {starred ? (
+          <View className="absolute top-2 right-2 w-6 h-6 rounded-full bg-surface items-center justify-center" accessibilityLabel="Featured">
+            <Icon name="star" size={12} color={colors.gold} />
           </View>
-        </View>
-        <View className="flex-row items-center mt-3 gap-2">
-          <View className="flex-1">
-            {live ? (
-              <View className="flex-row items-center gap-1.5">
-                <View className="w-2 h-2 rounded-full bg-green" />
-                <Text className="text-xs font-semibold flex-1" numberOfLines={1}>
-                  {live.highlight} · {live.title}
-                </Text>
-              </View>
-            ) : (
-              <Text className="text-xs text-textMuted" numberOfLines={1}>
-                {member ? `Member since ${member.since}` : `${place.coinRatePct}% back in coins`}
-              </Text>
-            )}
-          </View>
-          {member ? <CoinPill coins={member.coins} /> : null}
-        </View>
-      </OptionCard>
-    </View>
+        ) : null}
+      </View>
+      <Text className="text-[11px] font-semibold text-text" numberOfLines={1}>
+        {place.name}
+      </Text>
+    </Button>
   );
 }

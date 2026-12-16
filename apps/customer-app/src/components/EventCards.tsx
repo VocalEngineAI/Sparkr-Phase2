@@ -39,26 +39,23 @@ export function DateTile({ date, size = 44, tint }: { date: string; size?: numbe
   );
 }
 
+/** Carousel card: the photo, its date tile, and over the scrim the event's name with the
+ * business behind it underneath, nothing more. */
 export function EventPoster({ e, onPress, width = 250, height = 190 }: { e: PlaceEvent; onPress: () => void; width?: number; height?: number }) {
-  const status = eventStatus(e);
+  const { placeOf } = useCustomer();
   return (
     <View style={[shadows.card, { width, height, borderRadius: 20 }]}>
-      <Button variant="ghost" className="h-auto p-0 items-stretch bg-transparent active:bg-transparent active:opacity-90" style={{ width, height, borderRadius: 20, overflow: "hidden" }} onPress={onPress} accessibilityLabel={`${e.title}, ${whenLabel(e)}`}>
+      <Button variant="ghost" className="h-auto p-0 items-stretch bg-transparent active:bg-transparent active:opacity-90" style={{ width, height, borderRadius: 20, overflow: "hidden" }} onPress={onPress} accessibilityLabel={`${e.title}, ${placeOf(e.placeId).name}`}>
         <ScrimPhoto uri={e.cover} style={{ width, height }} from={0.3}>
           <View style={{ position: "absolute", top: 12, right: 12 }}>
             <DateTile date={e.date} />
           </View>
-          {status ? (
-            <View style={{ position: "absolute", top: 12, left: 12 }}>
-              <Badge label={status.label} tone={status.tone} />
-            </View>
-          ) : null}
           <View style={{ position: "absolute", left: 14, right: 14, bottom: 14 }}>
             <Text className="text-base font-extrabold text-white" numberOfLines={2} style={{ lineHeight: 21 }}>
               {e.title}
             </Text>
             <Text className="text-xs text-white/80 mt-0.5" numberOfLines={1}>
-              {e.venue} · {money(e.price)}
+              {placeOf(e.placeId).name}
             </Text>
           </View>
         </ScrimPhoto>

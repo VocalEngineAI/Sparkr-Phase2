@@ -52,29 +52,29 @@ export function DealCard({ deal, onPress, showPlace = true, last }: { deal: Plac
   );
 }
 
-/** Carousel card: photo, headline in a white pill, title and business over the scrim. */
+/** Carousel card: photo and the business's small logo over the scrim, nothing else on it; the
+ * deal's title and its headline (in brand colour) sit below the card. No LIVE badge: the rows
+ * it sits in are already live. */
 export function DealPoster({ deal, onPress, width = 200, height = 168 }: { deal: PlaceDeal; onPress: () => void; width?: number; height?: number }) {
   const { placeOf } = useCustomer();
+  const place = placeOf(deal.placeId);
   return (
-    <View style={[shadows.card, { width, height, borderRadius: 20 }]}>
-      <Button variant="ghost" className="h-auto p-0 items-stretch bg-transparent active:bg-transparent active:opacity-90" style={{ width, height, borderRadius: 20, overflow: "hidden" }} onPress={onPress} accessibilityLabel={deal.title}>
-        <ScrimPhoto uri={deal.image} style={{ width, height }} from={0.25}>
-          <View style={{ position: "absolute", top: 10, left: 10, right: 10 }} className="flex-row items-center justify-between">
-            <View className="rounded-full bg-surface px-2.5 py-1">
-              <Text className="text-[11px] font-extrabold text-primaryDeep">{deal.highlight}</Text>
+    <View style={{ width }}>
+      <View style={[shadows.card, { width, height, borderRadius: 20 }]}>
+        <Button variant="ghost" className="h-auto p-0 items-stretch bg-transparent active:bg-transparent active:opacity-90" style={{ width, height, borderRadius: 20, overflow: "hidden" }} onPress={onPress} accessibilityLabel={`${deal.title}, ${deal.highlight}, ${place.name}`}>
+          <ScrimPhoto uri={deal.image} style={{ width, height }} from={0.25}>
+            <View style={{ position: "absolute", left: 12, bottom: 12, width: 32, height: 32, borderRadius: 10, overflow: "hidden", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.9)" }}>
+              <Photo uri={place.logo} fill icon={DEAL_KIND[deal.kind].icon} />
             </View>
-            {deal.liveNow ? <LiveDot /> : null}
-          </View>
-          <View style={{ position: "absolute", left: 12, right: 12, bottom: 12 }}>
-            <Text className="text-[15px] font-extrabold text-white" numberOfLines={1}>
-              {deal.title}
-            </Text>
-            <Text className="text-xs text-white/80 mt-0.5" numberOfLines={1}>
-              {placeOf(deal.placeId).name}
-            </Text>
-          </View>
-        </ScrimPhoto>
-      </Button>
+          </ScrimPhoto>
+        </Button>
+      </View>
+      <Text className="text-[13px] font-semibold text-text mt-2" numberOfLines={1}>
+        {deal.title}
+      </Text>
+      <Text className="text-xs font-extrabold text-primaryDeep mt-0.5" numberOfLines={1}>
+        {deal.highlight}
+      </Text>
     </View>
   );
 }

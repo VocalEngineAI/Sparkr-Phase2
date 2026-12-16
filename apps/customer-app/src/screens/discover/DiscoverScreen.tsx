@@ -6,8 +6,8 @@ import { Avatar, Button, EmptyState, GUTTER, Icon, LinkButton, OptionCard, Scree
 import { CategoryNav } from "../../components/CategoryNav";
 import { DealPoster, DealSheet } from "../../components/DealCards";
 import { EventPoster } from "../../components/EventCards";
-import { MyPlaceCard, PlaceTile } from "../../components/PlaceCards";
-import { NearbyMap } from "../../components/map/NearbyMap";
+import { MyPlaceCard } from "../../components/PlaceCards";
+import { NearbyFilterButton, NearbyMap, useNearbyFilters } from "../../components/map/NearbyMap";
 import { RankRow } from "./LeaderboardScreen";
 import { useCustomer } from "../../context/CustomerContext";
 import { daysUntil } from "../../lib/format";
@@ -36,6 +36,7 @@ export default function DiscoverScreen() {
   const mine = memberships.map((m) => placeOf(m.placeId));
   const onNow = deals.filter((d) => d.liveNow && !d.membersOnly);
   const featured = places.filter((p) => p.sponsored);
+  const nearby = useNearbyFilters();
   /** The search pill's example, as in "Try searching Tang Sushie". */
   const suggestion = (featured[0] ?? places[0])?.name ?? "sushi";
   const thisWeek = events.filter((e) => daysUntil(e.date) >= 0 && daysUntil(e.date) <= 7 && e.ticketsLeft > 0).sort((a, b) => a.date.localeCompare(b.date));
@@ -83,7 +84,7 @@ export default function DiscoverScreen() {
 
         <Section title="Your businesses" action={mine.length ? <LinkButton label="Cards" onPress={() => nav.navigate("Wallet", { screen: "WalletHub", params: { tab: "cards" } })} /> : undefined}>
           {mine.length ? (
-            <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={scroller}>
+            <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={[scroller, { gap: 8 }]}>
               {mine.map((p) => (
                 <MyPlaceCard key={p.id} place={p} onPress={() => openPlace(p.id)} />
               ))}
@@ -113,9 +114,9 @@ export default function DiscoverScreen() {
 
         {featured.length ? (
           <Section title="Featured">
-            <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={scroller}>
+            <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={[scroller, { gap: 8 }]}>
               {featured.map((p) => (
-                <PlaceTile key={p.id} place={p} badge="Featured" onPress={() => openPlace(p.id)} width={260} height={160} />
+                <MyPlaceCard key={p.id} place={p} starred onPress={() => openPlace(p.id)} />
               ))}
             </ScrollView>
           </Section>
@@ -139,8 +140,8 @@ export default function DiscoverScreen() {
           ))}
         </Section>
 
-        <Section id="nearby" title="Near you" subtitle={area.label}>
-          <NearbyMap />
+        <Section id="nearby" title="Near you" subtitle={area.label} action={<NearbyFilterButton filters={nearby} />}>
+          <NearbyMap filters={nearby} />
         </Section>
 
       </Screen>
