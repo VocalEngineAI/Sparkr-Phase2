@@ -98,7 +98,7 @@ export default function MembershipScreen() {
       </Section>
 
       {myOffers.length ? (
-        <Section title="Member offers" count={myOffers.length}>
+        <Section title="Member offers">
           {myOffers.map((o, i) => (
             <ListRow key={o.id} icon="gift-outline" iconTone="accent" title={o.title} subtitle={`${o.detail} · ${o.schedule}`} last={i === myOffers.length - 1} />
           ))}

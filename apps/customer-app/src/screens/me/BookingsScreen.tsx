@@ -57,7 +57,7 @@ export default function BookingsScreen() {
       }
     >
       {tab === "upcoming" && waitlist.length ? (
-        <Section title="Waitlist" count={waitlist.length}>
+        <Section title="Waitlist">
           {waitlist.map((w) => {
             const place = placeOf(w.placeId);
             return (
@@ -98,7 +98,7 @@ export default function BookingsScreen() {
       ) : null}
 
       {list.length ? (
-        <Section title={tab === "upcoming" ? "Reservations" : "Past"} count={list.length}>
+        <Section title={tab === "upcoming" ? "Reservations" : "Past"}>
           {list.map((b, i) => (
             <BookingRow key={b.id} b={b} onPress={() => nav.navigate("Booking", { bookingId: b.id })} last={i === list.length - 1} />
           ))}

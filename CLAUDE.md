@@ -328,6 +328,19 @@ rules as above.
   tab's stack, so a place opened from the map stays in Map. Use `useAppNavigation()` and
   `useParams<"Route">()` from there; cross-tab hubs are `navigate("Wallet", { screen: "WalletHub",
   params: { tab } })`.
+- **Discover** opens, under the band (no hero card, no jump links), on a plain search pill (no location picker; location stays
+  mocked) and `components/CategoryNav` under it, whose pictures are Fluent Emoji 3D PNGs
+  (MIT) in `assets/categories/`, artwork rather than `Icon` glyphs (Hot Deals →
+  `Deals`, which holds every customer-facing offer kind: happy hours, deals, member promotions,
+  vouchers / coupons; Gift Cards → `GiftCards`; All Stores / Restaurants / Salons → `Stores`
+  with an optional `category`), then Your businesses, On now, events, featured, Top visited,
+  and the map last (a pin opens that business's card over the map; nothing under it).
+- **Wallet card pop-up:** tapping any member card in Wallet zooms it up over a blurred app
+  (`components/CardPopup.tsx`: `CardPopupProvider` wraps the tab navigator in an expo-blur
+  `BlurTargetView`, which Android needs, and draws the pop-up over it, tab bar included; card
+  card is the business-designed `MemberCard` from `Sheets.tsx`, as in the Wallet stack, with
+  "Tap to view details" under it; tapping the card again opens Membership). Close by tapping
+  outside, ✕ or Back.
 - **State:** `context/CustomerContext.tsx` (`useCustomer()`, wraps the tab navigator) holds the
   profile, follows, saves and likes, memberships (join / top-up), owned vouchers, gift cards
   (send / claim), bookings and waitlist, tickets (promo codes), check-ins, Memories and
@@ -335,7 +348,8 @@ rules as above.
   (`mockPlaces`: Tang Sushie, built from the business mocks, plus eight other NYC places;
   `mockPlaceDeals`, `mockPlaceEvents`, …). Keep Tang Sushie's customer-side data derived from the
   business mocks so the two apps agree.
-- **App components** (`src/components/`): `PlaceCards`, `DealCards` (+ `DealSheet`), `EventCards`,
+- **App components** (`src/components/`): `PlaceCards`, `DealCards` (+ `DealSheet`), `OfferCards` (the business profile's
+  `DealBanners` promo carousel and `CouponCard`s for member promotions, vouchers and gift cards), `EventCards`,
   `PostCard`, `Photo` (photo with a gradient fallback), `QrBlock`, `TicketList`, `Memories`,
   `PaySheet` (mock checkout: every purchase, top-up and deposit goes through it), `Sheets` (join,
   voucher, gift card, reserve, waitlist, top-up, tickets) and `map/PlacesMap` (keyless Leaflet

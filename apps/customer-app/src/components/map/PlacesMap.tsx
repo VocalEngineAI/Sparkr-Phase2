@@ -3,10 +3,10 @@ import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { placesMapHtml, type PlacesMapProps } from "./placesMapHtml";
 
 /** iOS / Android: the map in a WebView. Later state is injected, so the map never reloads. */
-export default function PlacesMap({ me, pins, radiusMi, fitKey, focus, fitIds, onPin, onMap, locked }: PlacesMapProps) {
+export default function PlacesMap({ me, pins, radiusMi, fitKey, focus, focusTop, fitIds, onPin, onMap, locked }: PlacesMapProps) {
   const web = useRef<React.ComponentRef<typeof WebView>>(null);
   const loaded = useRef(false);
-  const state = { me, pins, radiusMi, fitKey, focus, fitIds };
+  const state = { me, pins, radiusMi, fitKey, focus, focusTop, fitIds };
   // Built once; later changes go through update().
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const html = useMemo(() => placesMapHtml(state, locked), []);

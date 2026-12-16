@@ -2,45 +2,42 @@ import React, { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 import type { PlaceDeal } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
-import { Avatar, Button, Card, GUTTER, Icon, LinkButton, OptionCard, Screen, Section, Text, type JumpLink } from "@sparkr/ui/components/kit";
+import { Avatar, Button, EmptyState, GUTTER, Icon, LinkButton, OptionCard, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { CategoryNav } from "../../components/CategoryNav";
 import { DealPoster, DealSheet } from "../../components/DealCards";
 import { EventPoster } from "../../components/EventCards";
-import { PlaceTile } from "../../components/PlaceCards";
-import { PickerSheet } from "@sparkr/ui/components/Picker";
+import { MyPlaceCard, PlaceTile } from "../../components/PlaceCards";
 import { NearbyMap } from "../../components/map/NearbyMap";
 import { RankRow } from "./LeaderboardScreen";
 import { useCustomer } from "../../context/CustomerContext";
 import { daysUntil } from "../../lib/format";
-import { AREAS } from "../../lib/places";
 import { useAppNavigation } from "../../navigation/types";
 
 // Discover (Feature 17): every Sparkr business's deals, events and posts in one place. Blue
-// band with the greeting and a search card floating over its edge, then
-// the interactive map of businesses near the customer (NearbyMap: pins, filters, a card to join
-// from, and a swipeable row of the places in view), then what's on now, featured spots, events
-// this week and the Top Visited leaderboard. The location under the search picks where "near"
-// is measured from. Posts live in Reels.
+// band with the greeting, then on the page the search pill and the category row (Hot Deals,
+// Gift Cards, All Stores, Restaurants, Salons). Then, most personal first:
+// Your businesses (the places the customer has joined), what's on now, events this week,
+// featured spots and the Top Visited leaderboard, and last the interactive map of businesses
+// near the customer (NearbyMap: tap a pin for that business's card).
+// Posts live in Reels.
 
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
 
-const LINKS: JumpLink[] = [
-  { key: "now", label: "On now", icon: "flash-outline" },
-  { key: "events", label: "Events", icon: "ticket-outline" },
-];
-
 const scroller = { paddingHorizontal: GUTTER, paddingVertical: 6, gap: 12 };
 
 export default function DiscoverScreen() {
   const nav = useAppNavigation();
-  const { profile, unread, deals, places, events, checkInsOf, area, chooseArea } = useCustomer();
+  const { profile, unread, deals, places, events, checkInsOf, area, memberships, placeOf } = useCustomer();
   const [deal, setDeal] = useState<PlaceDeal | null>(null);
-  const [picking, setPicking] = useState(false);
 
+  const mine = memberships.map((m) => placeOf(m.placeId));
   const onNow = deals.filter((d) => d.liveNow && !d.membersOnly);
   const featured = places.filter((p) => p.sponsored);
+  /** The search pill's example, as in "Try searching Tang Sushie". */
+  const suggestion = (featured[0] ?? places[0])?.name ?? "sushi";
   const thisWeek = events.filter((e) => daysUntil(e.date) >= 0 && daysUntil(e.date) <= 7 && e.ticketsLeft > 0).sort((a, b) => a.date.localeCompare(b.date));
   const ranked = useMemo(() => [...places].sort((a, b) => checkInsOf(b.id).month - checkInsOf(a.id).month).slice(0, 3), [places, checkInsOf]);
 
@@ -52,7 +49,7 @@ export default function DiscoverScreen() {
         hub
         eyebrow={`${greeting()},`}
         title={profile.name.split(" ")[0]}
-        jumpLinks={LINKS}
+        overlap={false}
         headerRight={
           <View className="flex-row items-center gap-3 mb-1">
             <View>
@@ -70,23 +67,43 @@ export default function DiscoverScreen() {
             </Button>
           </View>
         }
-        hero={
-          <Card className="p-3">
-            <OptionCard flat className="bg-muted" pad="px-4 py-3.5" onPress={() => nav.navigate("Search", { focus: true })} accessibilityLabel="Search">
-              <Icon name="search" size={19} color={colors.textMuted} />
-              <Text className="text-[15px] text-textMuted ml-3 flex-1">Search places, deals, events</Text>
-            </OptionCard>
-            <Button variant="ghost" size="sm" className="self-start h-9 px-2 mt-1.5 gap-1.5" onPress={() => setPicking(true)} accessibilityLabel={`Location: ${area.label}. Change`}>
-              <Icon name={area.key === "current" ? "navigate" : "location"} size={15} color={colors.coral} />
-              <Text className="text-[13px] font-semibold text-text">{area.label}</Text>
-              <Icon name="chevron-down" size={15} color={colors.textMuted} />
-            </Button>
-          </Card>
-        }
       >
-        <NearbyMap />
+        {/* Search, then the category row, on the page just under the band. */}
+        <View>
+          <OptionCard flat className="bg-muted rounded-full" pad="px-5 py-4" onPress={() => nav.navigate("Search", { focus: true })} accessibilityLabel="Search">
+            <Icon name="search" size={22} color={colors.text} />
+            <Text className="text-base text-textMuted ml-3 flex-1" numberOfLines={1}>
+              Try searching {suggestion}
+            </Text>
+          </OptionCard>
+          <View className="mt-5">
+            <CategoryNav />
+          </View>
+        </View>
 
-        <Section id="now" title="On now" count={onNow.length} action={<LinkButton label="All deals" onPress={() => nav.navigate("Deals")} />}>
+        <Section title="Your businesses" action={mine.length ? <LinkButton label="Cards" onPress={() => nav.navigate("Wallet", { screen: "WalletHub", params: { tab: "cards" } })} /> : undefined}>
+          {mine.length ? (
+            <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={scroller}>
+              {mine.map((p) => (
+                <MyPlaceCard key={p.id} place={p} onPress={() => openPlace(p.id)} />
+              ))}
+            </ScrollView>
+          ) : (
+            <EmptyState
+              icon="storefront-outline"
+              title="No businesses yet"
+              detail="Join a place to collect coins and member deals."
+              action={
+                <Button onPress={() => nav.navigate("Map")}>
+                  <Icon name="map-outline" size={16} color={colors.onPrimary} />
+                  <Text>Find places nearby</Text>
+                </Button>
+              }
+            />
+          )}
+        </Section>
+
+        <Section id="now" title="On now" action={<LinkButton label="All deals" onPress={() => nav.navigate("Deals")} />}>
           <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={scroller}>
             {onNow.map((d) => (
               <DealPoster key={d.id} deal={d} onPress={() => setDeal(d)} />
@@ -122,17 +139,13 @@ export default function DiscoverScreen() {
           ))}
         </Section>
 
+        <Section id="nearby" title="Near you" subtitle={area.label}>
+          <NearbyMap />
+        </Section>
+
       </Screen>
 
       <DealSheet deal={deal} onClose={() => setDeal(null)} onOpenPlace={openPlace} />
-      <PickerSheet
-        visible={picking}
-        onClose={() => setPicking(false)}
-        title="Location"
-        options={AREAS.map((a) => ({ key: a.key, label: a.key === "current" ? `Current location · ${a.label}` : a.label, icon: a.key === "current" ? "navigate-outline" : "location-outline" }))}
-        value={area.key}
-        onSelect={chooseArea}
-      />
     </>
   );
 }

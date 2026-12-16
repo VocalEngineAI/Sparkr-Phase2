@@ -1,59 +1,89 @@
 import React, { useState } from "react";
-import type { DealKind, PlaceDeal } from "@sparkr/shared";
-import { Chips, EmptyState, Screen, Section, Segmented } from "@sparkr/ui/components/kit";
-import { DealCard, DealSheet } from "../../components/DealCards";
+import type { PlaceDeal, PlaceVoucher } from "@sparkr/shared";
+import { Chips, EmptyState, Screen, Section } from "@sparkr/ui/components/kit";
+import { DealCard, DealSheet, OfferCard, VoucherCard } from "../../components/DealCards";
+import { VoucherSheet } from "../../components/Sheets";
 import { useCustomer } from "../../context/CustomerContext";
-import { DEAL_KIND, distanceMi } from "../../lib/places";
+import { distanceMi } from "../../lib/places";
 import { useAppNavigation } from "../../navigation/types";
 
-// Every happy hour and deal across Sparkr (Feature 7), nearest first: what's on now, this week,
-// or all of them, by kind. Free to use at the counter; secret menus need a membership.
+// Hot Deals: every kind of offer a business can set up for customers in the business app, in
+// one place: happy hours, deals (flash, limited time, secret menu; Feature 7), member
+// promotions (Feature 13) and vouchers / coupons (Feature 6). Chips narrow it to one kind;
+// within each kind, what's on now comes first, then nearest first. Gift cards have their own
+// screen.
 
-type When = "now" | "week" | "all";
+type Kind = "all" | "happy" | "deals" | "promos" | "vouchers";
+
+const KINDS: readonly (readonly [Kind, string])[] = [
+  ["all", "All"],
+  ["happy", "Happy hours"],
+  ["deals", "Deals"],
+  ["promos", "Promotions"],
+  ["vouchers", "Vouchers & coupons"],
+];
 
 export default function DealsScreen() {
   const nav = useAppNavigation();
-  const { deals, placeOf } = useCustomer();
-  const [when, setWhen] = useState<When>("now");
-  const [kind, setKind] = useState<"all" | DealKind>("all");
-  const [open, setOpen] = useState<PlaceDeal | null>(null);
+  const { deals, offers, vouchersOnSale, placeOf } = useCustomer();
+  const [kind, setKind] = useState<Kind>("all");
+  const [deal, setDeal] = useState<PlaceDeal | null>(null);
+  const [voucher, setVoucher] = useState<PlaceVoucher | null>(null);
 
-  const list = deals
-    .filter((d) => (when === "now" ? d.liveNow : when === "week" ? d.thisWeek : true) && (kind === "all" || d.kind === kind))
-    .sort((a, b) => distanceMi(placeOf(a.placeId)) - distanceMi(placeOf(b.placeId)));
+  const near = (placeId: string) => distanceMi(placeOf(placeId));
+  const byNear = <T extends { placeId: string }>(list: T[]) => [...list].sort((a, b) => near(a.placeId) - near(b.placeId));
+  const liveFirst = (list: PlaceDeal[]) => byNear(list).sort((a, b) => Number(b.liveNow) - Number(a.liveNow));
+
+  const happy = liveFirst(deals.filter((d) => d.kind === "happy_hour"));
+  const other = liveFirst(deals.filter((d) => d.kind !== "happy_hour"));
+  const promos = byNear(offers);
+  const vouchers = byNear(vouchersOnSale);
+  const show = (k: Kind) => kind === "all" || kind === k;
+  const openPlace = (placeId: string) => nav.navigate("Place", { placeId });
+
+  const shown = (show("happy") ? happy.length : 0) + (show("deals") ? other.length : 0) + (show("promos") ? promos.length : 0) + (show("vouchers") ? vouchers.length : 0);
 
   return (
     <>
-      <Screen
-        bandContent={
-          <Segmented
-            onBand
-            options={[
-              ["now", "On now"],
-              ["week", "This week"],
-              ["all", "All"],
-            ]}
-            value={when}
-            onChange={setWhen}
-          />
-        }
-      >
-        <Chips
-          options={[["all", "All kinds"], ...(Object.keys(DEAL_KIND) as DealKind[]).map((k) => [k, DEAL_KIND[k].label] as const)]}
-          value={kind}
-          onChange={setKind}
-        />
-        {list.length ? (
-          <Section title="Nearest first" count={list.length}>
-            {list.map((d, i) => (
-              <DealCard key={d.id} deal={d} onPress={() => setOpen(d)} last={i === list.length - 1} />
+      <Screen>
+        <Chips options={KINDS} value={kind} onChange={setKind} />
+
+        {show("happy") && happy.length ? (
+          <Section title="Happy hours">
+            {happy.map((d, i) => (
+              <DealCard key={d.id} deal={d} onPress={() => setDeal(d)} last={i === happy.length - 1} />
             ))}
           </Section>
-        ) : (
-          <EmptyState icon="pricetags-outline" title="No deals here right now" detail="Try This week or All." />
-        )}
+        ) : null}
+
+        {show("deals") && other.length ? (
+          <Section title="Deals">
+            {other.map((d, i) => (
+              <DealCard key={d.id} deal={d} onPress={() => setDeal(d)} last={i === other.length - 1} />
+            ))}
+          </Section>
+        ) : null}
+
+        {show("promos") && promos.length ? (
+          <Section title="Member promotions">
+            {promos.map((o, i) => (
+              <OfferCard key={o.id} offer={o} onPress={() => openPlace(o.placeId)} last={i === promos.length - 1} />
+            ))}
+          </Section>
+        ) : null}
+
+        {show("vouchers") && vouchers.length ? (
+          <Section title="Vouchers & coupons">
+            {vouchers.map((v, i) => (
+              <VoucherCard key={v.id} voucher={v} onPress={() => setVoucher(v)} last={i === vouchers.length - 1} />
+            ))}
+          </Section>
+        ) : null}
+
+        {shown ? null : <EmptyState icon="pricetags-outline" title="Nothing here right now" />}
       </Screen>
-      <DealSheet deal={open} onClose={() => setOpen(null)} onOpenPlace={(id) => nav.navigate("Place", { placeId: id })} />
+      <DealSheet deal={deal} onClose={() => setDeal(null)} onOpenPlace={openPlace} />
+      <VoucherSheet voucher={voucher} onClose={() => setVoucher(null)} onBought={(id) => nav.navigate("Voucher", { voucherId: id })} />
     </>
   );
 }

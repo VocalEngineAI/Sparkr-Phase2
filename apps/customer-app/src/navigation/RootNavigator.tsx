@@ -8,13 +8,13 @@ import LoginScreen from "../screens/auth/LoginScreen";
 import CustomerTabNavigator from "./CustomerTabNavigator";
 import { switchTransition } from "./transitions";
 
-// Cream page, white cards/bars, brand blue accents (see packages/ui/theme.js).
+// Near-white page, white cards/bars, brand blue accents (see packages/ui/theme.js).
 const navTheme: Theme = {
   ...DefaultTheme,
   colors: {
     ...DefaultTheme.colors,
     primary: colors.primaryDeep,
-    background: colors.background,
+    background: colors.paper,
     card: colors.surface,
     text: colors.text,
     border: colors.border,
@@ -34,7 +34,7 @@ export default function RootNavigator() {
       <StatusBar style="light" />
       <NavigationContainer theme={navTheme}>
         {/* Signing in or out replaces the one screen this stack holds, so the tree cross-fades. */}
-        <Root.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, ...switchTransition }}>
+        <Root.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper }, ...switchTransition }}>
           {signedIn ? <Root.Screen name="Tabs" component={CustomerTabNavigator} /> : <Root.Screen name="Login" component={LoginScreen} />}
         </Root.Navigator>
       </NavigationContainer>

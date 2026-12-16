@@ -17,6 +17,8 @@ export type PlacesMapState = {
   fitKey: string;
   /** A pin to bring into view (pans only if it's off screen). */
   focus?: string | null;
+  /** With a card over the map's lower part: where the focused pin should sit, as a fraction of the height from the top. */
+  focusTop?: number;
   /** Frame only these pins (and the customer), e.g. the nearest few; others stay on the map. */
   fitIds?: string[];
 };
@@ -72,7 +74,13 @@ function update(s){
   }
   if(s.focus&&s.focus!==lastFocus){
     var f=s.pins.filter(function(p){return p.id===s.focus;})[0];
-    if(f){var ll=L.latLng(f.location.lat,f.location.lng);if(!map.getBounds().pad(-0.15).contains(ll))map.panTo(ll,{animate:true});}
+    if(f){
+      var ll=L.latLng(f.location.lat,f.location.lng);
+      if(s.focusTop!=null){
+        var sz=map.getSize(),pt=map.latLngToContainerPoint(ll),ty=sz.y*s.focusTop;
+        if(pt.y>ty+24||pt.y<56||pt.x<sz.x*0.12||pt.x>sz.x*0.88)map.panBy([pt.x-sz.x/2,pt.y-ty],{animate:true});
+      }else if(!map.getBounds().pad(-0.15).contains(ll))map.panTo(ll,{animate:true});
+    }
   }
   lastFocus=s.focus||null;
 }

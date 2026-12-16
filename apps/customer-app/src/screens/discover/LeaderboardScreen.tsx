@@ -72,7 +72,7 @@ export default function LeaderboardScreen() {
         />
       }
     >
-      <Section title="Last 30 days" count={ranked.length}>
+      <Section title="Last 30 days">
         {ranked.map((p, i) => (
           <RankRow key={p.id} place={p} rank={i + 1} checkIns={checkInsOf(p.id).month} onPress={() => nav.navigate("Place", { placeId: p.id })} last={i === ranked.length - 1} />
         ))}

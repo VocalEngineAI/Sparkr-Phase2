@@ -95,12 +95,11 @@ export default function EventsScreen() {
 
             <Section
               title="Upcoming"
-              count={list.length}
               action={
                 <View>
                   <Button variant={nFilters ? "default" : "secondary"} size="sm" className="h-8" onPress={() => setFiltersOpen(true)} accessibilityLabel={`Filters${nFilters ? `, ${nFilters} on` : ""}`}>
                     <Icon name="options-outline" size={15} color={nFilters ? colors.onPrimary : colors.primaryDeep} />
-                    <Text>{nFilters ? `Filters · ${nFilters}` : "Filters"}</Text>
+                    <Text>Filters</Text>
                   </Button>
                 </View>
               }

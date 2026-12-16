@@ -96,7 +96,7 @@ export default function MapScreen() {
         <View className="mt-3">
           <Chips
             options={[
-              ["all", "All", visible.length] as const,
+              ["all", "All"] as const,
               ...(["restaurant", "nail_salon", "spa"] as const).map((c) => [c, CATEGORY[c].plural] as const),
             ]}
             value={type}
@@ -117,7 +117,7 @@ export default function MapScreen() {
           <View className="rounded-full bg-surface px-4 py-2 flex-row items-center gap-2" style={shadows.card}>
             <Icon name="location" size={14} color={colors.primaryDeep} />
             <Text className="text-[13px] font-semibold">
-              {visible.length} {visible.length === 1 ? "place" : "places"} · tap a pin
+              {visible.length ? "Tap a pin" : "Nothing here, try another filter"}
             </Text>
           </View>
         </View>

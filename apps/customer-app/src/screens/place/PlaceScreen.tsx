@@ -1,21 +1,19 @@
 import React, { useLayoutEffect, useState } from "react";
-import { Alert, ScrollView, View } from "react-native";
+import { View } from "react-native";
 import type { PlacePost, PlaceDeal, PlaceVoucher, SocialPlatform } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import MapPreview from "@sparkr/ui/components/map/MapPreview";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
-import { PickerSheet } from "@sparkr/ui/components/Picker";
 import {
-  ActionCircle,
   Badge,
   Button,
   Card,
   compact,
-  GUTTER,
   Icon,
   IconCircle,
   LinkButton,
   ListRow,
+  mix,
   money,
   OptionCard,
   PlatformIcon,
@@ -29,7 +27,8 @@ import {
 import { CoinPill } from "@sparkr/ui/components/Coin";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { cn } from "@sparkr/ui/lib/utils";
-import { DealCard, DealSheet } from "../../components/DealCards";
+import { DealSheet } from "../../components/DealCards";
+import { CouponCard, DealBanners } from "../../components/OfferCards";
 import { EventRow } from "../../components/EventCards";
 import { MemoryGrid, useAddMemory } from "../../components/Memories";
 import { Photo } from "../../components/Photo";
@@ -38,16 +37,16 @@ import { PostCard } from "../../components/PostCard";
 import { GiftCardSheet, JoinSheet, ReserveSheet, VoucherSheet, WaitlistSheet } from "../../components/Sheets";
 import { useCustomer } from "../../context/CustomerContext";
 import { clock, daysUntil, relDay } from "../../lib/format";
-import { callPlace, CATEGORY, emailPlace, openDirections, openSocial, openState, openWebsite, sharePlace, todayName } from "../../lib/places";
+import { callPlace, CATEGORY, emailPlace, openSocial, openState, openWebsite, sharePlace, todayName } from "../../lib/places";
 import { useAppNavigation, useParams } from "../../navigation/types";
 
 // A business profile (Feature 18), open to everyone whether or not they've joined: the cover and
-// the essentials floating over the band, the things to do (follow, check in, directions,
-// contact, share), membership, then the business's deals, member offers, vouchers and gift
-// cards, bookings, events, posts, Memories wall, menu and info. Offers and vouchers are visible
+// the essentials floating over the band (follow, check in), membership, then the business's
+// deals, member offers, vouchers and gift cards, bookings, events, posts, Memories wall, menu
+// and info (map with directions, call, email, website). Share is in the header. Offers and vouchers are visible
 // to all and usable once you're a member (free, one tap).
 
-type Sheet = "join" | "gift" | "reserve" | "waitlist" | "contact" | null;
+type Sheet = "join" | "gift" | "reserve" | "waitlist" | null;
 
 export default function PlaceScreen() {
   const nav = useAppNavigation();
@@ -112,7 +111,6 @@ export default function PlaceScreen() {
               <Photo uri={place.cover} fill icon={CATEGORY[place.category].icon} />
               <View className="absolute top-3 left-3 flex-row gap-2">
                 <Badge label={CATEGORY[place.category].label} tone={CATEGORY[place.category].tone} icon={CATEGORY[place.category].icon} />
-                {place.sponsored ? <Badge label="Featured" tone="accent" icon="star" /> : null}
               </View>
             </View>
             <View className="px-4 pb-4">
@@ -121,7 +119,14 @@ export default function PlaceScreen() {
                   <PlaceMark place={place} size={56} />
                 </View>
               </View>
-              <Text className="text-xl font-extrabold mt-2">{place.name}</Text>
+              <View className="flex-row items-start gap-2 mt-2">
+                <Text className="text-xl font-extrabold flex-1">{place.name}</Text>
+                {place.sponsored ? (
+                  <View className="mt-1">
+                    <Badge label="Featured" tone="accent" icon="star" />
+                  </View>
+                ) : null}
+              </View>
               <Text className="text-[13px] text-textMuted mt-0.5" numberOfLines={1}>
                 {placeLine(place)} · {place.neighborhood}
               </Text>
@@ -144,20 +149,6 @@ export default function PlaceScreen() {
           </Card>
         }
       >
-        <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: GUTTER - 4, gap: 6 }}>
-          {[
-            { label: "Directions", icon: "navigate" as const, tone: "primary" as const, onPress: () => void openDirections(place) },
-            { label: "Contact", icon: "call" as const, tone: "success" as const, onPress: () => setSheet("contact") },
-            ...(bookable ? [{ label: restaurant ? "Book" : "Book", icon: "calendar" as const, tone: "accent" as const, onPress: () => setSheet(place.reservations ? "reserve" : "waitlist") }] : []),
-            { label: "Add memory", icon: "camera" as const, tone: "warning" as const, onPress: memory.open },
-            { label: "Share", icon: "share-social" as const, tone: "neutral" as const, onPress: () => void sharePlace(place) },
-          ].map((a) => (
-            <View key={a.label} style={{ width: 74 }}>
-              <ActionCircle icon={a.icon} label={a.label} tone={a.tone} onPress={a.onPress} />
-            </View>
-          ))}
-        </ScrollView>
-
         {member ? (
           <OptionCard onPress={() => nav.navigate("Membership", { placeId })} accessibilityLabel="Your member card">
             <IconCircle icon="card" tone="primary" size={46} filled />
@@ -187,60 +178,49 @@ export default function PlaceScreen() {
         )}
 
         {deals.length ? (
-          <Section id="deals" title="Happy hours & deals" count={deals.length}>
-            {deals.map((d, i) => (
-              <DealCard key={d.id} deal={d} showPlace={false} onPress={() => setDeal(d)} last={i === deals.length - 1} />
-            ))}
+          <Section id="deals" title="Happy hours & deals">
+            <DealBanners deals={[...deals].sort((a, b) => Number(b.liveNow) - Number(a.liveNow))} onOpen={setDeal} />
           </Section>
         ) : null}
 
         {offers.length || vouchers.length || place.giftCardAmounts.length ? (
           <Section id="offers" title="Offers & vouchers">
-            {offers.length ? (
-              <View className="mb-4">
-                {offers.map((o, i) => (
-                  <ListRow
-                    key={o.id}
-                    icon={member ? "gift-outline" : "lock-closed-outline"}
-                    iconTone={member ? "accent" : "neutral"}
-                    title={o.title}
-                    subtitle={`${o.detail} · ${o.schedule}`}
-                    last={i === offers.length - 1}
-                  />
-                ))}
-              </View>
-            ) : null}
-            {vouchers.map((v, i) => (
-              <OptionCard key={v.id} className={cn((i < vouchers.length - 1 || place.giftCardAmounts.length > 0) && "mb-3")} onPress={() => setVoucher(v)} accessibilityLabel={v.title}>
-                <View className="w-14 h-14 rounded-2xl bg-primaryTint items-center justify-center mr-3">
-                  <Text className="text-[11px] font-bold text-primaryDeep">WORTH</Text>
-                  <Text className="text-sm font-extrabold text-primaryDeep">{money(v.value)}</Text>
-                </View>
-                <View className="flex-1">
-                  <Text className="font-bold text-[15px]" numberOfLines={1}>
-                    {v.title}
-                  </Text>
-                  <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
-                    {v.validity}
-                  </Text>
-                </View>
-                <View className="ml-2 items-end">
-                  <Text className="font-extrabold text-primaryDeep">{v.price ? money(v.price) : "Free"}</Text>
-                  {!member ? <Text className="text-[10px] text-textMuted">Members</Text> : null}
-                </View>
-              </OptionCard>
+            {offers.map((o) => (
+              <CouponCard
+                key={o.id}
+                kind="Member"
+                color={colors.coral}
+                headline={o.title}
+                lines={[o.detail, o.schedule]}
+                right={member ? <Icon name="chevron-forward" size={18} color={colors.textMuted} /> : <Icon name="lock-closed" size={18} color={colors.textMuted} />}
+                onPress={() => (member ? nav.navigate("Membership", { placeId }) : setSheet("join"))}
+              />
+            ))}
+            {vouchers.map((v) => (
+              <CouponCard
+                key={v.id}
+                kind={v.price ? "Voucher" : "Free"}
+                color={v.price ? colors.primaryDeep : colors.green}
+                headline={`${money(v.value)} voucher`}
+                lines={[v.title, v.validity]}
+                right={
+                  <View className="items-end">
+                    <Text className="text-base font-extrabold text-primaryDeep">{v.price ? money(v.price) : "Free"}</Text>
+                    {!member ? <Text className="text-[10px] text-textMuted">Members</Text> : null}
+                  </View>
+                }
+                onPress={() => setVoucher(v)}
+              />
             ))}
             {place.giftCardAmounts.length ? (
-              <OptionCard onPress={() => setSheet("gift")} accessibilityLabel="Send a gift card">
-                <View className="w-14 h-14 rounded-2xl bg-peachTint items-center justify-center mr-3">
-                  <Icon name="gift" size={24} color={colors.peach} />
-                </View>
-                <View className="flex-1">
-                  <Text className="font-bold text-[15px]">Send a gift card</Text>
-                  <Text className="text-xs text-textMuted mt-0.5">{place.giftCardAmounts.map((a) => money(a)).join(" · ")}</Text>
-                </View>
-                <Icon name="chevron-forward" size={18} color={colors.textMuted} />
-              </OptionCard>
+              <CouponCard
+                kind="Gift card"
+                color={mix(colors.gold, colors.coral, 0.45)}
+                headline="Send a gift card"
+                lines={[place.giftCardAmounts.map((a) => money(a)).join(" · ")]}
+                right={<Icon name="chevron-forward" size={18} color={colors.textMuted} />}
+                onPress={() => setSheet("gift")}
+              />
             ) : null}
           </Section>
         ) : null}
@@ -279,7 +259,7 @@ export default function PlaceScreen() {
         ) : null}
 
         {events.length ? (
-          <Section id="events" title="Events" count={events.length}>
+          <Section id="events" title="Events">
             {events.map((e, i) => (
               <EventRow key={e.id} e={e} onPress={() => nav.navigate("Event", { eventId: e.id })} last={i === events.length - 1} />
             ))}
@@ -388,21 +368,6 @@ export default function PlaceScreen() {
       <GiftCardSheet placeId={placeId} visible={sheet === "gift"} onClose={() => setSheet(null)} onSent={(id) => nav.navigate("GiftCard", { giftCardId: id })} />
       <ReserveSheet placeId={placeId} visible={sheet === "reserve"} onClose={() => setSheet(null)} onBooked={(id) => nav.navigate("Booking", { bookingId: id })} />
       <WaitlistSheet placeId={placeId} visible={sheet === "waitlist"} onClose={() => setSheet(null)} />
-      <PickerSheet
-        visible={sheet === "contact"}
-        onClose={() => setSheet(null)}
-        title={`Contact ${place.name}`}
-        options={[
-          { key: "call", label: `Call ${place.phone}`, icon: "call-outline" },
-          { key: "email", label: `Email ${place.email}`, icon: "mail-outline" },
-          { key: "web", label: place.website, icon: "globe-outline" },
-        ]}
-        onSelect={(k) => {
-          if (k === "call") void callPlace(place).catch(() => Alert.alert("Can't place a call from this device"));
-          else if (k === "email") void emailPlace(place);
-          else void openWebsite(place);
-        }}
-      />
       <DealSheet deal={deal} onClose={() => setDeal(null)} onOpenPlace={deal?.membersOnly && !member ? () => setSheet("join") : undefined} />
       <VoucherSheet voucher={voucher} onClose={() => setVoucher(null)} onBought={(id) => nav.navigate("Voucher", { voucherId: id })} />
       <BottomSheet visible={!!post} onClose={() => setPost(null)} title="Post">

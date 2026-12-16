@@ -20,7 +20,7 @@ export default function MemoriesScreen() {
 
   return (
     <Screen>
-      <Section title="Memories wall" count={list.length}>
+      <Section title="Memories wall">
         <MemoryGrid
           memories={list}
           onAdd={add.open}

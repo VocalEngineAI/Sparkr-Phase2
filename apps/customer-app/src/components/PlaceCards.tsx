@@ -11,7 +11,8 @@ import { useCustomer } from "../context/CustomerContext";
 
 // How a business appears in lists: `PlaceRow` (tappable list card with a thumbnail),
 // `PlaceTile` (photo card for carousels), `PlaceMark` (its round initials badge, tinted by
-// category) and `PlaceLine` (tagline · price · distance).
+// category), `PlaceLine` (tagline · price · distance) and `MyPlaceCard` (a business the
+// customer has joined, for the "Your businesses" row on Discover).
 
 export function PlaceMark({ place, size = 40 }: { place: Place; size?: number }) {
   const c = toneColors(CATEGORY[place.category].tone);
@@ -82,6 +83,51 @@ export function PlaceTile({ place, onPress, width = 220, height = 150, badge }: 
           </View>
         </ScrimPhoto>
       </Button>
+    </View>
+  );
+}
+
+/** A business the customer has joined: photo, hours, coins, and its deal on now if there is one. */
+export function MyPlaceCard({ place, onPress, width = 264 }: { place: Place; onPress: () => void; width?: number }) {
+  const { deals, membershipOf } = useCustomer();
+  const member = membershipOf(place.id);
+  const live = deals.find((d) => d.placeId === place.id && d.liveNow);
+  const open = openState(place);
+  return (
+    <View style={{ width }}>
+      <OptionCard column pad="p-3" onPress={onPress} accessibilityLabel={place.name}>
+        <View className="flex-row items-center">
+          <Photo uri={place.cover} icon={CATEGORY[place.category].icon} style={{ width: 56, height: 56, borderRadius: 14 }} />
+          <View className="flex-1 ml-3">
+            <Text className="font-bold text-[15px]" numberOfLines={1}>
+              {place.name}
+            </Text>
+            <Text className="text-xs text-textMuted" numberOfLines={1}>
+              {CATEGORY[place.category].label} · {fmtMiles(distanceMi(place))}
+            </Text>
+            <Text className={cn("text-xs font-semibold mt-0.5", open.open ? "text-green" : "text-textMuted")} numberOfLines={1}>
+              {open.label}
+            </Text>
+          </View>
+        </View>
+        <View className="flex-row items-center mt-3 gap-2">
+          <View className="flex-1">
+            {live ? (
+              <View className="flex-row items-center gap-1.5">
+                <View className="w-2 h-2 rounded-full bg-green" />
+                <Text className="text-xs font-semibold flex-1" numberOfLines={1}>
+                  {live.highlight} · {live.title}
+                </Text>
+              </View>
+            ) : (
+              <Text className="text-xs text-textMuted" numberOfLines={1}>
+                {member ? `Member since ${member.since}` : `${place.coinRatePct}% back in coins`}
+              </Text>
+            )}
+          </View>
+          {member ? <CoinPill coins={member.coins} /> : null}
+        </View>
+      </OptionCard>
     </View>
   );
 }

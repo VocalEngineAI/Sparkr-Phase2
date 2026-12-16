@@ -3,7 +3,6 @@ import { Alert, View } from "react-native";
 import { Avatar, Card, FeatureCard, ListCard, ListRow, Screen, Text, tileTone, type IconName } from "@sparkr/ui/components/kit";
 import { useAuth } from "../../context/AuthContext";
 import { useCustomer } from "../../context/CustomerContext";
-import { daysUntil } from "../../lib/format";
 import type { DetailParamList } from "../../navigation/types";
 import { useAppNavigation } from "../../navigation/types";
 
@@ -16,12 +15,11 @@ export default function MeScreen() {
   const nav = useAppNavigation();
   const { signOut } = useAuth();
   const c = useCustomer();
-  const upcomingTickets = c.tickets.filter((t) => t.status === "valid" && daysUntil(c.eventOf(t.eventId)?.date ?? "1970-01-01") >= 0).length;
   const visits = Object.values(c.myCheckIns).reduce((n, v) => n + v, 0);
 
   const items: { route: Route; icon: IconName; title: string; description: string; meta?: string }[] = [
     { route: "Bookings", icon: "calendar", title: "Bookings", description: "Tables, appointments and waitlist spots." },
-    { route: "Tickets", icon: "ticket", title: "My Tickets", description: "Event tickets with their QR codes.", meta: upcomingTickets ? `${upcomingTickets} upcoming` : undefined },
+    { route: "Tickets", icon: "ticket", title: "My Tickets", description: "Event tickets with their QR codes." },
     { route: "Saved", icon: "bookmark", title: "Saved", description: "Deals and posts you've kept for later." },
     { route: "MyMemories", icon: "images", title: "My Memories", description: "Photos you've added to Memories walls." },
     { route: "Account", icon: "person", title: "Account", description: "Your name, photo, contact details and birthday." },
