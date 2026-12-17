@@ -1,9 +1,9 @@
 import React from "react";
 import { Alert, View } from "react-native";
-import { colors } from "@sparkr/ui";
-import { Badge, Button, Card, EmptyState, Icon, ListRow, money, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { Badge, Button, EmptyState, ListRow, money, Screen, Section, Text, useHeaderButton } from "@sparkr/ui/components/kit";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { cn } from "@sparkr/ui/lib/utils";
+import { CoverTop, COVER_SCREEN_STYLE, useCoverHeader } from "../../components/CoverTop";
 import { useCustomer } from "../../context/CustomerContext";
 import { clock, parseDay, relDay } from "../../lib/format";
 import { callPlace, openDirections } from "../../lib/places";
@@ -19,6 +19,10 @@ export default function BookingScreen() {
   const { bookings, placeOf, cancelBooking } = useCustomer();
   const toast = useToast();
   const b = bookings.find((x) => x.id === bookingId);
+  // Transparent header over the cover; solid with "Booking" once it has scrolled away.
+  const { coverHeight, onScroll } = useCoverHeader(nav, "Booking");
+  // Chat with the business, top right over the cover (the profile's Share pill sits there too).
+  useHeaderButton(nav, b ? { label: "Chat", icon: "chatbubbles-outline", iconOnly: true, onPress: () => nav.navigate("Chat", { placeId: b.placeId }) } : null);
   if (!b) return <EmptyState icon="calendar-outline" title="Booking not found" />;
   const place = placeOf(b.placeId);
   const upcoming = b.status === "upcoming";
@@ -46,28 +50,28 @@ export default function BookingScreen() {
   ];
 
   return (
-    <Screen
-      overlap={false}
-      hero={
-        <Card>
-          <View className="flex-row items-start justify-between">
-            <View className="flex-1 mr-2">
-              <Text className="text-xs text-textMuted">{place.name}</Text>
-              <Text className="text-2xl font-extrabold mt-0.5">
-                {relDay(b.date)}, {clock(b.time)}
-              </Text>
-            </View>
-            <Badge label={b.status === "upcoming" ? "Confirmed" : b.status === "completed" ? "Done" : "Cancelled"} tone={b.status === "upcoming" ? "success" : "neutral"} />
-          </View>
-          {b.special ? (
-            <View className="flex-row items-center gap-1.5 mt-2">
-              <Icon name="sparkles" size={14} color={colors.gold} />
-              <Text className="text-xs font-semibold">Special reservation</Text>
-            </View>
-          ) : null}
-        </Card>
-      }
-    >
+    // The business profile's look: the business's cover photo up top under a transparent
+    // header, the cream page riding over it with the round logo, then the booking itself.
+    <Screen band={false} onScroll={onScroll} scrollEventThrottle={16} style={COVER_SCREEN_STYLE}>
+      <CoverTop
+        place={place}
+        coverHeight={coverHeight}
+        subtitle={
+          <Text className="text-[15px] font-bold text-primaryDeep mt-1">
+            {relDay(b.date)}, {clock(b.time)}
+          </Text>
+        }
+      >
+        <View className="flex-row flex-wrap gap-2 mt-3">
+          {upcoming && b.pending ? (
+            <Badge label="Pending" tone="warning" />
+          ) : (
+            <Badge label={upcoming ? "Confirmed" : b.status === "completed" ? "Done" : "Cancelled"} tone={upcoming ? "success" : "neutral"} />
+          )}
+          {b.special ? <Badge label="Special reservation" tone="accent" icon="sparkles" /> : null}
+        </View>
+      </CoverTop>
+
       <Section title="Details">
         {rows.map(([k, v], i) => (
           <View key={k} className={cn("flex-row justify-between py-3", i < rows.length - 1 && "border-b border-border")}>

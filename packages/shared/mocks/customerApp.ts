@@ -390,8 +390,10 @@ const TANG_TERMS: Record<string, string[]> = {
   d_2: ["Ask for it by name at the counter", "Dine-in only", "One per member per visit", "Can't be combined with other deals"],
   d_3: ["Dine-in only", "While the flight menu lasts", "Can't be combined with other deals"],
 };
+// Customer side shows Tang Sushie's flash deal as its one scratch card; its secret menu item
+// stays on the business side only (client request).
 const tangDeals: PlaceDeal[] = mockDeals
-  .filter((d) => d.status !== "ended" && d.active)
+  .filter((d) => d.status !== "ended" && d.active && d.kind !== "secret_menu")
   .map((d) => ({
     id: d.id,
     placeId: TANG,
@@ -411,7 +413,7 @@ const tangDeals: PlaceDeal[] = mockDeals
     // A dated deal is valid until its window closes; ongoing ones carry a sample end date.
     validUntil: d.timing.type === "window" ? d.timing.endsAt.slice(0, 10) : TANG_VALID_UNTIL[d.id],
     terms: TANG_TERMS[d.id],
-    // Tang Sushie hides its flash deals and secret menu behind the scratch card.
+    // Tang Sushie hides its flash deals behind the scratch card.
     scratch: d.kind === "flash" || d.kind === "secret_menu",
   }));
 
@@ -487,6 +489,8 @@ export const mockPlaceDeals: PlaceDeal[] = [
     membersOnly: true,
     validUntil: "2027-02-28",
     terms: ["Weekends only, while it lasts", "Dine-in only"],
+    // Hidden behind the scratch card on Brooklyn Taco Co.'s profile.
+    scratch: true,
   },
   {
     id: "pd_nonna_1",
@@ -867,7 +871,7 @@ export const mockGiftCardsOwned: GiftCard[] = [
 ];
 
 export const mockBookings: Booking[] = [
-  { id: "bk_1", placeId: TANG, date: "2026-12-18", time: "19:30", party: 4, status: "upcoming", request: "Counter seats if possible", confirmation: "TS-R-5521" },
+  { id: "bk_1", placeId: TANG, date: "2026-12-18", time: "19:30", party: 4, status: "upcoming", pending: true, request: "Counter seats if possible", confirmation: "TS-R-5521" },
   { id: "bk_2", placeId: "pl_lotus_spa", date: "2026-12-22", time: "14:00", party: 1, status: "upcoming", request: "Deep tissue, 60 min", confirmation: "LD-R-0907" },
   { id: "bk_3", placeId: "pl_nonnas", date: "2026-11-28", time: "20:00", party: 2, status: "completed", confirmation: "NT-R-3310" },
   { id: "bk_4", placeId: "pl_velvet_room", date: "2026-11-14", time: "21:00", party: 3, status: "cancelled", confirmation: "VR-R-1182" },

@@ -279,7 +279,10 @@ first run — only do that if asked.
   `react-native-calendars`, time via hour·minute·AM/PM columns, both opened from a
   `SelectField`; dates are `"YYYY-MM-DD"` strings), `motion.tsx` (Reanimated `Reveal` etc.,
   respect reduce-motion; they take `style` only, **never `className`**), `MembershipCard` /
-  `Coin` (loyalty visuals; every member gets one standard brand-teal card),
+  `Coin` (loyalty visuals; every member gets one standard brand-teal card), `GiftCardArt` (the
+  wrapped-present gift card, used by the business app's Vouchers & Gift Cards and the customer
+  app's business page), `SocialLogo` (a platform's real app tile: Instagram gradient, TikTok,
+  Facebook, YouTube, RedNote's 小红书 tile; the customer app's Follow row),
   `map/MapPreview` (keyless Google Maps embed + "Open in Maps").
 - **Scrollers never glow.** Every `ScrollView` / `FlatList` sets `overScrollMode="never"` (the
   Android edge glow is painted in the system accent colour and reads as a stray blue wash over

@@ -34,7 +34,7 @@ export default function StoresScreen() {
         groups.map(({ c, list }) => (
           <Section key={c} title={category ? "Nearest first" : CATEGORY[c].plural}>
             {list.map((p, i) => (
-              <PlaceRow key={p.id} place={p} onPress={() => openPlace(p.id)} last={i === list.length - 1} />
+              <PlaceRow key={p.id} place={p} brief onPress={() => openPlace(p.id)} last={i === list.length - 1} />
             ))}
           </Section>
         ))

@@ -28,7 +28,7 @@ export function BookingRow({ b, onPress, last }: { b: Booking; onPress: () => vo
           {relDay(b.date)} · {clock(b.time)} · {b.party} {b.party === 1 ? "guest" : "guests"}
         </Text>
       </View>
-      {b.status === "cancelled" ? <Badge label="Cancelled" tone="neutral" /> : b.status === "completed" ? <Badge label="Done" tone="neutral" /> : b.special ? <Badge label="Special" tone="accent" /> : <Icon name="chevron-forward" size={18} color={colors.textMuted} />}
+      {b.status === "cancelled" ? <Badge label="Cancelled" tone="neutral" /> : b.status === "completed" ? <Badge label="Done" tone="neutral" /> : b.pending ? <Badge label="Pending" tone="warning" /> : b.special ? <Badge label="Special" tone="accent" /> : <Icon name="chevron-forward" size={18} color={colors.textMuted} />}
     </OptionCard>
   );
 }

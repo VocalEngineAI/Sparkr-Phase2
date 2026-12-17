@@ -1,9 +1,9 @@
 import React, { useState } from "react";
-import type { PlaceDeal, PlaceVoucher } from "@sparkr/shared";
+import type { PlaceDeal, PlaceOffer, PlaceVoucher } from "@sparkr/shared";
 import { Chips, EmptyState, Screen, Section } from "@sparkr/ui/components/kit";
-import { DealCard, DealSheet, VoucherCard } from "../../components/DealCards";
+import { DealCard, DealSheet, OfferSheet, VoucherCard } from "../../components/DealCards";
 import { PromoGrid } from "../../components/OfferCards";
-import { VoucherSheet } from "../../components/Sheets";
+import { JoinSheet, VoucherSheet } from "../../components/Sheets";
 import { useCustomer } from "../../context/CustomerContext";
 import { distanceMi } from "../../lib/places";
 import { useAppNavigation } from "../../navigation/types";
@@ -29,14 +29,18 @@ export default function DealsScreen() {
   const { deals, offers, vouchersOnSale, placeOf, membershipOf } = useCustomer();
   const [kind, setKind] = useState<Kind>("all");
   const [deal, setDeal] = useState<PlaceDeal | null>(null);
+  const [offer, setOffer] = useState<PlaceOffer | null>(null);
+  const [joining, setJoining] = useState<string | null>(null);
   const [voucher, setVoucher] = useState<PlaceVoucher | null>(null);
 
   const near = (placeId: string) => distanceMi(placeOf(placeId));
   const byNear = <T extends { placeId: string }>(list: T[]) => [...list].sort((a, b) => near(a.placeId) - near(b.placeId));
   const liveFirst = (list: PlaceDeal[]) => byNear(list).sort((a, b) => Number(b.liveNow) - Number(a.liveNow));
 
-  const happy = liveFirst(deals.filter((d) => d.kind === "happy_hour"));
-  const other = liveFirst(deals.filter((d) => d.kind !== "happy_hour"));
+  // Scratch-to-reveal deals only ever appear as the pop-up on the business's profile.
+  const listed = deals.filter((d) => !d.scratch);
+  const happy = liveFirst(listed.filter((d) => d.kind === "happy_hour"));
+  const other = liveFirst(listed.filter((d) => d.kind !== "happy_hour"));
   const promos = byNear(offers);
   const vouchers = byNear(vouchersOnSale);
   const show = (k: Kind) => kind === "all" || kind === k;
@@ -68,7 +72,7 @@ export default function DealsScreen() {
         {show("promos") && promos.length ? (
           <Section title="Member promotions">
             {/* Square tiles, two to a row, each naming its business. */}
-            <PromoGrid offers={promos} member={(id) => !!membershipOf(id)} onOpen={(o) => openPlace(o.placeId)} showPlace={(id) => placeOf(id).name} />
+            <PromoGrid offers={promos} member={(id) => !!membershipOf(id)} onOpen={setOffer} showPlace={(id) => placeOf(id).name} />
           </Section>
         ) : null}
 
@@ -83,6 +87,8 @@ export default function DealsScreen() {
         {shown ? null : <EmptyState icon="pricetags-outline" title="Nothing here right now" />}
       </Screen>
       <DealSheet deal={deal} onClose={() => setDeal(null)} onOpenPlace={openPlace} />
+      <OfferSheet offer={offer} onClose={() => setOffer(null)} onJoin={setJoining} onShowCard={(placeId) => nav.navigate("Membership", { placeId })} />
+      {joining ? <JoinSheet placeId={joining} visible onClose={() => setJoining(null)} /> : null}
       <VoucherSheet voucher={voucher} onClose={() => setVoucher(null)} onBought={(id) => nav.navigate("Voucher", { voucherId: id })} />
     </>
   );

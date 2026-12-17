@@ -139,9 +139,10 @@ export function sharePlace(p: Place, what?: string) {
   return Share.share({ message: `${what ?? `${p.name} on Sparkr`} ${url}`, url, title: p.name });
 }
 
-/** Bookable start times ("HH:MM") on a day: every 30 minutes from opening until 90 minutes
- *  before closing, skipping times already past today. Empty when the business is closed. */
-export function slotsFor(p: Place, iso: string): string[] {
+/** Bookable start times ("HH:MM") on a day: every `step` minutes (30 by default) from opening
+ *  until 90 minutes before closing, skipping times already past today. Empty when the
+ *  business is closed. */
+export function slotsFor(p: Place, iso: string, step = 30): string[] {
   const [y, m, d] = iso.split("-").map(Number);
   const date = new Date(y, m - 1, d, 12);
   const h = p.hours.find((x) => x.day === DAY_NAMES[date.getDay()]);
@@ -153,7 +154,7 @@ export function slotsFor(p: Place, iso: string): string[] {
   const isToday = now.getFullYear() === y && now.getMonth() === m - 1 && now.getDate() === d;
   const earliest = isToday ? now.getHours() * 60 + now.getMinutes() + 30 : 0;
   const out: string[] = [];
-  for (let t = Math.ceil(open / 30) * 30; t <= Math.min(close - 90, 23 * 60 + 30); t += 30) {
+  for (let t = Math.ceil(open / step) * step; t <= Math.min(close - 90, 23 * 60 + 60 - step); t += step) {
     if (t >= earliest) out.push(`${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`);
   }
   return out;

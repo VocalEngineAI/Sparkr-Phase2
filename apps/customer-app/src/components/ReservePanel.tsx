@@ -4,7 +4,9 @@ import { Calendar } from "react-native-calendars";
 import type { Place } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
 import Field from "@sparkr/ui/components/Field";
-import { Button, FieldGroup, Icon, IconCircle, money, Note, OptionCard, Preset, PresetRow, SwitchRow, Text } from "@sparkr/ui/components/kit";
+import { TimePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
+import { Button, FieldGroup, Icon, IconCircle, money, Note, OptionCard, SwitchRow, Text } from "@sparkr/ui/components/kit";
+import { SelectField } from "@sparkr/ui/components/Picker";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { PaySheet, Stepper, type PayLine } from "./PaySheet";
 import { useCustomer } from "../context/CustomerContext";
@@ -12,10 +14,13 @@ import { addDays, clock, relDay, todayIso } from "../lib/format";
 import { slotsFor } from "../lib/places";
 
 // The business profile's Reservations tab: the whole booking is on the page (party size, a day
-// on the calendar, one of its times, special requests, the special-reservation switch and what
+// on the calendar, a time from the picker (within opening hours), special requests, the special-reservation switch and what
 // there is to pay), and Confirm books it. Only paying a deposit or fee opens a sheet, the mock
 // checkout every purchase goes through. Your next booking leads, the waitlist follows for a
 // walk-in tonight, and the chat with the business is the last card.
+
+/** "HH:MM" → minutes since midnight. */
+const toMins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 
 /** How far ahead a booking can be made. */
 const MAX_DAYS = 60;
@@ -45,7 +50,8 @@ export function ReservePanel({
   const [special, setSpecial] = useState(false);
   const [paying, setPaying] = useState(false);
   const toast = useToast();
-  const slots = slotsFor(place, date);
+  const slots = slotsFor(place, date, 15);
+  const [pickingTime, setPickingTime] = useState(false);
   const myBooking = c.bookings
     .filter((b) => b.placeId === place.id && b.status === "upcoming")
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
@@ -98,7 +104,7 @@ export function ReservePanel({
 
       {place.reservations ? (
         <View className="gap-5">
-          <Text className="text-lg font-extrabold">{restaurant ? (myBooking ? "Book another table" : "Book a table") : "Book an appointment"}</Text>
+          <Text className="text-lg font-extrabold">{restaurant ? "Book table" : "Book an appointment"}</Text>
           <FieldGroup label={restaurant ? "Guests" : "People"}>
             <Stepper value={party} min={1} max={12} onChange={setParty} unit={restaurant ? ["guest", "guests"] : ["person", "people"]} />
           </FieldGroup>
@@ -138,17 +144,23 @@ export function ReservePanel({
               />
             </View>
           </View>
-          <FieldGroup label="Time">
-            {slots.length ? (
-              <PresetRow>
-                {slots.map((s) => (
-                  <Preset key={s} label={clock(s)} selected={time === s} onPress={() => setTime(s)} />
-                ))}
-              </PresetRow>
-            ) : (
+          {/* One time field: the picker only offers this day's bookable times (opening hours,
+              every 15 minutes, up to 90 minutes before closing). */}
+          {slots.length ? (
+            <SelectField label="Time" placeholder="Pick a time" value={time ? clock(time) : undefined} onPress={() => setPickingTime(true)} />
+          ) : (
+            <FieldGroup label="Time">
               <Text className="text-sm text-textMuted">No times left on this day.</Text>
-            )}
-          </FieldGroup>
+            </FieldGroup>
+          )}
+          <TimePickerSheet
+            visible={pickingTime}
+            onClose={() => setPickingTime(false)}
+            title="Time"
+            value={toMins(time ?? slots[0] ?? "19:00")}
+            options={slots.map(toMins)}
+            onSelect={(m) => setTime(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`)}
+          />
           <View>
             <Field
               label={restaurant ? "Special requests" : "Service and notes"}
@@ -183,7 +195,7 @@ export function ReservePanel({
           <PaySheet
             visible={paying}
             onClose={() => setPaying(false)}
-            title={restaurant ? "Book a table" : "Book an appointment"}
+            title={restaurant ? "Book table" : "Book an appointment"}
             subtitle={`${place.name} · ${relDay(date)}${time ? ` · ${clock(time)}` : ""}`}
             lines={lines}
             total={total}

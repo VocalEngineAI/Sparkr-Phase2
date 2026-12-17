@@ -30,7 +30,8 @@ export function placeLine(p: Place) {
   return `${p.tagline} · ${p.priceRange} · ${fmtMiles(distanceMi(p))}`;
 }
 
-export function PlaceRow({ place, onPress, right, last }: { place: Place; onPress: () => void; right?: React.ReactNode; last?: boolean }) {
+/** `brief` drops the tagline · price · distance line, leaving the name and open state (the Stores list). */
+export function PlaceRow({ place, onPress, right, last, brief }: { place: Place; onPress: () => void; right?: React.ReactNode; last?: boolean; brief?: boolean }) {
   const { membershipOf } = useCustomer();
   const member = membershipOf(place.id);
   const open = openState(place);
@@ -41,9 +42,11 @@ export function PlaceRow({ place, onPress, right, last }: { place: Place; onPres
         <Text className="font-bold text-[15px]" numberOfLines={1}>
           {place.name}
         </Text>
-        <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
-          {placeLine(place)}
-        </Text>
+        {brief ? null : (
+          <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
+            {placeLine(place)}
+          </Text>
+        )}
         <View className="flex-row items-center gap-1.5 mt-1.5">
           <View className={cn("w-1.5 h-1.5 rounded-full", open.open ? "bg-green" : "bg-coral")} />
           <Text className={cn("text-xs font-semibold", open.open ? "text-green" : "text-textMuted")} numberOfLines={1}>

@@ -65,10 +65,8 @@ export function PromoGrid({ offers, member, onOpen, showPlace }: { offers: Place
                   <Text className="text-[17px] font-extrabold text-white leading-[21px]" numberOfLines={3}>
                     {o.title}
                   </Text>
-                  <Text className="text-xs font-semibold text-white/90 mt-1.5" numberOfLines={1}>
-                    {o.detail}
-                  </Text>
-                  <Text className="text-[11px] text-white/80 mt-0.5" numberOfLines={1}>
+                  {/* No detail line: it only restated the title ("Free glass of house sake"). */}
+                  <Text className="text-[11px] text-white/80 mt-1.5" numberOfLines={1}>
                     {isMember ? o.schedule : "Join free to use"}
                   </Text>
                 </View>
@@ -109,12 +107,6 @@ function DealBanner({ deal, width, onPress }: { deal: PlaceDeal; width: number; 
                 <Text className="text-[11px] font-bold tracking-[1.2px]" style={{ color: tone.fg }} numberOfLines={1}>
                   {kind.label.toUpperCase()}
                 </Text>
-              ) : null}
-              {deal.liveNow ? (
-                <View className="flex-row items-center gap-1 rounded-full bg-surface px-1.5 py-0.5">
-                  <View className="w-1.5 h-1.5 rounded-full bg-green" />
-                  <Text className="text-[9px] font-bold text-green">LIVE</Text>
-                </View>
               ) : null}
             </View>
             <Text className="text-[26px] font-extrabold text-text mt-1" style={{ lineHeight: 29 }} numberOfLines={2}>

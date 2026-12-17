@@ -35,7 +35,7 @@ export default function SearchScreen() {
   const foundPlaces = places
     .filter((p) => inFilter(p.category) && (!q || has(q, p.name, p.tagline, p.neighborhood, p.city, ...p.menu.flatMap((s) => s.items.map((i) => i.name)))))
     .sort((a, b) => distanceMi(a) - distanceMi(b));
-  const foundDeals = q ? deals.filter((d) => inFilter(placeOf(d.placeId).category) && has(q, d.title, d.offer, d.highlight, placeOf(d.placeId).name)) : [];
+  const foundDeals = q ? deals.filter((d) => !d.scratch && inFilter(placeOf(d.placeId).category) && has(q, d.title, d.offer, d.highlight, placeOf(d.placeId).name)) : [];
   const foundEvents = q ? events.filter((e) => daysUntil(e.date) >= 0 && inFilter(placeOf(e.placeId).category) && has(q, e.title, e.description, e.venue)) : [];
   const nothing = !foundPlaces.length && !foundDeals.length && !foundEvents.length;
 

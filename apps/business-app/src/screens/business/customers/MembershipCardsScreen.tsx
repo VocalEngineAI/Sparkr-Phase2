@@ -19,7 +19,7 @@ import { useCustomers } from "../../../context/CustomersContext";
 type CardField = keyof CardFields;
 
 export default function MembershipCardsScreen() {
-  const { customers, card, updateCard } = useCustomers();
+  const { customers, card, updateCard, coinSettings } = useCustomers();
   const toast = useToast();
   const sample = customers[0];
   const { fields, ask } = card;
@@ -59,7 +59,7 @@ export default function MembershipCardsScreen() {
           memberName={sample.name}
           birthday={sample.birthday}
           coins={sample.coins}
-          memberSince={sample.joined}
+          wallet={coinSettings.topUpsEnabled ? 0 : undefined}
           memberNo="0042 0186"
           qrValue={memberQrValue(sample.id)}
           fields={fields}

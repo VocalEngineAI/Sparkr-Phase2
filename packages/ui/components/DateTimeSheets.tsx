@@ -120,6 +120,7 @@ export function TimePickerSheet({
   title = "Pick a time",
   value,
   onSelect,
+  options,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -127,21 +128,60 @@ export function TimePickerSheet({
   /** Minutes since midnight. */
   value: number;
   onSelect: (mins: number) => void;
+  /** Only these times (minutes since midnight, same day) can be picked, e.g. a business's
+   *  bookable hours: the columns offer just the AM/PM, hours and minutes they contain. */
+  options?: number[];
 }) {
   const [hour, setHour] = useState(12);
   const [minute, setMinute] = useState(0);
   const [pm, setPm] = useState(true);
 
+  const parts = (mins: number) => {
+    const h24 = Math.floor(mins / 60) % 24;
+    return { hour: h24 % 12 === 0 ? 12 : h24 % 12, minute: mins % 60, pm: h24 >= 12 };
+  };
+  const toMins = (h: number, m: number, p: boolean) => ((h % 12) + (p ? 12 : 0)) * 60 + m;
+  const set = (mins: number) => {
+    const t = parts(mins);
+    setHour(t.hour);
+    setMinute(t.minute);
+    setPm(t.pm);
+  };
+  // The nearest allowed time to `mins` (the first one when nothing is given).
+  const nearest = (mins: number, list: number[]) => list.reduce((best, t) => (Math.abs(t - mins) < Math.abs(best - mins) ? t : best), list[0]);
+
   // Load the current value each time the sheet opens.
   useEffect(() => {
     if (!visible) return;
-    const h24 = Math.floor(value / 60) % 24;
-    setHour(h24 % 12 === 0 ? 12 : h24 % 12);
-    setMinute(value % 60 - ((value % 60) % 5));
-    setPm(h24 >= 12);
-  }, [visible, value]);
+    if (options?.length) {
+      set(options.includes(value) ? value : nearest(value, options));
+      return;
+    }
+    const t = parts(value);
+    setHour(t.hour);
+    setMinute(t.minute - (t.minute % 5));
+    setPm(t.pm);
+  }, [visible, value]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const result = ((hour % 12) + (pm ? 12 : 0)) * 60 + minute;
+  const result = toMins(hour, minute, pm);
+
+  // With `options`, each column lists only what leads to an allowed time; changing a column
+  // moves to the closest allowed time with that value.
+  const limited = options?.length ? options : null;
+  const ampmItems = limited ? [0, 1].filter((v) => limited.some((t) => parts(t).pm === (v === 1))) : [0, 1];
+  const hourItems = limited ? HOURS.filter((h) => limited.some((t) => parts(t).pm === pm && parts(t).hour === h)) : HOURS;
+  const minuteItems = limited ? limited.filter((t) => parts(t).pm === pm && parts(t).hour === hour).map((t) => parts(t).minute) : MINUTES;
+  const pick = (h: number, m: number, p: boolean) => {
+    if (!limited) {
+      setHour(h);
+      setMinute(m);
+      setPm(p);
+      return;
+    }
+    const want = toMins(h, m, p);
+    const same = limited.filter((t) => parts(t).pm === p && (h === hour || parts(t).hour === h));
+    set(limited.includes(want) ? want : nearest(want, same.length ? same : limited));
+  };
 
   return (
     <BottomSheet
@@ -162,9 +202,9 @@ export function TimePickerSheet({
       }
     >
       <View className="flex-row gap-3 h-[260px]">
-        <Column label="Hour" items={HOURS} value={hour} onChange={setHour} render={(h) => String(h)} />
-        <Column label="Min" items={MINUTES} value={minute} onChange={setMinute} render={(m) => String(m).padStart(2, "0")} />
-        <Column label="" items={[0, 1]} value={pm ? 1 : 0} onChange={(v) => setPm(v === 1)} render={(v) => (v ? "PM" : "AM")} />
+        <Column label="Hour" items={hourItems} value={hour} onChange={(h) => pick(h, minute, pm)} render={(h) => String(h)} />
+        <Column label="Min" items={minuteItems} value={minute} onChange={(m) => pick(hour, m, pm)} render={(m) => String(m).padStart(2, "0")} />
+        <Column label="" items={ampmItems} value={pm ? 1 : 0} onChange={(v) => pick(hour, minute, v === 1)} render={(v) => (v ? "PM" : "AM")} />
       </View>
     </BottomSheet>
   );

@@ -6,7 +6,6 @@ import { Badge, Button, Card, Icon, Text } from "@sparkr/ui/components/kit";
 import { CoinPill } from "@sparkr/ui/components/Coin";
 import { cn } from "@sparkr/ui/lib/utils";
 import { Photo } from "../Photo";
-import { placeLine } from "../PlaceCards";
 import { JoinSheet, ReserveSheet, WaitlistSheet } from "../Sheets";
 import { useCustomer } from "../../context/CustomerContext";
 import { CATEGORY, openDirections, openState } from "../../lib/places";
@@ -22,7 +21,8 @@ export function PlacePinCard({ place, onClose, compact }: { place: Place; onClos
   const { deals, membershipOf } = useCustomer();
   const [sheet, setSheet] = useState<"join" | "reserve" | "waitlist" | null>(null);
   const member = membershipOf(place.id);
-  const placeDeals = deals.filter((d) => d.placeId === place.id && (d.liveNow || d.thisWeek));
+  // Scratch-to-reveal deals stay a surprise for the business's profile.
+  const placeDeals = deals.filter((d) => d.placeId === place.id && !d.scratch && (d.liveNow || d.thisWeek));
   const open = openState(place);
 
   return (
@@ -39,10 +39,7 @@ export function PlacePinCard({ place, onClose, compact }: { place: Place; onClos
                 <Icon name="close" size={18} color={colors.textMuted} />
               </Button>
             </View>
-            <Text className="text-xs text-textMuted" numberOfLines={1}>
-              {placeLine(place)}
-            </Text>
-            <Text className={cn("text-xs font-semibold mt-1", open.open ? "text-green" : "text-textMuted")}>{open.label}</Text>
+            <Text className={cn("text-xs font-semibold mt-0.5", open.open ? "text-green" : "text-textMuted")}>{open.label}</Text>
             <View className="flex-row items-center gap-2 mt-1.5">
               {member ? <CoinPill coins={member.coins} /> : <Badge label={`Join free · ${place.coinRatePct}% back in coins`} tone="primary" icon="sparkles" />}
             </View>
@@ -62,18 +59,16 @@ export function PlacePinCard({ place, onClose, compact }: { place: Place; onClos
           </View>
         ) : null}
         <View className="flex-row gap-2 p-3">
-          <Button variant="outline" size="sm" className={compact ? "px-3" : "flex-1"} onPress={() => void openDirections(place)} accessibilityLabel="Directions">
-            <Icon name="navigate-outline" size={15} color={colors.primaryDeep} />
-            {compact ? null : <Text>Directions</Text>}
+          {/* Text-only buttons. */}
+          <Button variant="outline" size="sm" className={compact ? "px-3" : "flex-1"} onPress={() => void openDirections(place)}>
+            <Text>Directions</Text>
           </Button>
           {place.reservations || place.waitlist ? (
             <Button variant="outline" size="sm" className="flex-1" onPress={() => setSheet(place.reservations ? "reserve" : "waitlist")}>
-              <Icon name="calendar-outline" size={15} color={colors.primaryDeep} />
               <Text>{place.reservations ? "Reserve" : "Waitlist"}</Text>
             </Button>
           ) : null}
           <Button size="sm" className="flex-1" onPress={() => (member ? nav.navigate("Place", { placeId: place.id }) : setSheet("join"))}>
-            {member ? null : <Icon name="sparkles" size={15} color={colors.onPrimary} />}
             <Text>{member ? "View" : "Join free"}</Text>
           </Button>
         </View>

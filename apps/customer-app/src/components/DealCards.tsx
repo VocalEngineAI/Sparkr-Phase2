@@ -17,15 +17,6 @@ import { useCustomer } from "../context/CustomerContext";
 // card, and `DealSheet` the detail a tap opens. Member promotions (`OfferCard`) and vouchers
 // (`VoucherCard`) live here too, so Hot Deals and a business's page show them the same way.
 
-function LiveDot() {
-  return (
-    <View className="flex-row items-center gap-1 rounded-full bg-greenTint px-2 py-0.5">
-      <View className="w-1.5 h-1.5 rounded-full bg-green" />
-      <Text className="text-[10px] font-bold text-green">LIVE</Text>
-    </View>
-  );
-}
-
 export function DealCard({ deal, onPress, showPlace = true, last }: { deal: PlaceDeal; onPress: () => void; showPlace?: boolean; last?: boolean }) {
   const { placeOf } = useCustomer();
   const k = DEAL_KIND[deal.kind];
@@ -35,12 +26,10 @@ export function DealCard({ deal, onPress, showPlace = true, last }: { deal: Plac
         <Photo uri={deal.image} fill icon={k.icon} />
       </View>
       <View className="flex-1 ml-3">
-        <View className="flex-row items-center gap-1.5">
-          <Text className="text-xs font-extrabold text-primaryDeep" numberOfLines={1}>
-            {deal.highlight}
-          </Text>
-          {deal.liveNow ? <LiveDot /> : null}
-        </View>
+        {/* No LIVE tag: what's on now is already sorted first. */}
+        <Text className="text-xs font-extrabold text-primaryDeep" numberOfLines={1}>
+          {deal.highlight}
+        </Text>
         <Text className="font-bold text-[15px] mt-0.5" numberOfLines={1}>
           {deal.title}
         </Text>
@@ -93,6 +82,21 @@ export function DealSheet({ deal, onClose, onOpenPlace }: { deal: PlaceDeal | nu
   // When it runs, minimum spend and limit are all conditions, so they're listed once, under
   // Terms & conditions, rather than in rows above it as well.
   const terms = dealTerms(deal, place.name);
+  // Save sits up under the deal's photo, beside its badge, for every deal; the footer only
+  // holds the way to the business when there is one.
+  const saveButton = (
+    <Button
+      variant="outline"
+      size="sm"
+      onPress={() => {
+        const on = toggleSaveDeal(deal.id);
+        toast.success(on ? "Saved" : "Removed from saved");
+      }}
+    >
+      <Icon name={saved ? "bookmark" : "bookmark-outline"} size={16} color={colors.primaryDeep} />
+      <Text>{saved ? "Saved" : "Save"}</Text>
+    </Button>
+  );
   return (
     <BottomSheet
       visible
@@ -100,28 +104,16 @@ export function DealSheet({ deal, onClose, onOpenPlace }: { deal: PlaceDeal | nu
       title={deal.title}
       subtitle={place.name}
       footer={
-        <>
+        onOpenPlace ? (
           <Button
-            variant="outline"
             onPress={() => {
-              const on = toggleSaveDeal(deal.id);
-              toast.success(on ? "Saved" : "Removed from saved");
+              onClose();
+              onOpenPlace(deal.placeId);
             }}
           >
-            <Icon name={saved ? "bookmark" : "bookmark-outline"} size={16} color={colors.primaryDeep} />
-            <Text>{saved ? "Saved" : "Save"}</Text>
+            <Text>{locked ? "Become a member" : `View ${place.name.split(" ")[0]}`}</Text>
           </Button>
-          {onOpenPlace ? (
-            <Button
-              onPress={() => {
-                onClose();
-                onOpenPlace(deal.placeId);
-              }}
-            >
-              <Text>{locked ? "Become a member" : `View ${place.name.split(" ")[0]}`}</Text>
-            </Button>
-          ) : null}
-        </>
+        ) : undefined
       }
     >
       <View style={{ height: 170, borderRadius: 20, overflow: "hidden" }}>
@@ -131,6 +123,7 @@ export function DealSheet({ deal, onClose, onOpenPlace }: { deal: PlaceDeal | nu
           the headline, e.g. SECRET MENU), otherwise the kind. No glyphs, no "On now". */}
       <View className="flex-row items-center gap-2 mt-4">
         {deal.membersOnly ? <Badge label="Members only" tone="neutral" /> : <Badge label={k.label} tone={k.tone} />}
+        <View className="ml-auto">{saveButton}</View>
       </View>
       <Text className="text-2xl font-extrabold text-primaryDeep mt-3">{deal.highlight}</Text>
       <Text className="text-base mt-1">{locked ? "Join to see this one." : deal.offer}</Text>
@@ -145,6 +138,74 @@ export function DealSheet({ deal, onClose, onOpenPlace }: { deal: PlaceDeal | nu
           ))}
         </View>
       ) : null}
+    </BottomSheet>
+  );
+}
+
+/**
+ * A member promotion's details (Feature 13), the same pop-up as a deal: photo, a "Member
+ * promotion" badge, what you get and when, its terms. Anyone can read it; members use it by
+ * showing their card (`onShowCard`), anyone else joins first (`onJoin`, free).
+ */
+export function OfferSheet({ offer, onClose, onJoin, onShowCard }: { offer: PlaceOffer | null; onClose: () => void; onJoin: (placeId: string) => void; onShowCard: (placeId: string) => void }) {
+  const { placeOf, membershipOf, savedOffers, toggleSaveOffer } = useCustomer();
+  const toast = useToast();
+  if (!offer) return null;
+  const place = placeOf(offer.placeId);
+  const member = !!membershipOf(offer.placeId);
+  const saved = savedOffers.includes(offer.id);
+  const terms = [
+    `For ${place.name} members only.${member ? "" : " Joining is free."}`,
+    `Available ${offer.schedule.charAt(0).toLowerCase()}${offer.schedule.slice(1)}`,
+    "Show your member card at the counter to use it",
+  ];
+  return (
+    <BottomSheet
+      visible
+      onClose={onClose}
+      title={offer.title}
+      subtitle={place.name}
+      footer={
+        <Button
+          onPress={() => {
+            onClose();
+            (member ? onShowCard : onJoin)(offer.placeId);
+          }}
+        >
+          <Text>{member ? "Show my card" : "Become a member"}</Text>
+        </Button>
+      }
+    >
+      <View style={{ height: 170, borderRadius: 20, overflow: "hidden" }}>
+        <Photo uri={offer.image} fill icon="gift-outline" />
+      </View>
+      <View className="flex-row items-center gap-2 mt-4">
+        <Badge label="Member promotion" tone="warning" />
+        {/* Save sits by the photo, as on a deal. */}
+        <View className="ml-auto">
+          <Button
+            variant="outline"
+            size="sm"
+            onPress={() => {
+              const on = toggleSaveOffer(offer.id);
+              toast.success(on ? "Saved" : "Removed from saved");
+            }}
+          >
+            <Icon name={saved ? "bookmark" : "bookmark-outline"} size={16} color={colors.primaryDeep} />
+            <Text>{saved ? "Saved" : "Save"}</Text>
+          </Button>
+        </View>
+      </View>
+      <Text className="text-2xl font-extrabold text-primaryDeep mt-3">{offer.detail}</Text>
+      <View className="mt-5">
+        <Text className="text-xs font-semibold text-textMuted mb-2">TERMS & CONDITIONS</Text>
+        {terms.map((t) => (
+          <View key={t} className="flex-row items-start gap-2 py-1">
+            <Text className="text-sm text-textMuted">•</Text>
+            <Text className="text-sm flex-1 leading-5">{t}</Text>
+          </View>
+        ))}
+      </View>
     </BottomSheet>
   );
 }

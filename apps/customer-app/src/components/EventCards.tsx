@@ -2,10 +2,10 @@ import React from "react";
 import { View } from "react-native";
 import type { PlaceEvent } from "@sparkr/shared";
 import { shadows } from "@sparkr/ui";
-import { Badge, Button, OptionCard, Text, money, type Tone } from "@sparkr/ui/components/kit";
+import { Button, OptionCard, Text, money } from "@sparkr/ui/components/kit";
 import { cn } from "@sparkr/ui/lib/utils";
 import { Photo, ScrimPhoto } from "./Photo";
-import { clock, dateParts, daysUntil, relDay } from "../lib/format";
+import { clock, dateParts, relDay } from "../lib/format";
 import { EVENT_KIND } from "../lib/places";
 import { useCustomer } from "../context/CustomerContext";
 
@@ -14,15 +14,6 @@ import { useCustomer } from "../context/CustomerContext";
 
 export function whenLabel(e: PlaceEvent) {
   return `${relDay(e.date)} · ${clock(e.startTime)}${e.endTime ? ` – ${clock(e.endTime)}` : ""}`;
-}
-
-/** Selling status for a badge, or null when there's nothing to flag. */
-export function eventStatus(e: PlaceEvent): { label: string; tone: Tone } | null {
-  if (daysUntil(e.date) < 0) return { label: "Ended", tone: "neutral" };
-  if (e.ticketsLeft === 0) return { label: "Sold out", tone: "neutral" };
-  if (daysUntil(e.date) === 0) return { label: "Tonight", tone: "warning" };
-  if (e.ticketsLeft <= Math.max(6, e.ticketsTotal * 0.2)) return { label: `${e.ticketsLeft} left`, tone: "warning" };
-  return null;
 }
 
 export function DateTile({ date, size = 44, tint }: { date: string; size?: number; tint?: boolean }) {
@@ -64,9 +55,9 @@ export function EventPoster({ e, onPress, width = 250, height = 190 }: { e: Plac
   );
 }
 
+/** List card: the photo with only its date tile on it (no Tonight / "5 left" badge), then the details. */
 export function EventRow({ e, onPress, last }: { e: PlaceEvent; onPress: () => void; last?: boolean }) {
   const { placeOf } = useCustomer();
-  const status = eventStatus(e);
   return (
     <OptionCard column pad="p-0" className={cn("overflow-hidden", !last && "mb-3")} onPress={onPress} accessibilityLabel={`${e.title}, ${whenLabel(e)}`}>
       <View style={{ height: 140 }}>
@@ -74,11 +65,6 @@ export function EventRow({ e, onPress, last }: { e: PlaceEvent; onPress: () => v
         <View style={{ position: "absolute", top: 12, right: 12 }}>
           <DateTile date={e.date} />
         </View>
-        {status ? (
-          <View style={{ position: "absolute", top: 12, left: 12 }}>
-            <Badge label={status.label} tone={status.tone} />
-          </View>
-        ) : null}
       </View>
       <View className="p-4">
         <Text className="font-bold text-base" numberOfLines={1}>

@@ -4,13 +4,15 @@ import { LinearGradient } from "expo-linear-gradient";
 import QRCode from "react-native-qrcode-svg";
 import { colors, shadows } from "../theme";
 import { Coin } from "./Coin";
-import { mix } from "./kit";
+import { Icon } from "./icons";
+import { Button, mix, money } from "./kit";
 import { Text } from "./ui/text";
 import { cn } from "../lib/utils";
 
 // The member's virtual card (Feature 12). Every member gets the same standard card: the
-// brand blue with a diagonal sheen, the business name with the coin balance in the top
-// corner, the member's name, birthday and QR. Fields can be switched off; the design
+// brand blue with a diagonal sheen, the business name with the top-up wallet balance in the
+// top corner (when the business takes top-ups), the coin balance on the left under it, the
+// member's name, birthday and QR. Fields can be switched off; the design
 // itself is fixed. The QR is a real code (lib/memberQr.ts) that the cashier's coin scanner
 // reads, drawn dark on a white pad with a quiet zone so phone cameras pick it up.
 
@@ -37,7 +39,8 @@ export default function MembershipCard({
   memberName,
   birthday,
   coins,
-  memberSince,
+  wallet,
+  onTopUp,
   memberNo,
   qrValue,
   fields,
@@ -48,7 +51,10 @@ export default function MembershipCard({
   memberName: string;
   birthday: string;
   coins: number;
-  memberSince: string;
+  /** Top-up wallet balance at this business; shown top right when the business takes top-ups. */
+  wallet?: number;
+  /** Makes the wallet balance a button that opens the top-up. */
+  onTopUp?: () => void;
   memberNo: string;
   /** What the QR encodes: the member's code from memberQrValue(). */
   qrValue: string;
@@ -88,25 +94,39 @@ export default function MembershipCard({
               <Text className="font-bold text-[15px]" style={{ color: m.ink }} numberOfLines={1}>
                 {businessName}
               </Text>
-              <Text className="text-[10px] font-semibold tracking-[1.5px]" style={{ color: m.soft }}>
-                MEMBER CARD
-              </Text>
             </View>
           </View>
-          {fields.coins ? (
-            <View className="flex-row items-center gap-2 ml-2">
-              <Coin size={24} />
-              <View className="items-end">
-                <Text className="text-[22px] font-extrabold" style={{ color: m.ink, lineHeight: 26 }}>
-                  {coins}
-                </Text>
-                <Text className="text-[10px] font-semibold tracking-[1.5px]" style={{ color: m.soft, lineHeight: 12 }}>
-                  COINS
-                </Text>
-              </View>
+          {wallet !== undefined && onTopUp ? (
+            // Top right: the wallet balance with a "+ Top up" pill under it, the business app's
+            // Top up button (white here so it reads on every card colour).
+            <View className="items-end ml-2">
+              <Text className="text-[22px] font-extrabold" style={{ color: m.ink, lineHeight: 26 }} accessibilityLabel={`${money(wallet)} in your wallet`}>
+                {money(wallet)}
+              </Text>
+              <Button size="sm" variant="ghost" className="mt-1.5 h-8 px-3 bg-white active:bg-white/90" onPress={onTopUp} accessibilityLabel="Top up">
+                <Icon name="add" size={16} color={colors.primaryDeep} />
+                <Text className="text-primaryDeep">Top up</Text>
+              </Button>
+            </View>
+          ) : wallet !== undefined ? (
+            // Top right: the top-up wallet balance.
+            <View className="ml-2" accessibilityLabel={`${money(wallet)} in your wallet`}>
+              <Text className="text-[22px] font-extrabold" style={{ color: m.ink, lineHeight: 26 }}>
+                {money(wallet)}
+              </Text>
             </View>
           ) : null}
         </View>
+
+        {fields.coins ? (
+          // Coins on the left, under the business. The coin says what the number is: no label.
+          <View className="flex-row items-center gap-1.5 mt-4 self-start" accessibilityLabel={`${coins} coins`}>
+            <Coin size={24} />
+            <Text className="text-[22px] font-extrabold" style={{ color: m.ink, lineHeight: 26 }}>
+              {coins}
+            </Text>
+          </View>
+        ) : null}
 
         <View className="flex-1" />
 
@@ -118,9 +138,11 @@ export default function MembershipCard({
                 {memberName}
               </Text>
             ) : null}
-            <Text className={cn("text-[11px] tracking-[1px]", fields.name ? "mt-0.5" : "")} style={{ color: m.soft }} numberOfLines={1}>
-              {[fields.birthday ? `BDAY ${birthday.toUpperCase()}` : null, `SINCE ${memberSince.toUpperCase()}`].filter(Boolean).join("  ·  ")}
-            </Text>
+            {fields.birthday ? (
+              <Text className={cn("text-[11px] tracking-[1px]", fields.name ? "mt-0.5" : "")} style={{ color: m.soft }} numberOfLines={1}>
+                BDAY {birthday.toUpperCase()}
+              </Text>
+            ) : null}
             <Text className="text-[11px] tracking-[2px] mt-0.5 font-semibold" style={{ color: m.soft }}>
               {memberNo}
             </Text>

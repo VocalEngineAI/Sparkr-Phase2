@@ -233,6 +233,8 @@ export type Booking = {
   time: string;
   party: number;
   status: "upcoming" | "completed" | "cancelled";
+  /** An upcoming booking the business hasn't confirmed yet. */
+  pending?: boolean;
   deposit?: number;
   special?: boolean;
   request?: string;

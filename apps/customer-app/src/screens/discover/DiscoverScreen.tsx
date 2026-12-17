@@ -34,7 +34,8 @@ export default function DiscoverScreen() {
   const [deal, setDeal] = useState<PlaceDeal | null>(null);
 
   const mine = memberships.map((m) => placeOf(m.placeId));
-  const onNow = deals.filter((d) => d.liveNow && !d.membersOnly);
+  // Scratch-to-reveal deals stay a surprise for the business's profile.
+  const onNow = deals.filter((d) => d.liveNow && !d.membersOnly && !d.scratch);
   const featured = places.filter((p) => p.sponsored);
   const nearby = useNearbyFilters();
   /** The search pill's example, as in "Try searching Tang Sushie". */

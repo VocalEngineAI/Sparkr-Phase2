@@ -1368,7 +1368,15 @@ export function PlatformRow({ platforms, size = 15 }: { platforms: SocialPlatfor
  * The compact white pill that sits on the blue native header's right side. `useHeaderButton`
  * renders it; use it directly only when a header needs it beside another control.
  */
-export function HeaderPillButton({ label, icon, onPress }: { label: string; icon?: IconName; onPress: () => void }) {
+export function HeaderPillButton({ label, icon, onPress, iconOnly }: { label: string; icon?: IconName; onPress: () => void; iconOnly?: boolean }) {
+  // `iconOnly` (with an `icon`): a white circle with just the glyph; `label` is still read out.
+  if (iconOnly && icon) {
+    return (
+      <Button size="sm" variant="ghost" className="h-9 w-9 px-0 rounded-full bg-white active:bg-white/90" onPress={onPress} accessibilityLabel={label}>
+        <Icon name={icon} size={18} color={colors.primaryDeep} />
+      </Button>
+    );
+  }
   return (
     <Button size="sm" variant="ghost" className="h-9 px-3.5 bg-white active:bg-white/90" onPress={onPress} accessibilityLabel={label}>
       {icon ? <Icon name={icon} size={16} color={colors.primaryDeep} /> : null}
@@ -1381,9 +1389,9 @@ export function HeaderPillButton({ label, icon, onPress }: { label: string; icon
 export function useHeaderButton(
   navigation: { setOptions: (options: { headerRight?: () => React.ReactNode }) => void },
   /** Pass `null` to show no button (e.g. on a tab that has its own inline action). */
-  options: { label: string; icon?: IconName; onPress: () => void } | null
+  options: { label: string; icon?: IconName; onPress: () => void; iconOnly?: boolean } | null
 ) {
-  const { label, icon, onPress } = options ?? { label: "", onPress: () => {} };
+  const { label, icon, onPress, iconOnly } = options ?? { label: "", onPress: () => {} };
   // Latest handler via ref, so re-renders don't reset the header options every time.
   const handler = React.useRef(onPress);
   handler.current = onPress;
@@ -1393,9 +1401,9 @@ export function useHeaderButton(
       return;
     }
     navigation.setOptions({
-      headerRight: () => <HeaderPillButton label={label} icon={icon} onPress={() => handler.current()} />,
+      headerRight: () => <HeaderPillButton label={label} icon={icon} iconOnly={iconOnly} onPress={() => handler.current()} />,
     });
-  }, [navigation, label, icon, !options]);
+  }, [navigation, label, icon, iconOnly, !options]);
 }
 
 /** Row of action buttons, right-aligned (card footers). */

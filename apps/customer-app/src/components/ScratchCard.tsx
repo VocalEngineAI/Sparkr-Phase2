@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Modal, PanResponder, Pressable, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
   Easing,
   ReduceMotion,
+  useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -11,10 +11,10 @@ import Animated, {
   withTiming,
   ZoomIn,
 } from "react-native-reanimated";
-import Svg, { Circle, Defs, G, Line, LinearGradient as SvgGradient, Mask, Path, Rect, Stop, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient as SvgGradient, Mask, Path, RadialGradient, Rect, Stop, Text as SvgText } from "react-native-svg";
 import type { PlaceDeal } from "@sparkr/shared";
-import { colors, shadows } from "@sparkr/ui";
-import { Button, Icon, Text } from "@sparkr/ui/components/kit";
+import { colors } from "@sparkr/ui";
+import { Button, Icon, mix, Text } from "@sparkr/ui/components/kit";
 import { DEAL_KIND } from "../lib/places";
 
 // Scratch to reveal: flash deals and secret menu items a business has hidden (`deal.scratch`)
@@ -23,17 +23,73 @@ import { DEAL_KIND } from "../lib/places";
 // it sits only the offer (its headline and name, no details); once 80% of the foil is really cleared (measured on a
 // fine grid, cell by cell under the finger) the rest fades off, and tapping the card again
 // opens the deal's details.
+//
+// Every scratch card is loud, with a pulsing glow and a slowly turning burst behind it, but the
+// two kinds have their own shape and look: a flash deal is a ticket with zig-zag "electric"
+// sides, gold-to-coral with a lightning bolt; a secret menu item is a stamp-edged "VIP pass"
+// (scalloped all round), ink and gold with a keyhole.
 
 /** Fits the narrowest phones (360dp less the scrim's 24px padding each side). */
 const CARD_W = 300;
 /** A little short of square. */
 const CARD_H = 260;
-const RADIUS = 24;
 const BRUSH = 40;
 /** Coverage grid: ~15px cells; a cell counts once its centre has been under the brush. */
 const COLS = 20;
 const ROWS = 13;
 const REVEAL_AT = 0.8;
+/** Flash card: depth and count of the zig-zag teeth down each side. */
+const TOOTH = 11;
+const TEETH = 9;
+
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
+
+/** The card's outline: straight top and bottom, zig-zag sides. */
+function flashShape(w: number, h: number) {
+  const step = h / TEETH;
+  let d = `M ${TOOTH} 0 L ${w - TOOTH} 0`;
+  for (let i = 0; i < TEETH; i++) d += ` L ${w} ${step * i + step / 2} L ${w - TOOTH} ${step * (i + 1)}`;
+  d += ` L ${TOOTH} ${h}`;
+  for (let i = TEETH; i > 0; i--) d += ` L 0 ${step * i - step / 2} L ${TOOTH} ${step * (i - 1)}`;
+  return `${d} Z`;
+}
+const FLASH_SHAPE = flashShape(CARD_W, CARD_H);
+
+/** Secret menu card's outline: a stamp, every edge scalloped outward in half-circles. */
+const SCALLOP = 10;
+function secretShape(w: number, h: number) {
+  const m = SCALLOP;
+  const nx = Math.max(1, Math.round((w - 2 * m) / (2 * m)));
+  const ny = Math.max(1, Math.round((h - 2 * m) / (2 * m)));
+  const lx = (w - 2 * m) / nx;
+  const ly = (h - 2 * m) / ny;
+  // Clockwise; each arc (sweep 1) bulges outward from the edge it runs along.
+  let d = `M ${m} ${m}`;
+  for (let i = 1; i <= nx; i++) d += ` A ${lx / 2} ${lx / 2} 0 0 1 ${(m + lx * i).toFixed(2)} ${m}`;
+  for (let i = 1; i <= ny; i++) d += ` A ${ly / 2} ${ly / 2} 0 0 1 ${w - m} ${(m + ly * i).toFixed(2)}`;
+  for (let i = 1; i <= nx; i++) d += ` A ${lx / 2} ${lx / 2} 0 0 1 ${(w - m - lx * i).toFixed(2)} ${h - m}`;
+  for (let i = 1; i <= ny; i++) d += ` A ${ly / 2} ${ly / 2} 0 0 1 ${m} ${(h - m - ly * i).toFixed(2)}`;
+  return `${d} Z`;
+}
+const SECRET_SHAPE = secretShape(CARD_W, CARD_H);
+
+/** Palettes: the underneath (behind the headline) and the foil, per card. */
+const LOOK = {
+  flash: {
+    under: [mix(colors.coral, colors.ink, 0.15), mix(colors.coral, colors.ink, 0.55)] as const,
+    foil: [colors.gold, mix(colors.gold, colors.coral, 0.45), colors.coral] as const,
+    foilInk: colors.ink,
+    foilSoft: mix(colors.ink, colors.gold, 0.25),
+    eyebrow: colors.gold,
+  },
+  secret: {
+    under: [mix(colors.ink, colors.deepBlue, 0.25), colors.ink] as const,
+    foil: [mix(colors.ink, colors.slate, 0.55), colors.ink, mix(colors.ink, "#000000", 0.35)] as const,
+    foilInk: colors.gold,
+    foilSoft: mix(colors.gold, colors.white, 0.45),
+    eyebrow: colors.gold,
+  },
+};
 
 export function ScratchPopup({
   deal,
@@ -101,9 +157,15 @@ function ScratchCard({
   const foilStyle = useAnimatedStyle(() => ({ opacity: foil.value }));
   const pop = useSharedValue(0.85);
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
-  // A soft band of light sweeps across the foil every few seconds until it's scratched.
+  const flash = deal.kind === "flash";
+  const look = flash ? LOOK.flash : LOOK.secret;
+  const shape = flash ? FLASH_SHAPE : SECRET_SHAPE;
+  // The dashed rim inside the edge, in the card's own shape.
+  const rim = flash ? flashShape(CARD_W - 28, CARD_H - 28) : secretShape(CARD_W - 28, CARD_H - 28);
+  // A soft band of light sweeps across the foil every few seconds until it's scratched. It is
+  // drawn inside the foil's SVG so the card's shape (and the scratches) clip it.
   const sheen = useSharedValue(-1);
-  const sheenStyle = useAnimatedStyle(() => ({ transform: [{ translateX: sheen.value * CARD_W * 1.4 }, { rotate: "20deg" }] }));
+  const sheenProps = useAnimatedProps(() => ({ x: CARD_W / 2 - 40 + sheen.value * CARD_W * 1.4 }));
   useEffect(() => {
     sheen.value = withRepeat(withDelay(900, withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.quad), reduceMotion: ReduceMotion.System })), -1, false);
   }, [sheen]);
@@ -142,19 +204,32 @@ function ScratchCard({
     if (hit.current.size / (COLS * ROWS) >= REVEAL_AT) finish();
   };
 
+  // One touch surface for the card's whole life. Swapping it for a button at the moment of the
+  // reveal (mid-gesture) left the responder system pointing at a view that had gone, so the
+  // first tap after revealing was swallowed. Now a touch that starts on the revealed card and
+  // barely moves is a tap, and opens the deal.
+  const tapFrom = useRef<{ x: number; y: number } | null>(null);
+  const openRef = useRef(onOpen);
+  openRef.current = onOpen;
   const responder = useMemo(
     () =>
       PanResponder.create({
-        onStartShouldSetPanResponder: () => !finished.current,
-        onMoveShouldSetPanResponder: () => !finished.current,
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: (e) => {
           const { locationX: x, locationY: y } = e.nativeEvent;
+          if (finished.current) {
+            tapFrom.current = { x, y };
+            return;
+          }
+          tapFrom.current = null;
           last.current = { x, y };
           setPath((p) => `${p} M ${x.toFixed(1)} ${y.toFixed(1)} L ${(x + 0.1).toFixed(1)} ${y.toFixed(1)}`);
           scratchTo(x, y, null);
         },
         onPanResponderMove: (e) => {
+          if (finished.current) return;
           const { locationX: x, locationY: y } = e.nativeEvent;
           const prev = last.current;
           // Skip tiny moves so the path stays short.
@@ -163,8 +238,11 @@ function ScratchCard({
           setPath((p) => `${p} L ${x.toFixed(1)} ${y.toFixed(1)}`);
           scratchTo(x, y, prev);
         },
-        onPanResponderRelease: () => {
+        onPanResponderRelease: (_, g) => {
           last.current = null;
+          // Only a touch that began after the reveal counts, so the scratch that reveals it doesn't also open it.
+          if (tapFrom.current && Math.hypot(g.dx, g.dy) < 10) openRef.current();
+          tapFrom.current = null;
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -173,29 +251,45 @@ function ScratchCard({
 
   const box = { position: "absolute" as const, left: 0, top: 0, width: CARD_W, height: CARD_H };
 
-  return (
-    <View style={[shadows.card, { width: CARD_W, height: CARD_H, borderRadius: RADIUS }]}>
-      <View style={{ width: CARD_W, height: CARD_H, borderRadius: RADIUS, overflow: "hidden" }}>
-        {/* Underneath: only the headline, on a deep brand burst with confetti. */}
-        <LinearGradient colors={[colors.primaryDeep, colors.deepBlue]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={box} />
+  const clipId = `${maskId}-shape`;
+  // The card is clipped to its zig-zag outline inside the SVGs (a View can only round its
+  // corners), so it has no rectangular shadow; its glow stands in for one.
+  const card = (
+    <View style={{ width: CARD_W, height: CARD_H }}>
+      <View style={{ width: CARD_W, height: CARD_H, overflow: "hidden" }}>
+        {/* Underneath: only the headline, on a deep burst with confetti. */}
         <Svg width={CARD_W} height={CARD_H} style={box}>
-          {RAYS.map((a) => (
-            <Line
-              key={a}
-              x1={CARD_W / 2}
-              y1={CARD_H / 2}
-              x2={CARD_W / 2 + Math.cos(a) * CARD_W}
-              y2={CARD_H / 2 + Math.sin(a) * CARD_W}
-              stroke="rgba(255,255,255,0.07)"
-              strokeWidth={22}
-            />
-          ))}
-          {CONFETTI.map(([x, y, r, c], i) => (
-            <Circle key={i} cx={x * CARD_W} cy={y * CARD_H} r={r} fill={c} />
-          ))}
+          <Defs>
+            <SvgGradient id={`${maskId}-under`} x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor={look.under[0]} />
+              <Stop offset="1" stopColor={look.under[1]} />
+            </SvgGradient>
+            <ClipPath id={clipId}>
+              <Path d={shape} />
+            </ClipPath>
+          </Defs>
+          <G clipPath={`url(#${clipId})`}>
+            <Rect x="0" y="0" width={CARD_W} height={CARD_H} fill={`url(#${maskId}-under)`} />
+            {RAYS.map((a) => (
+              <Line
+                key={a}
+                x1={CARD_W / 2}
+                y1={CARD_H / 2}
+                x2={CARD_W / 2 + Math.cos(a) * CARD_W}
+                y2={CARD_H / 2 + Math.sin(a) * CARD_W}
+                stroke="rgba(255,255,255,0.07)"
+                strokeWidth={22}
+              />
+            ))}
+            {CONFETTI.map(([x, y, r, c], i) => (
+              <Circle key={i} cx={x * CARD_W} cy={y * CARD_H} r={r} fill={c} />
+            ))}
+          </G>
         </Svg>
         <Animated.View style={[box, { alignItems: "center", justifyContent: "center", paddingHorizontal: 20 }, popStyle]}>
-          <Text className="text-[11px] font-bold tracking-[3px] text-gold">YOU UNLOCKED</Text>
+          <Text className="text-[11px] font-bold tracking-[3px]" style={{ color: look.eyebrow }}>
+            {`${k.label.toUpperCase()} UNLOCKED`}
+          </Text>
           {/* Long headlines ("SECRET MENU") drop a size so they stay on one line. */}
           <Text
             className={deal.highlight.length > 9 ? "text-[34px] font-extrabold text-white text-center mt-1" : "text-[44px] font-extrabold text-white text-center mt-1"}
@@ -216,61 +310,128 @@ function ScratchCard({
           <Svg width={CARD_W} height={CARD_H}>
             <Defs>
               <SvgGradient id={`${maskId}-foil`} x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0" stopColor={colors.cyan} />
-                <Stop offset="0.45" stopColor={colors.primary} />
-                <Stop offset="1" stopColor={colors.deepBlue} />
+                <Stop offset="0" stopColor={look.foil[0]} />
+                <Stop offset="0.45" stopColor={look.foil[1]} />
+                <Stop offset="1" stopColor={look.foil[2]} />
               </SvgGradient>
+              <SvgGradient id={`${maskId}-sheen`} x1="0" y1="0" x2="1" y2="0">
+                <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0} />
+                <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={0.45} />
+                <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+              </SvgGradient>
+              <ClipPath id={`${clipId}-foil`}>
+                <Path d={shape} />
+              </ClipPath>
               <Mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={CARD_W} height={CARD_H}>
                 <Rect x="0" y="0" width={CARD_W} height={CARD_H} fill="white" />
                 {path ? <Path d={path} stroke="black" strokeWidth={BRUSH} strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
               </Mask>
             </Defs>
-            <G mask={`url(#${maskId})`}>
-              <Rect x="0" y="0" width={CARD_W} height={CARD_H} fill={`url(#${maskId}-foil)`} />
-              {/* Fine diagonal grain, like a real foil. */}
-              {Array.from({ length: Math.ceil((CARD_W + CARD_H) / 18) + 1 }).map((_, i) => (
-                <Line key={i} x1={i * 18 - CARD_H} y1={CARD_H} x2={i * 18} y2={0} stroke="rgba(255,255,255,0.08)" strokeWidth={6} />
-              ))}
-              {SPARKLES.map(([x, y, s], i) => (
-                <Path key={i} d={sparkle(x * CARD_W, y * CARD_H, s)} fill="rgba(255,255,255,0.45)" />
-              ))}
-              {/* Inset dashed rim. */}
-              <Rect x="10" y="10" width={CARD_W - 20} height={CARD_H - 20} rx={RADIUS - 8} fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth={1.5} strokeDasharray="6 5" />
-              <SvgText x={CARD_W / 2} y={CARD_H / 2 - 2} fill={colors.white} fontSize="20" fontWeight="800" textAnchor="middle" letterSpacing="2.5">
-                SCRATCH TO REVEAL
-              </SvgText>
-              <SvgText x={CARD_W / 2} y={CARD_H / 2 + 24} fill="rgba(255,255,255,0.85)" fontSize="12" fontWeight="600" textAnchor="middle">
-                {`A ${k.label.toLowerCase()} from ${placeName}`}
-              </SvgText>
+            <G clipPath={`url(#${clipId}-foil)`}>
+              <G mask={`url(#${maskId})`}>
+                <Rect x="0" y="0" width={CARD_W} height={CARD_H} fill={`url(#${maskId}-foil)`} />
+                {/* Fine diagonal grain, like a real foil. */}
+                {Array.from({ length: Math.ceil((CARD_W + CARD_H) / 18) + 1 }).map((_, i) => (
+                  <Line key={i} x1={i * 18 - CARD_H} y1={CARD_H} x2={i * 18} y2={0} stroke="rgba(255,255,255,0.08)" strokeWidth={6} />
+                ))}
+                {SPARKLES.map(([x, y, s], i) => (
+                  <Path key={i} d={sparkle(x * CARD_W, y * CARD_H, s)} fill={flash ? "rgba(255,255,255,0.45)" : "rgba(242,179,61,0.55)"} />
+                ))}
+                {/* The kind's mark over the words (a bolt for a flash deal, a gold keyhole for a
+                    secret menu item), and a dashed rim following the card's edge. */}
+                {flash ? (
+                  <Path d={bolt(CARD_W / 2, CARD_H / 2 - 52, 30)} fill={colors.white} stroke={look.foilInk} strokeWidth={2} strokeLinejoin="round" />
+                ) : (
+                  <Path d={keyhole(CARD_W / 2, CARD_H / 2 - 52, 30)} fill={colors.gold} />
+                )}
+                <Path d={rim} transform="translate(14 14)" fill="none" stroke={flash ? "rgba(255,255,255,0.6)" : mix(colors.gold, colors.ink, 0.25)} strokeWidth={1.5} strokeDasharray="6 5" />
+                <SvgText x={CARD_W / 2} y={CARD_H / 2 + 14} fill={look.foilInk} fontSize="20" fontWeight="800" textAnchor="middle" letterSpacing="2.5">
+                  {k.label.toUpperCase()}
+                </SvgText>
+                <SvgText x={CARD_W / 2} y={CARD_H / 2 + 38} fill={look.foilSoft} fontSize="12" fontWeight="600" textAnchor="middle">
+                  {`Scratch to reveal · ${placeName}`}
+                </SvgText>
+                {/* The moving sheen. */}
+                {!done ? (
+                  <G transform={`rotate(20 ${CARD_W / 2} ${CARD_H / 2})`}>
+                    <AnimatedRect animatedProps={sheenProps} y={-CARD_H / 2} width={80} height={CARD_H * 2} fill={`url(#${maskId}-sheen)`} />
+                  </G>
+                ) : null}
+            </G>
             </G>
           </Svg>
-          {/* The moving sheen (clipped by the card). */}
-          {!done ? (
-            <Animated.View style={[{ position: "absolute", top: -CARD_H / 2, left: CARD_W / 2 - 40, width: 80, height: CARD_H * 2 }, sheenStyle]}>
-              <LinearGradient colors={["rgba(255,255,255,0)", "rgba(255,255,255,0.28)", "rgba(255,255,255,0)"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ flex: 1 }} />
-            </Animated.View>
-          ) : null}
         </Animated.View>
 
-        {/* Touch surface on top of everything: it has no children, so locationX/Y are card coordinates. */}
-        {!done ? (
-          <View {...responder.panHandlers} style={box} />
-        ) : (
-          // Revealed: tapping the card again opens the deal's details.
-          <Button
-            variant="ghost"
-            // Transparent over the revealed offer: no grey fill on press or (web) hover.
-            className="h-auto p-0 rounded-none bg-transparent active:bg-white/10 hover:bg-transparent"
-            style={box}
-            onPress={onOpen}
-            accessibilityLabel={`${deal.highlight}, ${deal.title}. Tap for details`}
-          >
-            <View />
-          </Button>
-        )}
+        {/* Touch surface on top of everything: it has no children, so locationX/Y are card
+            coordinates. Scratches before the reveal, a tap after it opens the deal. */}
+        <View
+          {...responder.panHandlers}
+          style={box}
+          accessible={done}
+          accessibilityRole={done ? "button" : undefined}
+          accessibilityLabel={done ? `${deal.highlight}, ${deal.title}. Tap for details` : "Scratch card"}
+          onAccessibilityTap={done ? onOpen : undefined}
+        />
       </View>
     </View>
   );
+  return <FlashGlow burst={flash ? [colors.gold, colors.coral] : [colors.gold, colors.cyan]}>{card}</FlashGlow>;
+}
+
+/** Behind the card: a gold glow that pulses and a burst of light that slowly turns. */
+function FlashGlow({ children, burst }: { children: React.ReactNode; burst: [string, string] }) {
+  const pulse = useSharedValue(0);
+  const spin = useSharedValue(0);
+  useEffect(() => {
+    pulse.value = withRepeat(withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad), reduceMotion: ReduceMotion.System }), -1, true);
+    spin.value = withRepeat(withTiming(1, { duration: 14000, easing: Easing.linear, reduceMotion: ReduceMotion.System }), -1, false);
+  }, [pulse, spin]);
+  const glowStyle = useAnimatedStyle(() => ({ opacity: 0.55 + pulse.value * 0.45, transform: [{ scale: 0.94 + pulse.value * 0.1 }] }));
+  const spinStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value * 360}deg` }] }));
+  const G_SIZE = CARD_W * 1.6;
+  const at = { position: "absolute" as const, left: (CARD_W - G_SIZE) / 2, top: (CARD_H - G_SIZE) / 2, width: G_SIZE, height: G_SIZE };
+  return (
+    <View style={{ width: CARD_W, height: CARD_H }}>
+      <Animated.View pointerEvents="none" style={[at, spinStyle]}>
+        <Svg width={G_SIZE} height={G_SIZE}>
+          {RAYS.map((a, i) => (
+            <Path
+              key={a}
+              d={`M ${G_SIZE / 2} ${G_SIZE / 2} L ${G_SIZE / 2 + Math.cos(a - 0.09) * G_SIZE / 2} ${G_SIZE / 2 + Math.sin(a - 0.09) * G_SIZE / 2} L ${G_SIZE / 2 + Math.cos(a + 0.09) * G_SIZE / 2} ${G_SIZE / 2 + Math.sin(a + 0.09) * G_SIZE / 2} Z`}
+              fill={i % 2 ? burst[0] : burst[1]}
+              opacity={0.22}
+            />
+          ))}
+        </Svg>
+      </Animated.View>
+      <Animated.View pointerEvents="none" style={[at, glowStyle]}>
+        <Svg width={G_SIZE} height={G_SIZE}>
+          <Defs>
+            <RadialGradient id="flash-glow" cx="50%" cy="50%" r="50%">
+              <Stop offset="0.35" stopColor={colors.gold} stopOpacity={0.75} />
+              <Stop offset="1" stopColor={colors.gold} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={G_SIZE / 2} cy={G_SIZE / 2} r={G_SIZE / 2} fill="url(#flash-glow)" />
+        </Svg>
+      </Animated.View>
+      {children}
+    </View>
+  );
+}
+
+/** A keyhole centred on (x, y), `s` px from its middle to its top and bottom. */
+function keyhole(x: number, y: number, s: number) {
+  const r = s * 0.45;
+  const cy = y - s * 0.35;
+  // Round head, then the tapering slot below it.
+  return `M ${x - r} ${cy} A ${r} ${r} 0 1 1 ${x + r * 0.55} ${cy + r * 0.83} L ${x + s * 0.4} ${y + s} L ${x - s * 0.4} ${y + s} L ${x - r * 0.55} ${cy + r * 0.83} A ${r} ${r} 0 0 1 ${x - r} ${cy} Z`;
+}
+
+/** A lightning bolt centred on (x, y), `s` px from its middle to its tips. */
+function bolt(x: number, y: number, s: number) {
+  const p = (dx: number, dy: number) => `${(x + dx * s).toFixed(1)} ${(y + dy * s).toFixed(1)}`;
+  return `M ${p(0.15, -1)} L ${p(-0.55, 0.12)} L ${p(-0.05, 0.12)} L ${p(-0.2, 1)} L ${p(0.55, -0.15)} L ${p(0.05, -0.15)} L ${p(0.3, -1)} Z`;
 }
 
 /** Angles of the burst behind the headline. */

@@ -2,15 +2,16 @@ import React, { useLayoutEffect, useState } from "react";
 import { View } from "react-native";
 import type { MemberMovement } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
-import { Button, Card, EmptyState, Icon, IconTile, ListRow, money, Screen, Section, Text, type IconName, type Tone } from "@sparkr/ui/components/kit";
+import { Button, EmptyState, Icon, IconTile, ListRow, money, Screen, Section, Text, type IconName, type Tone } from "@sparkr/ui/components/kit";
 import { cn } from "@sparkr/ui/lib/utils";
 import { JoinSheet, MemberCard, TopUpSheet } from "../../components/Sheets";
 import { useCustomer } from "../../context/CustomerContext";
+import { birthdayLabel } from "../../lib/format";
 import { useAppNavigation, useParams } from "../../navigation/types";
 
 // One membership (Features 12, 14, 17): the branded card with the QR the cashier scans to add
 // or take coins, the coin balance ($1 each at this business) and any top-up wallet balance,
-// the member offers, and every earn, redeem, expiry and top-up.
+// and every earn, redeem, expiry and top-up.
 
 const MOVE: Record<MemberMovement["kind"], { icon: IconName; tone: Tone; label: string }> = {
   earn: { icon: "add-circle", tone: "success", label: "Earned" },
@@ -24,7 +25,7 @@ const MOVE: Record<MemberMovement["kind"], { icon: IconName; tone: Tone; label: 
 export default function MembershipScreen() {
   const nav = useAppNavigation();
   const { placeId } = useParams<"Membership">();
-  const { placeOf, membershipOf, offers } = useCustomer();
+  const { placeOf, membershipOf, profile } = useCustomer();
   const place = placeOf(placeId);
   const m = membershipOf(placeId);
   const [sheet, setSheet] = useState<"topup" | "join" | null>(null);
@@ -46,31 +47,12 @@ export default function MembershipScreen() {
       </Screen>
     );
 
-  const myOffers = offers.filter((o) => o.placeId === placeId);
-
   return (
-    <Screen hero={<MemberCard membership={m} />}>
+    // No blue band behind the card: it sits straight on the cream page.
+    <Screen band={false}>
+      {/* The wallet balance on the card is the top-up button. */}
+      <MemberCard membership={m} onTopUp={() => setSheet("topup")} />
       <Text className="text-xs text-textMuted text-center -mt-3">Show the QR at the counter to earn or spend coins</Text>
-
-      <View className="flex-row gap-3">
-        <Card className="flex-1">
-          <Text className="text-xs text-textMuted">Coins</Text>
-          <Text className="text-2xl font-extrabold mt-1">{m.coins}</Text>
-          <Text className="text-xs text-textMuted mt-1">= {money(m.coins)} here</Text>
-        </Card>
-        <Card className="flex-1">
-          <Text className="text-xs text-textMuted">Wallet</Text>
-          <Text className="text-2xl font-extrabold mt-1">{money(m.wallet)}</Text>
-          {place.topUpEnabled ? (
-            <Button size="sm" className="mt-2 self-start h-8" onPress={() => setSheet("topup")}>
-              <Icon name="add" size={15} color={colors.white} />
-              <Text>Top up</Text>
-            </Button>
-          ) : (
-            <Text className="text-xs text-textMuted mt-1">No top-ups here</Text>
-          )}
-        </Card>
-      </View>
 
       {m.expiring ? (
         <View className="flex-row items-center gap-2.5 rounded-card bg-peachTint px-4 py-3">
@@ -85,7 +67,7 @@ export default function MembershipScreen() {
         {[
           ["Member since", m.since],
           ["Member no.", m.memberNo],
-          ["Coins back", `${place.coinRatePct}% of every bill`],
+          ["Birthday", birthdayLabel(profile.birthday) || "Not added"],
         ].map(([k, v], i, a) => (
           <View key={k} className={cn("flex-row justify-between py-3", i < a.length - 1 && "border-b border-border")}>
             <Text className="text-sm text-textMuted">{k}</Text>
@@ -96,14 +78,6 @@ export default function MembershipScreen() {
           <ListRow icon="storefront-outline" title={`Visit ${place.name}`} onPress={() => nav.navigate("Place", { placeId })} last />
         </View>
       </Section>
-
-      {myOffers.length ? (
-        <Section title="Member offers">
-          {myOffers.map((o, i) => (
-            <ListRow key={o.id} icon="gift-outline" iconTone="accent" title={o.title} subtitle={`${o.detail} · ${o.schedule}`} last={i === myOffers.length - 1} />
-          ))}
-        </Section>
-      ) : null}
 
       <Section title="History">
         {m.history.length ? (

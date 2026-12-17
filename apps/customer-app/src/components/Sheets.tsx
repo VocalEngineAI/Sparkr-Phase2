@@ -23,7 +23,8 @@ import { slotsFor } from "../lib/places";
 // --- Member card ---------------------------------------------------------------------------
 
 /** The customer's branded card at one business (Feature 12), filled from their profile. */
-export function MemberCard({ membership }: { membership: Membership }) {
+/** `onTopUp` makes the card's wallet balance open the top-up (on the membership page). */
+export function MemberCard({ membership, onTopUp }: { membership: Membership; onTopUp?: () => void }) {
   const { placeOf, profile } = useCustomer();
   const place = placeOf(membership.placeId);
   return (
@@ -32,10 +33,12 @@ export function MemberCard({ membership }: { membership: Membership }) {
       memberName={profile.name}
       birthday={birthdayLabel(profile.birthday)}
       coins={membership.coins}
-      memberSince={membership.since}
+      wallet={place.topUpEnabled ? membership.wallet : undefined}
+      onTopUp={place.topUpEnabled ? onTopUp : undefined}
       memberNo={membership.memberNo}
       qrValue={`sparkr:member:${membership.memberNo}`}
-      fields={{ name: true, birthday: true, coins: true, qr: true }}
+      // No birthday on the card: it is in the membership's Details instead.
+      fields={{ name: true, birthday: false, coins: true, qr: true }}
       color={place.cardColor}
     />
   );
@@ -159,7 +162,8 @@ export function VoucherSheet({ voucher, onClose, onBought }: { voucher: PlaceVou
 // --- Gift cards ---------------------------------------------------------------------------------
 
 /** Buy a gift card for a friend; they get a link and claim it in the app (Feature 6). */
-export function GiftCardSheet({ placeId, visible, onClose, onSent }: { placeId: string; visible: boolean; onClose: () => void; onSent?: (id: string) => void }) {
+/** `amount` preselects one of the business's amounts (the card that was tapped). */
+export function GiftCardSheet({ placeId, visible, onClose, onSent, amount: picked }: { placeId: string; visible: boolean; onClose: () => void; onSent?: (id: string) => void; amount?: number }) {
   const { placeOf, sendGiftCard } = useCustomer();
   const toast = useToast();
   const place = placeOf(placeId);
@@ -170,12 +174,13 @@ export function GiftCardSheet({ placeId, visible, onClose, onSent }: { placeId: 
   const [errors, setErrors] = useState<Record<string, string>>({});
   useEffect(() => {
     if (visible) {
+      if (picked) setAmount(String(picked));
       setPerson("");
       setContact("");
       setMessage("");
       setErrors({});
     }
-  }, [visible]);
+  }, [visible, picked]);
   const value = Number(amount);
 
   return (
