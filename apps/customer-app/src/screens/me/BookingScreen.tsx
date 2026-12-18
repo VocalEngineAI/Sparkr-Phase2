@@ -1,17 +1,17 @@
 import React from "react";
 import { Alert, View } from "react-native";
 import { colors } from "@sparkr/ui";
-import { Badge, Button, EmptyState, Icon, ListRow, money, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { Button, EmptyState, Icon, ListRow, money, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { cn } from "@sparkr/ui/lib/utils";
 import { CoverTop, COVER_SCREEN_STYLE, useCoverHeader } from "../../components/CoverTop";
 import { useCustomer } from "../../context/CustomerContext";
-import { clock, parseDay, relDay } from "../../lib/format";
+import { clock, parseDay } from "../../lib/format";
 import { callPlace, openDirections } from "../../lib/places";
 import { useAppNavigation, useParams } from "../../navigation/types";
 
-// One reservation (Feature 16): when, how many, the deposit and any request, with directions,
-// a call to the business and cancelling. Deposits and refunds are between the customer and the
+// One reservation (Feature 16): the business's name on its cover photo, then when, how many, the
+// deposit, any request and the confirmation, then directions, a call, the chat and cancelling. Deposits and refunds are between the customer and the
 // business (Terms).
 
 export default function BookingScreen() {
@@ -39,6 +39,9 @@ export default function BookingScreen() {
       },
     ]);
 
+  const plain = (name: React.ComponentProps<typeof Icon>["name"]) => <Icon name={name} size={22} color={colors.text} />;
+  const status = upcoming && b.pending ? "Pending" : upcoming ? "Confirmed" : b.status === "completed" ? "Done" : "Cancelled";
+
   const rows: [string, string][] = [
     ["Date", parseDay(b.date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })],
     ["Time", clock(b.time)],
@@ -49,33 +52,20 @@ export default function BookingScreen() {
   ];
 
   return (
-    // The business profile's look: the business's cover photo up top under a transparent
-    // header, the cream page riding over it with the round logo, then the booking itself.
+    // Like an event page: the business's cover photo with its name on the bottom-left corner
+    // (no round logo), then the booking's details table and the plain-icon contact rows.
     <Screen band={false} onScroll={onScroll} scrollEventThrottle={16} style={COVER_SCREEN_STYLE}>
       <CoverTop
         place={place}
+        logo={false}
         coverHeight={coverHeight}
-        // Chat with the business, at the right end of its name.
-        aside={
-          <Button variant="secondary" size="icon" className="w-11 h-11" onPress={() => nav.navigate("Chat", { placeId: b.placeId })} accessibilityLabel={`Chat with ${place.name}`}>
-            <Icon name="chatbubbles-outline" size={20} color={colors.primaryDeep} />
-          </Button>
-        }
         subtitle={
-          <Text className="text-[15px] font-bold text-primaryDeep mt-1">
-            {relDay(b.date)}, {clock(b.time)}
+          <Text className="text-[13px] font-semibold text-white/85 mt-1" numberOfLines={1}>
+            {status}
+            {b.special ? " · Special reservation" : ""}
           </Text>
         }
-      >
-        <View className="flex-row flex-wrap gap-2 mt-3">
-          {upcoming && b.pending ? (
-            <Badge label="Pending" tone="warning" />
-          ) : (
-            <Badge label={upcoming ? "Confirmed" : b.status === "completed" ? "Done" : "Cancelled"} tone={upcoming ? "success" : "neutral"} />
-          )}
-          {b.special ? <Badge label="Special reservation" tone="accent" icon="sparkles" /> : null}
-        </View>
-      </CoverTop>
+      />
 
       <Section title="Details">
         {rows.map(([k, v], i) => (
@@ -86,10 +76,10 @@ export default function BookingScreen() {
         ))}
       </Section>
 
-      <Section title={place.name}>
-        <ListRow icon="navigate-outline" title="Directions" subtitle={place.address} onPress={() => void openDirections(place)} />
-        <ListRow icon="call-outline" title="Call" subtitle={place.phone} onPress={() => void callPlace(place)} />
-        <ListRow icon="storefront-outline" title="View business" onPress={() => nav.navigate("Place", { placeId: place.id })} last />
+      <Section title="Get in touch">
+        <ListRow tile={plain("navigate-outline")} title="Directions" subtitle={place.address} onPress={() => void openDirections(place)} />
+        <ListRow tile={plain("call-outline")} title="Call" subtitle={place.phone} onPress={() => void callPlace(place)} />
+        <ListRow tile={plain("chatbubbles-outline")} title={`Chat with ${place.name}`} onPress={() => nav.navigate("Chat", { placeId: b.placeId })} last />
       </Section>
 
       {upcoming ? (

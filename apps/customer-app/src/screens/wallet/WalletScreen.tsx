@@ -86,7 +86,7 @@ function VoucherRow({ v, onPress, last }: { v: OwnedVoucher; onPress: () => void
         </Text>
       </View>
       <View className="self-stretch justify-center ml-2">
-        {active ? <Icon name="qr-code-outline" size={22} color={colors.primaryDeep} /> : <Badge label={v.status === "redeemed" ? "Used" : "Expired"} tone="neutral" />}
+        {active ? <Icon name="qr-code-outline" size={22} color={colors.text} /> : <Badge label={v.status === "redeemed" ? "Used" : "Expired"} tone="neutral" />}
       </View>
     </OptionCard>
   );
@@ -97,8 +97,8 @@ function GiftRow({ g, onPress, last }: { g: GiftCard; onPress: () => void; last?
   const received = g.direction === "received";
   return (
     <OptionCard className={cn(!last && "mb-3")} onPress={onPress} accessibilityLabel={`${money(g.amount)} gift card`}>
-      <View className="w-14 h-14 rounded-2xl bg-peachTint items-center justify-center mr-3">
-        <Icon name="gift" size={24} color={colors.peach} />
+      <View className="mr-3">
+        <Icon name="gift-outline" size={22} color={colors.text} />
       </View>
       <View className="flex-1">
         <Text className="font-bold text-[15px]" numberOfLines={1}>

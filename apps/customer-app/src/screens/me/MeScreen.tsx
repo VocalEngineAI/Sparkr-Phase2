@@ -1,6 +1,7 @@
 import React from "react";
 import { Alert, type ImageSourcePropType } from "react-native";
-import { Avatar, ListRow, Screen, Section, type IconName } from "@sparkr/ui/components/kit";
+import { colors } from "@sparkr/ui";
+import { Avatar, Icon, ListRow, Screen, Section, type IconName } from "@sparkr/ui/components/kit";
 import { NavCircles } from "../../components/CategoryNav";
 import { useAuth } from "../../context/AuthContext";
 import { useCustomer } from "../../context/CustomerContext";
@@ -52,11 +53,12 @@ export default function MeScreen() {
         />
       </Section>
 
+      {/* Plain outline icons, no tiles, the same as the event and booking pages. */}
       <Section title="More">
         {links.map((it) => (
-          <ListRow key={it.route} icon={it.icon} title={it.title} onPress={() => nav.navigate(it.route)} />
+          <ListRow key={it.route} tile={<Icon name={it.icon} size={22} color={colors.text} />} title={it.title} onPress={() => nav.navigate(it.route)} />
         ))}
-        <ListRow icon="log-out-outline" title="Log out" destructive chevron={false} onPress={logout} last />
+        <ListRow tile={<Icon name="log-out-outline" size={22} color={colors.coral} />} title="Log out" destructive chevron={false} onPress={logout} last />
       </Section>
     </Screen>
   );

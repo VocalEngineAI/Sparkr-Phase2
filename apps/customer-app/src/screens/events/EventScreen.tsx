@@ -79,7 +79,7 @@ export default function EventScreen() {
           </Button>
 
           <View className="mt-5">
-            <MapPreview address={e.address} />
+            <MapPreview address={e.address} openButton={false} />
           </View>
         </CoverTop>
 

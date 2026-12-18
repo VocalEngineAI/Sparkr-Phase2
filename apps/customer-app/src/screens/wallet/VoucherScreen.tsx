@@ -1,6 +1,7 @@
 import React from "react";
 import { View } from "react-native";
-import { Badge, Card, EmptyState, ListRow, money, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { colors } from "@sparkr/ui";
+import { Badge, Card, EmptyState, Icon, ListRow, money, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import { cn } from "@sparkr/ui/lib/utils";
 import { QrBlock } from "../../components/QrBlock";
 import { useCustomer } from "../../context/CustomerContext";
@@ -41,7 +42,7 @@ export default function VoucherScreen() {
           </View>
         ))}
         <View className="mt-3">
-          <ListRow icon="storefront-outline" title={place.name} subtitle={place.address} onPress={() => nav.navigate("Place", { placeId: place.id })} last />
+          <ListRow tile={<Icon name="storefront-outline" size={22} color={colors.text} />} title={place.name} subtitle={place.address} onPress={() => nav.navigate("Place", { placeId: place.id })} last />
         </View>
       </Section>
     </Screen>

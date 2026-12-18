@@ -87,7 +87,7 @@ export default function GiftCardScreen() {
           </View>
         ))}
         <View className="mt-3">
-          <ListRow icon="storefront-outline" title={place.name} subtitle={place.address} onPress={() => nav.navigate("Place", { placeId: place.id })} last />
+          <ListRow tile={<Icon name="storefront-outline" size={22} color={colors.text} />} title={place.name} subtitle={place.address} onPress={() => nav.navigate("Place", { placeId: place.id })} last />
         </View>
       </Section>
     </Screen>

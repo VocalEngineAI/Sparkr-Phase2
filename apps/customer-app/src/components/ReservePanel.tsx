@@ -5,7 +5,7 @@ import type { Place } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
 import Field from "@sparkr/ui/components/Field";
 import { TimePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
-import { Button, FieldGroup, Icon, IconCircle, money, Note, OptionCard, SwitchRow, Text } from "@sparkr/ui/components/kit";
+import { Button, FieldGroup, Icon, money, Note, OptionCard, SwitchRow, Text } from "@sparkr/ui/components/kit";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { PaySheet, type PayLine } from "./PaySheet";
 import { useCustomer } from "../context/CustomerContext";
@@ -15,8 +15,8 @@ import { slotsFor } from "../lib/places";
 // The business profile's Reservations tab: the whole booking is on the page (a day on the
 // calendar, then a time from the picker (within opening hours) beside the party size, special requests, the special-reservation switch and what
 // there is to pay), and Confirm books it. Only paying a deposit or fee opens a sheet, the mock
-// checkout every purchase goes through. Your next booking leads, the waitlist follows for a
-// walk-in tonight, and the chat with the business is the last card.
+// checkout every purchase goes through. Your next booking sits under the Confirm button, the
+// waitlist follows for a walk-in tonight, and the chat with the business is the last card.
 
 /** "HH:MM" → minutes since midnight. */
 const toMins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -86,24 +86,6 @@ export function ReservePanel({
 
   return (
     <View className="gap-7">
-      {myBooking ? (
-        <View>
-          <Text className="text-lg font-extrabold mb-3">Your booking</Text>
-          <OptionCard onPress={() => onOpenBooking(myBooking.id)} accessibilityLabel="Your booking">
-            <IconCircle icon="calendar" tone="success" size={46} filled />
-            <View className="flex-1 ml-3">
-              <Text className="font-bold text-[15px]">
-                {relDay(myBooking.date)} at {clock(myBooking.time)}
-              </Text>
-              <Text className="text-xs text-textMuted mt-0.5">
-                {myBooking.party} {myBooking.party === 1 ? "guest" : "guests"} · {myBooking.confirmation}
-              </Text>
-            </View>
-            <Icon name="chevron-forward" size={18} color={colors.textMuted} />
-          </OptionCard>
-        </View>
-      ) : null}
-
       {place.reservations ? (
         <View className="gap-5">
           <Text className="text-lg font-extrabold">{restaurant ? "Book table" : "Book an appointment"}</Text>
@@ -230,11 +212,29 @@ export function ReservePanel({
         </View>
       ) : null}
 
+      {myBooking ? (
+        <View>
+          <Text className="text-lg font-extrabold mb-3">Your booking</Text>
+          <OptionCard onPress={() => onOpenBooking(myBooking.id)} accessibilityLabel="Your booking">
+            <Icon name="calendar-outline" size={22} color={colors.text} />
+            <View className="flex-1 ml-3">
+              <Text className="font-bold text-[15px]">
+                {relDay(myBooking.date)} at {clock(myBooking.time)}
+              </Text>
+              <Text className="text-xs text-textMuted mt-0.5">
+                {myBooking.party} {myBooking.party === 1 ? "guest" : "guests"} · {myBooking.confirmation}
+              </Text>
+            </View>
+            <Icon name="chevron-forward" size={18} color={colors.textMuted} />
+          </OptionCard>
+        </View>
+      ) : null}
+
       {place.waitlist ? (
         <View>
           <Text className="text-lg font-extrabold mb-3">Walking in?</Text>
           <OptionCard onPress={onWaitlist} accessibilityLabel={spot ? "Your waitlist spot" : "Join the waitlist"}>
-            <IconCircle icon="people" tone={spot ? "success" : "accent"} size={46} filled />
+            <Icon name="people-outline" size={22} color={colors.text} />
             <View className="flex-1 ml-3">
               <Text className="font-bold text-[15px]">{spot ? `You're #${spot.position} on the waitlist` : "Join the waitlist"}</Text>
               <Text className="text-xs text-textMuted mt-0.5">
@@ -248,7 +248,7 @@ export function ReservePanel({
       <View>
         <Text className="text-lg font-extrabold mb-3">Questions?</Text>
         <OptionCard onPress={onChat} accessibilityLabel={`Chat with ${place.name}`}>
-          <IconCircle icon="chatbubbles" tone="primary" size={46} filled />
+          <Icon name="chatbubbles-outline" size={22} color={colors.text} />
           <View className="flex-1 ml-3">
             <Text className="font-bold text-[15px]">Chat with {place.name}</Text>
             <Text className="text-xs text-textMuted mt-0.5">{lastMessage ? lastMessage.text : "Ask about seating, allergies or a big group"}</Text>

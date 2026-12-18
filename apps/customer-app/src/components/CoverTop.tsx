@@ -96,7 +96,12 @@ export function CoverTop({
           </>
         ) : null}
       </View>
-      <View className={logo ? "bg-background px-5 pt-3" : "bg-background px-5 pt-5"} style={{ marginTop: -SHEET_RISE, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
+      {/* minHeight: with nothing in it (a booking) the sheet would stop short of the photo's
+          bottom edge and leave a dark strip of the photo showing under it. */}
+      <View
+        className={logo ? "bg-background px-5 pt-3" : "bg-background px-5 pt-5"}
+        style={{ marginTop: -SHEET_RISE, minHeight: SHEET_RISE, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}
+      >
         {logo ? (
           <View className="flex-row">
             <View

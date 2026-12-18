@@ -6,8 +6,8 @@ import { Button, shadows, Text } from "../kit";
 import MapFrame from "./MapFrame";
 import { openInMaps } from "./maps";
 
-/** A map card pinned on `address`, with the address and an "Open in Maps" button beneath. */
-export default function MapPreview({ address, height = 170 }: { address: string; height?: number }) {
+/** A map card pinned on `address`, with the address and (unless `openButton={false}`) an "Open in Maps" button beneath. */
+export default function MapPreview({ address, height = 170, openButton = true }: { address: string; height?: number; openButton?: boolean }) {
   return (
     <View className="rounded-card overflow-hidden bg-surface" style={shadows.card}>
       <View style={{ height }} className="bg-muted">
@@ -18,10 +18,12 @@ export default function MapPreview({ address, height = 170 }: { address: string;
         <Text className="flex-1 text-sm" numberOfLines={2}>
           {address}
         </Text>
-        <Button size="sm" variant="secondary" onPress={() => openInMaps(address)} accessibilityLabel={`Open ${address} in Maps`}>
-          <Icon name="navigate-outline" size={15} color={colors.primaryDeep} />
-          <Text>Open in Maps</Text>
-        </Button>
+        {openButton ? (
+          <Button size="sm" variant="secondary" onPress={() => openInMaps(address)} accessibilityLabel={`Open ${address} in Maps`}>
+            <Icon name="navigate-outline" size={15} color={colors.primaryDeep} />
+            <Text>Open in Maps</Text>
+          </Button>
+        ) : null}
       </View>
     </View>
   );

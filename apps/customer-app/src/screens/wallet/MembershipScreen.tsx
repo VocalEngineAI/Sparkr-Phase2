@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useState } from "react";
 import { View } from "react-native";
 import type { MemberMovement } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
-import { Button, EmptyState, Icon, IconTile, ListRow, money, Screen, Section, Text, type IconName, type Tone } from "@sparkr/ui/components/kit";
+import { Button, EmptyState, Icon, ListRow, money, Screen, Section, Text, type IconName } from "@sparkr/ui/components/kit";
 import { cn } from "@sparkr/ui/lib/utils";
 import { JoinSheet, MemberCard, TopUpSheet } from "../../components/Sheets";
 import { useCustomer } from "../../context/CustomerContext";
@@ -13,13 +13,14 @@ import { useAppNavigation, useParams } from "../../navigation/types";
 // or take coins, the coin balance ($1 each at this business) and any top-up wallet balance,
 // and every earn, redeem, expiry and top-up.
 
-const MOVE: Record<MemberMovement["kind"], { icon: IconName; tone: Tone; label: string }> = {
-  earn: { icon: "add-circle", tone: "success", label: "Earned" },
-  bonus: { icon: "gift", tone: "accent", label: "Bonus" },
-  redeem: { icon: "remove-circle", tone: "primary", label: "Paid with coins" },
-  expire: { icon: "time", tone: "neutral", label: "Expired" },
-  topup: { icon: "wallet", tone: "primary", label: "Wallet top-up" },
-  wallet_spend: { icon: "card", tone: "warning", label: "Paid from wallet" },
+// Plain outline icons, no tiles, the same as the event and booking pages.
+const MOVE: Record<MemberMovement["kind"], { icon: IconName; label: string }> = {
+  earn: { icon: "add-circle-outline", label: "Earned" },
+  bonus: { icon: "gift-outline", label: "Bonus" },
+  redeem: { icon: "remove-circle-outline", label: "Paid with coins" },
+  expire: { icon: "time-outline", label: "Expired" },
+  topup: { icon: "wallet-outline", label: "Wallet top-up" },
+  wallet_spend: { icon: "card-outline", label: "Paid from wallet" },
 };
 
 export default function MembershipScreen() {
@@ -75,7 +76,7 @@ export default function MembershipScreen() {
           </View>
         ))}
         <View className="mt-3">
-          <ListRow icon="storefront-outline" title={`Visit ${place.name}`} onPress={() => nav.navigate("Place", { placeId })} last />
+          <ListRow tile={<Icon name="storefront-outline" size={22} color={colors.text} />} title={`Visit ${place.name}`} onPress={() => nav.navigate("Place", { placeId })} last />
         </View>
       </Section>
 
@@ -87,7 +88,7 @@ export default function MembershipScreen() {
             const plus = h.kind === "earn" || h.kind === "bonus" || h.kind === "topup";
             return (
               <View key={h.id} className={cn("flex-row items-center py-3", i < m.history.length - 1 && "border-b border-border")}>
-                <IconTile icon={k.icon} tone={k.tone} size={40} />
+                <Icon name={k.icon} size={22} color={colors.text} />
                 <View className="flex-1 ml-3">
                   <Text className="text-[15px] font-semibold">{k.label}</Text>
                   <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
