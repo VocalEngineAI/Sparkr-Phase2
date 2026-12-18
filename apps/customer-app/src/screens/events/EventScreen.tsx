@@ -5,7 +5,6 @@ import MapPreview from "@sparkr/ui/components/map/MapPreview";
 import { Button, EmptyState, Icon, ListCard, ListRow, money, OptionCard, Screen, Section, Text, useHeaderButton } from "@sparkr/ui/components/kit";
 import { CoverTop, COVER_SCREEN_STYLE, useCoverHeader } from "../../components/CoverTop";
 import { whenLabel } from "../../components/EventCards";
-import { PlaceMark, placeLine } from "../../components/PlaceCards";
 import { TicketSheet } from "../../components/Sheets";
 import { useCustomer } from "../../context/CustomerContext";
 import { clock, dayLabel, daysUntil, relDay } from "../../lib/format";
@@ -13,8 +12,8 @@ import { EVENT_KIND } from "../../lib/places";
 import { useAppNavigation, useParams } from "../../navigation/types";
 
 // An event page (docs/07): the event's photo with its name on the bottom-left corner (no host
-// logo), then the details as flat rows (when, where, price), the description, and Get tickets
-// after all of that. Tickets already held, the host business and the map follow.
+// logo), then the details as flat rows (when, where, price), the description, Get tickets
+// after all of that, and the map under the button. Tickets already held follow.
 
 export default function EventScreen() {
   const nav = useAppNavigation();
@@ -24,7 +23,16 @@ export default function EventScreen() {
   const e = eventOf(eventId);
   // Transparent header over the photo; solid with the event's name once it has scrolled away.
   const { coverHeight, onScroll } = useCoverHeader(nav, e?.title ?? "Event");
-  useHeaderButton(nav, e ? { label: "Share", icon: "share-outline", onPress: () => void Share.share({ message: `${e.title} · ${whenLabel(e)} at ${e.venue}. Tickets on Sparkr: https://sparkr.app/e/${e.id}` }) } : null);
+  useHeaderButton(
+    nav,
+    e
+      ? {
+          label: "Share",
+          icon: "share-outline",
+          onPress: () => void Share.share({ message: `${e.title} · ${whenLabel(e)} at ${e.venue}. Tickets on Sparkr: https://sparkr.app/e/${e.id}` }),
+        }
+      : null,
+  );
 
   if (!e) return <EmptyState icon="ticket-outline" title="This event isn't available" />;
   const place = placeOf(e.placeId);
@@ -69,13 +77,22 @@ export default function EventScreen() {
           <Button size="lg" className="mt-6" disabled={over || soldOut} onPress={() => setBuying(true)}>
             <Text>{over ? "Ended" : soldOut ? "Sold out" : "Get tickets"}</Text>
           </Button>
+
+          <View className="mt-5">
+            <MapPreview address={e.address} />
+          </View>
         </CoverTop>
 
         {mine.length ? (
           <Section title="Your tickets">
             {mine.map((t, i) => (
-              <OptionCard key={t.id} className={i < mine.length - 1 ? "mb-3" : undefined} onPress={() => nav.navigate("Ticket", { ticketId: t.id })} accessibilityLabel="Open ticket">
-                <Icon name="qr-code" size={26} color={colors.primaryDeep} />
+              <OptionCard
+                key={t.id}
+                className={i < mine.length - 1 ? "mb-3" : undefined}
+                onPress={() => nav.navigate("Ticket", { ticketId: t.id })}
+                accessibilityLabel="Open ticket"
+              >
+                <Icon name="qr-code-outline" size={22} color={colors.text} />
                 <View className="flex-1 ml-3">
                   <Text className="font-bold">
                     {t.qty} {t.qty === 1 ? "ticket" : "tickets"} · {money(t.paid, true)}
@@ -87,23 +104,6 @@ export default function EventScreen() {
             ))}
           </Section>
         ) : null}
-
-        <Section title="Hosted by">
-          <OptionCard onPress={() => nav.navigate("Place", { placeId: place.id })} accessibilityLabel={place.name}>
-            <PlaceMark place={place} size={44} />
-            <View className="flex-1 ml-3">
-              <Text className="font-bold text-[15px]">{place.name}</Text>
-              <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
-                {placeLine(place)}
-              </Text>
-            </View>
-            <Icon name="chevron-forward" size={18} color={colors.textMuted} />
-          </OptionCard>
-        </Section>
-
-        <Section title="Location">
-          <MapPreview address={e.address} />
-        </Section>
       </Screen>
       <TicketSheet event={e} visible={buying} onClose={() => setBuying(false)} onBought={(id) => nav.navigate("Ticket", { ticketId: id, fresh: true })} />
     </>

@@ -1,27 +1,70 @@
 import React, { useEffect, useState } from "react";
-import { Modal, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Modal, ScrollView, useWindowDimensions, View } from "react-native";
+import QRCode from "react-native-qrcode-svg";
 import Animated, { Easing, FadeIn, ReduceMotion, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from "react-native-reanimated";
 import type { OwnedTicket, PlaceEvent } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
-import { Button, Icon, money, Text } from "@sparkr/ui/components/kit";
+import { Button, Dots, Icon, money, Text } from "@sparkr/ui/components/kit";
 import { cn } from "@sparkr/ui/lib/utils";
 import { whenLabel } from "./EventCards";
+import { downloadReceiptPdf } from "../lib/receipt";
 
 // Shown once, right after a ticket purchase: a full screen over the new ticket where a printer
-// feeds the receipt out of its slot, then "View my tickets" closes it onto the ticket page.
+// feeds the receipt out of its slot, then Download saves it as a PDF and View ticket closes it
+// onto the ticket page.
 // Drawn from Views (no artwork), sized to the window so the printer and the whole receipt fit
 // on any phone. The receipt sits in a clipped well under the slot and slides down out of it.
 
 const PRINT_MS = 2400;
 const TEETH = 14;
 
-export function ReceiptPrinter({ visible, onDone, ticket, event }: { visible: boolean; onDone: () => void; ticket: OwnedTicket; event?: PlaceEvent }) {
+/** Download-as-PDF state for a receipt. The result shows inline under the button (toasts sit under the printer's Modal). */
+export function useReceiptDownload(ticket: OwnedTicket, event?: PlaceEvent, host?: string) {
+  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const download = async () => {
+    setSaving(true);
+    setStatus(null);
+    try {
+      const res = await downloadReceiptPdf(ticket, event, host);
+      if (res.kind === "saved") setStatus({ ok: true, text: `Saved as "${res.name}"` });
+    } catch (err) {
+      console.warn("Receipt download failed", err);
+      setStatus({ ok: false, text: "Couldn't save the receipt. Try again." });
+    } finally {
+      setSaving(false);
+    }
+  };
+  return { saving, status, download };
+}
+
+function SaveStatus({ status }: { status: { ok: boolean; text: string } | null }) {
+  if (!status) return null;
+  return <Text className={cn("text-xs text-center mt-2", status.ok ? "text-green" : "text-coral")}>{status.text}</Text>;
+}
+
+/** The outlined Download button, with its spinner and inline error line. */
+export function DownloadReceiptButton({ ticket, event, host, className }: { ticket: OwnedTicket; event?: PlaceEvent; host?: string; className?: string }) {
+  const { saving, status, download } = useReceiptDownload(ticket, event, host);
+  return (
+    <View className={className}>
+      <Button size="lg" variant="outline" onPress={() => void download()} disabled={saving}>
+        {saving ? <ActivityIndicator color={colors.primaryDeep} /> : <Icon name="download-outline" size={18} color={colors.primaryDeep} />}
+        <Text>{saving ? "Saving…" : "Download receipt"}</Text>
+      </Button>
+      <SaveStatus status={status} />
+    </View>
+  );
+}
+
+export function ReceiptPrinter({ visible, onDone, ticket, event, host }: { visible: boolean; onDone: () => void; ticket: OwnedTicket; event?: PlaceEvent; host?: string }) {
+  const { saving, status, download } = useReceiptDownload(ticket, event, host);
   const { width, height } = useWindowDimensions();
   const reduce = useReducedMotion();
   const W = Math.min(320, width - 48);
   const paperW = W - 48;
-  // Printer (≈110) + receipt + heading and button (≈170) must fit the window.
-  const paperH = Math.max(290, Math.min(330, height - 330));
+  // Printer (≈96) + receipt (with its QR) + heading and buttons (≈190) must fit the window.
+  const paperH = Math.max(370, Math.min(410, height - 290));
   const feed = useSharedValue(reduce ? 0 : -paperH);
   const light = useSharedValue(1);
   const [done, setDone] = useState(reduce);
@@ -42,12 +85,6 @@ export function ReceiptPrinter({ visible, onDone, ticket, event }: { visible: bo
   const paperStyle = useAnimatedStyle(() => ({ transform: [{ translateY: feed.value }] }));
   const lightStyle = useAnimatedStyle(() => ({ opacity: light.value }));
 
-  const subtotal = ticket.paid + (ticket.discount ?? 0);
-  const rows: [string, string, boolean?][] = [
-    [`${ticket.qty} × ${money(subtotal / ticket.qty, true)}`, money(subtotal, true)],
-    ...(ticket.discount ? [[`Code ${ticket.promoCode}`, `−${money(ticket.discount, true)}`, true] as [string, string, boolean]] : []),
-  ];
-
   return (
     <Modal visible={visible} animationType="fade" statusBarTranslucent onRequestClose={onDone}>
       <View className="flex-1 items-center justify-center bg-paper px-6">
@@ -65,64 +102,129 @@ export function ReceiptPrinter({ visible, onDone, ticket, event }: { visible: bo
         {/* The well under the slot: clips the receipt so it appears to come out of the printer. */}
         <View style={{ width: paperW, height: paperH, overflow: "hidden", marginTop: -15, zIndex: 1 }}>
           <Animated.View style={[{ width: paperW, height: paperH }, paperStyle]}>
-            <View className="flex-1 bg-surface px-5 pt-6">
-              <View className="items-center">
-                <Icon name="checkmark-circle" size={28} color={colors.green} />
-                <Text className="text-[11px] font-bold tracking-[2px] text-textMuted mt-1">SPARKR · RECEIPT</Text>
-              </View>
-              <Text className="text-base font-extrabold text-center mt-3" numberOfLines={2}>
-                {event?.title ?? "Event tickets"}
-              </Text>
-              {event ? (
-                <Text className="text-xs text-textMuted text-center mt-0.5" numberOfLines={1}>
-                  {whenLabel(event)}
-                </Text>
-              ) : null}
-              <Dashes />
-              {rows.map(([k, v, green]) => (
-                <View key={k} className="flex-row justify-between py-1">
-                  <Text className="text-[13px] text-textMuted">{k}</Text>
-                  <Text className={cn("text-[13px] font-semibold", green && "text-green")}>{v}</Text>
-                </View>
-              ))}
-              <View className="flex-row justify-between pt-1">
-                <Text className="text-sm font-bold">Paid</Text>
-                <Text className="text-sm font-extrabold">{money(ticket.paid, true)}</Text>
-              </View>
-              <Dashes />
-              <View className="flex-row justify-between">
-                <Text className="text-[11px] text-textMuted">{ticket.bought}</Text>
-                <Text className="text-[11px] text-textMuted">{ticket.id.toUpperCase()}</Text>
-              </View>
-              {/* A barcode-ish strip at the foot of the slip. */}
-              <View className="flex-row justify-center mt-3" style={{ height: 26, gap: 2 }}>
-                {Array.from({ length: 34 }, (_, i) => (
-                  <View key={i} style={{ width: i % 3 === 0 ? 3 : 1.5, backgroundColor: colors.text, opacity: i % 5 === 0 ? 0.5 : 1 }} />
-                ))}
-              </View>
-            </View>
-            {/* Torn edge: small squares turned 45° in the page colour bite the bottom. */}
-            <View className="flex-row bg-surface" style={{ height: 8, overflow: "hidden" }}>
-              {Array.from({ length: TEETH }, (_, i) => (
-                <View key={i} style={{ width: paperW / TEETH, alignItems: "center" }}>
-                  <View style={{ width: 10, height: 10, marginTop: 3, transform: [{ rotate: "45deg" }], backgroundColor: colors.paper }} />
-                </View>
-              ))}
-            </View>
+            <ReceiptSlip ticket={ticket} event={event} width={paperW} fill qrSize={104} />
           </Animated.View>
         </View>
 
-        <View style={{ width: W, height: 56, marginTop: 20 }}>
+        <View style={{ width: W, height: 80, marginTop: 20 }}>
           {done ? (
             <Animated.View entering={FadeIn.duration(250).reduceMotion(ReduceMotion.System)}>
-              <Button size="lg" onPress={onDone}>
-                <Text>View my tickets</Text>
-              </Button>
+              <View className="flex-row gap-3">
+                <Button size="lg" variant="outline" className="flex-1" onPress={() => void download()} disabled={saving}>
+                  {saving ? <ActivityIndicator color={colors.primaryDeep} /> : <Icon name="download-outline" size={18} color={colors.primaryDeep} />}
+                  <Text>{saving ? "Saving…" : "Download"}</Text>
+                </Button>
+                <Button size="lg" className="flex-1" onPress={onDone}>
+                  <Icon name="eye-outline" size={18} color={colors.white} />
+                  <Text>View ticket</Text>
+                </Button>
+              </View>
+              <SaveStatus status={status} />
             </Animated.View>
           ) : null}
         </View>
       </View>
     </Modal>
+  );
+}
+
+/** The printed slip: tick, event, the money lines, date and order number, the ticket's QR (the
+ *  one staff scan at the door; swipe between them when there are several) and a torn bottom
+ *  edge. `fill` stretches it to a fixed height (inside the printer, first QR only); otherwise it
+ *  takes its natural height (the ticket page). */
+export function ReceiptSlip({
+  ticket,
+  event,
+  width,
+  fill,
+  used,
+  qrSize = 160,
+}: {
+  ticket: OwnedTicket;
+  event?: PlaceEvent;
+  width: number;
+  fill?: boolean;
+  used?: boolean;
+  qrSize?: number;
+}) {
+  const [page, setPage] = useState(0);
+  const innerW = width - 40;
+  const codes = fill ? ticket.codes.slice(0, 1) : ticket.codes;
+  const many = ticket.codes.length > 1;
+  const subtotal = ticket.paid + (ticket.discount ?? 0);
+  const rows: [string, string, boolean?][] = [
+    [`${ticket.qty} × ${money(subtotal / ticket.qty, true)}`, money(subtotal, true)],
+    ...(ticket.discount ? [[`Code ${ticket.promoCode}`, `−${money(ticket.discount, true)}`, true] as [string, string, boolean]] : []),
+  ];
+  return (
+    <View style={{ width, flex: fill ? 1 : undefined }}>
+      <View className={cn("bg-surface px-5 pt-6", fill ? "flex-1" : "pb-5 border border-b-0 border-border rounded-t-xl")}>
+        <View className="items-center">
+          <Icon name="checkmark-circle" size={28} color={colors.green} />
+          <Text className="text-[11px] font-bold tracking-[2px] text-textMuted mt-1">SPARKR · RECEIPT</Text>
+        </View>
+        <Text className="text-base font-extrabold text-center mt-3" numberOfLines={2}>
+          {event?.title ?? "Event tickets"}
+        </Text>
+        {event ? (
+          <Text className="text-xs text-textMuted text-center mt-0.5" numberOfLines={1}>
+            {whenLabel(event)}
+          </Text>
+        ) : null}
+        <Dashes />
+        {rows.map(([k, v, green]) => (
+          <View key={k} className="flex-row justify-between py-1">
+            <Text className="text-[13px] text-textMuted">{k}</Text>
+            <Text className={cn("text-[13px] font-semibold", green && "text-green")}>{v}</Text>
+          </View>
+        ))}
+        <View className="flex-row justify-between pt-1">
+          <Text className="text-sm font-bold">Paid</Text>
+          <Text className="text-sm font-extrabold">{money(ticket.paid, true)}</Text>
+        </View>
+        <Dashes />
+        <View className="flex-row justify-between">
+          <Text className="text-[11px] text-textMuted">{ticket.bought}</Text>
+          <Text className="text-[11px] text-textMuted">{ticket.id.toUpperCase()}</Text>
+        </View>
+        <Dashes />
+        {/* The QR staff scan at the door, one page per ticket. */}
+        <ScrollView
+          horizontal
+          pagingEnabled
+          scrollEnabled={codes.length > 1}
+          overScrollMode="never"
+          alwaysBounceHorizontal={false}
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={(ev) => setPage(Math.round(ev.nativeEvent.contentOffset.x / innerW))}
+          style={{ width: innerW }}
+        >
+          {codes.map((code, i) => (
+            <View key={code} className="items-center" style={{ width: innerW }}>
+              {many ? <Text className="text-[11px] font-semibold text-textMuted mb-2">{`TICKET ${i + 1} OF ${ticket.codes.length}`}</Text> : null}
+              <View style={{ opacity: used ? 0.25 : 1 }}>
+                <QRCode value={code} size={qrSize} color={colors.text} backgroundColor={colors.surface} />
+              </View>
+              <Text className={cn("text-sm font-extrabold tracking-[2px] mt-2", used && "text-textMuted")}>{code}</Text>
+              {!fill ? <Text className="text-xs text-textMuted mt-0.5">{used ? "Used" : "Show this at the door"}</Text> : null}
+            </View>
+          ))}
+        </ScrollView>
+        {codes.length > 1 ? (
+          <View className="mt-3">
+            <Dots count={codes.length} index={page} />
+          </View>
+        ) : null}
+      </View>
+      {/* Torn edge: small squares turned 45° in the page colour bite the bottom. */}
+      <View className="flex-row bg-surface" style={{ height: 8, overflow: "hidden" }}>
+        {Array.from({ length: TEETH }, (_, i) => (
+          <View key={i} style={{ width: width / TEETH, alignItems: "center" }}>
+            <View style={{ width: 10, height: 10, marginTop: 3, transform: [{ rotate: "45deg" }], backgroundColor: colors.paper }} />
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 

@@ -42,7 +42,8 @@
           "cameraPermission": "Sparkr uses the camera when you snap a memory at a business."
         }
       ],
-      "expo-video"
+      "expo-video",
+      "expo-sharing"
     ]
   }
 }
