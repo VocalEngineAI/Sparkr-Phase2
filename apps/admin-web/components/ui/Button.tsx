@@ -1,5 +1,6 @@
 import { type ButtonHTMLAttributes } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
+import { Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export const buttonVariants = cva(
@@ -40,5 +41,14 @@ export function Button({ variant, size, isLoading = false, disabled, className, 
       {isLoading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />}
       {children}
     </button>
+  );
+}
+
+/** The red trash icon button for a row's delete / remove action (44px target). */
+export function TrashButton({ className, children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { "aria-label": string }) {
+  return (
+    <Button variant="ghost" size="icon" className={cn("size-11 text-danger hover:bg-danger/10", className)} {...props}>
+      {children ?? <Trash2 size={18} />}
+    </Button>
   );
 }

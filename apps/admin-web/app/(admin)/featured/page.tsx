@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { mockBusinessPosts, mockCreatorCampaigns, mockDeals } from "@sparkr/shared";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Table, TActions, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
 import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
+import { Page } from "@/components/admin/Page";
 
 const SPONSOR_DAYS = [1, 3, 7] as const;
 
@@ -36,11 +38,7 @@ export default function FeaturedPage() {
   const featuredCount = Object.values(featured).filter(Boolean).length;
 
   return (
-    <div className="flex flex-col admin-section-gap">
-      <div>
-        <h1 className="admin-title font-bold text-primary">Featured Marketing</h1>
-        <p className="mt-1 text-sm text-secondary">Featured campaigns and sponsored posts/deals shown in each dashboard&apos;s carousel (Feature 24).</p>
-      </div>
+    <Page title="Featured Marketing" description="Featured campaigns and sponsored posts/deals shown in each dashboard's carousel (Feature 24).">
 
       <Card>
         <CardHeader>
@@ -48,19 +46,34 @@ export default function FeaturedPage() {
           <span className="text-sm text-secondary">{featuredCount} of {mockCreatorCampaigns.length} featured</span>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="divide-y divide-subtle">
-            {mockCreatorCampaigns.map((c) => (
-              <div key={c.id} className="flex items-center justify-between gap-4 admin-card-pad">
-                <div>
-                  <p className="text-sm font-semibold text-primary">{c.title}</p>
-                  <p className="mt-0.5 text-xs text-secondary">
-                    {c.business} · {c.category} · {c.slotsLeft}/{c.slotsTotal} slots left
-                  </p>
-                </div>
-                <Switch checked={!!featured[c.id]} onChange={() => toggleFeatured(c.id, c.title)} label={`Feature ${c.title}`} />
-              </div>
-            ))}
-          </div>
+          <Table>
+            <THead>
+              <TR>
+                <TH sticky>Campaign</TH>
+                <TH>Business</TH>
+                <TH>Category</TH>
+                <TH>Slots left</TH>
+                <TH className="text-right">Featured</TH>
+              </TR>
+            </THead>
+            <TBody>
+              {mockCreatorCampaigns.map((c) => (
+                <TR key={c.id}>
+                  <TD sticky className="font-semibold">
+                    {c.title}
+                  </TD>
+                  <TD className="text-secondary">{c.business}</TD>
+                  <TD className="text-secondary">{c.category}</TD>
+                  <TD className="text-secondary">
+                    {c.slotsLeft} / {c.slotsTotal}
+                  </TD>
+                  <TActions>
+                    <Switch checked={!!featured[c.id]} onChange={() => toggleFeatured(c.id, c.title)} label={`Feature ${c.title}`} />
+                  </TActions>
+                </TR>
+              ))}
+            </TBody>
+          </Table>
         </CardContent>
       </Card>
 
@@ -81,15 +94,15 @@ export default function FeaturedPage() {
                       {p.kind} · {p.likes} likes
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Badge label={days ? `${days}d left` : "Not sponsored"} tone={days ? "info" : "neutral"} />
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <StatusBadge label={days ? "Sponsored" : "Not sponsored"} tone={days ? "success" : "neutral"} sub={days ? `${days}d left` : undefined} className="mr-2" />
                     {SPONSOR_DAYS.map((n) => (
-                      <Button key={n} size="sm" variant={days === n ? "primary" : "outline"} onClick={() => sponsor("post", p.id, p.caption, n)}>
+                      <Button key={n} size="compact" variant={days === n ? "primary" : "outline"} onClick={() => sponsor("post", p.id, p.caption, n)}>
                         {n}d
                       </Button>
                     ))}
                     {days ? (
-                      <Button size="sm" variant="outline" onClick={() => sponsor("post", p.id, p.caption, undefined)}>
+                      <Button size="compact" variant="outline" onClick={() => sponsor("post", p.id, p.caption, undefined)}>
                         Stop
                       </Button>
                     ) : null}
@@ -115,15 +128,15 @@ export default function FeaturedPage() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-primary">{d.title}</p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Badge label={days ? `${days}d left` : "Not sponsored"} tone={days ? "info" : "neutral"} />
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <StatusBadge label={days ? "Sponsored" : "Not sponsored"} tone={days ? "success" : "neutral"} sub={days ? `${days}d left` : undefined} className="mr-2" />
                     {SPONSOR_DAYS.map((n) => (
-                      <Button key={n} size="sm" variant={days === n ? "primary" : "outline"} onClick={() => sponsor("deal", d.id, d.title, n)}>
+                      <Button key={n} size="compact" variant={days === n ? "primary" : "outline"} onClick={() => sponsor("deal", d.id, d.title, n)}>
                         {n}d
                       </Button>
                     ))}
                     {days ? (
-                      <Button size="sm" variant="outline" onClick={() => sponsor("deal", d.id, d.title, undefined)}>
+                      <Button size="compact" variant="outline" onClick={() => sponsor("deal", d.id, d.title, undefined)}>
                         Stop
                       </Button>
                     ) : null}
@@ -140,6 +153,6 @@ export default function FeaturedPage() {
           <CardDescription>Posting and listing are free — only the top-spot rotation (1/3/7 days) and featured-campaign placement are paid, per the proposal&apos;s revenue model.</CardDescription>
         </CardContent>
       </Card>
-    </div>
+    </Page>
   );
 }

@@ -45,13 +45,13 @@ export function Sidebar({ isOpen, onClose }: Props) {
           isOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="admin-topbar-h relative flex shrink-0 items-center gap-2 bg-card px-4">
-          <Image src="/images/sparkr-tile.png" alt="" width={32} height={32} priority className="h-8 w-8 rounded-lg" />
+        <div className="admin-topbar-h flex shrink-0 items-center gap-2 bg-card px-4">
+          <Image src="/images/sparkr-tile.png" alt="" width={44} height={44} priority className="h-8 w-auto rounded-lg sm:h-11" />
           <span className="font-bold text-primary">Sparkr Admin</span>
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-4 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-secondary hover:bg-black/5 hover:text-primary lg:hidden"
+            className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-secondary hover:bg-black/5 hover:text-primary lg:hidden"
             aria-label="Close menu"
           >
             <X size={20} />
@@ -59,7 +59,7 @@ export function Sidebar({ isOpen, onClose }: Props) {
         </div>
 
         <div className="admin-gutter-y flex flex-1 flex-col overflow-y-auto px-4">
-          <nav className="mt-2 flex flex-1 flex-col gap-1">
+          <nav className="mt-2 flex flex-col gap-1">
             {NAV_ITEMS.map((item) => {
               const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
               const Icon = item.icon;

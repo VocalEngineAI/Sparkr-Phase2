@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
+import { Page } from "@/components/admin/Page";
 
 // Feature 24's "full feature control": every numbered feature from docs/03-07, as a
 // platform-wide switch. These toggles only flip this page's own local state today — there's
@@ -72,11 +73,7 @@ export default function FeaturesPage() {
   };
 
   return (
-    <div className="flex flex-col admin-section-gap">
-      <div>
-        <h1 className="admin-title font-bold text-primary">Feature Control</h1>
-        <p className="mt-1 text-sm text-secondary">Every feature across the business, customer and influencer apps, managed from one place (Feature 24).</p>
-      </div>
+    <Page title="Feature Control" description="Every feature across the business, customer and influencer apps, managed from one place (Feature 24).">
 
       {GROUPS.map((group) => (
         <Card key={group.title}>
@@ -107,6 +104,6 @@ export default function FeaturesPage() {
           <CardDescription>Switching a feature off here will gate it for every app once the backend's feature-flag service exists; today it only reflects here.</CardDescription>
         </CardContent>
       </Card>
-    </div>
+    </Page>
   );
 }

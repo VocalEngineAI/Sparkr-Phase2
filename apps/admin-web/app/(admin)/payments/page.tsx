@@ -4,9 +4,12 @@ import { useState } from "react";
 import { Ban, CheckCircle2, Clock } from "lucide-react";
 import { mockBusiness, mockWalletDues } from "@sparkr/shared";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
+import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Input } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { EmptyState, Page } from "@/components/admin/Page";
 
 const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -32,11 +35,7 @@ export default function PaymentsPage() {
   };
 
   return (
-    <div className="flex flex-col admin-section-gap">
-      <div>
-        <h1 className="admin-title font-bold text-primary">Payments & Fees</h1>
-        <p className="mt-1 text-sm text-secondary">Stripe Connect payouts, platform fees, and unpaid-campaign enforcement (Feature 26).</p>
-      </div>
+    <Page title="Payments & Fees" description="Stripe Connect payouts, platform fees, and unpaid-campaign enforcement (Feature 26).">
 
       <Card>
         <CardHeader>
@@ -45,7 +44,7 @@ export default function PaymentsPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {dues.length === 0 ? (
-            <p className="text-sm text-secondary">Nothing overdue right now.</p>
+            <EmptyState>Nothing overdue right now.</EmptyState>
           ) : (
             dues.map((d) => {
               const overdue = d.hoursLeft <= 0;
@@ -64,14 +63,14 @@ export default function PaymentsPage() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Button size="sm" variant="outline" onClick={() => act(d.id, "remind")}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button size="compact" variant="outline" onClick={() => act(d.id, "remind")}>
                       Remind
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => act(d.id, "disable")}>
+                    <Button size="compact" onClick={() => act(d.id, "disable")}>
                       Disable
                     </Button>
-                    <Button size="sm" variant="destructive" onClick={() => act(d.id, "ban")}>
+                    <Button size="compact" variant="destructive" onClick={() => act(d.id, "ban")}>
                       <Ban size={14} /> Ban
                     </Button>
                   </div>
@@ -93,34 +92,33 @@ export default function PaymentsPage() {
                 <p className="text-sm font-semibold text-primary">Vouchers & gift cards</p>
                 <p className="mt-0.5 text-xs text-secondary">Default 5%, adjustable. Sales go straight to the business via Stripe Connect.</p>
               </div>
-              <label className="flex items-center gap-1.5">
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={voucherFeePct}
-                  onChange={(e) => setVoucherFeePct(Number(e.target.value))}
-                  onBlur={() => toast.showToast(`Voucher & gift card fee set to ${voucherFeePct}%`)}
-                  className="h-9 w-16 rounded-lg border border-subtle bg-card px-2 text-right text-sm text-primary outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-                />
-                <span className="text-sm font-semibold text-primary">%</span>
-              </label>
+              <Input
+                aria-label="Voucher and gift card fee"
+                className="w-28 shrink-0"
+                type="number"
+                min={0}
+                max={100}
+                value={voucherFeePct}
+                onChange={(e) => setVoucherFeePct(Number(e.target.value))}
+                onBlur={() => toast.showToast(`Voucher & gift card fee set to ${voucherFeePct}%`)}
+                suffix="%"
+              />
             </div>
             {(
               [
-                { label: "Event tickets", rate: "10%", tone: "info", note: "Of every ticket sale, deducted before the business is paid." },
-                { label: "Paid influencer campaigns — under $100", rate: "10%", tone: "info", note: "Deducted from the wallet payment before the influencer is paid." },
-                { label: "Paid influencer campaigns — $100–300", rate: "15%", tone: "info", note: "Deducted from the wallet payment before the influencer is paid." },
-                { label: "Paid influencer campaigns — over $300", rate: "20%", tone: "info", note: "Deducted from the wallet payment before the influencer is paid." },
-                { label: "Barter influencer campaigns", rate: "Free", tone: "neutral", note: "No Sparkr fee — only credit/dining value changes hands." },
-              ] satisfies { label: string; rate: string; tone: BadgeTone; note: string }[]
+                { label: "Event tickets", rate: "10%", note: "Of every ticket sale, deducted before the business is paid." },
+                { label: "Paid influencer campaigns — under $100", rate: "10%", note: "Deducted from the wallet payment before the influencer is paid." },
+                { label: "Paid influencer campaigns — $100–300", rate: "15%", note: "Deducted from the wallet payment before the influencer is paid." },
+                { label: "Paid influencer campaigns — over $300", rate: "20%", note: "Deducted from the wallet payment before the influencer is paid." },
+                { label: "Barter influencer campaigns", rate: "Free", note: "No Sparkr fee — only credit/dining value changes hands." },
+              ] satisfies { label: string; rate: string; note: string }[]
             ).map((row) => (
               <div key={row.label} className="flex items-center justify-between gap-4 admin-card-pad">
                 <div>
                   <p className="text-sm font-semibold text-primary">{row.label}</p>
                   <p className="mt-0.5 text-xs text-secondary">{row.note}</p>
                 </div>
-                <Badge label={row.rate} tone={row.tone} />
+                <span className="shrink-0 text-sm font-semibold text-primary">{row.rate}</span>
               </div>
             ))}
           </div>
@@ -130,7 +128,7 @@ export default function PaymentsPage() {
       <Card>
         <CardHeader>
           <CardTitle>{mockBusiness.name}</CardTitle>
-          <Badge label={mockBusiness.payoutsConnected ? "Stripe connected" : "Not connected"} tone={mockBusiness.payoutsConnected ? "success" : "danger"} />
+          <StatusBadge label={mockBusiness.payoutsConnected ? "Stripe connected" : "Not connected"} tone={mockBusiness.payoutsConnected ? "success" : "danger"} />
         </CardHeader>
         <CardContent>
           <div className="flex flex-wrap items-center gap-6">
@@ -147,6 +145,6 @@ export default function PaymentsPage() {
           </CardDescription>
         </CardContent>
       </Card>
-    </div>
+    </Page>
   );
 }

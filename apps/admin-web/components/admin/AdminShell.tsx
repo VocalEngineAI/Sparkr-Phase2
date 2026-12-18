@@ -28,7 +28,7 @@ export function AdminShell({ admin, children }: Props) {
             <div className="lg:h-full">{children}</div>
           </main>
           <footer className="shrink-0 border-t border-subtle px-4 py-2 text-center text-xs text-secondary sm:px-6 lg:px-8">
-            © {new Date().getFullYear()} Sparkr. Staff only.
+            © {new Date().getFullYear()} Sparkr. All rights reserved.
           </footer>
         </div>
       </div>

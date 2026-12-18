@@ -1,15 +1,18 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { mockCoupons, mockPlaces } from "@sparkr/shared";
 import type { Coupon } from "@sparkr/shared";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
+import { Input, Select } from "@/components/ui/Field";
+import { Table, TActions, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
+import { Button, TrashButton } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { EmptyState, Page } from "@/components/admin/Page";
 
-const STATUS_TONE: Record<Coupon["status"], BadgeTone> = {
+const STATUS_TONE: Record<Coupon["status"], StatusTone> = {
   active: "success",
   expired: "neutral",
   exhausted: "warning",
@@ -60,11 +63,7 @@ export default function CouponsPage() {
   };
 
   return (
-    <div className="flex flex-col admin-section-gap">
-      <div>
-        <h1 className="admin-title font-bold text-primary">Coupons</h1>
-        <p className="mt-1 text-sm text-secondary">Percentage or fixed-amount codes for businesses, on features that cost Sparkr nothing (Feature 25).</p>
-      </div>
+    <Page title="Coupons" description="Percentage or fixed-amount codes for businesses, on features that cost Sparkr nothing (Feature 25).">
 
       <Card>
         <CardHeader>
@@ -72,70 +71,34 @@ export default function CouponsPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={create} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-primary">
-              Code
-              <input
-                value={draft.code}
-                onChange={(e) => setDraft((d) => ({ ...d, code: e.target.value }))}
-                placeholder="FEATURE50"
-                className="min-h-11 rounded-lg border border-subtle bg-card px-3 text-sm text-primary outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-              />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-primary">
-              Type
-              <select
-                value={draft.kind}
-                onChange={(e) => setDraft((d) => ({ ...d, kind: e.target.value as Coupon["kind"] }))}
-                className="min-h-11 rounded-lg border border-subtle bg-card px-3 text-sm text-primary outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-              >
-                <option value="percent">Percentage off</option>
-                <option value="fixed">Fixed amount off</option>
-              </select>
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-primary">
-              Value
-              <input
-                value={draft.value}
-                onChange={(e) => setDraft((d) => ({ ...d, value: e.target.value }))}
-                type="number"
-                placeholder={draft.kind === "percent" ? "25" : "50"}
-                className="min-h-11 rounded-lg border border-subtle bg-card px-3 text-sm text-primary outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-              />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-primary">
-              Target business
-              <select
-                value={draft.businesses === "all" ? "all" : draft.businesses[0]}
-                onChange={(e) => setDraft((d) => ({ ...d, businesses: e.target.value === "all" ? "all" : [e.target.value] }))}
-                className="min-h-11 rounded-lg border border-subtle bg-card px-3 text-sm text-primary outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-              >
-                <option value="all">Every business</option>
-                {mockPlaces.map((p) => (
-                  <option key={p.id} value={p.name}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-primary">
-              Max uses
-              <input
-                value={draft.maxUses}
-                onChange={(e) => setDraft((d) => ({ ...d, maxUses: e.target.value }))}
-                type="number"
-                placeholder="Uncapped"
-                className="min-h-11 rounded-lg border border-subtle bg-card px-3 text-sm text-primary outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-              />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-primary">
-              Expires
-              <input
-                value={draft.expires}
-                onChange={(e) => setDraft((d) => ({ ...d, expires: e.target.value }))}
-                type="date"
-                className="min-h-11 rounded-lg border border-subtle bg-card px-3 text-sm text-primary outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-              />
-            </label>
+            <Input label="Code" required value={draft.code} onChange={(e) => setDraft((d) => ({ ...d, code: e.target.value }))} placeholder="FEATURE50" />
+            <Select label="Type" value={draft.kind} onChange={(e) => setDraft((d) => ({ ...d, kind: e.target.value as Coupon["kind"] }))}>
+              <option value="percent">Percentage off</option>
+              <option value="fixed">Fixed amount off</option>
+            </Select>
+            <Input
+              label="Value"
+              required
+              value={draft.value}
+              onChange={(e) => setDraft((d) => ({ ...d, value: e.target.value }))}
+              type="number"
+              placeholder={draft.kind === "percent" ? "25" : "50"}
+              suffix={draft.kind === "percent" ? "%" : "$"}
+            />
+            <Select
+              label="Target business"
+              value={draft.businesses === "all" ? "all" : draft.businesses[0]}
+              onChange={(e) => setDraft((d) => ({ ...d, businesses: e.target.value === "all" ? "all" : [e.target.value] }))}
+            >
+              <option value="all">Every business</option>
+              {mockPlaces.map((p) => (
+                <option key={p.id} value={p.name}>
+                  {p.name}
+                </option>
+              ))}
+            </Select>
+            <Input label="Max uses" value={draft.maxUses} onChange={(e) => setDraft((d) => ({ ...d, maxUses: e.target.value }))} type="number" placeholder="Uncapped" />
+            <Input label="Expires" required value={draft.expires} onChange={(e) => setDraft((d) => ({ ...d, expires: e.target.value }))} type="date" />
             <div className="flex items-end sm:col-span-2 lg:col-span-4">
               <Button type="submit" disabled={!draft.code.trim() || !draft.value || !draft.expires}>
                 <Plus size={16} /> Create coupon
@@ -151,32 +114,50 @@ export default function CouponsPage() {
           <span className="text-sm text-secondary">{coupons.filter((c) => c.status === "active").length} active</span>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="divide-y divide-subtle">
-            {coupons.map((c) => (
-              <div key={c.id} className="flex flex-col gap-3 admin-card-pad sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="font-mono text-sm font-bold text-primary">{c.code}</p>
-                    <Badge label={c.status} tone={STATUS_TONE[c.status]} />
-                  </div>
-                  <p className="mt-1 text-xs text-secondary">
-                    {c.kind === "percent" ? `${c.value}% off` : `$${c.value} off`} · {c.businesses === "all" ? "Every business" : c.businesses.join(", ")} · {c.uses}
-                    {c.maxUses ? `/${c.maxUses}` : ""} used · expires {c.expires}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  {c.status === "active" ? (
-                    <Button size="sm" variant="outline" onClick={() => disable(c.id)}>
-                      Disable
-                    </Button>
-                  ) : null}
-                  <Button size="sm" variant="outline" onClick={() => remove(c.id)} aria-label={`Delete ${c.code}`}>
-                    <Trash2 size={14} />
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
+          {coupons.length === 0 ? (
+            <EmptyState>No coupons yet.</EmptyState>
+          ) : (
+            <Table>
+              <THead>
+                <TR>
+                  <TH sticky>Code</TH>
+                  <TH>Discount</TH>
+                  <TH>Business</TH>
+                  <TH>Used</TH>
+                  <TH>Expires</TH>
+                  <TH>Status</TH>
+                  <TH className="text-right">Actions</TH>
+                </TR>
+              </THead>
+              <TBody>
+                {coupons.map((c) => (
+                  <TR key={c.id}>
+                    <TD sticky className="font-mono font-bold">
+                      {c.code}
+                    </TD>
+                    <TD>{c.kind === "percent" ? `${c.value}% off` : `$${c.value} off`}</TD>
+                    <TD className="text-secondary">{c.businesses === "all" ? "Every business" : c.businesses.join(", ")}</TD>
+                    <TD className="text-secondary">
+                      {c.uses}
+                      {c.maxUses ? ` / ${c.maxUses}` : ""}
+                    </TD>
+                    <TD className="whitespace-nowrap text-secondary">{c.expires}</TD>
+                    <TD>
+                      <StatusBadge label={c.status} tone={STATUS_TONE[c.status]} />
+                    </TD>
+                    <TActions>
+                      {c.status === "active" ? (
+                        <Button size="compact" onClick={() => disable(c.id)}>
+                          Disable
+                        </Button>
+                      ) : null}
+                      <TrashButton onClick={() => remove(c.id)} aria-label={`Delete ${c.code}`} />
+                    </TActions>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
 
@@ -185,6 +166,6 @@ export default function CouponsPage() {
           <CardDescription>Coupons only ever apply to features that cost Sparkr nothing (e.g. a featured post) — never SMS, MMS or AI reviews.</CardDescription>
         </CardContent>
       </Card>
-    </div>
+    </Page>
   );
 }

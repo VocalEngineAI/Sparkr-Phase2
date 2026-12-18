@@ -1,14 +1,17 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { mockAnnouncements } from "@sparkr/shared";
 import type { Announcement, AnnouncementAudience } from "@sparkr/shared";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, TrashButton } from "@/components/ui/Button";
+import { FieldLabel, Input, Textarea } from "@/components/ui/Field";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
+import { Page } from "@/components/admin/Page";
 
 const AUDIENCES: { key: AnnouncementAudience; label: string }[] = [
   { key: "business", label: "Business" },
@@ -60,11 +63,7 @@ export default function AnnouncementsPage() {
   };
 
   return (
-    <div className="flex flex-col admin-section-gap">
-      <div>
-        <h1 className="admin-title font-bold text-primary">Announcements</h1>
-        <p className="mt-1 text-sm text-secondary">Posted at the top of the business, customer or influencer dashboard (Feature 24).</p>
-      </div>
+    <Page title="Announcements" description="Posted at the top of the business, customer or influencer dashboard (Feature 24).">
 
       <Card>
         <CardHeader>
@@ -72,39 +71,24 @@ export default function AnnouncementsPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={create} className="flex flex-col gap-4">
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-primary">
-              Title
-              <input
-                value={draft.title}
-                onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
-                placeholder="New: Events & Tickets"
-                className="min-h-11 rounded-lg border border-subtle bg-card px-3 text-sm text-primary outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-              />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-primary">
-              Message
-              <textarea
-                value={draft.body}
-                onChange={(e) => setDraft((d) => ({ ...d, body: e.target.value }))}
-                rows={2}
-                placeholder="What's new, and why it matters."
-                className="rounded-lg border border-subtle bg-card px-3 py-2 text-sm text-primary outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-              />
-            </label>
+            <Input label="Title" required value={draft.title} onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))} placeholder="New: Events & Tickets" />
+            <Textarea
+              label="Message"
+              required
+              value={draft.body}
+              onChange={(e) => setDraft((d) => ({ ...d, body: e.target.value }))}
+              rows={2}
+              placeholder="What's new, and why it matters."
+            />
             <div>
-              <p className="mb-1.5 text-sm font-medium text-primary">Show on</p>
+              <FieldLabel required>Show on</FieldLabel>
               <div className="flex flex-wrap gap-2">
                 {AUDIENCES.map((a) => {
                   const on = draft.audiences.includes(a.key);
                   return (
-                    <button
-                      key={a.key}
-                      type="button"
-                      onClick={() => toggleAudience(a.key)}
-                      className={`min-h-9 rounded-full border px-3 text-sm font-medium transition-colors ${on ? "border-brand-blue bg-brand-blue text-white" : "border-subtle bg-card text-secondary"}`}
-                    >
+                    <Button key={a.key} type="button" size="compact" variant={on ? "primary" : "outline"} aria-pressed={on} onClick={() => toggleAudience(a.key)}>
                       {a.label}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -140,16 +124,15 @@ export default function AnnouncementsPage() {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
+                  <StatusBadge label={a.active ? "Live" : "Off"} tone={a.active ? "success" : "neutral"} className="w-12" />
                   <Switch checked={a.active} onChange={() => toggleActive(a.id)} label={`${a.title} active`} />
-                  <Button size="sm" variant="outline" onClick={() => remove(a.id)} aria-label={`Delete ${a.title}`}>
-                    <Trash2 size={14} />
-                  </Button>
+                  <TrashButton onClick={() => remove(a.id)} aria-label={`Delete ${a.title}`} />
                 </div>
               </div>
             ))}
           </div>
         </CardContent>
       </Card>
-    </div>
+    </Page>
   );
 }

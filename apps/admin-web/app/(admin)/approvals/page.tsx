@@ -4,16 +4,18 @@ import { useState } from "react";
 import { Check, Globe, User, X } from "lucide-react";
 import { mockCreator, mockOneTab } from "@sparkr/shared";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
+import { Badge } from "@/components/ui/Badge";
+import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { Page } from "@/components/admin/Page";
 
 // Feature 25: one approvals queue for influencer profiles and One-Tab pages. There's one
 // of each in the current mock dataset (Sam Nakamura, Tang Sushie) — both already approved —
 // so this renders from local state seeded off @sparkr/shared rather than a backend queue;
 // approve/reject here only updates this page's own state, there's nowhere else for it to go yet.
 type Approval = "approved" | "pending" | "rejected";
-const STATUS_META: Record<Approval, { label: string; tone: BadgeTone }> = {
+const STATUS_META: Record<Approval, { label: string; tone: StatusTone }> = {
   approved: { label: "Approved", tone: "success" },
   pending: { label: "In review", tone: "warning" },
   rejected: { label: "Changes needed", tone: "danger" },
@@ -27,11 +29,7 @@ export default function ApprovalsPage() {
   const pendingCount = [profileStatus, oneTabStatus].filter((s) => s === "pending").length;
 
   return (
-    <div className="flex flex-col admin-section-gap">
-      <div>
-        <h1 className="admin-title font-bold text-primary">Approvals</h1>
-        <p className="mt-1 text-sm text-secondary">Influencer profiles and One-Tab pages, from one queue (Feature 25).</p>
-      </div>
+    <Page title="Approvals" description="Influencer profiles and One-Tab pages, from one queue (Feature 25).">
 
       <Card>
         <CardHeader>
@@ -51,11 +49,11 @@ export default function ApprovalsPage() {
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Badge label={STATUS_META[profileStatus].label} tone={STATUS_META[profileStatus].tone} />
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge label={STATUS_META[profileStatus].label} tone={STATUS_META[profileStatus].tone} className="mr-2" />
               {profileStatus !== "approved" ? (
                 <Button
-                  size="sm"
+                  size="compact"
                   variant="success"
                   onClick={() => {
                     setProfileStatus("approved");
@@ -67,8 +65,8 @@ export default function ApprovalsPage() {
               ) : null}
               {profileStatus !== "rejected" ? (
                 <Button
-                  size="sm"
-                  variant="outline"
+                  size="compact"
+                  variant="destructive"
                   onClick={() => {
                     setProfileStatus("rejected");
                     toast.showToast(`${mockCreator.name} sent back for changes`, "error");
@@ -90,11 +88,11 @@ export default function ApprovalsPage() {
                 <p className="mt-0.5 text-xs text-secondary">{mockOneTab.url}</p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Badge label={STATUS_META[oneTabStatus].label} tone={STATUS_META[oneTabStatus].tone} />
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge label={STATUS_META[oneTabStatus].label} tone={STATUS_META[oneTabStatus].tone} className="mr-2" />
               {oneTabStatus !== "approved" ? (
                 <Button
-                  size="sm"
+                  size="compact"
                   variant="success"
                   onClick={() => {
                     setOneTabStatus("approved");
@@ -106,8 +104,8 @@ export default function ApprovalsPage() {
               ) : null}
               {oneTabStatus !== "rejected" ? (
                 <Button
-                  size="sm"
-                  variant="outline"
+                  size="compact"
+                  variant="destructive"
                   onClick={() => {
                     setOneTabStatus("rejected");
                     toast.showToast("Tang Sushie's One-Tab page sent back for changes", "error");
@@ -132,6 +130,6 @@ export default function ApprovalsPage() {
           </CardDescription>
         </CardContent>
       </Card>
-    </div>
+    </Page>
   );
 }

@@ -26,7 +26,9 @@ function CardToolbar({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
 }
 
 function CardContent({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("admin-card-pad grow", className)} {...props} />;
+  // Arbitrary-value padding rather than the unlayered `.admin-card-pad` class, so a
+  // page's `p-0` / `p-…` override actually wins (twMerge resolves it).
+  return <div className={cn("grow p-[clamp(12px,1.2vh+6.4px,20px)]", className)} {...props} />;
 }
 
 function CardFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {

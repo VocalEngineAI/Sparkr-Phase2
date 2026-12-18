@@ -396,11 +396,18 @@ package's raw `.ts` exports the same way both mobile apps do.
   `main`, mirrors the sibling project's shell structure), `Sidebar.tsx` (nav items for every
   Phase 3 screen, in `docs/10-frontend-phase-plan.md`'s build order — Overview, Feature
   Control, Approvals, Disputes & Moderation, Coupons, Payments & Fees, Reports,
-  Announcements, Featured Marketing), `TopBar.tsx` (admin name/initials menu, log out).
+  Announcements, Featured Marketing), `TopBar.tsx` (clock, a bell listing the mock
+  "needs attention" items — open disputes, pending approvals, unpaid campaigns — since there's
+  no notification feed yet, and the admin name/initials menu with log out).
+  `components/admin/Page.tsx` has `Page` (every page's wrapper: `PageHeader` title /
+  description / optional `action`, then the sections at `admin-section-gap`) and `EmptyState`.
   `components/ui/` has the generic primitives (`Card`/`CardHeader`/`CardContent`/…,
-  `Button`, `Badge`, `StatCard`, `Switch`, `Toast` + `useToast()`), copied from the sibling
-  project's equivalents and trimmed to what this app actually uses (no `Avatar`/`Modal`/
-  real-notifications bell yet — there's no backend to back a notification feed).
+  `Button` + `TrashButton` (the red row-delete icon), `Badge` (pill, for counts and tags),
+  `StatusBadge` (dot + label + optional sub-label, for every status), `StatCard` (optional
+  `trendPct`), `Field.tsx`'s `Input`/`Select`/`Textarea`/`FieldLabel`, `Table` (`THead`/`TR`/
+  `TH`/`TD`/`TActions`; sideways scroll with a sticky first column below `md`), `Modal`,
+  `Switch`, `Toast` + `useToast()`), styled exactly to the sibling project's theme. Every
+  control is at least 44px tall: use Button `size="compact"`, not `sm`, in pages.
 - **Every Phase 3 screen is built** (all under `app/(admin)/`, gated by the layout above).
   Every mutation on every page (approve/reject, create/disable/delete a coupon, post/take
   down an announcement, feature/sponsor something, advance a dispute, remove/pause/cancel

@@ -1,15 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Trash2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { mockBusinessPosts, mockCreatorCampaigns, mockCreatorDisputes, mockEvents, mockVouchers } from "@sparkr/shared";
 import type { CreatorDispute } from "@sparkr/shared";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
+import { Table, TActions, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
+import { Button, TrashButton } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { Page } from "@/components/admin/Page";
 
-const DISPUTE_TONE: Record<CreatorDispute["status"], BadgeTone> = {
+const DISPUTE_TONE: Record<CreatorDispute["status"], StatusTone> = {
   open: "danger",
   under_review: "warning",
   resolved: "success",
@@ -51,11 +54,7 @@ export default function DisputesPage() {
   const posts = mockBusinessPosts.filter((p) => !removedPosts.includes(p.id));
 
   return (
-    <div className="flex flex-col admin-section-gap">
-      <div>
-        <h1 className="admin-title font-bold text-primary">Disputes & Moderation</h1>
-        <p className="mt-1 text-sm text-secondary">Disputes raised by a business or influencer, plus moderation of campaigns, posts, vouchers and events (Feature 24).</p>
-      </div>
+    <Page title="Disputes & Moderation" description="Disputes raised by a business or influencer, plus moderation of campaigns, posts, vouchers and events (Feature 24).">
 
       <Card>
         <CardHeader>
@@ -66,9 +65,9 @@ export default function DisputesPage() {
           {disputes.map((d) => (
             <div key={d.id} className="flex flex-col gap-3 rounded-lg border border-subtle p-4 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <p className="text-sm font-semibold text-primary">{d.reason}</p>
-                  <Badge label={DISPUTE_LABEL[d.status]} tone={DISPUTE_TONE[d.status]} />
+                  <StatusBadge label={DISPUTE_LABEL[d.status]} tone={DISPUTE_TONE[d.status]} />
                 </div>
                 <p className="mt-1 text-xs text-secondary">
                   {d.business} · {d.campaignTitle} · opened {d.opened}
@@ -77,7 +76,7 @@ export default function DisputesPage() {
                 {d.resolution ? <p className="mt-2 text-sm text-success">Resolution: {d.resolution}</p> : null}
               </div>
               {d.status !== "resolved" ? (
-                <Button size="sm" variant="success" onClick={() => advanceDispute(d.id)} className="shrink-0">
+                <Button size="compact" variant="success" onClick={() => advanceDispute(d.id)} className="shrink-0">
                   <Check size={14} /> {d.status === "open" ? "Mark under review" : "Mark resolved"}
                 </Button>
               ) : null}
@@ -92,28 +91,38 @@ export default function DisputesPage() {
           <span className="text-sm text-secondary">{campaigns.length} live</span>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="divide-y divide-subtle">
-            {campaigns.map((c) => (
-              <div key={c.id} className="flex items-center justify-between gap-4 admin-card-pad">
-                <div>
-                  <p className="text-sm font-semibold text-primary">{c.title}</p>
-                  <p className="mt-0.5 text-xs text-secondary">
-                    {c.business} · {c.category} · {c.type === "paid" ? `$${c.payment} paid` : "Barter"}
-                  </p>
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setRemovedCampaigns((l) => [...l, c.id]);
-                    toast.showToast(`${c.title} removed`, "error");
-                  }}
-                >
-                  <Trash2 size={14} /> Remove
-                </Button>
-              </div>
-            ))}
-          </div>
+          <Table>
+            <THead>
+              <TR>
+                <TH sticky>Campaign</TH>
+                <TH>Business</TH>
+                <TH>Category</TH>
+                <TH>Type</TH>
+                <TH className="text-right">Actions</TH>
+              </TR>
+            </THead>
+            <TBody>
+              {campaigns.map((c) => (
+                <TR key={c.id}>
+                  <TD sticky className="font-semibold">
+                    {c.title}
+                  </TD>
+                  <TD className="text-secondary">{c.business}</TD>
+                  <TD className="text-secondary">{c.category}</TD>
+                  <TD className="text-secondary">{c.type === "paid" ? `$${c.payment} paid` : "Barter"}</TD>
+                  <TActions>
+                    <TrashButton
+                      aria-label={`Remove ${c.title}`}
+                      onClick={() => {
+                        setRemovedCampaigns((l) => [...l, c.id]);
+                        toast.showToast(`${c.title} removed`, "error");
+                      }}
+                    />
+                  </TActions>
+                </TR>
+              ))}
+            </TBody>
+          </Table>
         </CardContent>
       </Card>
 
@@ -132,16 +141,13 @@ export default function DisputesPage() {
                     Tang Sushie · {p.kind} · {p.likes} likes
                   </p>
                 </div>
-                <Button
-                  size="sm"
-                  variant="outline"
+                <TrashButton
+                  aria-label="Remove post"
                   onClick={() => {
                     setRemovedPosts((l) => [...l, p.id]);
                     toast.showToast("Post removed", "error");
                   }}
-                >
-                  <Trash2 size={14} /> Remove
-                </Button>
+                />
               </div>
             ))}
           </div>
@@ -162,12 +168,11 @@ export default function DisputesPage() {
                     <p className="text-sm font-semibold text-primary">{v.title}</p>
                     <p className="mt-0.5 text-xs text-secondary">Tang Sushie · {v.sold} sold</p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Badge label={paused ? "Paused" : "Active"} tone={paused ? "neutral" : "success"} />
+                  <div className="flex items-center gap-3">
+                    <StatusBadge label={paused ? "Paused" : "Active"} tone={paused ? "warning" : "success"} />
                     {!paused ? (
                       <Button
-                        size="sm"
-                        variant="outline"
+                        size="compact"
                         onClick={() => {
                           setPausedVouchers((l) => [...l, v.id]);
                           toast.showToast(`${v.title} paused`, "error");
@@ -200,15 +205,15 @@ export default function DisputesPage() {
                       Tang Sushie · {e.when} · {e.ticketsSold}/{e.ticketsTotal} sold
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Badge
+                  <div className="flex items-center gap-3">
+                    <StatusBadge
                       label={cancelled ? "Cancelled" : e.status}
                       tone={cancelled ? "danger" : e.status === "published" ? "success" : "neutral"}
                     />
                     {!cancelled && e.status === "published" ? (
                       <Button
-                        size="sm"
-                        variant="outline"
+                        size="compact"
+                        variant="destructive"
                         onClick={() => {
                           setCancelledEvents((l) => [...l, e.id]);
                           toast.showToast(`${e.title} cancelled`, "error");
@@ -224,6 +229,6 @@ export default function DisputesPage() {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </Page>
   );
 }
