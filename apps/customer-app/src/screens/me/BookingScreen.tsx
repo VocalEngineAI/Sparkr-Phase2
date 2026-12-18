@@ -1,6 +1,7 @@
 import React from "react";
 import { Alert, View } from "react-native";
-import { Badge, Button, EmptyState, ListRow, money, Screen, Section, Text, useHeaderButton } from "@sparkr/ui/components/kit";
+import { colors } from "@sparkr/ui";
+import { Badge, Button, EmptyState, Icon, ListRow, money, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { cn } from "@sparkr/ui/lib/utils";
 import { CoverTop, COVER_SCREEN_STYLE, useCoverHeader } from "../../components/CoverTop";
@@ -21,8 +22,6 @@ export default function BookingScreen() {
   const b = bookings.find((x) => x.id === bookingId);
   // Transparent header over the cover; solid with "Booking" once it has scrolled away.
   const { coverHeight, onScroll } = useCoverHeader(nav, "Booking");
-  // Chat with the business, top right over the cover (the profile's Share pill sits there too).
-  useHeaderButton(nav, b ? { label: "Chat", icon: "chatbubbles-outline", iconOnly: true, onPress: () => nav.navigate("Chat", { placeId: b.placeId }) } : null);
   if (!b) return <EmptyState icon="calendar-outline" title="Booking not found" />;
   const place = placeOf(b.placeId);
   const upcoming = b.status === "upcoming";
@@ -56,6 +55,12 @@ export default function BookingScreen() {
       <CoverTop
         place={place}
         coverHeight={coverHeight}
+        // Chat with the business, at the right end of its name.
+        aside={
+          <Button variant="secondary" size="icon" className="w-11 h-11" onPress={() => nav.navigate("Chat", { placeId: b.placeId })} accessibilityLabel={`Chat with ${place.name}`}>
+            <Icon name="chatbubbles-outline" size={20} color={colors.primaryDeep} />
+          </Button>
+        }
         subtitle={
           <Text className="text-[15px] font-bold text-primaryDeep mt-1">
             {relDay(b.date)}, {clock(b.time)}

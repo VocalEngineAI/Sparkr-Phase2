@@ -1,5 +1,5 @@
 import React from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { colors, shadows } from "@sparkr/ui";
 import { Button, Icon, Text, type IconName } from "@sparkr/ui/components/kit";
 import { cn } from "@sparkr/ui/lib/utils";
@@ -9,30 +9,52 @@ import { cn } from "@sparkr/ui/lib/utils";
 
 export type ProfileTab<K extends string> = { key: K; label: string };
 
-/** Tabs as plain labels on a hairline; the picked one is ink and bold over a brand underline. */
-export function ProfileTabs<K extends string>({ tabs, value, onChange }: { tabs: ProfileTab<K>[]; value: K; onChange: (key: K) => void }) {
+/** Tabs as plain labels on a hairline; the picked one is ink and bold over a brand underline.
+ *  `scroll` lets a longer row (e.g. the Events page's kinds) slide sideways instead of being
+ *  spread across the width. */
+export function ProfileTabs<K extends string>({
+  tabs,
+  value,
+  onChange,
+  scroll,
+}: {
+  tabs: ProfileTab<K>[];
+  value: K;
+  onChange: (key: K) => void;
+  scroll?: boolean;
+}) {
+  const items = tabs.map((t) => {
+    const on = t.key === value;
+    return (
+      <Button
+        key={t.key}
+        variant="ghost"
+        // Each tab is as wide as its label (bold included), so none is ever cut short.
+        className="h-auto rounded-none px-0 pt-3 pb-0 flex-col items-stretch gap-0 active:bg-transparent hover:bg-transparent"
+        onPress={() => onChange(t.key)}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: on }}
+      >
+        <Text className={cn("text-[14px] pb-2.5 text-center", on ? "font-extrabold text-text" : "font-medium text-textMuted")}>
+          {t.label}
+        </Text>
+        {/* The underline sits on the hairline, as wide as the label. */}
+        <View style={{ height: 3, borderRadius: 2, backgroundColor: on ? colors.primaryDeep : "transparent", marginBottom: -1 }} />
+      </Button>
+    );
+  });
+  if (!scroll) return <View className="flex-row justify-between border-b border-border px-5">{items}</View>;
   return (
-    <View className="flex-row justify-between border-b border-border px-5">
-      {tabs.map((t) => {
-        const on = t.key === value;
-        return (
-          <Button
-            key={t.key}
-            variant="ghost"
-            // Each tab is as wide as its label (bold included), so none is ever cut short.
-            className="h-auto rounded-none px-0 pt-3 pb-0 flex-col items-stretch gap-0 active:bg-transparent hover:bg-transparent"
-            onPress={() => onChange(t.key)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-          >
-            <Text className={cn("text-[14px] pb-2.5 text-center", on ? "font-extrabold text-text" : "font-medium text-textMuted")}>
-              {t.label}
-            </Text>
-            {/* The underline sits on the hairline, as wide as the label. */}
-            <View style={{ height: 3, borderRadius: 2, backgroundColor: on ? colors.primaryDeep : "transparent", marginBottom: -1 }} />
-          </Button>
-        );
-      })}
+    <View className="border-b border-border">
+      <ScrollView
+        horizontal
+        overScrollMode="never"
+        alwaysBounceHorizontal={false}
+        showsHorizontalScrollIndicator={false}
+        contentContainerClassName="px-5 gap-6"
+      >
+        {items}
+      </ScrollView>
     </View>
   );
 }

@@ -49,26 +49,25 @@ export default function AccountScreen() {
   };
 
   return (
-    <Screen
-      overlap={false}
-      hero={
-        <View className="items-center">
-          <Avatar name={name || "?"} uri={photoUri} size={96} tone="accent" ring />
-          <Button
-            variant="secondary"
-            size="sm"
-            className="mt-3"
-            onPress={async () => {
-              const uri = await pickPhoto({ square: true });
-              if (uri) setPhotoUri(uri);
-            }}
-          >
-            <Icon name="camera-outline" size={16} color={colors.primaryDeep} />
-            <Text>{photoUri ? "Change photo" : "Add photo"}</Text>
-          </Button>
-        </View>
-      }
-    >
+    // The short blue tail every stack screen has under the header (back arrow included); the
+    // photo sits on the page, not in the band.
+    <Screen>
+      <View className="flex-row items-center">
+        <Avatar name={name || "?"} uri={photoUri} size={72} tone="accent" />
+        <Button
+          variant="secondary"
+          size="sm"
+          className="ml-4"
+          onPress={async () => {
+            const uri = await pickPhoto({ square: true });
+            if (uri) setPhotoUri(uri);
+          }}
+        >
+          <Icon name="camera-outline" size={16} color={colors.primaryDeep} />
+          <Text>{photoUri ? "Change photo" : "Add photo"}</Text>
+        </Button>
+      </View>
+
       <Section title="Your details">
         <View className="gap-5">
           <Field label="Full name" value={name} onChangeText={setName} autoCapitalize="words" error={tried ? errors.name : undefined} />
@@ -79,16 +78,15 @@ export default function AccountScreen() {
         </View>
       </Section>
 
-      <Section title="Security">
-        <Button variant="outline" onPress={() => notYet("Change password", "Sends a reset link to your email once accounts are on the backend.")}>
-          <Icon name="key-outline" size={16} color={colors.primaryDeep} />
+      {/* Change password and Save side by side, the same size. */}
+      <View className="flex-row gap-3">
+        <Button variant="outline" className="flex-1" onPress={() => notYet("Change password", "Sends a reset link to your email once accounts are on the backend.")}>
           <Text>Change password</Text>
         </Button>
-      </Section>
-
-      <Button size="lg" onPress={save}>
-        <Text className="font-bold">Save</Text>
-      </Button>
+        <Button className="flex-1" onPress={save}>
+          <Text className="font-bold">Save</Text>
+        </Button>
+      </View>
 
       <DatePickerSheet
         visible={picking}

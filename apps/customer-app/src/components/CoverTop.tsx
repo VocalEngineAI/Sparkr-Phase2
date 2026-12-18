@@ -51,6 +51,7 @@ export function CoverTop({
   subtitle,
   children,
   below,
+  aside,
   cover,
   coverIcon,
 }: {
@@ -64,6 +65,8 @@ export function CoverTop({
   title?: string;
   /** Under the title, beside the logo. */
   subtitle?: React.ReactNode;
+  /** At the right end of the name row (e.g. a booking's chat button). */
+  aside?: React.ReactNode;
   /** Under the logo row, still on the rounded sheet. */
   children?: React.ReactNode;
   /** Full-bleed, under the sheet (e.g. the profile's tabs). */
@@ -91,6 +94,7 @@ export function CoverTop({
             </Text>
             {subtitle}
           </View>
+          {aside ? <View className="ml-3">{aside}</View> : null}
         </View>
         {children}
       </View>

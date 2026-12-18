@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
-import { ScrollView, View } from "react-native";
+import { ScrollView, View, type ScrollViewInstance } from "react-native";
 import { Calendar } from "react-native-calendars";
 import { colors } from "../theme";
 import { BottomSheet } from "./BottomSheet";
@@ -112,7 +112,6 @@ export function DatePickerSheet({
 }
 
 const HOURS = Array.from({ length: 12 }, (_, i) => i + 1); // 1–12
-const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5); // 00–55
 
 export function TimePickerSheet({
   visible,
@@ -121,6 +120,7 @@ export function TimePickerSheet({
   value,
   onSelect,
   options,
+  minuteStep = 5,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -131,7 +131,10 @@ export function TimePickerSheet({
   /** Only these times (minutes since midnight, same day) can be picked, e.g. a business's
    *  bookable hours: the columns offer just the AM/PM, hours and minutes they contain. */
   options?: number[];
+  /** Spacing of the minute column without `options`: 5 → 00, 05 … 55; 1 → every minute. */
+  minuteStep?: number;
 }) {
+  const MINUTES = Array.from({ length: Math.ceil(60 / minuteStep) }, (_, i) => i * minuteStep);
   const [hour, setHour] = useState(12);
   const [minute, setMinute] = useState(0);
   const [pm, setPm] = useState(true);
@@ -159,7 +162,7 @@ export function TimePickerSheet({
     }
     const t = parts(value);
     setHour(t.hour);
-    setMinute(t.minute - (t.minute % 5));
+    setMinute(t.minute - (t.minute % minuteStep));
     setPm(t.pm);
   }, [visible, value]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -202,31 +205,46 @@ export function TimePickerSheet({
       }
     >
       <View className="flex-row gap-3 h-[260px]">
-        <Column label="Hour" items={hourItems} value={hour} onChange={(h) => pick(h, minute, pm)} render={(h) => String(h)} />
-        <Column label="Min" items={minuteItems} value={minute} onChange={(m) => pick(hour, m, pm)} render={(m) => String(m).padStart(2, "0")} />
-        <Column label="" items={ampmItems} value={pm ? 1 : 0} onChange={(v) => pick(hour, minute, v === 1)} render={(v) => (v ? "PM" : "AM")} />
+        <Column visible={visible} label="Hour" items={hourItems} value={hour} onChange={(h) => pick(h, minute, pm)} render={(h) => String(h)} />
+        <Column visible={visible} label="Min" items={minuteItems} value={minute} onChange={(m) => pick(hour, m, pm)} render={(m) => String(m).padStart(2, "0")} />
+        <Column visible={visible} label="" items={ampmItems} value={pm ? 1 : 0} onChange={(v) => pick(hour, minute, v === 1)} render={(v) => (v ? "PM" : "AM")} />
       </View>
     </BottomSheet>
   );
 }
 
+/** One row's height plus the gap between rows, for scrolling a column to its picked value. */
+const ROW = 44;
+
 function Column({
+  visible,
   label,
   items,
   value,
   onChange,
   render,
 }: {
+  visible: boolean;
   label: string;
   items: number[];
   value: number;
   onChange: (v: number) => void;
   render: (v: number) => string;
 }) {
+  // Each time the sheet opens, bring the picked value into view (a third of the way down),
+  // so a long column like every minute doesn't open on 00 with the choice out of sight.
+  const ref = useRef<ScrollViewInstance>(null);
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (!visible || !height) return;
+    const i = items.indexOf(value);
+    if (i < 0) return;
+    ref.current?.scrollTo({ y: Math.max(0, i * ROW - height / 3), animated: false });
+  }, [visible, height]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View className="flex-1">
       <Text className="text-xs font-medium text-textMuted text-center mb-2">{label || " "}</Text>
-      <ScrollView overScrollMode="never" className="flex-1 rounded-2xl bg-muted" contentContainerClassName="p-1.5 gap-1" showsVerticalScrollIndicator={false} nestedScrollEnabled>
+      <ScrollView ref={ref} onLayout={(e) => setHeight(e.nativeEvent.layout.height)} overScrollMode="never" className="flex-1 rounded-2xl bg-muted" contentContainerClassName="p-1.5 gap-1" showsVerticalScrollIndicator={false} nestedScrollEnabled>
         {items.map((v) => {
           const on = v === value;
           return (

@@ -1,7 +1,6 @@
 import React from "react";
-import { Alert, View, type ImageSourcePropType } from "react-native";
-import { colors } from "@sparkr/ui";
-import { Avatar, FeatureCard, Icon, ListCard, ListRow, OptionCard, Screen, Text, tileTone, type IconName } from "@sparkr/ui/components/kit";
+import { Alert, type ImageSourcePropType } from "react-native";
+import { Avatar, ListRow, Screen, Section, type IconName } from "@sparkr/ui/components/kit";
 import { NavCircles } from "../../components/CategoryNav";
 import { useAuth } from "../../context/AuthContext";
 import { useCustomer } from "../../context/CustomerContext";
@@ -25,10 +24,10 @@ export default function MeScreen() {
     { route: "Saved", label: "Saved", image: require("../../../assets/categories/saved.png") },
     { route: "MyMemories", label: "Memories", image: require("../../../assets/categories/memories.png") },
   ];
-  const items: { route: Route; icon: IconName; title: string; description: string }[] = [
-    { route: "Settings", icon: "settings", title: "Settings", description: "Language and notifications." },
-    { route: "Help", icon: "help-buoy", title: "Help & Support", description: "FAQs and how to reach Sparkr." },
-    { route: "Terms", icon: "document-text", title: "Terms & Conditions", description: "Memberships, coins, payments and bookings." },
+  const links: { route: Route; icon: IconName; title: string }[] = [
+    { route: "Settings", icon: "settings-outline", title: "Settings" },
+    { route: "Help", icon: "help-buoy-outline", title: "Help & Support" },
+    { route: "Terms", icon: "document-text-outline", title: "Terms & Conditions" },
   ];
 
   const logout = () =>
@@ -38,31 +37,27 @@ export default function MeScreen() {
     ]);
 
   return (
-    // Laid out like Discover, Events and Wallet: the short brand band with the title, then the
-    // account (tap to edit it), the picture shortcuts, and the settings list.
+    // The same page as Discover, Events and Wallet: the short brand band with the title, the
+    // round picture shortcuts straight under it, then titled sections of rows.
     <Screen hub title="Me" overlap={false}>
-      <OptionCard onPress={() => nav.navigate("Account")} accessibilityLabel="Your account">
-        <Avatar name={c.profile.name} uri={c.profile.photoUri} size={56} tone="accent" />
-        <View className="flex-1 ml-3">
-          <Text className="text-lg font-bold">{c.profile.name}</Text>
-          <Text className="text-[13px] text-textMuted" numberOfLines={1}>
-            {c.profile.email}
-          </Text>
-        </View>
-        <Icon name="chevron-forward" size={18} color={colors.textMuted} />
-      </OptionCard>
-
       <NavCircles items={shortcuts.map((it) => ({ key: it.route, label: it.label, image: it.image, onPress: () => nav.navigate(it.route) }))} />
 
-      <View>
-        {items.map((it, i) => (
-          <FeatureCard key={it.route} icon={it.icon} tone={tileTone(i)} title={it.title} description={it.description} onPress={() => nav.navigate(it.route)} last={i === items.length - 1} />
-        ))}
-      </View>
+      <Section title="Account">
+        <ListRow
+          tile={<Avatar name={c.profile.name} uri={c.profile.photoUri} size={44} tone="accent" />}
+          title={c.profile.name}
+          subtitle={c.profile.email}
+          onPress={() => nav.navigate("Account")}
+          last
+        />
+      </Section>
 
-      <ListCard>
-        <ListRow icon="log-out" title="Log out" destructive chevron={false} onPress={logout} last />
-      </ListCard>
+      <Section title="More">
+        {links.map((it) => (
+          <ListRow key={it.route} icon={it.icon} title={it.title} onPress={() => nav.navigate(it.route)} />
+        ))}
+        <ListRow icon="log-out-outline" title="Log out" destructive chevron={false} onPress={logout} last />
+      </Section>
     </Screen>
   );
 }

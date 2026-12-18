@@ -6,21 +6,23 @@ import { colors, shadows } from "@sparkr/ui";
 import Field from "@sparkr/ui/components/Field";
 import { TimePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
 import { Button, FieldGroup, Icon, IconCircle, money, Note, OptionCard, SwitchRow, Text } from "@sparkr/ui/components/kit";
-import { SelectField } from "@sparkr/ui/components/Picker";
 import { useToast } from "@sparkr/ui/components/Toast";
-import { PaySheet, Stepper, type PayLine } from "./PaySheet";
+import { PaySheet, type PayLine } from "./PaySheet";
 import { useCustomer } from "../context/CustomerContext";
 import { addDays, clock, relDay, todayIso } from "../lib/format";
 import { slotsFor } from "../lib/places";
 
-// The business profile's Reservations tab: the whole booking is on the page (party size, a day
-// on the calendar, a time from the picker (within opening hours), special requests, the special-reservation switch and what
+// The business profile's Reservations tab: the whole booking is on the page (a day on the
+// calendar, then a time from the picker (within opening hours) beside the party size, special requests, the special-reservation switch and what
 // there is to pay), and Confirm books it. Only paying a deposit or fee opens a sheet, the mock
 // checkout every purchase goes through. Your next booking leads, the waitlist follows for a
 // walk-in tonight, and the chat with the business is the last card.
 
 /** "HH:MM" → minutes since midnight. */
 const toMins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+
+/** The shared shape of the Time and Guests boxes: same height, corners and hairline. */
+const BOX = "h-12 rounded-xl border border-border bg-surface";
 
 /** How far ahead a booking can be made. */
 const MAX_DAYS = 60;
@@ -105,9 +107,6 @@ export function ReservePanel({
       {place.reservations ? (
         <View className="gap-5">
           <Text className="text-lg font-extrabold">{restaurant ? "Book table" : "Book an appointment"}</Text>
-          <FieldGroup label={restaurant ? "Guests" : "People"}>
-            <Stepper value={party} min={1} max={12} onChange={setParty} unit={restaurant ? ["guest", "guests"] : ["person", "people"]} />
-          </FieldGroup>
           <View>
             <Text className="text-xs font-semibold text-textMuted mb-2">DAY</Text>
             {/* A month calendar on a white card: closed days greyed out, the picked day solid
@@ -144,21 +143,45 @@ export function ReservePanel({
               />
             </View>
           </View>
-          {/* One time field: the picker only offers this day's bookable times (opening hours,
-              every 15 minutes, up to 90 minutes before closing). */}
-          {slots.length ? (
-            <SelectField label="Time" placeholder="Pick a time" value={time ? clock(time) : undefined} onPress={() => setPickingTime(true)} />
-          ) : (
-            <FieldGroup label="Time">
-              <Text className="text-sm text-textMuted">No times left on this day.</Text>
-            </FieldGroup>
-          )}
+          {/* Time and party size side by side under the calendar. For now the time picker
+              offers every hour and minute, not just the day's bookable slots. */}
+          <View className="flex-row gap-3">
+            <View className="flex-1">
+              <FieldGroup label="Time">
+                <Button
+                  variant="outline"
+                  className={`${BOX} justify-start gap-2 px-3`}
+                  onPress={() => setPickingTime(true)}
+                  accessibilityLabel={time ? `Time, ${clock(time)}` : "Pick a time"}
+                >
+                  <Icon name="time-outline" size={17} color={colors.textMuted} />
+                  <Text numberOfLines={1} className={`flex-1 text-[15px] ${time ? "font-semibold text-text" : "font-normal text-textMuted"}`}>
+                    {time ? clock(time) : "Select"}
+                  </Text>
+                  <Icon name="chevron-down" size={15} color={colors.textMuted} />
+                </Button>
+              </FieldGroup>
+            </View>
+            <View className="flex-1">
+              <FieldGroup label={restaurant ? "Guests" : "People"}>
+                <View className={`${BOX} flex-row items-center justify-between px-1.5`}>
+                  <Button variant="secondary" size="icon" className="w-8 h-8 rounded-lg" onPress={() => setParty(Math.max(1, party - 1))} disabled={party <= 1} accessibilityLabel="Fewer">
+                    <Icon name="remove" size={16} color={colors.primaryDeep} />
+                  </Button>
+                  <Text className="text-base font-semibold">{party}</Text>
+                  <Button variant="secondary" size="icon" className="w-8 h-8 rounded-lg" onPress={() => setParty(Math.min(12, party + 1))} disabled={party >= 12} accessibilityLabel="More">
+                    <Icon name="add" size={16} color={colors.primaryDeep} />
+                  </Button>
+                </View>
+              </FieldGroup>
+            </View>
+          </View>
           <TimePickerSheet
             visible={pickingTime}
             onClose={() => setPickingTime(false)}
             title="Time"
             value={toMins(time ?? slots[0] ?? "19:00")}
-            options={slots.map(toMins)}
+            minuteStep={1}
             onSelect={(m) => setTime(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`)}
           />
           <View>
@@ -187,9 +210,8 @@ export function ReservePanel({
               {deposit ? <Note>The deposit is refunded if you cancel {dep!.cancelHours}h ahead.</Note> : null}
             </View>
           ) : null}
-          <Button disabled={!time} onPress={() => (total ? setPaying(true) : book())}>
-            <Icon name="calendar-outline" size={17} color={colors.white} />
-            <Text>{!time ? "Pick a time" : total ? `Pay ${money(total, true)} & book` : `Confirm ${relDay(date)} · ${clock(time)}`}</Text>
+          <Button className="self-center px-8" disabled={!time} onPress={() => (total ? setPaying(true) : book())}>
+            <Text>Confirm</Text>
           </Button>
           {/* Only the payment itself is a sheet: the mock checkout every purchase goes through. */}
           <PaySheet

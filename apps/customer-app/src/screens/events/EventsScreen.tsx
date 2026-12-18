@@ -3,8 +3,9 @@ import { ScrollView, View } from "react-native";
 import type { EventKind } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
-import { Button, Chips, EmptyState, FieldGroup, GUTTER, Icon, PresetChoice, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { Button, EmptyState, FieldGroup, GUTTER, Icon, PresetChoice, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import { NavCircles } from "../../components/CategoryNav";
+import { ProfileTabs } from "../../components/ProfileTabs";
 import { EventPoster, EventRow } from "../../components/EventCards";
 import { TicketList } from "../../components/TicketList";
 import { useCustomer } from "../../context/CustomerContext";
@@ -94,8 +95,14 @@ export default function EventsScreen() {
                 </View>
               }
             >
-              <View className="mb-4">
-                <Chips options={[["all", "All"], ...kinds.map((k) => [k, EVENT_KIND[k].label] as const)]} value={kind} onChange={setKind} />
+              {/* The business profile's underlined tab bar, run edge to edge. */}
+              <View className="mb-4" style={{ marginHorizontal: -GUTTER }}>
+                <ProfileTabs
+                  scroll
+                  tabs={[{ key: "all" as const, label: "All" }, ...kinds.map((k) => ({ key: k, label: EVENT_KIND[k].label }))]}
+                  value={kind}
+                  onChange={setKind}
+                />
               </View>
               {list.length ? (
                 list.map((e, i) => <EventRow key={e.id} e={e} onPress={() => nav.navigate("Event", { eventId: e.id })} last={i === list.length - 1} />)
