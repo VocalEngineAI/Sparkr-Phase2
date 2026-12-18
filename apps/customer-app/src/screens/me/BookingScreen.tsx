@@ -79,7 +79,7 @@ export default function BookingScreen() {
       <Section title="Get in touch">
         <ListRow tile={plain("navigate-outline")} title="Directions" subtitle={place.address} onPress={() => void openDirections(place)} />
         <ListRow tile={plain("call-outline")} title="Call" subtitle={place.phone} onPress={() => void callPlace(place)} />
-        <ListRow tile={plain("chatbubbles-outline")} title={`Chat with ${place.name}`} onPress={() => nav.navigate("Chat", { placeId: b.placeId })} last />
+        <ListRow tile={plain("chatbubbles-outline")} title="Chat" subtitle="Ask about your booking" onPress={() => nav.navigate("Chat", { placeId: b.placeId })} last />
       </Section>
 
       {upcoming ? (

@@ -105,7 +105,7 @@ export default function DiscoverScreen() {
           )}
         </Section>
 
-        <Section id="now" title="On now" action={<LinkButton label="All deals" onPress={() => nav.navigate("Deals")} />}>
+        <Section id="now" title="Deals you'll love" action={<LinkButton label="All deals" onPress={() => nav.navigate("Deals")} />}>
           <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={scroller}>
             {onNow.map((d) => (
               <DealPoster key={d.id} deal={d} onPress={() => setDeal(d)} />

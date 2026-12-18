@@ -282,9 +282,9 @@ export default function PlaceScreen() {
 
         {tab === "about" ? (
           <Section title="Contact">
-            <ListRow icon="call-outline" title={place.phone} subtitle="Call" onPress={() => void callPlace(place)} />
-            <ListRow icon="mail-outline" title={place.email} subtitle="Email" onPress={() => void emailPlace(place)} />
-            <ListRow icon="globe-outline" title={place.website} subtitle="Website" onPress={() => void openWebsite(place)} last />
+            <ListRow tile={<Icon name="call-outline" size={22} color={colors.text} />} title={place.phone} subtitle="Call" onPress={() => void callPlace(place)} />
+            <ListRow tile={<Icon name="mail-outline" size={22} color={colors.text} />} title={place.email} subtitle="Email" onPress={() => void emailPlace(place)} />
+            <ListRow tile={<Icon name="globe-outline" size={22} color={colors.text} />} title={place.website} subtitle="Website" onPress={() => void openWebsite(place)} last />
           </Section>
         ) : null}
 
