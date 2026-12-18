@@ -54,6 +54,7 @@ export function CoverTop({
   aside,
   cover,
   coverIcon,
+  logo = true,
 }: {
   place: Place;
   /** A different photo for the top (an event's poster); the business's cover by default. */
@@ -71,6 +72,9 @@ export function CoverTop({
   children?: React.ReactNode;
   /** Full-bleed, under the sheet (e.g. the profile's tabs). */
   below?: React.ReactNode;
+  /** false (an event): no round logo; the title and `subtitle` sit on the photo's bottom-left
+   *  corner instead, and the sheet holds only `children`. */
+  logo?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   return (
@@ -79,23 +83,37 @@ export function CoverTop({
         <Photo uri={cover ?? place.cover} fill icon={coverIcon ?? CATEGORY[place.category].icon} />
         {/* Top fade so the white back arrow, header buttons and status bar read on any photo. */}
         <LinearGradient colors={["rgba(22,48,74,0.6)", "rgba(22,48,74,0)"]} style={[ABS, { bottom: undefined, height: insets.top + 96 }]} />
+        {!logo ? (
+          <>
+            {/* Bottom fade so the title reads on any photo. */}
+            <LinearGradient colors={["rgba(22,48,74,0)", "rgba(22,48,74,0.85)"]} style={[ABS, { top: undefined, height: 150 }]} />
+            <View className="absolute left-5 right-5" style={{ bottom: SHEET_RISE + 14 }}>
+              <Text className="text-[26px] font-extrabold leading-[31px] text-white" numberOfLines={2}>
+                {title ?? place.name}
+              </Text>
+              {subtitle}
+            </View>
+          </>
+        ) : null}
       </View>
-      <View className="bg-background px-5 pt-3" style={{ marginTop: -SHEET_RISE, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
-        <View className="flex-row">
-          <View
-            className="items-center justify-center bg-surface"
-            style={[shadows.card, { width: LOGO, height: LOGO, borderRadius: LOGO / 2, marginTop: -LOGO / 2 - 4, borderWidth: 4, borderColor: colors.background }]}
-          >
-            <PlaceMark place={place} size={LOGO - 8} />
+      <View className={logo ? "bg-background px-5 pt-3" : "bg-background px-5 pt-5"} style={{ marginTop: -SHEET_RISE, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
+        {logo ? (
+          <View className="flex-row">
+            <View
+              className="items-center justify-center bg-surface"
+              style={[shadows.card, { width: LOGO, height: LOGO, borderRadius: LOGO / 2, marginTop: -LOGO / 2 - 4, borderWidth: 4, borderColor: colors.background }]}
+            >
+              <PlaceMark place={place} size={LOGO - 8} />
+            </View>
+            <View className="flex-1 ml-4">
+              <Text className="text-[22px] font-extrabold leading-[27px]" numberOfLines={2}>
+                {title ?? place.name}
+              </Text>
+              {subtitle}
+            </View>
+            {aside ? <View className="ml-3">{aside}</View> : null}
           </View>
-          <View className="flex-1 ml-4">
-            <Text className="text-[22px] font-extrabold leading-[27px]" numberOfLines={2}>
-              {title ?? place.name}
-            </Text>
-            {subtitle}
-          </View>
-          {aside ? <View className="ml-3">{aside}</View> : null}
-        </View>
+        ) : null}
         {children}
       </View>
       {below}

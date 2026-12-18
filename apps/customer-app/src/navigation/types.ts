@@ -12,7 +12,8 @@ export type DetailParamList = {
   Memories: { placeId: string };
   Chat: { placeId: string };
   Event: { eventId: string };
-  Ticket: { ticketId: string };
+  /** `fresh`: just bought, so the receipt printer plays over the page first. */
+  Ticket: { ticketId: string; fresh?: boolean };
   Tickets: undefined;
   Membership: { placeId: string };
   Voucher: { voucherId: string };

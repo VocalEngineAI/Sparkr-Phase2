@@ -2,18 +2,19 @@ import React, { useState } from "react";
 import { Share, View } from "react-native";
 import { colors } from "@sparkr/ui";
 import MapPreview from "@sparkr/ui/components/map/MapPreview";
-import { Button, EmptyState, Icon, money, OptionCard, Screen, Section, Text, useHeaderButton } from "@sparkr/ui/components/kit";
+import { Button, EmptyState, Icon, ListCard, ListRow, money, OptionCard, Screen, Section, Text, useHeaderButton } from "@sparkr/ui/components/kit";
 import { CoverTop, COVER_SCREEN_STYLE, useCoverHeader } from "../../components/CoverTop";
 import { whenLabel } from "../../components/EventCards";
 import { PlaceMark, placeLine } from "../../components/PlaceCards";
 import { TicketSheet } from "../../components/Sheets";
 import { useCustomer } from "../../context/CustomerContext";
-import { daysUntil } from "../../lib/format";
+import { clock, dayLabel, daysUntil, relDay } from "../../lib/format";
 import { EVENT_KIND } from "../../lib/places";
 import { useAppNavigation, useParams } from "../../navigation/types";
 
-// An event page (docs/07), laid out like a booking (`CoverTop`): photo, when and where, price and tickets left, the host business,
-// the description and a map, with Get tickets. Tickets the customer already holds sit on top.
+// An event page (docs/07): the event's photo with its name on the bottom-left corner (no host
+// logo), then the details as flat rows (when, where, price), the description, and Get tickets
+// after all of that. Tickets already held, the host business and the map follow.
 
 export default function EventScreen() {
   const nav = useAppNavigation();
@@ -33,39 +34,40 @@ export default function EventScreen() {
 
   return (
     <>
-      {/* The booking page's look: the event's photo up top under a transparent header, the
-          cream page riding over it with the host's round logo beside the title. */}
       <Screen band={false} onScroll={onScroll} scrollEventThrottle={16} style={COVER_SCREEN_STYLE}>
         <CoverTop
           place={place}
+          logo={false}
           cover={e.cover}
           coverIcon={EVENT_KIND[e.kind].icon}
           coverHeight={coverHeight}
           title={e.title}
           subtitle={
-            <>
-              <Text className="text-[15px] font-bold text-primaryDeep mt-1">{whenLabel(e)}</Text>
-              <Text className="text-[13px] text-textMuted mt-0.5" numberOfLines={1}>
-                {e.venue}
-              </Text>
-            </>
+            <Text className="text-[13px] font-semibold text-white/85 mt-1" numberOfLines={1}>
+              by {place.name}
+            </Text>
           }
         >
-          {/* Price and tickets left on one line, then one full-width Get tickets button. */}
-          <View className="flex-row items-end justify-between mt-5">
-            <View>
-              <Text className="text-xs text-textMuted">Per ticket</Text>
-              <Text className="text-2xl font-extrabold text-primaryDeep">{money(e.price)}</Text>
-            </View>
-            {!over ? (
-              <Text className={soldOut ? "text-sm font-semibold text-textMuted" : "text-sm font-semibold"}>
-                {soldOut ? "Sold out" : `${e.ticketsLeft}/${e.ticketsTotal} left`}
-              </Text>
-            ) : null}
-          </View>
-          <Button size="lg" className="mt-4" disabled={over || soldOut} onPress={() => setBuying(true)}>
-            <Icon name="ticket" size={18} color={colors.white} />
-            <Text>{over ? "Ended" : soldOut ? "Sold out" : mine.length ? "Get more tickets" : "Get tickets"}</Text>
+          <ListCard>
+            <ListRow
+              tile={<Icon name="calendar-outline" size={22} color={colors.text} />}
+              title={relDay(e.date) === dayLabel(e.date) ? dayLabel(e.date) : `${relDay(e.date)} · ${dayLabel(e.date)}`}
+              subtitle={`${clock(e.startTime)}${e.endTime ? ` – ${clock(e.endTime)}` : ""}`}
+            />
+            <ListRow tile={<Icon name="location-outline" size={22} color={colors.text} />} title={e.venue} subtitle={e.address} />
+            <ListRow
+              tile={<Icon name="ticket-outline" size={22} color={colors.text} />}
+              title={`${money(e.price)} per ticket`}
+              subtitle={over ? "This event has ended" : soldOut ? "Sold out" : `${e.ticketsLeft} of ${e.ticketsTotal} left`}
+              last
+            />
+          </ListCard>
+
+          <Text className="text-[17px] font-bold mt-6">About this event</Text>
+          <Text className="text-sm leading-[22px] text-textMuted mt-2">{e.description}</Text>
+
+          <Button size="lg" className="mt-6" disabled={over || soldOut} onPress={() => setBuying(true)}>
+            <Text>{over ? "Ended" : soldOut ? "Sold out" : "Get tickets"}</Text>
           </Button>
         </CoverTop>
 
@@ -99,15 +101,11 @@ export default function EventScreen() {
           </OptionCard>
         </Section>
 
-        <Section title="About">
-          <Text className="text-sm leading-[21px]">{e.description}</Text>
-        </Section>
-
         <Section title="Location">
           <MapPreview address={e.address} />
         </Section>
       </Screen>
-      <TicketSheet event={e} visible={buying} onClose={() => setBuying(false)} onBought={(id) => nav.navigate("Ticket", { ticketId: id })} />
+      <TicketSheet event={e} visible={buying} onClose={() => setBuying(false)} onBought={(id) => nav.navigate("Ticket", { ticketId: id, fresh: true })} />
     </>
   );
 }
