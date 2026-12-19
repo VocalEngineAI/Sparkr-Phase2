@@ -909,6 +909,9 @@ export const mockGiftCardsOwned: GiftCard[] = [
   { id: "gc_r2", placeId: "pl_bella_nails", amount: 40, code: "BELLA-GIFT-2093", direction: "received", person: "Priya Shah", message: "Treat yourself before the holidays ✨", date: "Dec 12", status: "pending" },
   { id: "gc_s2", placeId: "pl_nonnas", amount: 75, code: "NONNA-GIFT-7716", direction: "sent", person: "Sofia Martinez", contact: "sofia.m@example.com", message: "Happy housewarming! Pasta night on me 🍝", date: "Dec 9", status: "pending" },
   { id: "gc_s1", placeId: TANG, amount: 50, code: "TANG-GIFT-1187", direction: "sent", person: "Alex Chen", contact: "(917) 555-0188", message: "Dinner's on me!", date: "Nov 21", status: "claimed" },
+  { id: "gc_r3", placeId: "pl_jade_garden", amount: 30, code: "JADE-GIFT-5502", direction: "received", person: "Marcus Webb", message: "For the soup dumplings 🥟", date: "Dec 2", status: "claimed" },
+  { id: "gc_r4", placeId: "pl_serenity_spa", amount: 60, code: "SRN-GIFT-9814", direction: "received", person: "Ava Thompson", message: "Go unwind before the holidays", date: "Nov 10", status: "redeemed" },
+  { id: "gc_s3", placeId: "pl_velvet_room", amount: 40, code: "VLVT-GIFT-3360", direction: "sent", person: "Diego Ramirez", contact: "diego.r@example.com", message: "Drinks on me this round!", date: "Nov 2", status: "redeemed" },
 ];
 
 export const mockBookings: Booking[] = [

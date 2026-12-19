@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import { Button, EmptyState, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { cn } from "@sparkr/ui/lib/utils";
 import { WaitlistRow } from "../../components/ActivityRows";
 import { BookingCard } from "../../components/BookingCard";
 import { SlidingTabs } from "../../components/SlidingTabs";
@@ -36,13 +37,11 @@ export default function BookingsScreen() {
       ) : null}
 
       {list.length ? (
-        <Section title={tab === "upcoming" ? "Reservations" : "Past"}>
-          <View className="gap-3">
-            {list.map((b) => (
-              <BookingCard key={b.id} b={b} onOpen={() => nav.navigate("Booking", { bookingId: b.id })} />
-            ))}
-          </View>
-        </Section>
+        <View className={cn("gap-3", tab === "upcoming" && waitlist.length ? "mt-3" : "pt-3")}>
+          {list.map((b) => (
+            <BookingCard key={b.id} b={b} onOpen={() => nav.navigate("Booking", { bookingId: b.id })} />
+          ))}
+        </View>
       ) : tab === "upcoming" && waitlist.length ? null : (
         <EmptyState
           icon="calendar-outline"

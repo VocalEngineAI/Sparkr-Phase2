@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View } from "react-native";
-import { EmptyState, Screen, Section } from "@sparkr/ui/components/kit";
+import { EmptyState, Screen } from "@sparkr/ui/components/kit";
 import { SlidingTabs } from "../../components/SlidingTabs";
 import { VoucherTicket } from "../../components/Tickets";
 import { useCustomer } from "../../context/CustomerContext";
@@ -23,13 +23,11 @@ export default function VouchersScreen() {
   return (
     <Screen flat sticky bandContent={<SlidingTabs bleed options={TABS} value={tab} onChange={setTab} />}>
       {list.length ? (
-        <Section title={tab === "active" ? "Ready to use" : "Used or expired"}>
-          <View className="gap-3">
-            {list.map((v) => (
-              <VoucherTicket key={v.id} v={v} onOpen={() => nav.navigate("Voucher", { voucherId: v.id })} />
-            ))}
-          </View>
-        </Section>
+        <View className="gap-3 pt-3">
+          {list.map((v) => (
+            <VoucherTicket key={v.id} v={v} onOpen={() => nav.navigate("Voucher", { voucherId: v.id })} />
+          ))}
+        </View>
       ) : (
         <EmptyState icon="pricetags-outline" title={tab === "active" ? "No vouchers yet" : "No past vouchers"} detail={tab === "active" ? "Vouchers you buy or claim at a business land here." : undefined} />
       )}

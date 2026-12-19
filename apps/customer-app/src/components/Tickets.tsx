@@ -102,7 +102,7 @@ export function VoucherTicket({ v, onOpen, width, page = colors.paper, className
             {v.title}
           </Text>
         </View>
-        <Text className="text-xs text-textMuted" numberOfLines={1}>
+        <Text className={cn("text-xs", active ? "text-coral font-semibold" : "text-textMuted")} numberOfLines={1}>
           {active ? `Valid until ${v.validUntil}` : v.status === "redeemed" ? "Used" : `Expired ${v.validUntil}`}
         </Text>
       </View>

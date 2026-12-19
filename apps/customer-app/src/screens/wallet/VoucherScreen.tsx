@@ -3,10 +3,8 @@ import { View } from "react-native";
 import { colors } from "@sparkr/ui";
 import { EmptyState, Icon, ListRow, money, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import { DetailRows } from "../../components/DetailRows";
-import { Photo } from "../../components/Photo";
 import { QrBlock } from "../../components/QrBlock";
 import { useCustomer } from "../../context/CustomerContext";
-import { CATEGORY } from "../../lib/places";
 import { useAppNavigation, useParams } from "../../navigation/types";
 
 // A voucher the customer owns (Feature 6): its QR for the counter, what it's worth, what was
@@ -29,20 +27,12 @@ export default function VoucherScreen() {
   ];
   return (
     <Screen flat>
-      {/* The offer as the big heading on the left; the business's round logo on the right with
-          its name under it; no card around them. The QR follows (greyed, with Used / Expired
-          under it, once the voucher is spent). */}
-      <View className="flex-row items-center mt-1">
-        <Text className="flex-1 mr-4 text-[24px] font-extrabold leading-[30px]">{v.title}</Text>
-        <View className="items-center" style={{ width: 84 }}>
-          <Photo uri={place.logo} icon={CATEGORY[place.category].icon} style={{ width: 52, height: 52, borderRadius: 26 }} />
-          <Text className="text-[11px] font-semibold text-primaryDeep text-center mt-1.5" numberOfLines={2}>
-            {place.name}
-          </Text>
-        </View>
-      </View>
+      {/* The offer as the big heading; no logo or business name here — the business row is
+          lower, in Details. The QR follows (greyed, with Used / Expired under it, once the
+          voucher is spent). */}
+      <Text className="mt-1 text-[24px] font-extrabold leading-[30px]">{v.title}</Text>
 
-      <QrBlock value={v.code} label="Show at the counter" caption={active ? undefined : v.status === "redeemed" ? "Used" : "Expired"} used={!active} />
+      <QrBlock value={v.code} label="Show at the counter" caption={active ? undefined : v.status === "redeemed" ? "Used" : "Expired"} used={!active} valueClassName="text-primaryDeep" />
 
       <Section title="Details">
         <DetailRows rows={rows} />

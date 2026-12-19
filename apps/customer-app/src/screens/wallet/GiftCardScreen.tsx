@@ -21,7 +21,8 @@ export default function GiftCardScreen() {
   if (!g) return <EmptyState icon="gift-outline" title="Gift card not found" />;
   const place = placeOf(g.placeId);
   const received = g.direction === "received";
-  const claimed = g.status === "claimed";
+  const claimed = g.status !== "pending";
+  const redeemed = g.status === "redeemed";
 
   const hero = (
     <Card tone="accent" className="p-5">
@@ -44,7 +45,7 @@ export default function GiftCardScreen() {
     <Screen flat overlap={false} hero={hero}>
       {received ? (
         claimed ? (
-          <QrBlock value={g.code} label="Show at the counter" caption={`Spend at ${place.name}`} />
+          <QrBlock value={g.code} label="Show at the counter" caption={redeemed ? "Spent" : `Spend at ${place.name}`} used={redeemed} />
         ) : (
           <Button
             size="lg"
@@ -61,10 +62,10 @@ export default function GiftCardScreen() {
         <Card>
           <View className="flex-row items-center justify-between">
             <View className="flex-1 mr-3">
-              <Text className="font-bold">{claimed ? `${g.person.split(" ")[0]} claimed it` : `Waiting for ${g.person.split(" ")[0]}`}</Text>
+              <Text className="font-bold">{redeemed ? `${g.person.split(" ")[0]} spent it` : claimed ? `${g.person.split(" ")[0]} claimed it` : `Waiting for ${g.person.split(" ")[0]}`}</Text>
               <Text className="text-xs text-textMuted mt-0.5">Sent to {g.contact}</Text>
             </View>
-            <Badge label={claimed ? "Claimed" : "Sent"} tone={claimed ? "success" : "neutral"} />
+            <Badge label={redeemed ? "Spent" : claimed ? "Claimed" : "Sent"} tone={redeemed ? "neutral" : claimed ? "success" : "neutral"} />
           </View>
           {!claimed ? (
             <Button variant="secondary" className="mt-4" onPress={() => void shareGiftLink(g.code, place.name)}>

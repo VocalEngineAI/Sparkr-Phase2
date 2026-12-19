@@ -1,40 +1,14 @@
 import React from "react";
 import { Alert, View } from "react-native";
-import type { GiftCard, WaitlistSpot } from "@sparkr/shared";
-import { colors } from "@sparkr/ui";
-import { Badge, Button, Icon, money, OptionCard, Text } from "@sparkr/ui/components/kit";
+import type { WaitlistSpot } from "@sparkr/shared";
+import { Button, Text } from "@sparkr/ui/components/kit";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { cn } from "@sparkr/ui/lib/utils";
 import { useCustomer } from "../context/CustomerContext";
 
 // The rows for what a customer holds, shared by the Activity hub and the full lists behind its
-// "View all" links: a gift card (in My Gift Cards) and a live waitlist spot. Bookings have theirs
-// in BookingsScreen (`BookingRow`); vouchers and tickets are drawn as the real thing in
-// `Tickets.tsx`.
-
-/** A gift card, sent or received, with where it stands. */
-export function GiftRow({ g, onPress, last }: { g: GiftCard; onPress: () => void; last?: boolean }) {
-  const { placeOf } = useCustomer();
-  const received = g.direction === "received";
-  return (
-    <OptionCard className={cn(!last && "mb-3")} onPress={onPress} accessibilityLabel={`${money(g.amount)} gift card`}>
-      <View className="mr-3">
-        <Icon name="gift-outline" size={22} color={colors.text} />
-      </View>
-      <View className="flex-1">
-        <Text className="font-bold text-[15px]" numberOfLines={1}>
-          {money(g.amount)} · {placeOf(g.placeId).name}
-        </Text>
-        <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
-          {received ? `From ${g.person}` : `To ${g.person}`} · {g.date}
-        </Text>
-      </View>
-      <View className="self-stretch justify-center ml-2">
-        <Badge label={received ? (g.status === "pending" ? "Claim" : "In wallet") : g.status === "pending" ? "Sent" : "Claimed"} tone={received && g.status === "pending" ? "accent" : g.status === "claimed" ? "success" : "neutral"} />
-      </View>
-    </OptionCard>
-  );
-}
+// "View all" links: a live waitlist spot. Bookings have theirs in BookingsScreen (`BookingRow`);
+// gift cards, vouchers and tickets are drawn as the real thing (`GiftCardArt`, `Tickets.tsx`).
 
 /** A spot on a waitlist right now: the place in line, the wait, and a way to leave. */
 export function WaitlistRow({ w, last }: { w: WaitlistSpot; last?: boolean }) {

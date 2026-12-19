@@ -220,7 +220,9 @@ export type GiftCard = {
   contact?: string;
   message?: string;
   date: string;
-  status: "pending" | "claimed";
+  /** pending: not yet accepted. claimed: accepted, in the wallet, still spendable.
+   *  redeemed: scanned at the counter and spent. */
+  status: "pending" | "claimed" | "redeemed";
 };
 
 /** A table or appointment (Feature 16). */
