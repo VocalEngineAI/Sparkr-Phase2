@@ -15,9 +15,7 @@ import { useAppNavigation } from "../../navigation/types";
 const MEDAL = ["accent", "neutral", "warning"] as const;
 
 export function RankRow({ place, rank, checkIns, onPress, last }: { place: Place; rank: number; checkIns: number; onPress: () => void; last?: boolean }) {
-  const { myCheckIns } = useCustomer();
   const medal = rank <= 3 ? toneColors(MEDAL[rank - 1]) : null;
-  const mine = myCheckIns[place.id] ?? 0;
   return (
     <OptionCard className={cn(!last && "mb-3")} pad="p-3" onPress={onPress} accessibilityLabel={`Number ${rank}, ${place.name}, ${checkIns} check-ins`}>
       <View className="w-9 h-9 rounded-full items-center justify-center mr-3" style={{ backgroundColor: medal?.bg ?? colors.muted }}>
@@ -29,10 +27,6 @@ export function RankRow({ place, rank, checkIns, onPress, last }: { place: Place
       <View className="flex-1 ml-3">
         <Text className="font-bold text-[15px]" numberOfLines={1}>
           {place.name}
-        </Text>
-        <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
-          {place.neighborhood}
-          {mine ? ` · you've been ${mine}×` : ""}
         </Text>
       </View>
       <View className="items-end ml-2">

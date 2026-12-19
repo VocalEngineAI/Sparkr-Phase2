@@ -72,9 +72,9 @@ export function PlaceTile({ place, onPress, width = 220, height = 150, starred }
       >
         <ScrimPhoto uri={place.cover} style={{ width, height }}>
           {starred ? (
-            // A featured place carries a gold star, no wording.
+            // A featured place carries a brand-blue star, no wording.
             <View className="absolute top-2.5 left-2.5 w-7 h-7 rounded-full bg-surface items-center justify-center" accessibilityLabel="Featured">
-              <Icon name="star" size={14} color={colors.gold} />
+              <Icon name="star" size={14} color={colors.primaryDeep} />
             </View>
           ) : null}
           <View style={{ position: "absolute", left: 12, right: 12, bottom: 12 }}>
@@ -99,7 +99,7 @@ export function MyPlaceCard({ place, onPress, size = 116, starred }: { place: Pl
         <Photo uri={place.logo} icon={CATEGORY[place.category].icon} style={{ width: size, height: size, borderRadius: 20 }} />
         {starred ? (
           <View className="absolute top-2 right-2 w-6 h-6 rounded-full bg-surface items-center justify-center" accessibilityLabel="Featured">
-            <Icon name="star" size={12} color={colors.gold} />
+            <Icon name="star" size={12} color={colors.primaryDeep} />
           </View>
         ) : null}
       </View>

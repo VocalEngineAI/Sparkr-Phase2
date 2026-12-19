@@ -14,6 +14,7 @@ export declare const palette: {
   goldTint: string;
   coral: string;
   coralTint: string;
+  cherry: string;
   green: string;
   greenTint: string;
   ink: string;

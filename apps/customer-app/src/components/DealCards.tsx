@@ -46,7 +46,7 @@ export function DealCard({ deal, onPress, showPlace = true, last }: { deal: Plac
 /** Carousel card: photo and the business's small logo over the scrim, nothing else on it; the
  * deal's title and its headline (in brand colour) sit below the card. No LIVE badge: the rows
  * it sits in are already live. */
-export function DealPoster({ deal, onPress, width = 200, height = 168 }: { deal: PlaceDeal; onPress: () => void; width?: number; height?: number }) {
+export function DealPoster({ deal, onPress, width = 250, height = 140 }: { deal: PlaceDeal; onPress: () => void; width?: number; height?: number }) {
   const { placeOf } = useCustomer();
   const place = placeOf(deal.placeId);
   return (
@@ -54,7 +54,7 @@ export function DealPoster({ deal, onPress, width = 200, height = 168 }: { deal:
       <View style={[shadows.card, { width, height, borderRadius: 20 }]}>
         <Button variant="ghost" className="h-auto p-0 items-stretch bg-transparent active:bg-transparent active:opacity-90" style={{ width, height, borderRadius: 20, overflow: "hidden" }} onPress={onPress} accessibilityLabel={`${deal.title}, ${deal.highlight}, ${place.name}`}>
           <ScrimPhoto uri={deal.image} style={{ width, height }} from={0.25}>
-            <View style={{ position: "absolute", left: 12, bottom: 12, width: 32, height: 32, borderRadius: 10, overflow: "hidden", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.9)" }}>
+            <View style={{ position: "absolute", left: 12, bottom: 12, width: 44, height: 44, borderRadius: 22, overflow: "hidden", borderWidth: 2, borderColor: "rgba(255,255,255,0.95)" }}>
               <Photo uri={place.logo} fill icon={DEAL_KIND[deal.kind].icon} />
             </View>
           </ScrimPhoto>
@@ -293,7 +293,7 @@ export function VoucherCard({
         className={cn("h-auto p-0 rounded-[20px] overflow-hidden items-stretch justify-start", dark ? "active:opacity-90" : "active:bg-muted")}
         // The light card keeps a hairline edge so it (and its notch) read on the pale page.
         // Grows with its text (a long name wraps rather than being cut off), never below 136.
-        style={{ minHeight: 136, backgroundColor: bg, borderWidth: dark ? 0 : 1, borderColor: colors.border }}
+        style={{ minHeight: 136, backgroundColor: bg, borderWidth: dark ? 0 : 1, borderColor: colors.muted }}
         onPress={() => setInfo(true)}
         accessibilityLabel={`${voucher.title}${showPlace ? ` at ${place.name}` : ""}. Terms of use`}
       >

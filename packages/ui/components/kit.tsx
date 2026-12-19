@@ -297,6 +297,7 @@ export const Screen = React.forwardRef<ScrollViewInstance, ScreenProps>(function
   ref
 ) {
   const insets = useSafeAreaInsets();
+  const bottomSpace = React.useContext(BottomSpaceContext);
   const lift = overlap ?? (!!hub || !!hero);
   // Measured so the pinned band (`sticky`) can tell the scrolling content exactly how much
   // room to reserve under it.
@@ -369,7 +370,7 @@ export const Screen = React.forwardRef<ScrollViewInstance, ScreenProps>(function
         >
           <View
             className="flex-1 bg-background"
-            style={{ paddingTop: band ? (sticky ? bandH : 0) : hub ? insets.top + 12 : 16, paddingBottom: 40 + OVERSCROLL, marginBottom: -OVERSCROLL }}
+            style={{ paddingTop: band ? (sticky ? bandH : 0) : hub ? insets.top + 12 : 16, paddingBottom: 40 + bottomSpace + OVERSCROLL, marginBottom: -OVERSCROLL }}
           >
             {band && !sticky ? headerBand : null}
             <View
@@ -488,6 +489,12 @@ type ScreenProps = ScrollViewProps & {
 
 /** Extra cream painted below a page so bottom overscroll never shows the blue scroll view. */
 export const OVERSCROLL = 600;
+/**
+ * Room to leave at the end of every scrolling page for a bar that overlays the screen's
+ * bottom (the customer app's floating tab bar). Provided by the app around its navigator;
+ * 0 where nothing overlays the page.
+ */
+export const BottomSpaceContext = React.createContext(0);
 /** How far a lifted page's first block rides up over the band's bottom edge. */
 const LIFT = 32;
 /** Space a horizontal scroller needs under its cards so `shadows.card` isn't clipped. */

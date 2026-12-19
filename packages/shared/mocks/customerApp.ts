@@ -933,7 +933,8 @@ export const mockMemories: Memory[] = [
 
 /** Businesses the demo customer follows, and posts / deals she has saved. */
 export const mockFollowing = [TANG, "pl_bella_nails", "pl_lotus_spa", "pl_nonnas"];
-export const mockSavedPosts = ["pp_lotus_1"];
+/** In the order saved (oldest first): a mix of photos and reels across businesses. */
+export const mockSavedPosts = ["pp_serenity_1", "bp_1", "pp_velvet_1", "bp_5", "pp_nonna_1", "pp_taco_reel", "pp_jade_1", "bp_2", "pp_lotus_1"];
 export const mockSavedDeals = ["d_1", "pd_velvet_1"];
 
 /** Check-ins the demo customer has made, per business. */

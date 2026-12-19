@@ -1,9 +1,9 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "@sparkr/ui";
 import Field from "@sparkr/ui/components/Field";
-import { Button, EmptyState, Icon, Text } from "@sparkr/ui/components/kit";
+import { BottomSpaceContext, Button, EmptyState, Icon, Text } from "@sparkr/ui/components/kit";
 import { cn } from "@sparkr/ui/lib/utils";
 import { PlaceMark } from "../../components/PlaceCards";
 import { useCustomer } from "../../context/CustomerContext";
@@ -24,6 +24,8 @@ export default function ChatScreen() {
   const [draft, setDraft] = useState("");
   const scroll = useRef<ScrollViewInstance>(null);
   const insets = useSafeAreaInsets();
+  // The tab bar overlays the screen, so the composer sits above it.
+  const bottomSpace = useContext(BottomSpaceContext);
 
   useLayoutEffect(() => nav.setOptions({ title: place.name }), [nav, place.name]);
   useEffect(() => {
@@ -76,7 +78,7 @@ export default function ChatScreen() {
         )}
       </ScrollView>
 
-      <View className="border-t border-border bg-surface pt-2" style={{ paddingBottom: 12 }}>
+      <View className="border-t border-border bg-surface pt-2" style={{ paddingBottom: 12 + bottomSpace }}>
         <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="px-5 gap-2" keyboardShouldPersistTaps="handled">
           {QUICK_REPLIES.map((q) => (
             <Button key={q} variant="secondary" size="sm" onPress={() => send(q)}>

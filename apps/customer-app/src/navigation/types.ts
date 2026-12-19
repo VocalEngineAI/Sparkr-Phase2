@@ -36,6 +36,10 @@ export type DetailParamList = {
   Settings: undefined;
   Help: undefined;
   Terms: undefined;
+  /** Everything saved, posts and reels together, as a grid. */
+  SavedPosts: undefined;
+  /** One post or reel on its own. */
+  Post: { postId: string };
 };
 
 export type AppStackParamList = DetailParamList & {

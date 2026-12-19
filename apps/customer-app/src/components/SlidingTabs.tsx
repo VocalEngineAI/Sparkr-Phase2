@@ -16,10 +16,13 @@ export function SlidingTabs<K extends string>({
   options,
   value,
   onChange,
+  onDark,
 }: {
   options: readonly (readonly [K, string])[];
   value: K;
   onChange: (v: K) => void;
+  /** Over a dark surface (a reel): white labels and underline. */
+  onDark?: boolean;
 }) {
   const [colWidth, setColWidth] = useState(0);
   const x = useSharedValue(UNDERLINE_INSET);
@@ -36,7 +39,7 @@ export function SlidingTabs<K extends string>({
   const underlineStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
 
   return (
-    <View className="border-b border-border" onLayout={(e) => setColWidth(e.nativeEvent.layout.width / options.length)}>
+    <View className={onDark ? "border-b border-white/30" : "border-b border-border"} onLayout={(e) => setColWidth(e.nativeEvent.layout.width / options.length)}>
       <View className="flex-row">
         {options.map(([key, label]) => {
           const on = key === value;
@@ -49,7 +52,7 @@ export function SlidingTabs<K extends string>({
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
             >
-              <Text className={`text-[14px] text-center ${on ? "font-extrabold text-text" : "font-medium text-textMuted"}`}>{label}</Text>
+              <Text className={`text-[14px] text-center ${on ? "font-extrabold" : "font-medium"} ${onDark ? (on ? "text-white" : "text-white/70") : on ? "text-text" : "text-textMuted"}`}>{label}</Text>
             </Button>
           );
         })}
@@ -58,7 +61,7 @@ export function SlidingTabs<K extends string>({
         <Animated.View
           pointerEvents="none"
           style={[
-            { position: "absolute", left: 0, bottom: -1, height: 3, borderRadius: 2, width: colWidth - UNDERLINE_INSET * 2, backgroundColor: colors.primaryDeep },
+            { position: "absolute", left: 0, bottom: -1, height: 3, borderRadius: 2, width: colWidth - UNDERLINE_INSET * 2, backgroundColor: onDark ? colors.white : colors.primaryDeep },
             underlineStyle,
           ]}
         />

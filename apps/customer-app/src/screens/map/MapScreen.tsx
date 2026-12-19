@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useContext, useMemo, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { BusinessCategory } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
-import { Button, Card, Chips, FieldGroup, Icon, PresetChoice, SwitchRow, Text, toneColors } from "@sparkr/ui/components/kit";
+import { BottomSpaceContext, Button, Chips, FieldGroup, Icon, PresetChoice, SwitchRow, Text, toneColors } from "@sparkr/ui/components/kit";
+import { Input } from "@sparkr/ui/components/ui/input";
 import PlacesMap from "../../components/map/PlacesMap";
 import { PlacePinCard } from "../../components/map/PlacePinCard";
 import { useCustomer } from "../../context/CustomerContext";
@@ -30,6 +31,8 @@ const CITIES: readonly (readonly [City, string])[] = [
 export default function MapScreen() {
   const nav = useAppNavigation();
   const insets = useSafeAreaInsets();
+  // The tab bar overlays the map, so the pin card and hint sit above it.
+  const bottomSpace = useContext(BottomSpaceContext);
   // Expanded from Discover's map: start with its filters and its open pin.
   const params = useParams<"Map">();
   const { places, deals, area } = useCustomer();
@@ -40,6 +43,10 @@ export default function MapScreen() {
   const [specials, setSpecials] = useState(params?.deals === "week");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(params?.placeId ?? null);
+  // Typed location search: narrows the pins to places whose name, neighbourhood, city or
+  // address matches, and the map reframes to them (geocoding arrives with the backend).
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
 
   const visible = useMemo(
     () =>
@@ -49,9 +56,10 @@ export default function MapScreen() {
           (radius === "any" || distanceMi(p) <= Number(radius)) &&
           (city === "all" || p.city === city) &&
           (!liveNow || deals.some((d) => d.placeId === p.id && d.liveNow)) &&
-          (!specials || deals.some((d) => d.placeId === p.id && d.thisWeek))
+          (!specials || deals.some((d) => d.placeId === p.id && d.thisWeek)) &&
+          (!q || [p.name, p.neighborhood, p.city, p.address].some((f) => f?.toLowerCase().includes(q)))
       ),
-    [places, deals, type, radius, city, liveNow, specials, area]
+    [places, deals, type, radius, city, liveNow, specials, area, q]
   );
   const nFilters = (radius !== "any" ? 1 : 0) + (city !== "all" ? 1 : 0) + (liveNow ? 1 : 0) + (specials ? 1 : 0);
   const place = selected ? visible.find((p) => p.id === selected) : undefined;
@@ -68,23 +76,37 @@ export default function MapScreen() {
   return (
     <View className="flex-1 bg-muted">
       <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}>
-        <PlacesMap me={area} pins={pins} radiusMi={radius === "any" ? null : Number(radius)} fitKey={`${type}|${radius}|${city}|${liveNow}|${specials}|${area.key}`} onPin={setSelected} onMap={() => setSelected(null)} />
+        <PlacesMap me={area} pins={pins} radiusMi={radius === "any" ? null : Number(radius)} fitKey={`${type}|${radius}|${city}|${liveNow}|${specials}|${area.key}|${q}`} onPin={setSelected} onMap={() => setSelected(null)} />
       </View>
 
       <View className="px-5" style={{ paddingTop: insets.top + 8 }} pointerEvents="box-none">
-        <Card className="flex-row items-center p-3 pl-1.5">
-          <Button variant="ghost" size="icon" className="w-10 h-10 rounded-full" onPress={() => nav.goBack()} accessibilityLabel="Back">
-            <Icon name="chevron-back" size={24} color={colors.primaryDeep} />
+        {/* Discover's search pill, standing on the page as it does there; back and filters as
+            small white circles either side, since this screen has no native header. */}
+        <View className="flex-row items-center gap-2">
+          <Button variant="ghost" size="icon" className="w-11 h-11 rounded-full bg-surface active:bg-muted" style={shadows.card} onPress={() => nav.goBack()} accessibilityLabel="Back">
+            <Icon name="chevron-back" size={24} color={colors.text} />
           </Button>
-          <View className="flex-1 ml-1">
-            <Text className="text-xs text-textMuted">Near you</Text>
-            <Text className="font-bold" numberOfLines={1}>
-              {area.label}
-            </Text>
+          {/* The same pill as Discover's search, here a real field: type a location to search. */}
+          <View className="flex-1 flex-row items-center bg-surface rounded-full pl-4 pr-1" style={[shadows.card, { height: 44 }]}>
+            <Icon name="search" size={18} color={colors.text} />
+            <Input
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search a location"
+              className="flex-1 h-10 px-2.5 py-0 bg-transparent border-transparent text-base"
+              autoCorrect={false}
+              returnKeyType="search"
+              accessibilityLabel="Search a location"
+            />
+            {query ? (
+              <Button variant="ghost" size="icon" className="w-9 h-9 rounded-full" onPress={() => setQuery("")} accessibilityLabel="Clear search">
+                <Icon name="close-circle" size={18} color={colors.textMuted} />
+              </Button>
+            ) : null}
           </View>
           <View>
-            <Button variant={nFilters ? "default" : "secondary"} size="icon" className="rounded-full w-11 h-11" onPress={() => setFiltersOpen(true)} accessibilityLabel={`Filters${nFilters ? `, ${nFilters} on` : ""}`}>
-              <Icon name="options-outline" size={20} color={nFilters ? colors.onPrimary : colors.primaryDeep} />
+            <Button variant="ghost" size="icon" className="w-11 h-11 rounded-full bg-surface active:bg-muted" style={shadows.card} onPress={() => setFiltersOpen(true)} accessibilityLabel={`Filters${nFilters ? `, ${nFilters} on` : ""}`}>
+              <Icon name="options-outline" size={22} color={colors.primaryDeep} />
             </Button>
             {nFilters ? (
               <View pointerEvents="none" className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-coral items-center justify-center border-2 border-surface">
@@ -92,7 +114,7 @@ export default function MapScreen() {
               </View>
             ) : null}
           </View>
-        </Card>
+        </View>
         <View className="mt-3">
           <Chips
             options={[
@@ -109,19 +131,10 @@ export default function MapScreen() {
       </View>
 
       {place ? (
-        <View className="absolute left-4 right-4 bottom-4">
+        <View className="absolute left-4 right-4" style={{ bottom: 16 + bottomSpace }}>
           <PlacePinCard place={place} onClose={() => setSelected(null)} />
         </View>
-      ) : (
-        <View className="absolute left-0 right-0 bottom-4 items-center" pointerEvents="box-none">
-          <View className="rounded-full bg-surface px-4 py-2 flex-row items-center gap-2" style={shadows.card}>
-            <Icon name="location" size={14} color={colors.primaryDeep} />
-            <Text className="text-[13px] font-semibold">
-              {visible.length ? "Tap a pin" : "Nothing here, try another filter"}
-            </Text>
-          </View>
-        </View>
-      )}
+      ) : null}
 
       <BottomSheet
         visible={filtersOpen}

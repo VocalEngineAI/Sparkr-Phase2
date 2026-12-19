@@ -7,6 +7,7 @@ import { Button, EmptyState, GUTTER, Icon, LinkButton, OptionCard, Screen, Secti
 import { CategoryNav } from "../../components/CategoryNav";
 import { DealPoster, DealSheet } from "../../components/DealCards";
 import { EventPoster } from "../../components/EventCards";
+import { CoinsSteps, FeatureCards } from "../../components/FeatureCards";
 import { MyPlaceCard } from "../../components/PlaceCards";
 import { NearbyFilterButton, NearbyMap, useNearbyFilters } from "../../components/map/NearbyMap";
 import { SlidingTabs } from "../../components/SlidingTabs";
@@ -40,7 +41,7 @@ const DISC_TABS = [
 export default function DiscoverScreen() {
   const nav = useAppNavigation();
   const insets = useSafeAreaInsets();
-  const { deals, places, events, checkInsOf, area, memberships, placeOf } = useCustomer();
+  const { deals, places, events, checkInsOf, memberships, placeOf } = useCustomer();
   const [deal, setDeal] = useState<PlaceDeal | null>(null);
   const [tab, setTab] = useState<DiscTab>("discover");
   // Measured so the scrolling page can reserve exactly the pinned bar's height, whatever that
@@ -102,7 +103,7 @@ export default function DiscoverScreen() {
             </Section>
 
             {featured.length ? (
-              <Section title="Featured">
+              <Section title="Featured businesses">
                 <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={[scroller, { gap: 8 }]}>
                   {featured.map((p) => (
                     <MyPlaceCard key={p.id} place={p} starred onPress={() => openPlace(p.id)} />
@@ -110,6 +111,9 @@ export default function DiscoverScreen() {
                 </ScrollView>
               </Section>
             ) : null}
+
+            {/* Coins in three steps, as the sample's standalone "easy steps" block, under Featured. */}
+            <CoinsSteps />
 
             <Section id="events" title="Events this week" action={<LinkButton label="All events" onPress={() => nav.navigate("Events", { screen: "EventsHub" })} />}>
               {thisWeek.length ? (
@@ -129,8 +133,14 @@ export default function DiscoverScreen() {
               ))}
             </Section>
 
-            <Section id="nearby" title="Near you" subtitle={area.label} action={<NearbyFilterButton filters={nearby} />}>
+            <Section id="nearby" title="Near you" action={<NearbyFilterButton filters={nearby} />}>
               <NearbyMap filters={nearby} />
+            </Section>
+
+            {/* What you can do on Sparkr, as the sample's split feature cards: a tinted art panel,
+                a bold title and one line, each opening the feature. Last, after the map. */}
+            <Section title="Get more from Sparkr">
+              <FeatureCards />
             </Section>
           </>
         ) : (

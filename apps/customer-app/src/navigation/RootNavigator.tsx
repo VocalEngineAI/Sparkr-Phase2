@@ -17,7 +17,7 @@ const navTheme: Theme = {
     background: colors.paper,
     card: colors.surface,
     text: colors.text,
-    border: colors.border,
+    border: colors.muted,
     notification: colors.coral,
   },
 };

@@ -33,6 +33,7 @@ const palette = {
   goldTint: "#FDF0D2",
   coral: "#F4787C", // the cheeks: expenses, destructive, urgent
   coralTint: "#FEE7E8",
+  cherry: "#F23A4C", // a brighter, saturated red than coral: a liked heart
 
   green: "#1FB58C", // success, income — kept teal-leaning so it sits with the brand
   greenTint: "#DCF3EC",
