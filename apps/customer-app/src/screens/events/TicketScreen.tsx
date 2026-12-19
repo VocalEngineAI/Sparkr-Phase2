@@ -26,7 +26,7 @@ export default function TicketScreen() {
   return (
     <>
       <ReceiptPrinter visible={printing} onDone={() => setPrinting(false)} ticket={t} event={e} host={host} />
-      <Screen>
+      <Screen flat>
         <View className="items-center mt-2">
           <ReceiptSlip ticket={t} event={e} width={Math.min(340, pageW)} used={used} />
         </View>

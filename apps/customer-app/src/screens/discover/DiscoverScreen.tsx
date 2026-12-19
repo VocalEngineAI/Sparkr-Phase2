@@ -1,150 +1,192 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { PlaceDeal } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
-import { Avatar, Button, EmptyState, GUTTER, Icon, LinkButton, OptionCard, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { Button, EmptyState, GUTTER, Icon, LinkButton, OptionCard, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import { CategoryNav } from "../../components/CategoryNav";
 import { DealPoster, DealSheet } from "../../components/DealCards";
 import { EventPoster } from "../../components/EventCards";
 import { MyPlaceCard } from "../../components/PlaceCards";
 import { NearbyFilterButton, NearbyMap, useNearbyFilters } from "../../components/map/NearbyMap";
+import { SlidingTabs } from "../../components/SlidingTabs";
 import { RankRow } from "./LeaderboardScreen";
 import { useCustomer } from "../../context/CustomerContext";
 import { daysUntil } from "../../lib/format";
 import { useAppNavigation } from "../../navigation/types";
 
-// Discover (Feature 17): every Sparkr business's deals, events and posts in one place. Blue
-// band with the greeting, then on the page the search pill and the category row (Hot Deals,
-// Gift Cards, All Stores, Restaurants, Salons). Then, most personal first:
-// Your businesses (the places the customer has joined), what's on now, events this week,
-// featured spots and the Top Visited leaderboard, and last the interactive map of businesses
-// near the customer (NearbyMap: tap a pin for that business's card).
+// Discover (Feature 17): every Sparkr business's deals, events and posts in one place. The
+// search pill leads, pinned at the top, then a Discover / Following tab switch:
+// Discover is everything open to explore (the category row, deals, featured spots, events
+// this week, the Top Visited leaderboard and the nearby map); Following is just the
+// customer's own joined businesses and what's live or upcoming from them.
 // Posts live in Reels.
-
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-}
 
 const scroller = { paddingHorizontal: GUTTER, paddingVertical: 6, gap: 12 };
 
+const BAR_PAD_TOP = 8;
+const BAR_PAD_BOTTOM = 12;
+/** Extra breathing room between the pinned bar and the first row of content (the category
+ * circles on Discover, the first section on Following). */
+const CONTENT_GAP = 0;
+
+type DiscTab = "discover" | "following";
+
+const DISC_TABS = [
+  ["discover", "Discover"],
+  ["following", "Following"],
+] as const;
+
 export default function DiscoverScreen() {
   const nav = useAppNavigation();
-  const { profile, unread, deals, places, events, checkInsOf, area, memberships, placeOf } = useCustomer();
+  const insets = useSafeAreaInsets();
+  const { deals, places, events, checkInsOf, area, memberships, placeOf } = useCustomer();
   const [deal, setDeal] = useState<PlaceDeal | null>(null);
+  const [tab, setTab] = useState<DiscTab>("discover");
+  // Measured so the scrolling page can reserve exactly the pinned bar's height, whatever that
+  // turns out to be on this device (font scaling, etc.) — no hand-tuned constant to keep in sync.
+  const [barHeight, setBarHeight] = useState(0);
 
   const mine = memberships.map((m) => placeOf(m.placeId));
+  const mineIds = useMemo(() => new Set(mine.map((p) => p.id)), [mine]);
   // Scratch-to-reveal deals stay a surprise for the business's profile.
   const onNow = deals.filter((d) => d.liveNow && !d.membersOnly && !d.scratch);
+  const myDeals = onNow.filter((d) => mineIds.has(d.placeId));
   const featured = places.filter((p) => p.sponsored);
   const nearby = useNearbyFilters();
   /** The search pill's example, as in "Try searching Tang Sushie". */
   const suggestion = (featured[0] ?? places[0])?.name ?? "sushi";
   const thisWeek = events.filter((e) => daysUntil(e.date) >= 0 && daysUntil(e.date) <= 7 && e.ticketsLeft > 0).sort((a, b) => a.date.localeCompare(b.date));
+  const myEvents = events.filter((e) => mineIds.has(e.placeId) && daysUntil(e.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
   const ranked = useMemo(() => [...places].sort((a, b) => checkInsOf(b.id).month - checkInsOf(a.id).month).slice(0, 3), [places, checkInsOf]);
 
   const openPlace = (placeId: string) => nav.navigate("Place", { placeId });
 
   return (
     <>
-      <Screen
-        hub
-        eyebrow={`${greeting()},`}
-        title={profile.name.split(" ")[0]}
-        overlap={false}
-        headerRight={
-          <View className="flex-row items-center gap-3 mb-1">
-            <View>
-              <Button variant="ghost" size="icon" className="w-11 h-11 bg-white/15 active:bg-white/25" accessibilityLabel={`Notifications, ${unread} unread`} onPress={() => nav.navigate("Notifications")}>
-                <Icon name="notifications-outline" size={22} color={colors.white} />
-              </Button>
-              {unread > 0 ? (
-                <View pointerEvents="none" className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-coral items-center justify-center border-2 border-primaryDeep">
-                  <Text className="text-[10px] font-bold text-white">{unread}</Text>
-                </View>
-              ) : null}
-            </View>
-            <Button variant="ghost" size="icon" className="w-12 h-12 p-0 active:opacity-80" onPress={() => nav.navigate("Me", { screen: "MeHub" })} accessibilityLabel="Your profile">
-              <Avatar name={profile.name} uri={profile.photoUri} size={48} tone="accent" ring />
-            </Button>
-          </View>
-        }
+      {/* Pinned above the scroll, never scrolls away — search pill then the tab switch, both
+          fixed; the page below reserves exactly this measured height so nothing starts out
+          hidden under it. */}
+      <View
+        pointerEvents="box-none"
+        className="absolute top-0 left-0 right-0 z-10 bg-background"
+        onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
       >
-        {/* Search, then the category row, on the page just under the band. */}
-        <View>
-          <OptionCard flat className="bg-muted rounded-full" pad="px-5 py-4" onPress={() => nav.navigate("Search", { focus: true })} accessibilityLabel="Search">
-            <Icon name="search" size={22} color={colors.text} />
-            <Text className="text-base text-textMuted ml-3 flex-1" numberOfLines={1}>
+        <View style={{ paddingTop: insets.top + BAR_PAD_TOP, paddingBottom: BAR_PAD_BOTTOM, paddingHorizontal: GUTTER }}>
+          <OptionCard flat className="bg-muted rounded-full" pad="px-4 py-2.5" onPress={() => nav.navigate("Search", { focus: true })} accessibilityLabel="Search">
+            <Icon name="search" size={18} color={colors.text} />
+            <Text className="text-base text-text font-normal ml-2.5 flex-1" numberOfLines={1}>
               Try searching {suggestion}
             </Text>
           </OptionCard>
-          <View className="mt-5">
-            <CategoryNav />
-          </View>
         </View>
+        <SlidingTabs options={DISC_TABS} value={tab} onChange={setTab} />
+      </View>
 
-        <Section title="Your businesses" action={mine.length ? <LinkButton label="Cards" onPress={() => nav.navigate("Wallet", { screen: "WalletHub", params: { tab: "cards" } })} /> : undefined}>
-          {mine.length ? (
-            <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={[scroller, { gap: 8 }]}>
-              {mine.map((p) => (
-                <MyPlaceCard key={p.id} place={p} onPress={() => openPlace(p.id)} />
+      <Screen flat hub overlap={false}>
+        {/* Reserves the room the pinned bar above takes up, plus a little extra breathing
+            room, so content doesn't start hidden under it or crowd straight against it. */}
+        <View style={{ height: Math.max(0, barHeight - insets.top) + CONTENT_GAP }} />
+
+        <View style={{ gap: 28 }}>
+        {tab === "discover" ? (
+          <>
+            <CategoryNav />
+
+            <Section id="now" title="Deals you'll love" action={<LinkButton label="All deals" onPress={() => nav.navigate("Deals")} />}>
+              <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={scroller}>
+                {onNow.map((d) => (
+                  <DealPoster key={d.id} deal={d} onPress={() => setDeal(d)} />
+                ))}
+              </ScrollView>
+            </Section>
+
+            {featured.length ? (
+              <Section title="Featured">
+                <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={[scroller, { gap: 8 }]}>
+                  {featured.map((p) => (
+                    <MyPlaceCard key={p.id} place={p} starred onPress={() => openPlace(p.id)} />
+                  ))}
+                </ScrollView>
+              </Section>
+            ) : null}
+
+            <Section id="events" title="Events this week" action={<LinkButton label="All events" onPress={() => nav.navigate("Events", { screen: "EventsHub" })} />}>
+              {thisWeek.length ? (
+                <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={scroller}>
+                  {thisWeek.map((e) => (
+                    <EventPoster key={e.id} e={e} onPress={() => nav.navigate("Event", { eventId: e.id })} />
+                  ))}
+                </ScrollView>
+              ) : (
+                <Text className="text-sm text-textMuted">Nothing this week. See what's coming up in Events.</Text>
+              )}
+            </Section>
+
+            <Section title="Top visited" subtitle="Last 30 days" action={<LinkButton label="Leaderboard" onPress={() => nav.navigate("Leaderboard")} />}>
+              {ranked.map((p, i) => (
+                <RankRow key={p.id} place={p} rank={i + 1} checkIns={checkInsOf(p.id).month} onPress={() => openPlace(p.id)} last={i === ranked.length - 1} />
               ))}
-            </ScrollView>
-          ) : (
-            <EmptyState
-              icon="storefront-outline"
-              title="No businesses yet"
-              detail="Join a place to collect coins and member deals."
-              action={
-                <Button onPress={() => nav.navigate("Map")}>
-                  <Icon name="map-outline" size={16} color={colors.onPrimary} />
-                  <Text>Find places nearby</Text>
-                </Button>
-              }
-            />
-          )}
-        </Section>
+            </Section>
 
-        <Section id="now" title="Deals you'll love" action={<LinkButton label="All deals" onPress={() => nav.navigate("Deals")} />}>
-          <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={scroller}>
-            {onNow.map((d) => (
-              <DealPoster key={d.id} deal={d} onPress={() => setDeal(d)} />
-            ))}
-          </ScrollView>
-        </Section>
+            <Section id="nearby" title="Near you" subtitle={area.label} action={<NearbyFilterButton filters={nearby} />}>
+              <NearbyMap filters={nearby} />
+            </Section>
+          </>
+        ) : (
+          <>
+            <Section title="Your businesses" action={mine.length ? <LinkButton label="Cards" onPress={() => nav.navigate("Wallet", { screen: "WalletHub", params: { tab: "cards" } })} /> : undefined}>
+              {mine.length ? (
+                <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={[scroller, { gap: 8 }]}>
+                  {mine.map((p) => (
+                    <MyPlaceCard key={p.id} place={p} onPress={() => openPlace(p.id)} />
+                  ))}
+                </ScrollView>
+              ) : (
+                <EmptyState
+                  icon="storefront-outline"
+                  title="No businesses yet"
+                  detail="Join a place to collect coins and member deals."
+                  action={
+                    <Button onPress={() => nav.navigate("Map")}>
+                      <Icon name="map-outline" size={16} color={colors.onPrimary} />
+                      <Text>Find places nearby</Text>
+                    </Button>
+                  }
+                />
+              )}
+            </Section>
 
-        {featured.length ? (
-          <Section title="Featured">
-            <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={[scroller, { gap: 8 }]}>
-              {featured.map((p) => (
-                <MyPlaceCard key={p.id} place={p} starred onPress={() => openPlace(p.id)} />
-              ))}
-            </ScrollView>
-          </Section>
-        ) : null}
+            {mine.length ? (
+              <>
+                <Section title="Deals from your businesses">
+                  {myDeals.length ? (
+                    <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={scroller}>
+                      {myDeals.map((d) => (
+                        <DealPoster key={d.id} deal={d} onPress={() => setDeal(d)} />
+                      ))}
+                    </ScrollView>
+                  ) : (
+                    <Text className="text-sm text-textMuted">Nothing live right now from the businesses you've joined.</Text>
+                  )}
+                </Section>
 
-        <Section id="events" title="Events this week" action={<LinkButton label="All events" onPress={() => nav.navigate("Events", { screen: "EventsHub", params: { tab: "browse" } })} />}>
-          {thisWeek.length ? (
-            <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={scroller}>
-              {thisWeek.map((e) => (
-                <EventPoster key={e.id} e={e} onPress={() => nav.navigate("Event", { eventId: e.id })} />
-              ))}
-            </ScrollView>
-          ) : (
-            <Text className="text-sm text-textMuted">Nothing this week. See what's coming up in Events.</Text>
-          )}
-        </Section>
-
-        <Section title="Top visited" subtitle="Last 30 days" action={<LinkButton label="Leaderboard" onPress={() => nav.navigate("Leaderboard")} />}>
-          {ranked.map((p, i) => (
-            <RankRow key={p.id} place={p} rank={i + 1} checkIns={checkInsOf(p.id).month} onPress={() => openPlace(p.id)} last={i === ranked.length - 1} />
-          ))}
-        </Section>
-
-        <Section id="nearby" title="Near you" subtitle={area.label} action={<NearbyFilterButton filters={nearby} />}>
-          <NearbyMap filters={nearby} />
-        </Section>
-
+                <Section title="Their upcoming events">
+                  {myEvents.length ? (
+                    <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={scroller}>
+                      {myEvents.map((e) => (
+                        <EventPoster key={e.id} e={e} onPress={() => nav.navigate("Event", { eventId: e.id })} />
+                      ))}
+                    </ScrollView>
+                  ) : (
+                    <Text className="text-sm text-textMuted">Nothing on the calendar yet.</Text>
+                  )}
+                </Section>
+              </>
+            ) : null}
+          </>
+        )}
+        </View>
       </Screen>
 
       <DealSheet deal={deal} onClose={() => setDeal(null)} onOpenPlace={openPlace} />

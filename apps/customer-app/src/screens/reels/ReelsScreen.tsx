@@ -1,11 +1,25 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Pressable, Share, View } from "react-native";
+import { FlatList, PanResponder, Pressable, Share, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useIsFocused } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  ReduceMotion,
+  SlideInLeft,
+  SlideInRight,
+  SlideOutLeft,
+  SlideOutRight,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 import type { PlacePost, PlaceVoucher } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import { Badge, Button, compact, EmptyState, Icon, money, Screen, Segmented, Text, type IconName } from "@sparkr/ui/components/kit";
@@ -32,6 +46,8 @@ const MODES = [
   ["reels", "Reels"],
   ["posts", "Posts"],
 ] as const;
+
+const EASE = Easing.inOut(Easing.cubic);
 
 /** Followed businesses first, sponsored next, then the rest, as posted. */
 export function feedOrder(posts: PlacePost[], following: string[]) {
@@ -217,6 +233,8 @@ export default function ReelsScreen() {
   const focused = useIsFocused();
   const { posts, following, vouchersOnSale } = useCustomer();
   const [mode, setMode] = useState<Mode>("reels");
+  // Which way the incoming mode should slide in from: 1 = Posts is to the right of Reels.
+  const [dir, setDir] = useState<1 | -1>(1);
   // Order is fixed when the tab opens, so following someone doesn't reshuffle the reel you're on.
   const ordered = useMemo(() => feedOrder(posts, following), [posts]);
   const reels = ordered.filter((p) => p.kind === "video" && p.video);
@@ -228,15 +246,37 @@ export default function ReelsScreen() {
   const openPlace = (placeId: string) => nav.navigate("Place", { placeId });
   const openVoucher = (id: string) => setVoucher(vouchersOnSale.find((v) => v.id === id) ?? null);
   const switchMode = (m: Mode) => {
+    setDir(m === "posts" ? 1 : -1);
     setMode(m);
     setIndex(0); // the reel list remounts at the top
   };
-  const toggle = <Segmented options={MODES} value={mode} onChange={switchMode} onBand className="w-56 self-center" />;
+  const toggle = <Segmented options={MODES} value={mode} onChange={switchMode} className="w-56 self-center" />;
+
+  // A horizontal swipe anywhere switches modes too, same as tapping the toggle — left to
+  // Posts, right back to Reels. Only takes over from the vertical scroll/paging once a drag is
+  // clearly more sideways than up/down, so it doesn't eat normal scrolling or reel paging.
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const swipe = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 16 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderRelease: (_, g) => {
+        if (g.dx <= -60 && modeRef.current === "reels") switchMode("posts");
+        else if (g.dx >= 60 && modeRef.current === "posts") switchMode("reels");
+      },
+    })
+  ).current;
 
   return (
-    <>
+    <View className="flex-1" {...swipe.panHandlers}>
+      <Animated.View
+        key={mode}
+        style={{ flex: 1 }}
+        entering={(dir === 1 ? SlideInRight : SlideInLeft).duration(420).easing(EASE).reduceMotion(ReduceMotion.System)}
+        exiting={(dir === 1 ? SlideOutLeft : SlideOutRight).duration(380).easing(EASE).reduceMotion(ReduceMotion.System)}
+      >
       {mode === "posts" ? (
-        <Screen hub bandContent={toggle} overlap={false}>
+        <Screen flat hub sticky bandContent={toggle} overlap={false}>
           {photos.length ? (
             <View className="gap-4">
               {photos.map((p) => (
@@ -273,13 +313,16 @@ export default function ReelsScreen() {
               bounces={false}
             />
           ) : null}
-          <View className="absolute left-0 right-0" style={{ top: insets.top + 8 }} pointerEvents="box-none">
+          {/* Same top offset the Posts tab's band gives this toggle (`insets.top`, no extra
+              padding), so it doesn't visibly jump when switching modes. */}
+          <View className="absolute left-0 right-0" style={{ top: insets.top }} pointerEvents="box-none">
             {toggle}
           </View>
         </View>
       )}
+      </Animated.View>
 
       <VoucherSheet voucher={voucher} onClose={() => setVoucher(null)} onBought={(id) => nav.navigate("Voucher", { voucherId: id })} />
-    </>
+    </View>
   );
 }

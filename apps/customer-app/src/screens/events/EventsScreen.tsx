@@ -1,20 +1,19 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 import type { EventKind } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { Button, EmptyState, FieldGroup, GUTTER, Icon, PresetChoice, Screen, Section, Text } from "@sparkr/ui/components/kit";
-import { NavCircles } from "../../components/CategoryNav";
 import { ProfileTabs } from "../../components/ProfileTabs";
 import { EventPoster, EventRow } from "../../components/EventCards";
-import { TicketList } from "../../components/TicketList";
 import { useCustomer } from "../../context/CustomerContext";
 import { daysUntil, parseDay } from "../../lib/format";
 import { distanceMi, EVENT_KIND } from "../../lib/places";
-import { useAppNavigation, useParams } from "../../navigation/types";
+import { useAppNavigation } from "../../navigation/types";
 
 // Events & Tickets (docs/07): its own section, apart from deals. Browse what's coming up at
-// Sparkr businesses (by type, date and area; nearest first within a day) or open My Tickets.
+// Sparkr businesses (by type, date and area; nearest first within a day); My Tickets opens
+// from the button beside the heading.
 
 type When = "any" | "week" | "weekend" | "month";
 type Area = "all" | "New York" | "Brooklyn" | "Queens";
@@ -33,16 +32,11 @@ function inWindow(iso: string, when: When) {
 
 export default function EventsScreen() {
   const nav = useAppNavigation();
-  const params = useParams<"EventsHub">();
   const { events, placeOf } = useCustomer();
-  const [tab, setTab] = useState<"browse" | "tickets">(params?.tab ?? "browse");
   const [kind, setKind] = useState<"all" | EventKind>("all");
   const [when, setWhen] = useState<When>("any");
   const [area, setArea] = useState<Area>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  useEffect(() => {
-    if (params?.tab) setTab(params.tab);
-  }, [params?.tab]);
 
   const upcoming = events.filter((e) => daysUntil(e.date) >= 0);
   const list = useMemo(
@@ -58,60 +52,53 @@ export default function EventsScreen() {
 
   return (
     <>
-      {/* Laid out like Discover: the short brand band with just the title, then Browse and
-          My tickets as the same round picture shortcuts as Discover's category row (they work
-          as the page's two tabs here). */}
-      <Screen hub title="Events" overlap={false}>
-        <NavCircles
-          selected={tab}
-          items={[
-            { key: "browse", label: "Browse", image: require("../../../assets/categories/browse-events.png"), onPress: () => setTab("browse") },
-            { key: "tickets", label: "My tickets", image: require("../../../assets/categories/my-tickets.png"), onPress: () => setTab("tickets") },
-          ]}
-        />
+      <Screen
+        flat
+        hub
+        sticky
+        title="Events"
+        overlap={false}
+        headerRight={
+          <Button variant="secondary" size="sm" className="h-9 self-center" onPress={() => nav.navigate("Tickets")}>
+            <Icon name="ticket-outline" size={15} color={colors.primaryDeep} />
+            <Text>My tickets</Text>
+          </Button>
+        }
+      >
+        {popular.length ? (
+          <Section title="Selling fast">
+            <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: GUTTER, paddingVertical: 6, gap: 12 }}>
+              {popular.map((e) => (
+                <EventPoster key={e.id} e={e} onPress={() => nav.navigate("Event", { eventId: e.id })} />
+              ))}
+            </ScrollView>
+          </Section>
+        ) : null}
 
-        {tab === "tickets" ? (
-          <TicketList onOpen={(id) => nav.navigate("Ticket", { ticketId: id })} />
-        ) : (
-          <>
-            {popular.length ? (
-              <Section title="Selling fast">
-                <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: GUTTER, paddingVertical: 6, gap: 12 }}>
-                  {popular.map((e) => (
-                    <EventPoster key={e.id} e={e} onPress={() => nav.navigate("Event", { eventId: e.id })} />
-                  ))}
-                </ScrollView>
-              </Section>
-            ) : null}
-
-            <Section
-              title="Upcoming"
-              action={
-                <View>
-                  <Button variant={nFilters ? "default" : "secondary"} size="sm" className="h-8" onPress={() => setFiltersOpen(true)} accessibilityLabel={`Filters${nFilters ? `, ${nFilters} on` : ""}`}>
-                    <Icon name="options-outline" size={15} color={nFilters ? colors.onPrimary : colors.primaryDeep} />
-                    <Text>Filters</Text>
-                  </Button>
-                </View>
-              }
-            >
-              {/* The business profile's underlined tab bar, run edge to edge. */}
-              <View className="mb-4" style={{ marginHorizontal: -GUTTER }}>
-                <ProfileTabs
-                  scroll
-                  tabs={[{ key: "all" as const, label: "All" }, ...kinds.map((k) => ({ key: k, label: EVENT_KIND[k].label }))]}
-                  value={kind}
-                  onChange={setKind}
-                />
-              </View>
-              {list.length ? (
-                list.map((e, i) => <EventRow key={e.id} e={e} onPress={() => nav.navigate("Event", { eventId: e.id })} last={i === list.length - 1} />)
-              ) : (
-                <EmptyState icon="calendar-outline" title="No events match" detail="Try another date or area." />
-              )}
-            </Section>
-          </>
-        )}
+        <Section
+          title="Upcoming"
+          action={
+            <Button variant="ghost" size="icon" className="w-9 h-9 rounded-full active:bg-muted" onPress={() => setFiltersOpen(true)} accessibilityLabel={`Filters${nFilters ? `, ${nFilters} on` : ""}`}>
+              <Icon name="options-outline" size={22} color={colors.primaryDeep} />
+              {nFilters ? <View className="absolute top-1 right-1 w-2 h-2 rounded-full bg-coral" /> : null}
+            </Button>
+          }
+        >
+          {/* The business profile's underlined tab bar, run edge to edge. */}
+          <View className="mb-4" style={{ marginHorizontal: -GUTTER }}>
+            <ProfileTabs
+              scroll
+              tabs={[{ key: "all" as const, label: "All" }, ...kinds.map((k) => ({ key: k, label: EVENT_KIND[k].label }))]}
+              value={kind}
+              onChange={setKind}
+            />
+          </View>
+          {list.length ? (
+            list.map((e, i) => <EventRow key={e.id} e={e} onPress={() => nav.navigate("Event", { eventId: e.id })} last={i === list.length - 1} />)
+          ) : (
+            <EmptyState icon="calendar-outline" title="No events match" detail="Try another date or area." />
+          )}
+        </Section>
       </Screen>
 
       <BottomSheet

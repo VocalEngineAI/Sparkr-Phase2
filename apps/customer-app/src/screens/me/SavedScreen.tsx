@@ -27,9 +27,9 @@ export default function SavedScreen() {
   return (
     <>
       <Screen
+        flat
         bandContent={
           <Segmented
-            onBand
             options={[
               ["deals", "Deals"],
               ["posts", "Posts"],

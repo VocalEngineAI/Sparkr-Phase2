@@ -20,8 +20,8 @@ const ITEMS: Item[] = [
   { key: "salon", label: "Salons", image: require("../../assets/categories/salons.png"), go: (nav) => nav.navigate("Stores", { category: "nail_salon" }) },
 ];
 
-const ITEM_W = 84;
-const CIRCLE = 60;
+const ITEM_W = 68;
+const CIRCLE = 48;
 
 /** `bleed`: the padding of the card it sits in, so the strip scrolls out to the card's edges. */
 export function CategoryNav({ bleed = GUTTER }: { bleed?: number }) {
@@ -43,7 +43,7 @@ export function NavCircles({ items, selected, bleed = GUTTER }: { items: NavCirc
       alwaysBounceHorizontal={false}
       showsHorizontalScrollIndicator={false}
       style={{ marginHorizontal: -bleed }}
-      contentContainerStyle={{ paddingHorizontal: Math.max(0, bleed - 12) }}
+      contentContainerStyle={{ paddingLeft: bleed, paddingRight: Math.max(0, bleed - 12), gap: 6 }}
     >
       {items.map((it) => {
         const on = selected === it.key;
@@ -61,9 +61,9 @@ export function NavCircles({ items, selected, bleed = GUTTER }: { items: NavCirc
               className={on ? "bg-primaryTint items-center justify-center" : "bg-muted items-center justify-center"}
               style={{ width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2, borderWidth: 2, borderColor: on ? colors.primaryDeep : "transparent" }}
             >
-              <Image source={it.image} style={{ width: 36, height: 36 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+              <Image source={it.image} style={{ width: 28, height: 28 }} resizeMode="contain" accessibilityIgnoresInvertColors />
             </View>
-            <Text className={on ? "text-[13px] font-bold text-primaryDeep" : "text-[13px] font-normal text-text"} numberOfLines={1}>
+            <Text className={on ? "text-[12px] font-bold text-primaryDeep" : "text-[12px] font-normal text-text"} numberOfLines={1}>
               {it.label}
             </Text>
           </Button>

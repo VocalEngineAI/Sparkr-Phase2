@@ -39,7 +39,7 @@ export default function NotificationsScreen() {
   const unread = notifications.some((n) => !n.read);
 
   return (
-    <Screen>
+    <Screen flat>
       {notifications.length ? (
         <Section title="Recent" action={unread ? <LinkButton label="Mark all read" onPress={markAllRead} /> : undefined}>
           {notifications.map((n, i) => (

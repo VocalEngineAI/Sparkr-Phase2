@@ -44,9 +44,9 @@ export default function BookingsScreen() {
 
   return (
     <Screen
+      flat
       bandContent={
         <Segmented
-          onBand
           options={[
             ["upcoming", "Upcoming"],
             ["past", "Past"],

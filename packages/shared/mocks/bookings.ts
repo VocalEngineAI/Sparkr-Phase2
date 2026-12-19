@@ -246,4 +246,5 @@ export const mockTickets: Ticket[] = [
   { code: "SPK-HRW-4001", eventId: "evt_4", holder: "Ava Thompson", status: "used", usedAt: "1:52 PM", boughtAt: "Nov 10" },
   { code: "SPK-HRW-4002", eventId: "evt_4", holder: "Noah Patel", status: "used", usedAt: "1:55 PM", boughtAt: "Nov 9" },
   { code: "SPK-HRW-4003", eventId: "evt_4", holder: "Grace Wong", status: "valid", boughtAt: "Nov 8" },
+  { code: "SPK-NYE-5001", eventId: "evt_5", holder: "Maya Rodriguez", status: "valid", boughtAt: "Dec 15" },
 ];

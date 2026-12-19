@@ -51,7 +51,7 @@ export default function AccountScreen() {
   return (
     // The short blue tail every stack screen has under the header (back arrow included); the
     // photo sits on the page, not in the band.
-    <Screen>
+    <Screen flat>
       <View className="flex-row items-center">
         <Avatar name={name || "?"} uri={photoUri} size={72} tone="accent" />
         <Button

@@ -20,7 +20,7 @@ export default function GiftCardsScreen() {
 
   return (
     <>
-      <Screen>
+      <Screen flat>
         {selling.length ? (
           <Section title="Send a gift card">
             {selling.map((p, i) => (

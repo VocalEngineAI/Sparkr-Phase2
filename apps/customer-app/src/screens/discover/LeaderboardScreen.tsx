@@ -58,9 +58,9 @@ export default function LeaderboardScreen() {
   );
   return (
     <Screen
+      flat
       bandContent={
         <Segmented
-          onBand
           options={[
             ["all", "All"],
             ["restaurant", "Food"],

@@ -29,7 +29,7 @@ export default function StoresScreen() {
   const openPlace = (placeId: string) => nav.navigate("Place", { placeId });
 
   return (
-    <Screen>
+    <Screen flat>
       {groups.length ? (
         groups.map(({ c, list }) => (
           <Section key={c} title={category ? "Nearest first" : CATEGORY[c].plural}>

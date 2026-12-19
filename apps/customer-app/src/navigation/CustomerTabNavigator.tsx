@@ -39,14 +39,15 @@ import HelpScreen from "../screens/me/HelpScreen";
 import TermsScreen from "../screens/me/TermsScreen";
 
 // Customer tabs: Discover · Reels · Events · Wallet · Me, in the business app's shell (floating
-// white tab bar, blue native headers, hub screens with their own band).
+// white tab bar, plain white native headers, hub screens with their own flat cream top — a
+// neat, uncluttered look (Rakuten-style) rather than the business app's brand-gradient bands.
 
 export const stackOptions: NativeStackNavigationOptions = {
   headerShadowVisible: false,
-  headerTintColor: colors.onPrimary,
-  headerTitleStyle: { fontFamily: "DMSans_700Bold", fontSize: 17, color: colors.onPrimary },
+  headerTintColor: colors.text,
+  headerTitleStyle: { fontFamily: "DMSans_700Bold", fontSize: 17, color: colors.text },
   headerBackButtonDisplayMode: "minimal",
-  headerStyle: { backgroundColor: colors.primaryDeep },
+  headerStyle: { backgroundColor: colors.paper },
   contentStyle: { backgroundColor: colors.paper },
   ...pushTransition,
 };
@@ -95,7 +96,7 @@ function detailScreens() {
       options={{
         title: DETAIL[name].title,
         headerShown: !DETAIL[name].bare,
-        ...(DETAIL[name].overlay ? { headerTransparent: true, headerStyle: { backgroundColor: "transparent" } } : null),
+        ...(DETAIL[name].overlay ? { headerTransparent: true, headerStyle: { backgroundColor: "transparent" }, headerTintColor: colors.onPrimary } : null),
       }}
     />
   ));

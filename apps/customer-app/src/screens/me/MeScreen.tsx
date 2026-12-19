@@ -40,7 +40,7 @@ export default function MeScreen() {
   return (
     // The same page as Discover, Events and Wallet: the short brand band with the title, the
     // round picture shortcuts straight under it, then titled sections of rows.
-    <Screen hub title="Me" overlap={false}>
+    <Screen flat hub sticky title="Me" overlap={false}>
       <NavCircles items={shortcuts.map((it) => ({ key: it.route, label: it.label, image: it.image, onPress: () => nav.navigate(it.route) }))} />
 
       <Section title="Account">

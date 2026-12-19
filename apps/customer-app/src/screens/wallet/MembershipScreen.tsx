@@ -34,7 +34,7 @@ export default function MembershipScreen() {
 
   if (!m)
     return (
-      <Screen>
+      <Screen flat>
         <EmptyState
           icon="card-outline"
           title={`Not a member of ${place.name} yet`}

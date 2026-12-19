@@ -906,6 +906,16 @@ export const mockOwnedTickets: OwnedTicket[] = [
     bought: "Nov 2",
     email: maya.email,
   },
+  {
+    id: "ot_3",
+    eventId: "evt_5",
+    qty: 1,
+    paid: 145,
+    codes: ["SPK-NYE-5001"],
+    status: "valid",
+    bought: "Dec 15",
+    email: maya.email,
+  },
 ];
 
 export const mockMemories: Memory[] = [

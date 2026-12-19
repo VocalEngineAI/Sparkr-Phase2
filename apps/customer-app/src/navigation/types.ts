@@ -41,7 +41,7 @@ export type DetailParamList = {
 export type AppStackParamList = DetailParamList & {
   DiscoverHub: undefined;
   ReelsHub: undefined;
-  EventsHub: { tab?: "browse" | "tickets" } | undefined;
+  EventsHub: undefined;
   WalletHub: { tab?: "cards" | "vouchers" | "gifts" } | undefined;
   MeHub: undefined;
 };

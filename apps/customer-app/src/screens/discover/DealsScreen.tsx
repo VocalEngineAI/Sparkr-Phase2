@@ -50,7 +50,7 @@ export default function DealsScreen() {
 
   return (
     <>
-      <Screen>
+      <Screen flat>
         <Chips options={KINDS} value={kind} onChange={setKind} />
 
         {show("happy") && happy.length ? (

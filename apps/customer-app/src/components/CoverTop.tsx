@@ -106,7 +106,7 @@ export function CoverTop({
           <View className="flex-row">
             <View
               className="items-center justify-center bg-surface"
-              style={[shadows.card, { width: LOGO, height: LOGO, borderRadius: LOGO / 2, marginTop: -LOGO / 2 - 4, borderWidth: 4, borderColor: colors.background }]}
+              style={[shadows.card, { width: LOGO, height: LOGO, borderRadius: LOGO / 2, marginTop: -LOGO / 2 - 4, borderWidth: 4, borderColor: colors.paper }]}
             >
               <PlaceMark place={place} size={LOGO - 8} />
             </View>

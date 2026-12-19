@@ -12,7 +12,7 @@ export default function MyMemoriesScreen() {
   const toast = useToast();
   const mine = memories.filter((m) => m.mine);
   return (
-    <Screen>
+    <Screen flat>
       {mine.length ? (
         <Section title="Your photos">
           <MemoryGrid

@@ -19,7 +19,7 @@ export default function MemoriesScreen() {
   useLayoutEffect(() => nav.setOptions({ title: `${place.name} · Memories` }), [nav, place.name]);
 
   return (
-    <Screen>
+    <Screen flat>
       <Section title="Memories wall">
         <MemoryGrid
           memories={list}

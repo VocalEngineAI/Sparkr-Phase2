@@ -130,7 +130,7 @@ export default function WalletScreen() {
   return (
     // The same page as Discover and Events: the short brand band with the title, then the
     // round picture shortcuts, which work as the page's three tabs here.
-    <Screen hub title="Wallet" overlap={false}>
+    <Screen flat hub sticky title="Wallet" overlap={false}>
       <NavCircles
         selected={tab}
         items={[

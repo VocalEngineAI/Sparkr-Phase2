@@ -26,7 +26,7 @@ export default function SettingsScreen() {
   const set = (k: keyof typeof notify) => (v: boolean) => setNotify((n) => ({ ...n, [k]: v }));
 
   return (
-    <Screen>
+    <Screen flat>
       <Section title="Language">
         <SelectField label="App language" value={LANGUAGES.find((l) => l.key === profile.language)?.label} onPress={() => setPicking(true)} />
       </Section>

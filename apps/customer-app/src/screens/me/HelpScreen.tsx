@@ -18,7 +18,7 @@ const FAQS = [
 export default function HelpScreen() {
   const [open, setOpen] = useState<number | null>(null);
   return (
-    <Screen>
+    <Screen flat>
       <Section title="FAQs">
         <View className="gap-3">
           {FAQS.map((f, i) => {

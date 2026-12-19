@@ -198,6 +198,7 @@ export function HeaderBand({
   compact,
   lifted,
   style,
+  flat,
 }: {
   hub?: boolean;
   title?: string;
@@ -211,17 +212,21 @@ export function HeaderBand({
   /** The page's first block is pulled up over the band edge (`Screen`'s LIFT): leave room for it. */
   lifted?: boolean;
   style?: ViewStyle;
+  /** Plain cream top instead of the gradient band + doodles: dark text, no shapes, no rounded
+   * tail. Used by apps that want a neat, uncluttered top (the customer app). */
+  flat?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const [size, setSize] = React.useState({ w: 0, h: 0 });
   const hasCopy = !!(title || subtitle || eyebrow || headerRight);
+  if (flat && compact && !hasCopy && !children && !hero) return null;
   return (
     <View
-      className="rounded-b-band overflow-hidden"
+      className={flat ? undefined : "rounded-b-band overflow-hidden"}
       style={[
         {
-          paddingTop: hub ? insets.top + 12 : hasCopy || children ? 8 : 0,
-          paddingBottom: (hero ? 56 : compact ? 28 : hasCopy ? 28 : 24) + (lifted && !hero ? LIFT : 0),
+          paddingTop: hub ? insets.top + (flat ? (hasCopy ? 4 : 0) : 12) : hasCopy || children ? 8 : 0,
+          paddingBottom: flat && !hasCopy && !hero && !children ? 0 : (hero ? 56 : compact ? 28 : hasCopy ? 28 : 24) + (lifted && !hero ? LIFT : 0),
           paddingHorizontal: GUTTER,
           minHeight: compact ? 52 : undefined,
         },
@@ -229,21 +234,31 @@ export function HeaderBand({
       ]}
       onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
-      <LinearGradient
-        colors={bandGradient(hub, compact)}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
-      />
-      <Doodles variant={compact ? "corner" : "band"} width={size.w} height={size.h} />
+      {flat ? null : (
+        <LinearGradient
+          colors={bandGradient(hub, compact)}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
+        />
+      )}
+      {flat ? null : <Doodles variant={compact ? "corner" : "band"} width={size.w} height={size.h} />}
       {hasCopy ? (
-        <View className="flex-row items-end" style={{ paddingTop: hub ? 8 : 12 }}>
+        <View className="flex-row items-end" style={{ paddingTop: hub ? (flat ? 2 : 8) : 12 }}>
           <View className="flex-1">
-            {eyebrow ? <Text className="text-sm text-primaryLight">{eyebrow}</Text> : null}
+            {eyebrow ? <Text className={flat ? "text-sm text-textMuted" : "text-sm text-primaryLight"}>{eyebrow}</Text> : null}
             {title ? (
-              <Text className={cn("font-bold text-white", hub ? "text-[30px] leading-[38px]" : "text-2xl leading-8")}>{title}</Text>
+              <Text
+                className={cn(
+                  "font-bold",
+                  flat ? "text-text" : "text-white",
+                  hub ? (flat ? "text-[22px] leading-[28px]" : "text-[30px] leading-[38px]") : "text-2xl leading-8"
+                )}
+              >
+                {title}
+              </Text>
             ) : null}
-            {subtitle ? <Text className="text-sm text-primaryLight mt-1">{subtitle}</Text> : null}
+            {subtitle ? <Text className={flat ? "text-sm text-textMuted mt-1" : "text-sm text-primaryLight mt-1"}>{subtitle}</Text> : null}
           </View>
           {headerRight}
         </View>
@@ -275,12 +290,17 @@ export const Screen = React.forwardRef<ScrollViewInstance, ScreenProps>(function
     contentClassName,
     onContentLayout,
     jumpLinks,
+    flat,
+    sticky,
     ...props
   },
   ref
 ) {
   const insets = useSafeAreaInsets();
   const lift = overlap ?? (!!hub || !!hero);
+  // Measured so the pinned band (`sticky`) can tell the scrolling content exactly how much
+  // room to reserve under it.
+  const [bandH, setBandH] = React.useState(0);
 
   // Jump links: `Section`s with an `id` report where they sit inside the content block
   // (through JumpContext) and the content block reports where it starts under the band, so
@@ -313,67 +333,81 @@ export const Screen = React.forwardRef<ScrollViewInstance, ScreenProps>(function
     else if (ref) ref.current = node;
   };
 
+  const headerBand = (
+    <HeaderBand
+      hub={hub}
+      title={title}
+      subtitle={subtitle}
+      eyebrow={eyebrow}
+      headerRight={headerRight}
+      hero={hero}
+      compact={!hub && !title && !hero && !bandContent}
+      lifted={lift}
+      flat={flat}
+    >
+      {bandContent}
+    </HeaderBand>
+  );
+
   return (
-    // Wrapped so a focused field never ends up under the keyboard, on every screen built from
-    // Screen (the sheets have their own KeyboardAvoidingView already).
-    <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      {/* The scroll view itself carries the band's top colour so an iOS pull-down shows the
-          band continuing; the cream page is painted well past the bottom (padding/negative
-          margin) for the same reason at the other end. */}
-      <ScrollView
-        overScrollMode="never"
-        ref={setScrollRef}
-        className="flex-1"
-        style={{ backgroundColor: band ? bandGradient(hub)[0] : colors.background }}
-        contentContainerStyle={{ flexGrow: 1 }}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        {...props}
-      >
-        <View
-          className="flex-1 bg-background"
-          style={{ paddingTop: band ? 0 : hub ? insets.top + 12 : 16, paddingBottom: 40 + OVERSCROLL, marginBottom: -OVERSCROLL }}
+    <View style={{ flex: 1 }}>
+      {/* Wrapped so a focused field never ends up under the keyboard, on every screen built
+          from Screen (the sheets have their own KeyboardAvoidingView already). */}
+      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        {/* The scroll view itself carries the band's top colour so an iOS pull-down shows the
+            band continuing; the cream page is painted well past the bottom (padding/negative
+            margin) for the same reason at the other end. */}
+        <ScrollView
+          overScrollMode="never"
+          ref={setScrollRef}
+          className="flex-1"
+          style={{ backgroundColor: band && !flat ? bandGradient(hub)[0] : flat ? colors.paper : colors.background }}
+          contentContainerStyle={{ flexGrow: 1 }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          {...props}
         >
-          {band ? (
-            <HeaderBand
-              hub={hub}
-              title={title}
-              subtitle={subtitle}
-              eyebrow={eyebrow}
-              headerRight={headerRight}
-              hero={hero}
-              compact={!hub && !title && !hero && !bandContent}
-              lifted={lift}
-            >
-              {bandContent}
-            </HeaderBand>
-          ) : null}
           <View
-            ref={content}
-            className={cn("px-5 gap-7", contentClassName)}
-            style={{ marginTop: band ? (lift ? -LIFT : 20) : 0 }}
-            onLayout={(e) => {
-              contentTop.current = e.nativeEvent.layout.y;
-              onContentLayout?.(e);
-            }}
+            className="flex-1 bg-background"
+            style={{ paddingTop: band ? (sticky ? bandH : 0) : hub ? insets.top + 12 : 16, paddingBottom: 40 + OVERSCROLL, marginBottom: -OVERSCROLL }}
           >
-            <JumpContext.Provider value={jumpLinks ? registry : null}>
-              {jumpLinks && jumpLinks.length > 0 ? (
-                // On a lifted page the first block is the card that floats over the band edge,
-                // so the chips go under it; otherwise they lead.
-                (() => {
-                  const kids = React.Children.toArray(children);
-                  const chips = <JumpChips key="__jump" links={jumpLinks} active={active} onPress={jumpTo} />;
-                  return lift && kids.length > 0 ? [kids[0], chips, ...kids.slice(1)] : [chips, ...kids];
-                })()
-              ) : (
-                children
-              )}
-            </JumpContext.Provider>
+            {band && !sticky ? headerBand : null}
+            <View
+              ref={content}
+              className={cn("px-5 gap-7", contentClassName)}
+              style={{ marginTop: band ? (sticky ? 0 : lift ? -LIFT : flat ? 0 : 20) : 0 }}
+              onLayout={(e) => {
+                contentTop.current = e.nativeEvent.layout.y;
+                onContentLayout?.(e);
+              }}
+            >
+              <JumpContext.Provider value={jumpLinks ? registry : null}>
+                {jumpLinks && jumpLinks.length > 0 ? (
+                  // On a lifted page the first block is the card that floats over the band edge,
+                  // so the chips go under it; otherwise they lead.
+                  (() => {
+                    const kids = React.Children.toArray(children);
+                    const chips = <JumpChips key="__jump" links={jumpLinks} active={active} onPress={jumpTo} />;
+                    return lift && kids.length > 0 ? [kids[0], chips, ...kids.slice(1)] : [chips, ...kids];
+                  })()
+                ) : (
+                  children
+                )}
+              </JumpContext.Provider>
+            </View>
           </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+      {band && sticky ? (
+        <View
+          pointerEvents="box-none"
+          style={{ position: "absolute", top: 0, left: 0, right: 0, backgroundColor: flat ? colors.paper : colors.background }}
+          onLayout={(e) => setBandH(e.nativeEvent.layout.height)}
+        >
+          {headerBand}
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      ) : null}
+    </View>
   );
 });
 
@@ -445,6 +479,11 @@ type ScreenProps = ScrollViewProps & {
   onContentLayout?: (e: LayoutChangeEvent) => void;
   /** Chips above the content that scroll to the `Section` whose `id` matches each key. */
   jumpLinks?: JumpLink[];
+  /** Plain cream top instead of the gradient band: see `HeaderBand`'s `flat`. */
+  flat?: boolean;
+  /** Pin the band above the scroll instead of letting it scroll away with the content (no
+   * `hero`/`jumpLinks` support yet — just a title/eyebrow/headerRight/bandContent band). */
+  sticky?: boolean;
 };
 
 /** Extra cream painted below a page so bottom overscroll never shows the blue scroll view. */

@@ -26,7 +26,7 @@ export default function VoucherScreen() {
     ...(v.conditions ? ([["Conditions", v.conditions]] as [string, string][]) : []),
   ];
   return (
-    <Screen overlap={false} hero={<QrBlock value={v.code} label="Show at the counter" caption={active ? place.name : v.status === "redeemed" ? "Used" : "Expired"} used={!active} />}>
+    <Screen flat overlap={false} hero={<QrBlock value={v.code} label="Show at the counter" caption={active ? place.name : v.status === "redeemed" ? "Used" : "Expired"} used={!active} />}>
       <Card>
         <View className="flex-row items-start justify-between">
           <Text className="text-lg font-extrabold flex-1 mr-2">{v.title}</Text>
