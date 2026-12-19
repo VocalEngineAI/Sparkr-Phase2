@@ -5,7 +5,7 @@ import { shadows } from "@sparkr/ui";
 import { Button, OptionCard, Text, money } from "@sparkr/ui/components/kit";
 import { cn } from "@sparkr/ui/lib/utils";
 import { Photo, ScrimPhoto } from "./Photo";
-import { clock, dateParts, relDay } from "../lib/format";
+import { clock, dateParts, daysUntil, relDay } from "../lib/format";
 import { EVENT_KIND } from "../lib/places";
 import { useCustomer } from "../context/CustomerContext";
 
@@ -13,7 +13,18 @@ import { useCustomer } from "../context/CustomerContext";
 // title over a scrim), `EventRow` for lists, `DateTile` the month-over-day badge they share.
 
 export function whenLabel(e: PlaceEvent) {
-  return `${relDay(e.date)} · ${clock(e.startTime)}${e.endTime ? ` – ${clock(e.endTime)}` : ""}`;
+  return `${relDay(e.date)} · ${timeLabel(e)}`;
+}
+
+/** "7:00 PM – 10:00 PM": the hours alone, for where the date already shows (the date tile). */
+export function timeLabel(e: PlaceEvent) {
+  return `${clock(e.startTime)}${e.endTime ? ` – ${clock(e.endTime)}` : ""}`;
+}
+
+/** Under a date tile: the hours, with "Today" / "Tomorrow" in front when that's the case (the tile can't say so). */
+function tileWhen(e: PlaceEvent) {
+  const n = daysUntil(e.date);
+  return n === 0 || n === 1 ? `${relDay(e.date)} · ${timeLabel(e)}` : timeLabel(e);
 }
 
 export function DateTile({ date, size = 44, tint }: { date: string; size?: number; tint?: boolean }) {
@@ -70,8 +81,9 @@ export function EventRow({ e, onPress, last }: { e: PlaceEvent; onPress: () => v
         <Text className="font-bold text-base" numberOfLines={1}>
           {e.title}
         </Text>
+        {/* The hours only: the date is on the tile above. */}
         <Text className="text-[13px] text-textMuted mt-0.5" numberOfLines={1}>
-          {whenLabel(e)}
+          {tileWhen(e)}
         </Text>
         <View className="flex-row items-center justify-between mt-2">
           <Text className="text-[13px] text-textMuted flex-1" numberOfLines={1}>

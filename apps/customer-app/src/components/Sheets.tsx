@@ -484,8 +484,10 @@ export function TicketSheet({ event, visible, onClose, onBought }: { event: Plac
   const subtotal = event.price * qty;
   const discount = !applied ? 0 : applied.type === "percent" ? Math.round(subtotal * applied.amount) / 100 : applied.type === "fixed" ? Math.min(subtotal, applied.amount * qty) : 0;
   const total = Math.max(0, subtotal - discount);
+  // The breakdown: the price of one, how many, any code, then the total under the rule.
   const lines: PayLine[] = [
-    { label: `${qty} × ${money(event.price)} ticket${qty > 1 ? "s" : ""}`, value: subtotal },
+    { label: "Price per ticket", value: event.price },
+    { label: "Tickets", value: qty, text: String(qty) },
     ...(discount ? [{ label: `Code ${applied!.code}`, value: discount, discount: true }] : []),
   ];
 
@@ -505,7 +507,6 @@ export function TicketSheet({ event, visible, onClose, onBought }: { event: Plac
       visible={visible}
       onClose={onClose}
       title="Get tickets"
-      subtitle={event.title}
       lines={lines}
       total={total}
       onPay={() => {

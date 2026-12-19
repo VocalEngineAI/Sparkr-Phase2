@@ -18,6 +18,8 @@ export function BottomSheet({
   title,
   subtitle,
   header,
+  aside,
+  closeButton = false,
   children,
   footer,
   contentClassName,
@@ -27,6 +29,10 @@ export function BottomSheet({
   title?: string;
   subtitle?: string;
   header?: React.ReactNode;
+  /** Something small at the right end of the title row, before the ✕ (a business's logo). */
+  aside?: React.ReactNode;
+  /** Sheets close from the backdrop (and Android Back), with no ✕ in the title row; true puts one back. */
+  closeButton?: boolean;
   children: React.ReactNode;
   footer?: React.ReactNode;
   contentClassName?: string;
@@ -68,14 +74,17 @@ export function BottomSheet({
         <View className="bg-surface rounded-t-[28px] max-h-[92%]" style={{ paddingBottom: insets.bottom + 12 }}>
           <View className="self-center w-9 h-1 rounded-full bg-border mt-2.5" />
           {header ?? (
-            <View className="flex-row items-center pl-5 pr-2.5 pt-3 pb-1">
+            <View className={closeButton ? "flex-row items-center pl-5 pr-2.5 pt-3 pb-1" : "flex-row items-center px-5 pt-3 pb-1"}>
               <View className="flex-1">
                 {title ? <Text className="text-xl font-bold">{title}</Text> : null}
                 {subtitle ? <Text className="text-sm text-textMuted mt-0.5">{subtitle}</Text> : null}
               </View>
-              <Button variant="ghost" size="icon" className="rounded-full" onPress={onClose} accessibilityLabel="Close">
-                <Icon name="close" size={22} color={colors.textMuted} />
-              </Button>
+              {aside ? <View className="ml-3">{aside}</View> : null}
+              {closeButton ? (
+                <Button variant="ghost" size="icon" className="rounded-full" onPress={onClose} accessibilityLabel="Close">
+                  <Icon name="close" size={22} color={colors.textMuted} />
+                </Button>
+              ) : null}
             </View>
           )}
           <ScrollView

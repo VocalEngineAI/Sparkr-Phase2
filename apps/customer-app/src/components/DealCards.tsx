@@ -43,12 +43,14 @@ export function DealCard({ deal, onPress, showPlace = true, last }: { deal: Plac
   );
 }
 
-/** Carousel card: photo and the business's small logo over the scrim, nothing else on it; the
- * deal's title and its headline (in brand colour) sit below the card. No LIVE badge: the rows
- * it sits in are already live. */
+/** Carousel card: photo with the business's small logo over the scrim and Save in the top-right
+ * corner, nothing else on it; the deal's title and its headline (in brand colour) sit below the
+ * card. No LIVE badge: the rows it sits in are already live. */
 export function DealPoster({ deal, onPress, width = 250, height = 140 }: { deal: PlaceDeal; onPress: () => void; width?: number; height?: number }) {
-  const { placeOf } = useCustomer();
+  const { placeOf, savedDeals, toggleSaveDeal } = useCustomer();
+  const toast = useToast();
   const place = placeOf(deal.placeId);
+  const saved = savedDeals.includes(deal.id);
   return (
     <View style={{ width }}>
       <View style={[shadows.card, { width, height, borderRadius: 20 }]}>
@@ -59,6 +61,20 @@ export function DealPoster({ deal, onPress, width = 250, height = 140 }: { deal:
             </View>
           </ScrimPhoto>
         </Button>
+        {/* Save, on the photo's top-right corner: a filled bookmark once it's saved. */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-surface active:bg-muted"
+          style={shadows.card}
+          onPress={() => {
+            const on = toggleSaveDeal(deal.id);
+            toast.success(on ? "Saved" : "Removed from saved");
+          }}
+          accessibilityLabel={saved ? "Remove from saved" : "Save deal"}
+        >
+          <Icon name={saved ? "bookmark" : "bookmark-outline"} size={18} color={colors.primaryDeep} />
+        </Button>
       </View>
       <Text className="text-[13px] font-semibold text-text mt-2" numberOfLines={1}>
         {deal.title}
@@ -66,12 +82,18 @@ export function DealPoster({ deal, onPress, width = 250, height = 140 }: { deal:
       <Text className="text-xs font-extrabold text-primaryDeep mt-0.5" numberOfLines={1}>
         {deal.highlight}
       </Text>
+      {/* What you get, in plain ink under the headline. */}
+      <Text className="text-xs font-normal text-text mt-0.5" style={{ lineHeight: 16 }} numberOfLines={2}>
+        {deal.offer}
+      </Text>
     </View>
   );
 }
 
-/** The deal's details, with save and a way to the business. Members-only deals say so. */
-export function DealSheet({ deal, onClose, onOpenPlace }: { deal: PlaceDeal | null; onClose: () => void; onOpenPlace?: (placeId: string) => void }) {
+/** The deal's details, with save and a way to the business. Members-only deals say so.
+ *  `termsOnly` (a poster's tap, where the photo, headline and description are already on the
+ *  poster) shows just the title and the terms & conditions. */
+export function DealSheet({ deal, onClose, onOpenPlace, termsOnly }: { deal: PlaceDeal | null; onClose: () => void; onOpenPlace?: (placeId: string) => void; termsOnly?: boolean }) {
   const { placeOf, savedDeals, toggleSaveDeal, membershipOf } = useCustomer();
   const toast = useToast();
   if (!deal) return null;
@@ -82,6 +104,23 @@ export function DealSheet({ deal, onClose, onOpenPlace }: { deal: PlaceDeal | nu
   // When it runs, minimum spend and limit are all conditions, so they're listed once, under
   // Terms & conditions, rather than in rows above it as well.
   const terms = dealTerms(deal, place.name);
+  if (termsOnly) {
+    return (
+      // Just the heading, the deal and business under it, and the terms.
+      <BottomSheet visible onClose={onClose} title="Terms & conditions" subtitle={`${deal.title} · ${place.name}`}>
+        {terms.length ? (
+          terms.map((t) => (
+            <View key={t} className="flex-row items-start gap-2 py-1">
+              <Text className="text-sm text-textMuted">•</Text>
+              <Text className="text-sm flex-1 leading-5">{t}</Text>
+            </View>
+          ))
+        ) : (
+          <Text className="text-sm text-textMuted">No conditions. Just show up.</Text>
+        )}
+      </BottomSheet>
+    );
+  }
   // Save sits up under the deal's photo, beside its badge, for every deal; the footer only
   // holds the way to the business when there is one.
   const saveButton = (

@@ -20,11 +20,12 @@ import type { useAppNavigation } from "../navigation/types";
 const LOGO = 104;
 const SHEET_RISE = 28;
 
-/** The dark scroll background is what an iOS pull-down shows above the photo. */
-export const COVER_SCREEN_STYLE = { backgroundColor: colors.deepBlue };
+/** What an iOS pull-down shows above the photo: the same near-white page as every other screen. */
+export const COVER_SCREEN_STYLE = { backgroundColor: colors.paper };
 
-/** The header stays transparent over the cover; once the cover has scrolled up under it, it
- *  turns solid brand blue and takes `title`. Pass `onScroll` (with scrollEventThrottle 16) to the Screen. */
+/** The header stays transparent over the cover (white back arrow on the photo); once the cover
+ *  has scrolled up under it, it becomes the app's ordinary white header with the dark title and
+ *  arrow, like every other stack screen. Pass `onScroll` (with scrollEventThrottle 16) to the Screen. */
 export function useCoverHeader(nav: ReturnType<typeof useAppNavigation>, title: string) {
   const insets = useSafeAreaInsets();
   const coverHeight = insets.top + 230;
@@ -37,7 +38,8 @@ export function useCoverHeader(nav: ReturnType<typeof useAppNavigation>, title: 
     () =>
       nav.setOptions({
         title: solid ? title : "",
-        headerStyle: { backgroundColor: solid ? colors.primaryDeep : "transparent" },
+        headerStyle: { backgroundColor: solid ? colors.paper : "transparent" },
+        headerTintColor: solid ? colors.text : colors.onPrimary,
       }),
     [nav, title, solid],
   );

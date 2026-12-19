@@ -200,7 +200,8 @@ export default function DiscoverScreen() {
         </View>
       </Screen>
 
-      <DealSheet deal={deal} onClose={() => setDeal(null)} onOpenPlace={openPlace} />
+      {/* A poster already shows the photo, headline and description, so its tap opens just the terms. */}
+      <DealSheet deal={deal} onClose={() => setDeal(null)} termsOnly />
     </>
   );
 }

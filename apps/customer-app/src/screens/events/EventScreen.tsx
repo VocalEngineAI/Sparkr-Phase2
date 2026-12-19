@@ -63,12 +63,8 @@ export default function EventScreen() {
               subtitle={`${clock(e.startTime)}${e.endTime ? ` – ${clock(e.endTime)}` : ""}`}
             />
             <ListRow tile={<Icon name="location-outline" size={22} color={colors.text} />} title={e.venue} subtitle={e.address} />
-            <ListRow
-              tile={<Icon name="ticket-outline" size={22} color={colors.text} />}
-              title={`${money(e.price)} per ticket`}
-              subtitle={over ? "This event has ended" : soldOut ? "Sold out" : `${e.ticketsLeft} of ${e.ticketsTotal} left`}
-              last
-            />
+            {/* The price alone; the count left is not shown. Ended / sold out still say so. */}
+            <ListRow tile={<Icon name="ticket-outline" size={22} color={colors.text} />} title={`${money(e.price)} per ticket`} subtitle={over ? "This event has ended" : soldOut ? "Sold out" : undefined} last />
           </ListCard>
 
           <Text className="text-[17px] font-bold mt-6">About this event</Text>

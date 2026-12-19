@@ -2,17 +2,19 @@ import { Platform, Share } from "react-native";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { Directory, File } from "expo-file-system";
+import QR from "qrcode";
 import type { OwnedTicket, PlaceEvent } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import { money } from "@sparkr/ui/components/kit";
 import { whenLabel } from "../components/EventCards";
 
 // A ticket purchase's receipt as a PDF, rendered on the device from HTML (expo-print), then
-// saved: into a picked folder on Android, through the share sheet on iOS (see below).
+// saved: into a picked folder on Android, through the share sheet on iOS (see below). Every
+// ticket's door QR is on it (drawn as SVG, so it prints sharp), each with its code under it.
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-function html(t: OwnedTicket, e?: PlaceEvent, host?: string) {
+async function html(t: OwnedTicket, e?: PlaceEvent, host?: string) {
   const subtotal = t.paid + (t.discount ?? 0);
   const rows: [string, string][] = [
     [`${t.qty} × ${money(subtotal / t.qty, true)}`, money(subtotal, true)],
@@ -21,10 +23,19 @@ function html(t: OwnedTicket, e?: PlaceEvent, host?: string) {
   const meta: [string, string][] = [
     ["Bought", t.bought],
     ["Order", t.id.toUpperCase()],
-    ["Tickets", t.codes.join(", ")],
     ["Sent to", t.email],
   ];
   const table = (r: [string, string][]) => r.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="v">${esc(v)}</td></tr>`).join("");
+  // One QR per ticket, as inline SVG.
+  const many = t.codes.length > 1;
+  const tickets = (
+    await Promise.all(
+      t.codes.map(async (code, i) => {
+        const svg = await QR.toString(code, { type: "svg", margin: 0, color: { dark: colors.ink, light: "#FFFFFF" } });
+        return `<div class="ticket">${many ? `<div class="n">TICKET ${i + 1} OF ${t.codes.length}</div>` : ""}<div class="qr">${svg}</div><div class="code">${esc(code)}</div><div class="hint">Show this at the door</div></div>`;
+      })
+    )
+  ).join("");
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     body { font-family: -apple-system, Helvetica, Arial, sans-serif; color: ${colors.ink}; padding: 40px; }
     .slip { max-width: 420px; margin: 0 auto; border: 1px solid ${colors.line}; border-radius: 16px; padding: 28px 28px 24px; }
@@ -36,6 +47,12 @@ function html(t: OwnedTicket, e?: PlaceEvent, host?: string) {
     td { padding: 6px 0; font-size: 13px; color: ${colors.slate}; vertical-align: top; }
     td.v { text-align: right; color: ${colors.ink}; font-weight: 600; padding-left: 12px; }
     .total td { font-size: 15px; color: ${colors.ink}; font-weight: 800; padding-top: 10px; }
+    .ticket { text-align: center; padding: 14px 0 6px; page-break-inside: avoid; }
+    .ticket + .ticket { border-top: 1px dashed ${colors.line}; }
+    .n { font-size: 11px; letter-spacing: .15em; color: ${colors.slate}; font-weight: 700; margin-bottom: 10px; }
+    .qr svg { width: 160px; height: 160px; }
+    .code { font-size: 15px; letter-spacing: .15em; font-weight: 800; margin-top: 10px; }
+    .hint { font-size: 12px; color: ${colors.slate}; margin-top: 2px; }
   </style></head><body><div class="slip">
     <div class="brand">SPARKR · RECEIPT</div>
     <h1>${esc(e?.title ?? "Event tickets")}</h1>
@@ -43,6 +60,7 @@ function html(t: OwnedTicket, e?: PlaceEvent, host?: string) {
     ${host ? `<p class="sub">Hosted by ${esc(host)}</p>` : ""}
     <hr><table>${table(rows)}<tr class="total"><td>Paid</td><td class="v">${esc(money(t.paid, true))}</td></tr></table>
     <hr><table>${table(meta)}</table>
+    <hr>${tickets}
   </div></body></html>`;
 }
 
@@ -59,7 +77,7 @@ const DOWNLOADS = "content://com.android.externalstorage.documents/document/prim
  * Files" is how a file is saved there. Web: the print dialog ("Save as PDF").
  */
 export async function downloadReceiptPdf(t: OwnedTicket, e?: PlaceEvent, host?: string): Promise<ReceiptSave> {
-  const doc = html(t, e, host);
+  const doc = await html(t, e, host);
   if (Platform.OS === "web") {
     await Print.printAsync({ html: doc });
     return { kind: "shared" };

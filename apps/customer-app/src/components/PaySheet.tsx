@@ -11,7 +11,8 @@ import { cn } from "@sparkr/ui/lib/utils";
 // backend this is Stripe's payment sheet, paying the business directly (Sparkr never holds the
 // money; see Terms). A total of $0 turns the button into `freeLabel`.
 
-export type PayLine = { label: string; value: number; discount?: boolean };
+/** One money line; `text` shows that instead of the value as money (a count, e.g. "2 tickets"). */
+export type PayLine = { label: string; value: number; discount?: boolean; text?: string };
 type Method = "wallet_pay" | "card";
 
 const WALLET: { key: Method; label: string; icon: IconName } =
@@ -24,7 +25,7 @@ export function MoneyLines({ lines, total, totalLabel = "Total" }: { lines: PayL
       {lines.map((l) => (
         <View key={l.label} className="flex-row justify-between py-2">
           <Text className="text-sm text-textMuted flex-1 mr-3">{l.label}</Text>
-          <Text className={cn("text-sm font-semibold", l.discount && "text-green")}>{l.discount ? `−${money(l.value, true)}` : money(l.value, true)}</Text>
+          <Text className={cn("text-sm font-semibold", l.discount && "text-green")}>{l.text ?? (l.discount ? `−${money(l.value, true)}` : money(l.value, true))}</Text>
         </View>
       ))}
       <View className="flex-row justify-between pt-3 mt-1 border-t border-border">

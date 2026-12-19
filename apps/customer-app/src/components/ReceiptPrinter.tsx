@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Modal, ScrollView, useWindowDimensions, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { Easing, FadeIn, ReduceMotion, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from "react-native-reanimated";
 import type { OwnedTicket, PlaceEvent } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
@@ -60,6 +61,7 @@ export function DownloadReceiptButton({ ticket, event, host, className }: { tick
 export function ReceiptPrinter({ visible, onDone, ticket, event, host }: { visible: boolean; onDone: () => void; ticket: OwnedTicket; event?: PlaceEvent; host?: string }) {
   const { saving, status, download } = useReceiptDownload(ticket, event, host);
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
   const W = Math.min(320, width - 48);
   const paperW = W - 48;
@@ -88,6 +90,12 @@ export function ReceiptPrinter({ visible, onDone, ticket, event, host }: { visib
   return (
     <Modal visible={visible} animationType="fade" statusBarTranslucent onRequestClose={onDone}>
       <View className="flex-1 items-center justify-center bg-paper px-6">
+        {/* Back, top-left, as on any stack screen: closes the printer onto the ticket. */}
+        <View style={{ position: "absolute", top: insets.top + 4, left: 8 }}>
+          <Button variant="ghost" size="icon" className="w-11 h-11 rounded-full active:bg-muted" onPress={onDone} accessibilityLabel="Back">
+            <Icon name="chevron-back" size={26} color={colors.text} />
+          </Button>
+        </View>
         <Text className="text-[22px] font-extrabold text-center">{done ? "You're all set" : "Printing your receipt…"}</Text>
         <Text className="text-sm text-textMuted text-center mt-1 mb-6">{done ? `A copy went to ${ticket.email}` : "Payment successful"}</Text>
 
@@ -128,10 +136,10 @@ export function ReceiptPrinter({ visible, onDone, ticket, event, host }: { visib
   );
 }
 
-/** The printed slip: tick, event, the money lines, date and order number, the ticket's QR (the
- *  one staff scan at the door; swipe between them when there are several) and a torn bottom
- *  edge. `fill` stretches it to a fixed height (inside the printer, first QR only); otherwise it
- *  takes its natural height (the ticket page). */
+/** The printed slip: tick, event, the money lines, date and order number, the tickets' QRs (the
+ *  ones staff scan at the door; one page per ticket, swipe between them, dots underneath when
+ *  there are several) and a torn bottom edge. `fill` stretches it to a fixed height (inside the
+ *  printer); otherwise it takes its natural height (the ticket page). */
 export function ReceiptSlip({
   ticket,
   event,
@@ -149,8 +157,8 @@ export function ReceiptSlip({
 }) {
   const [page, setPage] = useState(0);
   const innerW = width - 40;
-  const codes = fill ? ticket.codes.slice(0, 1) : ticket.codes;
-  const many = ticket.codes.length > 1;
+  const codes = ticket.codes;
+  const many = codes.length > 1;
   const subtotal = ticket.paid + (ticket.discount ?? 0);
   const rows: [string, string, boolean?][] = [
     [`${ticket.qty} × ${money(subtotal / ticket.qty, true)}`, money(subtotal, true)],
@@ -210,8 +218,8 @@ export function ReceiptSlip({
             </View>
           ))}
         </ScrollView>
-        {codes.length > 1 ? (
-          <View className="mt-3">
+        {many ? (
+          <View className="items-center mt-3">
             <Dots count={codes.length} index={page} />
           </View>
         ) : null}
