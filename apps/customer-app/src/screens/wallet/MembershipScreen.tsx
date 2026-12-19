@@ -53,9 +53,11 @@ export default function MembershipScreen() {
     );
 
   return (
-    // No blue band behind the card: it sits straight on the cream page.
-    <Screen band={false}>
-      <MemberCard membership={m} />
+    // The same flat page as every other detail screen; the card sits straight on it.
+    <Screen flat>
+      <View className="mt-2">
+        <MemberCard membership={m} />
+      </View>
       <Text className="text-xs text-textMuted text-center -mt-3">Show the QR at the counter to earn or spend coins</Text>
       {place.topUpEnabled ? (
         <Button variant="secondary" onPress={() => setSheet("topup")}>
@@ -65,7 +67,7 @@ export default function MembershipScreen() {
       ) : null}
 
       {m.expiring ? (
-        <View className="flex-row items-center gap-2.5 rounded-card bg-peachTint px-4 py-3">
+        <View className="flex-row items-center gap-2.5 rounded-card bg-goldTint px-4 py-3">
           <Icon name="time-outline" size={18} color={colors.text} />
           <Text className="text-[13px] flex-1">
             {m.expiring.coins} coins expire {m.expiring.on}

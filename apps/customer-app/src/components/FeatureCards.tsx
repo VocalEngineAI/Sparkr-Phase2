@@ -65,8 +65,8 @@ const FEATURES: Feature[] = [
   },
   {
     key: "saved",
-    title: "Save deals and posts",
-    detail: "Tap the bookmark; find them again in Saved.",
+    title: "Save deals for later",
+    detail: "Tap the bookmark; find them again under Activity.",
     image: require("../../assets/categories/saved.png"),
     tone: "warning",
     go: (nav) => nav.navigate("Saved"),

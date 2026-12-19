@@ -1,22 +1,24 @@
 import React from "react";
 import { View } from "react-native";
 import type { CustomerNotification } from "@sparkr/shared";
-import { EmptyState, IconTile, LinkButton, OptionCard, Screen, Section, Text, type IconName, type Tone } from "@sparkr/ui/components/kit";
+import { colors } from "@sparkr/ui";
+import { EmptyState, Icon, LinkButton, OptionCard, Screen, Section, Text, type IconName } from "@sparkr/ui/components/kit";
 import { cn } from "@sparkr/ui/lib/utils";
 import { useCustomer } from "../../context/CustomerContext";
 import { useAppNavigation } from "../../navigation/types";
 
 // What's happened: deals starting at followed businesses, coins earned, tickets, bookings, gift
-// cards and member offers. Tapping one opens what it's about.
+// cards and member offers. Tapping one opens what it's about. Each row leads with a plain
+// outline icon (no coloured tile), the same as every other row in the app.
 
-const KIND: Record<CustomerNotification["kind"], { icon: IconName; tone: Tone }> = {
-  deal: { icon: "flash", tone: "primary" },
-  coins: { icon: "logo-bitcoin", tone: "accent" },
-  ticket: { icon: "ticket", tone: "warning" },
-  booking: { icon: "calendar", tone: "success" },
-  event: { icon: "sparkles", tone: "warning" },
-  gift: { icon: "gift", tone: "accent" },
-  offer: { icon: "pricetag", tone: "primary" },
+const KIND: Record<CustomerNotification["kind"], IconName> = {
+  deal: "flash-outline",
+  coins: "cash-outline",
+  ticket: "ticket-outline",
+  booking: "calendar-outline",
+  event: "sparkles-outline",
+  gift: "gift-outline",
+  offer: "pricetag-outline",
 };
 
 export default function NotificationsScreen() {
@@ -44,8 +46,10 @@ export default function NotificationsScreen() {
         <Section title="Recent" action={unread ? <LinkButton label="Mark all read" onPress={markAllRead} /> : undefined}>
           {notifications.map((n, i) => (
             <OptionCard key={n.id} className={cn(i < notifications.length - 1 && "mb-3")} onPress={() => open(n)} accessibilityLabel={n.title}>
-              <IconTile icon={KIND[n.kind].icon} tone={KIND[n.kind].tone} size={42} />
-              <View className="flex-1 ml-3">
+              <View className="mr-3">
+                <Icon name={KIND[n.kind]} size={22} color={colors.text} />
+              </View>
+              <View className="flex-1">
                 <Text className={cn("text-[15px]", n.read ? "font-semibold" : "font-bold")} numberOfLines={1}>
                   {n.title}
                 </Text>

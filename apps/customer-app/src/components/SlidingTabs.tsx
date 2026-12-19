@@ -2,12 +2,12 @@ import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { colors } from "@sparkr/ui";
-import { Button, Text } from "@sparkr/ui/components/kit";
+import { Button, GUTTER, Text } from "@sparkr/ui/components/kit";
 
-// The underlined tab switch used across the customer app's two-tab toggles (Discover's
-// Discover/Following, My Tickets' Upcoming/Past, …): split into even columns, each label
-// centered in its own column, with one underline that slides between them instead of two
-// static ones or a pill-style Segmented control.
+// The underlined tab switch used across the customer app's page-level toggles (Discover's
+// Discover/Following, My Tickets' and Bookings' Upcoming/Past, Top Visited's categories, …):
+// split into even columns, each label centered in its own column, with one underline that
+// slides between them instead of two static ones or a pill-style Segmented control.
 
 const EASE = Easing.out(Easing.cubic);
 const UNDERLINE_INSET = 16;
@@ -17,12 +17,16 @@ export function SlidingTabs<K extends string>({
   value,
   onChange,
   onDark,
+  bleed,
 }: {
   options: readonly (readonly [K, string])[];
   value: K;
   onChange: (v: K) => void;
   /** Over a dark surface (a reel): white labels and underline. */
   onDark?: boolean;
+  /** Inside a `Screen`'s pinned band (which sits in the page gutter): run the hairline edge to
+   *  edge, as Discover's does, instead of stopping at the gutter. */
+  bleed?: boolean;
 }) {
   const [colWidth, setColWidth] = useState(0);
   const x = useSharedValue(UNDERLINE_INSET);
@@ -39,7 +43,11 @@ export function SlidingTabs<K extends string>({
   const underlineStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
 
   return (
-    <View className={onDark ? "border-b border-white/30" : "border-b border-border"} onLayout={(e) => setColWidth(e.nativeEvent.layout.width / options.length)}>
+    <View
+      className={onDark ? "border-b border-white/30" : "border-b border-border"}
+      style={bleed ? { marginHorizontal: -GUTTER } : undefined}
+      onLayout={(e) => setColWidth(e.nativeEvent.layout.width / options.length)}
+    >
       <View className="flex-row">
         {options.map(([key, label]) => {
           const on = key === value;

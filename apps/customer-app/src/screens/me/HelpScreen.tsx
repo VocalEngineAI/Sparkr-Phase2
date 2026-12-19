@@ -18,11 +18,11 @@ const SUPPORT_EMAIL = "support@sparkr.app";
 const FAQS = [
   { q: "How do I join a business?", a: "Open its page and tap Join free. Your Sparkr account fills in the details, so it's one tap." },
   { q: "How do coins work?", a: "Show your member card's QR when you pay. The business adds coins for the bill, and each coin is worth $1 off at that business only." },
-  { q: "Do coins expire?", a: "Some businesses set an expiry. Your Wallet and the card's page show any coins about to expire." },
+  { q: "Do coins expire?", a: "Some businesses set an expiry. The card's page under Me shows any coins about to expire." },
   { q: "What's a top-up?", a: "Some businesses let you buy coins ahead of time, sometimes with bonus coins. It's paid to the business, and the coins spend there." },
-  { q: "Where are my tickets?", a: "Events → My tickets, or Me → My Tickets. Each ticket has its own QR for the door, and a copy is emailed to you." },
-  { q: "How do I use a voucher or gift card?", a: "Open it from your Wallet and show the QR at the counter. It works only at the business it's from." },
-  { q: "How do I cancel a reservation?", a: "Me → Bookings, open it and tap Cancel booking. Deposits and refunds are handled by the business." },
+  { q: "Where are my tickets?", a: "Activity → My Tickets. Each ticket has its own QR for the door, and a copy is emailed to you." },
+  { q: "How do I use a voucher or gift card?", a: "Open it from Activity and show the QR at the counter. It works only at the business it's from." },
+  { q: "How do I cancel a reservation?", a: "Activity → Bookings, open it and tap Cancel booking. Deposits and refunds are handled by the business." },
 ];
 
 type Kind = "app" | "business" | "payment" | "other";
@@ -92,9 +92,10 @@ export default function HelpScreen() {
           </View>
         </Section>
 
+        {/* Plain outline icons, no tiles, as on Me's rows. */}
         <Section title="Contact Sparkr">
-          <ListRow icon="mail-outline" title="Email support" onPress={() => void email()} />
-          <ListRow icon="bug-outline" title="Report a problem" onPress={() => setReporting(true)} last />
+          <ListRow tile={<Icon name="mail-outline" size={22} color={colors.text} />} title="Email support" onPress={() => void email()} />
+          <ListRow tile={<Icon name="bug-outline" size={22} color={colors.text} />} title="Report a problem" onPress={() => setReporting(true)} last />
         </Section>
       </Screen>
 

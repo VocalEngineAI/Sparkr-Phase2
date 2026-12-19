@@ -8,8 +8,8 @@ import { useCustomer } from "../../context/CustomerContext";
 import type { DetailParamList } from "../../navigation/types";
 import { useAppNavigation } from "../../navigation/types";
 
-// Me (Feature 17): the one Sparkr account used for every membership, then settings, help and
-// terms. Bookings, tickets, saved deals and memories live in Wallet.
+// Me (Feature 17): the one Sparkr account used for every membership, its member cards, then
+// settings, help and terms. Bookings, tickets, saved deals and memories live under Activity.
 
 type Route = Extract<keyof DetailParamList, "Account" | "Settings" | "Help" | "Terms">;
 
@@ -50,8 +50,8 @@ export default function MeScreen() {
   );
 
   return (
-    // The same page as Discover, Events and Wallet: the short brand band with the title, the
-    // round picture shortcuts straight under it, then titled sections of rows.
+    // The same flat page as Discover, Events and Activity: the pinned top (the profile row here,
+    // in place of a title), then titled sections.
     <Screen flat hub sticky overlap={false} bandContent={header}>
       {/* The member cards first: the thing a customer opens Me for at the counter. */}
       {c.memberships.length ? (

@@ -10,7 +10,7 @@ import { useAppNavigation } from "../../navigation/types";
 
 // Gift cards on sale (Feature 6), from Discover's category row: every business that sells
 // them, nearest first, with the amounts it offers. A tap opens the gift card sheet to buy one
-// for a friend. The customer's own gift cards are in Wallet.
+// for a friend. The customer's own gift cards are under Activity.
 
 export default function GiftCardsScreen() {
   const nav = useAppNavigation();
@@ -27,8 +27,8 @@ export default function GiftCardsScreen() {
               <OptionCard key={p.id} className={i < selling.length - 1 ? "mb-3" : undefined} pad="p-3" onPress={() => setPlaceId(p.id)} accessibilityLabel={`Gift card for ${p.name}`}>
                 <View>
                   <Photo uri={p.cover} icon={CATEGORY[p.category].icon} style={{ width: 64, height: 64, borderRadius: 16 }} />
-                  <View className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-peachTint border-2 border-surface items-center justify-center">
-                    <Icon name="gift" size={14} color={colors.peach} />
+                  <View className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-goldTint border-2 border-surface items-center justify-center">
+                    <Icon name="gift" size={14} color={colors.gold} />
                   </View>
                 </View>
                 <View className="flex-1 ml-3">

@@ -2,16 +2,23 @@ import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import type { Booking } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
-import { Badge, Button, EmptyState, Icon, OptionCard, Screen, Section, Segmented, Text } from "@sparkr/ui/components/kit";
+import { Badge, Button, EmptyState, Icon, OptionCard, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { cn } from "@sparkr/ui/lib/utils";
 import { PlaceMark } from "../../components/PlaceCards";
+import { SlidingTabs } from "../../components/SlidingTabs";
 import { useCustomer } from "../../context/CustomerContext";
 import { clock, relDay } from "../../lib/format";
 import { useAppNavigation } from "../../navigation/types";
 
-// Bookings (Feature 16): waitlist spots live now, upcoming tables and appointments, and the
-// past (done or cancelled). Each booking opens its page.
+// Bookings (Feature 16; Activity → More): waitlist spots live now, upcoming tables and
+// appointments, and the past (done or cancelled), behind the same pinned Upcoming / Past tabs
+// as My Tickets. Each booking opens its page.
+
+const TABS = [
+  ["upcoming", "Upcoming"],
+  ["past", "Past"],
+] as const;
 
 export function BookingRow({ b, onPress, last }: { b: Booking; onPress: () => void; last?: boolean }) {
   const { placeOf } = useCustomer();
@@ -43,19 +50,7 @@ export default function BookingsScreen() {
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time) * (tab === "past" ? -1 : 1));
 
   return (
-    <Screen
-      flat
-      bandContent={
-        <Segmented
-          options={[
-            ["upcoming", "Upcoming"],
-            ["past", "Past"],
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
-      }
-    >
+    <Screen flat sticky bandContent={<SlidingTabs bleed options={TABS} value={tab} onChange={setTab} />}>
       {tab === "upcoming" && waitlist.length ? (
         <Section title="Waitlist">
           {waitlist.map((w) => {

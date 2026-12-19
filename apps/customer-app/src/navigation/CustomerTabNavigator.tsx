@@ -44,9 +44,10 @@ import TermsScreen from "../screens/me/TermsScreen";
 import SavedPostsScreen from "../screens/reels/SavedPostsScreen";
 import PostScreen from "../screens/reels/PostScreen";
 
-// Customer tabs: Discover · Reels · Events · Wallet · Me, in the business app's shell (floating
-// white tab bar, plain white native headers, hub screens with their own flat cream top — a
-// neat, uncluttered look (Rakuten-style) rather than the business app's brand-gradient bands.
+// Customer tabs: Discover · Reels · Events · Activity (the `Wallet` route) · Me, in the
+// business app's shell (floating white tab bar, plain white native headers, hub screens with
+// their own flat cream top — a neat, uncluttered look (Rakuten-style) rather than the business
+// app's brand-gradient bands.
 
 export const stackOptions: NativeStackNavigationOptions = {
   headerShadowVisible: false,
@@ -83,7 +84,7 @@ const DETAIL: { [K in keyof DetailParamList]: { component: React.ComponentType<a
   Map: { component: MapScreen, title: "Map", bare: true },
   Leaderboard: { component: LeaderboardScreen, title: "Top Visited" },
   Notifications: { component: NotificationsScreen, title: "Notifications" },
-  Saved: { component: SavedScreen, title: "Saved & Following" },
+  Saved: { component: SavedScreen, title: "Saved deals" },
   MyMemories: { component: MyMemoriesScreen, title: "My Memories" },
   Account: { component: AccountScreen, title: "Account" },
   Settings: { component: SettingsScreen, title: "Settings" },
@@ -265,7 +266,7 @@ export default function CustomerTabNavigator() {
             tabBar={(props) => <CustomTabBar {...props} />}
             screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.paper }, ...tabTransition }}
           >
-            {/* Bar order: Reels · Events · Discover (the centre button) · Wallet · Me. */}
+            {/* Bar order: Reels · Events · Discover (the centre button) · Activity · Me. */}
             <Tab.Screen name="Reels" component={ReelsStack} />
             <Tab.Screen name="Events" component={EventsStack} />
             <Tab.Screen name="Discover" component={DiscoverStack} />

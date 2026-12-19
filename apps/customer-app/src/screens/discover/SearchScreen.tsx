@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import type { BusinessCategory, PlaceDeal } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
-import { Button, Card, EmptyState, Icon, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { Button, EmptyState, Icon, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import { Input } from "@sparkr/ui/components/ui/input";
 import { PickerSheet } from "@sparkr/ui/components/Picker";
 import { DealCard, DealSheet } from "../../components/DealCards";
@@ -14,7 +14,8 @@ import { CATEGORY, distanceMi } from "../../lib/places";
 import { useAppNavigation, useParams } from "../../navigation/types";
 
 // Search every Sparkr business, deal and event, including businesses the customer hasn't
-// joined (Feature 18). With no query it lists the category's businesses, nearest first.
+// joined (Feature 18). With no query it lists the category's businesses, nearest first. The
+// field is the same pinned search pill as Events and Saved, with the category filter beside it.
 
 type Filter = "all" | BusinessCategory;
 
@@ -39,40 +40,39 @@ export default function SearchScreen() {
   const foundEvents = q ? events.filter((e) => daysUntil(e.date) >= 0 && inFilter(placeOf(e.placeId).category) && has(q, e.title, e.description, e.venue)) : [];
   const nothing = !foundPlaces.length && !foundDeals.length && !foundEvents.length;
 
+  // The pinned search pill (as on Events), with the category filter beside it: the filter icon
+  // carries a coral dot while a category is picked, as Events' and Near you's filter buttons do.
+  const top = (
+    <View className="flex-row items-center gap-2">
+      <View className="flex-1 flex-row items-center bg-muted rounded-full pl-4 pr-1" style={{ height: 44 }}>
+        <Icon name="search" size={18} color={colors.text} />
+        <Input
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search places, dishes, deals"
+          placeholderTextColor={colors.text}
+          className="flex-1 h-10 px-2.5 py-0 bg-transparent border-transparent text-base"
+          autoCorrect={false}
+          autoFocus={!!params?.focus}
+          returnKeyType="search"
+          accessibilityLabel="Search places, dishes, deals"
+        />
+        {query ? (
+          <Button variant="ghost" size="icon" className="w-9 h-9 rounded-full" onPress={() => setQuery("")} accessibilityLabel="Clear search">
+            <Icon name="close-circle" size={18} color={colors.textMuted} />
+          </Button>
+        ) : null}
+      </View>
+      <Button variant="ghost" size="icon" className="w-11 h-11 rounded-full active:bg-muted" onPress={() => setFiltersOpen(true)} accessibilityLabel={`Filters${nFilters ? `, ${nFilters} on` : ""}`}>
+        <Icon name="options-outline" size={22} color={colors.primaryDeep} />
+        {nFilters ? <View className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-coral" /> : null}
+      </Button>
+    </View>
+  );
+
   return (
     <>
-      <Screen
-        flat
-        overlap={false}
-        hero={
-          <Card className="flex-row items-center gap-3 p-3">
-            <View className="flex-1">
-              <Input
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Search places, dishes, deals"
-                className="pl-11 bg-muted border-transparent rounded-full"
-                autoCorrect={false}
-                autoFocus={!!params?.focus}
-                returnKeyType="search"
-              />
-              <View className="absolute left-4 top-0 bottom-0 justify-center" pointerEvents="none">
-                <Icon name="search" size={18} color={colors.textMuted} />
-              </View>
-            </View>
-            <View>
-              <Button variant={nFilters ? "default" : "secondary"} size="icon" className="rounded-full w-12 h-12" onPress={() => setFiltersOpen(true)} accessibilityLabel={`Filters${nFilters ? `, ${nFilters} on` : ""}`}>
-                <Icon name="options-outline" size={20} color={nFilters ? colors.onPrimary : colors.primaryDeep} />
-              </Button>
-              {nFilters ? (
-                <View pointerEvents="none" className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-coral items-center justify-center border-2 border-surface">
-                  <Text className="text-[10px] font-bold text-white">{nFilters}</Text>
-                </View>
-              ) : null}
-            </View>
-          </Card>
-        }
-      >
+      <Screen flat sticky bandContent={top}>
         {nothing ? (
           <EmptyState icon="search-outline" title="No matches" detail={`Nothing on Sparkr matches "${query.trim()}" yet.`} />
         ) : null}

@@ -13,8 +13,8 @@ import { distanceMi, EVENT_KIND } from "../../lib/places";
 import { useAppNavigation } from "../../navigation/types";
 
 // Events & Tickets (docs/07): its own section, apart from deals. Browse what's coming up at
-// Sparkr businesses (by type, date and area; nearest first within a day); My Tickets opens
-// from the button beside the heading.
+// Sparkr businesses (by type, date and area; nearest first within a day). The customer's own
+// tickets are under Activity → My Tickets.
 
 type When = "any" | "week" | "weekend" | "month";
 type Area = "all" | "New York" | "Brooklyn" | "Queens";
@@ -56,27 +56,25 @@ export default function EventsScreen() {
   const nFilters = (when !== "any" ? 1 : 0) + (area !== "all" ? 1 : 0);
   const kinds = (Object.keys(EVENT_KIND) as EventKind[]).filter((k) => upcoming.some((e) => e.kind === k));
 
-  // The pinned top row in place of an "Events" title: Discover's search pill, and My tickets beside it.
+  // The pinned top in place of an "Events" title: the same search pill as Search and Saved.
   const top = (
-    <View className="flex-row items-center gap-2">
-      <View className="flex-1 flex-row items-center bg-muted rounded-full pl-4 pr-1" style={{ height: 44 }}>
-        <Icon name="search" size={18} color={colors.text} />
-        <Input
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search events"
-          placeholderTextColor={colors.text}
-          className="flex-1 h-10 px-2.5 py-0 bg-transparent border-transparent text-base"
-          autoCorrect={false}
-          returnKeyType="search"
-          accessibilityLabel="Search events"
-        />
-        {query ? (
-          <Button variant="ghost" size="icon" className="w-9 h-9 rounded-full" onPress={() => setQuery("")} accessibilityLabel="Clear search">
-            <Icon name="close-circle" size={18} color={colors.textMuted} />
-          </Button>
-        ) : null}
-      </View>
+    <View className="flex-row items-center bg-muted rounded-full pl-4 pr-1" style={{ height: 44 }}>
+      <Icon name="search" size={18} color={colors.text} />
+      <Input
+        value={query}
+        onChangeText={setQuery}
+        placeholder="Search events"
+        placeholderTextColor={colors.text}
+        className="flex-1 h-10 px-2.5 py-0 bg-transparent border-transparent text-base"
+        autoCorrect={false}
+        returnKeyType="search"
+        accessibilityLabel="Search events"
+      />
+      {query ? (
+        <Button variant="ghost" size="icon" className="w-9 h-9 rounded-full" onPress={() => setQuery("")} accessibilityLabel="Clear search">
+          <Icon name="close-circle" size={18} color={colors.textMuted} />
+        </Button>
+      ) : null}
     </View>
   );
 

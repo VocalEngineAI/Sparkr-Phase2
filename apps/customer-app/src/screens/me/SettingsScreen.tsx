@@ -84,7 +84,7 @@ export default function SettingsScreen() {
           destructive
           chevron={false}
           onPress={() =>
-            Alert.alert("Delete your Sparkr account?", "Your memberships, coins and wallet balances go with it. This can't be undone.", [
+            Alert.alert("Delete your Sparkr account?", "Your memberships, coins and balances go with it. This can't be undone.", [
               { text: "Cancel", style: "cancel" },
               { text: "Delete", style: "destructive", onPress: signOut },
             ])

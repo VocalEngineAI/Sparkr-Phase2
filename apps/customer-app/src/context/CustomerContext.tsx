@@ -43,8 +43,8 @@ import { AREAS, setArea, setUnits, type Area, type Units } from "../lib/places";
 import { longDate, longDateFromNow, makeCode, todayIso, todayShort } from "../lib/format";
 
 // Everything the customer sees and owns, in one store round the signed-in app (every tab reads
-// it: a membership joined on a business profile shows up in Wallet, a ticket bought from
-// Discover in Events). Starts from the mock data in @sparkr/shared; nothing is saved yet.
+// it: a membership joined on a business profile shows up as a card on Me, a ticket bought from
+// Discover under Activity). Starts from the mock data in @sparkr/shared; nothing is saved yet.
 // Payments are mocked: by the time an action here runs, the checkout sheet has "charged".
 
 /** The app's own preferences (Settings). The phone's own settings — permissions, device
@@ -251,7 +251,7 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
         };
         setMemberships((l) => [m, ...l]);
         setFollowing((l) => (l.includes(placeId) ? l : [...l, placeId]));
-        notify({ kind: "offer", title: `Welcome to ${place.name}`, detail: "Your member card is in Wallet", placeId });
+        notify({ kind: "offer", title: `Welcome to ${place.name}`, detail: "Your member card is under Me", placeId });
         return m;
       },
       topUp: (placeId, pay, bonus) =>

@@ -1,8 +1,10 @@
 import React, { useState } from "react";
+import { View } from "react-native";
 import type { PlaceDeal, PlaceOffer, PlaceVoucher } from "@sparkr/shared";
-import { Chips, EmptyState, Screen, Section } from "@sparkr/ui/components/kit";
+import { EmptyState, GUTTER, Screen, Section } from "@sparkr/ui/components/kit";
 import { DealCard, DealSheet, OfferSheet, VoucherCard } from "../../components/DealCards";
 import { PromoGrid } from "../../components/OfferCards";
+import { ProfileTabs } from "../../components/ProfileTabs";
 import { JoinSheet, VoucherSheet } from "../../components/Sheets";
 import { useCustomer } from "../../context/CustomerContext";
 import { distanceMi } from "../../lib/places";
@@ -10,18 +12,18 @@ import { useAppNavigation } from "../../navigation/types";
 
 // Hot Deals: every kind of offer a business can set up for customers in the business app, in
 // one place: happy hours, deals (flash, limited time, secret menu; Feature 7), member
-// promotions (Feature 13) and vouchers / coupons (Feature 6). Chips narrow it to one kind;
-// within each kind, what's on now comes first, then nearest first. Gift cards have their own
-// screen.
+// promotions (Feature 13) and vouchers / coupons (Feature 6). The pinned underlined tab bar
+// (the same one Events uses for its kinds) narrows it to one kind; within each kind, what's
+// on now comes first, then nearest first. Gift cards have their own screen.
 
 type Kind = "all" | "happy" | "deals" | "promos" | "vouchers";
 
-const KINDS: readonly (readonly [Kind, string])[] = [
-  ["all", "All"],
-  ["happy", "Happy hours"],
-  ["deals", "Deals"],
-  ["promos", "Promotions"],
-  ["vouchers", "Vouchers & coupons"],
+const KINDS: { key: Kind; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "happy", label: "Happy hours" },
+  { key: "deals", label: "Deals" },
+  { key: "promos", label: "Promotions" },
+  { key: "vouchers", label: "Vouchers & coupons" },
 ];
 
 export default function DealsScreen() {
@@ -50,9 +52,16 @@ export default function DealsScreen() {
 
   return (
     <>
-      <Screen flat>
-        <Chips options={KINDS} value={kind} onChange={setKind} />
-
+      <Screen
+        flat
+        sticky
+        bandContent={
+          // Run edge to edge, out of the band's gutter, as on Events.
+          <View style={{ marginHorizontal: -GUTTER }}>
+            <ProfileTabs scroll tabs={KINDS} value={kind} onChange={setKind} />
+          </View>
+        }
+      >
         {show("happy") && happy.length ? (
           <Section title="Happy hours">
             {happy.map((d, i) => (

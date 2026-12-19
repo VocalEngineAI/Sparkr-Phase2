@@ -8,10 +8,10 @@ import { cn } from "@sparkr/ui/lib/utils";
 import { useCustomer } from "../../context/CustomerContext";
 import { useAppNavigation, useParams } from "../../navigation/types";
 
-// Activity (the "Wallet" tab in the navigator; Features 14, 6, 17): the customer's vouchers and their gift cards, sent and received
-// (the member cards themselves live at the top of Me), then the rest of what the customer
-// holds: bookings, tickets, saved deals and memories. Vouchers and gift cards only ever spend
-// at the business they came from.
+// Activity (the "Wallet" route in the navigator; Features 14, 6, 17): the customer's vouchers
+// and their gift cards, sent and received (the member cards themselves live at the top of Me),
+// then the rest of what the customer holds: bookings, tickets, saved deals and memories.
+// Vouchers and gift cards only ever spend at the business they came from.
 
 type Tab = "vouchers" | "gifts";
 
@@ -75,8 +75,8 @@ export default function WalletScreen() {
   const sent = giftCards.filter((g) => g.direction === "sent");
 
   return (
-    // The same page as Discover and Events: the short brand band with the title, then the
-    // round picture shortcuts, which work as the page's two tabs here.
+    // The same flat page as Discover, Events and Me: the pinned title, then the round picture
+    // shortcuts (Discover's category row), which work as the page's two tabs here.
     <Screen flat hub sticky title="Activity" overlap={false}>
       <NavCircles
         selected={tab}

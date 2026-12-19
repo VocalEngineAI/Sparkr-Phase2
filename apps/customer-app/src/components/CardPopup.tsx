@@ -8,7 +8,7 @@ import { colors } from "@sparkr/ui";
 import { Button, Icon, Text } from "@sparkr/ui/components/kit";
 import { MemberCard } from "./Sheets";
 
-// The card pop-up: tap a member card in Wallet and it zooms up over the whole app while
+// The card pop-up: tap a member card on Me and it zooms up over the whole app while
 // everything behind it (screen and tab bar) blurs out. The card is the one the business set
 // up (`MemberCard`, with its QR for the counter), with a small "Tap to view details" under
 // it: tapping the card again opens the membership. Tap outside, ✕ or Android Back to close.

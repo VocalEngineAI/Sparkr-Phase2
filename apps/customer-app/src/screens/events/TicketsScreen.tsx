@@ -4,7 +4,8 @@ import { SlidingTabs } from "../../components/SlidingTabs";
 import { TicketList } from "../../components/TicketList";
 import { useAppNavigation } from "../../navigation/types";
 
-// My Tickets as its own page (reached from Me); the Events tab shows the same list.
+// My Tickets (reached from Activity → More): Upcoming / Past as the pinned underlined tabs
+// every two-way page toggle uses, then the list.
 
 const TABS = [
   ["upcoming", "Upcoming"],
@@ -15,8 +16,8 @@ export default function TicketsScreen() {
   const nav = useAppNavigation();
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   return (
-    <Screen flat sticky bandContent={<SlidingTabs options={TABS} value={tab} onChange={setTab} />}>
-      <TicketList tab={tab} onTabChange={setTab} hideSegmented onOpen={(id) => nav.navigate("Ticket", { ticketId: id })} />
+    <Screen flat sticky bandContent={<SlidingTabs bleed options={TABS} value={tab} onChange={setTab} />}>
+      <TicketList tab={tab} onOpen={(id) => nav.navigate("Ticket", { ticketId: id })} />
     </Screen>
   );
 }

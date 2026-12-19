@@ -69,7 +69,7 @@ export function JoinSheet({ placeId, visible, onClose, onJoined }: { placeId: st
           onPress={() => {
             const m = join(placeId);
             onClose();
-            toast.success(`You're a member of ${place.name}`, "Your card is in Wallet");
+            toast.success(`You're a member of ${place.name}`, "Your card is under Me");
             onJoined?.(m);
           }}
         >
@@ -131,7 +131,7 @@ export function VoucherSheet({ voucher, onClose, onBought }: { voucher: PlaceVou
         if (!member) join(voucher.placeId);
         const id = buyVoucher(voucher);
         onClose();
-        toast.success(price ? "Voucher bought" : "Voucher claimed", "It's in Wallet");
+        toast.success(price ? "Voucher bought" : "Voucher claimed", "It's under Activity");
         onBought(id);
       }}
     >

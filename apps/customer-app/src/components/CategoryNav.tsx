@@ -32,8 +32,8 @@ export function CategoryNav({ bleed = GUTTER }: { bleed?: number }) {
 export type NavCircle = { key: string; label: string; image: ImageSourcePropType; onPress: () => void };
 
 /**
- * The row's look on its own, for other hubs (Events: Browse / My tickets). With `selected` it
- * works as tabs: the picked circle takes the brand tint and a brand ring, its label goes bold.
+ * The row's look on its own, for other hubs (Activity: Vouchers / Gift cards). With `selected`
+ * it works as tabs: the picked circle takes the brand tint and a brand ring, its label goes bold.
  */
 export function NavCircles({ items, selected, bleed = GUTTER }: { items: NavCircle[]; selected?: string; bleed?: number }) {
   return (
