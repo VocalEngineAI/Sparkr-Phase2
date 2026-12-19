@@ -40,13 +40,15 @@ export type DetailParamList = {
   SavedPosts: undefined;
   /** One post or reel on its own. */
   Post: { postId: string };
+  /** A membership's coin history, from the card page's header. */
+  MemberHistory: { placeId: string };
 };
 
 export type AppStackParamList = DetailParamList & {
   DiscoverHub: undefined;
   ReelsHub: undefined;
   EventsHub: undefined;
-  WalletHub: { tab?: "cards" | "vouchers" | "gifts" } | undefined;
+  WalletHub: { tab?: "vouchers" | "gifts" } | undefined;
   MeHub: undefined;
 };
 

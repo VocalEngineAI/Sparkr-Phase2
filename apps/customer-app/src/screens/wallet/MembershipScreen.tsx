@@ -1,8 +1,7 @@
 import React, { useLayoutEffect, useState } from "react";
 import { View } from "react-native";
-import type { MemberMovement } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
-import { Button, EmptyState, Icon, ListRow, money, Screen, Section, Text, type IconName } from "@sparkr/ui/components/kit";
+import { Button, EmptyState, Icon, ListRow, money, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import { cn } from "@sparkr/ui/lib/utils";
 import { JoinSheet, MemberCard, TopUpSheet } from "../../components/Sheets";
 import { useCustomer } from "../../context/CustomerContext";
@@ -10,18 +9,9 @@ import { birthdayLabel } from "../../lib/format";
 import { useAppNavigation, useParams } from "../../navigation/types";
 
 // One membership (Features 12, 14, 17): the branded card with the QR the cashier scans to add
-// or take coins, the coin balance ($1 each at this business) and any top-up wallet balance,
-// and every earn, redeem, expiry and top-up.
-
-// Plain outline icons, no tiles, the same as the event and booking pages.
-const MOVE: Record<MemberMovement["kind"], { icon: IconName; label: string }> = {
-  earn: { icon: "add-circle-outline", label: "Earned" },
-  bonus: { icon: "gift-outline", label: "Bonus" },
-  redeem: { icon: "remove-circle-outline", label: "Paid with coins" },
-  expire: { icon: "time-outline", label: "Expired" },
-  topup: { icon: "wallet-outline", label: "Wallet top-up" },
-  wallet_spend: { icon: "card-outline", label: "Paid from wallet" },
-};
+// or take coins, the coin balance ($1 each at this business; a top-up arrives as coins), and
+// the card's details. The coin history is its own page (MemberHistoryScreen), from the
+// "History" button in the header.
 
 export default function MembershipScreen() {
   const nav = useAppNavigation();
@@ -30,7 +20,21 @@ export default function MembershipScreen() {
   const place = placeOf(placeId);
   const m = membershipOf(placeId);
   const [sheet, setSheet] = useState<"topup" | "join" | null>(null);
-  useLayoutEffect(() => nav.setOptions({ title: place.name }), [nav, place.name]);
+  useLayoutEffect(
+    () =>
+      nav.setOptions({
+        title: place.name,
+        // Top right: the coin history, on its own page.
+        headerRight: () =>
+          m ? (
+            <Button variant="ghost" size="sm" className="h-9 px-2 gap-1.5 active:bg-transparent active:opacity-70" onPress={() => nav.navigate("MemberHistory", { placeId })} accessibilityLabel="Coin history">
+              <Icon name="time-outline" size={18} color={colors.primaryDeep} />
+              <Text className="text-primaryDeep font-semibold">History</Text>
+            </Button>
+          ) : null,
+      }),
+    [nav, place.name, placeId, !!m]
+  );
 
   if (!m)
     return (
@@ -51,9 +55,14 @@ export default function MembershipScreen() {
   return (
     // No blue band behind the card: it sits straight on the cream page.
     <Screen band={false}>
-      {/* The wallet balance on the card is the top-up button. */}
-      <MemberCard membership={m} onTopUp={() => setSheet("topup")} />
+      <MemberCard membership={m} />
       <Text className="text-xs text-textMuted text-center -mt-3">Show the QR at the counter to earn or spend coins</Text>
+      {place.topUpEnabled ? (
+        <Button variant="secondary" onPress={() => setSheet("topup")}>
+          <Icon name="add-circle-outline" size={18} color={colors.primaryDeep} />
+          <Text>Top up coins</Text>
+        </Button>
+      ) : null}
 
       {m.expiring ? (
         <View className="flex-row items-center gap-2.5 rounded-card bg-peachTint px-4 py-3">
@@ -78,36 +87,6 @@ export default function MembershipScreen() {
         <View className="mt-3">
           <ListRow tile={<Icon name="storefront-outline" size={22} color={colors.text} />} title={`Visit ${place.name}`} onPress={() => nav.navigate("Place", { placeId })} last />
         </View>
-      </Section>
-
-      <Section title="History">
-        {m.history.length ? (
-          m.history.map((h, i) => {
-            const k = MOVE[h.kind];
-            const coins = h.coins !== undefined;
-            const plus = h.kind === "earn" || h.kind === "bonus" || h.kind === "topup";
-            return (
-              <View key={h.id} className={cn("flex-row items-center py-3", i < m.history.length - 1 && "border-b border-border")}>
-                <Icon name={k.icon} size={22} color={colors.text} />
-                <View className="flex-1 ml-3">
-                  <Text className="text-[15px] font-semibold">{k.label}</Text>
-                  <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
-                    {h.date}
-                    {h.bill ? ` · on a ${money(h.bill)} bill` : ""}
-                    {h.note && !h.bill ? ` · ${h.note}` : ""}
-                  </Text>
-                </View>
-                <Text className={cn("font-bold", plus ? "text-green" : h.kind === "expire" ? "text-textMuted" : "text-text")}>
-                  {plus ? "+" : "−"}
-                  {coins ? `${h.coins}` : money(h.amount ?? 0)}
-                  {coins ? <Text className="text-xs text-textMuted"> coins</Text> : null}
-                </Text>
-              </View>
-            );
-          })
-        ) : (
-          <Text className="text-sm text-textMuted">Nothing yet. Coins show up here after your first visit.</Text>
-        )}
       </Section>
 
       <TopUpSheet placeId={placeId} visible={sheet === "topup"} onClose={() => setSheet(null)} />

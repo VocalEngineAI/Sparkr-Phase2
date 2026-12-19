@@ -18,7 +18,7 @@ const buttonVariants = cva(
       variant: {
         default: cn("bg-primaryDeep active:bg-primaryDark", Platform.select({ web: "hover:bg-primaryDark" })),
         destructive: cn("bg-warning active:bg-warning/90", Platform.select({ web: "hover:bg-warning/90" })),
-        outline: cn("border-border bg-surface active:bg-muted border", Platform.select({ web: "hover:bg-muted" })),
+        outline: cn("border-control bg-surface active:bg-muted border", Platform.select({ web: "hover:bg-muted" })),
         secondary: cn("bg-primaryTint active:bg-primaryTint/70", Platform.select({ web: "hover:bg-primaryTint/70" })),
         ghost: cn("active:bg-muted", Platform.select({ web: "hover:bg-muted" })),
         link: "",

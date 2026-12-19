@@ -65,6 +65,7 @@ const colors = {
   text: palette.ink,
   textMuted: palette.slate,
   border: palette.line,
+  control: palette.line, // outline of interactive controls: field underlines, outline buttons
   // Colour-name aliases kept so existing classNames keep resolving. `blue*` was the old
   // periwinkle primary and now points at the brand teal; `peach*` at the mascot gold.
   blue: palette.teal,

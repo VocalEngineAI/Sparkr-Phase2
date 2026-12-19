@@ -25,7 +25,8 @@ import { useAppNavigation } from "../../navigation/types";
 
 const scroller = { paddingHorizontal: GUTTER, paddingVertical: 6, gap: 12 };
 
-const BAR_PAD_TOP = 8;
+// No extra top padding: the pill starts where Events' pinned pill does (straight under the inset).
+const BAR_PAD_TOP = 0;
 const BAR_PAD_BOTTOM = 12;
 /** Extra breathing room between the pinned bar and the first row of content (the category
  * circles on Discover, the first section on Following). */
@@ -145,7 +146,7 @@ export default function DiscoverScreen() {
           </>
         ) : (
           <>
-            <Section title="Your businesses" action={mine.length ? <LinkButton label="Cards" onPress={() => nav.navigate("Wallet", { screen: "WalletHub", params: { tab: "cards" } })} /> : undefined}>
+            <Section title="Your businesses" action={mine.length ? <LinkButton label="Cards" onPress={() => nav.navigate("Me", { screen: "MeHub" })} /> : undefined}>
               {mine.length ? (
                 <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={[scroller, { gap: 8 }]}>
                   {mine.map((p) => (

@@ -6,10 +6,11 @@ module.exports = {
   presets: [require("nativewind/preset")],
   theme: {
     extend: {
-      // The customer app's page is near-white rather than the business app's cream, and its
+      // The customer app's page is near-white rather than the business app's cream; its
       // hairlines/outlines are the same soft blue as the search pill (`muted`) rather than the
-      // cream line (which reads as white on the near-white page).
-      colors: { ...colors, background: colors.paper, border: colors.muted },
+      // cream line (which reads as white on the near-white page); and its controls (field
+      // underlines, outline buttons) take the clearer sky blue so they stand apart from dividers.
+      colors: { ...colors, background: colors.paper, border: colors.muted, control: colors.primaryLight },
       borderRadius: {
         card: `${radii.card}px`,
         band: `${radii.band}px`,

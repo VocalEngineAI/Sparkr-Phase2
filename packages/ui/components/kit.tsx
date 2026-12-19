@@ -388,7 +388,7 @@ export const Screen = React.forwardRef<ScrollViewInstance, ScreenProps>(function
                   // so the chips go under it; otherwise they lead.
                   (() => {
                     const kids = React.Children.toArray(children);
-                    const chips = <JumpChips key="__jump" links={jumpLinks} active={active} onPress={jumpTo} />;
+                    const chips = <JumpChips key="__jump" links={jumpLinks} active={active} onPress={jumpTo} muted={flat} />;
                     return lift && kids.length > 0 ? [kids[0], chips, ...kids.slice(1)] : [chips, ...kids];
                   })()
                 ) : (
@@ -428,7 +428,18 @@ const JumpContext = React.createContext<JumpRegistry | null>(null);
  * primaryDeep once you're in that section. `Screen` renders them from `jumpLinks`; screens
  * that own their ScrollView can place them by hand.
  */
-export function JumpChips({ links, active, onPress }: { links: JumpLink[]; active: string | null; onPress: (key: string) => void }) {
+export function JumpChips({
+  links,
+  active,
+  onPress,
+  muted,
+}: {
+  links: JumpLink[];
+  active: string | null;
+  onPress: (key: string) => void;
+  /** Unpicked chips in the outline colour instead of white (for near-white pages, where white vanishes). */
+  muted?: boolean;
+}) {
   return (
     <ScrollView
       overScrollMode="never"
@@ -447,12 +458,14 @@ export function JumpChips({ links, active, onPress }: { links: JumpLink[]; activ
             className={
               on
                 ? "h-9 rounded-full px-4 py-0 gap-1.5 bg-primaryDeep active:bg-primaryDark"
-                : "h-9 rounded-full px-4 py-0 gap-1.5 bg-surface active:bg-muted"
+                : muted
+                  ? "h-9 rounded-full px-4 py-0 gap-1.5 bg-border active:bg-primaryTint"
+                  : "h-9 rounded-full px-4 py-0 gap-1.5 bg-surface active:bg-muted"
             }
             onPress={() => onPress(l.key)}
             accessibilityState={{ selected: on }}
           >
-            {l.icon ? <Icon name={l.icon} size={18} color={on ? colors.white : colors.textMuted} /> : null}
+            {l.icon ? <Icon name={l.icon} size={18} color={on ? colors.white : muted ? colors.text : colors.textMuted} /> : null}
             <Text className={on ? "text-sm font-semibold text-white" : "text-sm font-semibold text-text"}>{l.label}</Text>
           </Button>
         );
@@ -716,14 +729,31 @@ export function IconTile({
 
 /** Initials avatar; blue by default, or any tone. `ring` adds the white ring from the sample header. */
 /** Initials in a tinted circle, or the person's photo when `uri` is set. */
-export function Avatar({ name, size = 44, tone = "primary", ring, uri }: { name: string; size?: number; tone?: Tone; ring?: boolean; uri?: string }) {
+export function Avatar({
+  name,
+  size = 44,
+  tone = "primary",
+  ring,
+  uri,
+  solid,
+}: {
+  name: string;
+  size?: number;
+  tone?: Tone;
+  ring?: boolean;
+  uri?: string;
+  /** No-photo fallback on the solid brand blue with white initials, instead of the tone's tint. */
+  solid?: boolean;
+}) {
   const c = toneColors(tone);
+  const bg = solid ? colors.primaryDeep : c.bg;
+  const fg = solid ? colors.onPrimary : c.fg;
   if (uri)
     return (
       <Image
         source={{ uri }}
         accessibilityLabel={name}
-        style={{ width: size, height: size, borderRadius: size / 2, borderWidth: ring ? 3 : 0, borderColor: colors.white, backgroundColor: c.bg }}
+        style={{ width: size, height: size, borderRadius: size / 2, borderWidth: ring ? 3 : 0, borderColor: colors.white, backgroundColor: bg }}
       />
     );
   return (
@@ -732,7 +762,7 @@ export function Avatar({ name, size = 44, tone = "primary", ring, uri }: { name:
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: c.bg,
+        backgroundColor: bg,
         borderWidth: ring ? 3 : 0,
         borderColor: colors.white,
       }}
@@ -740,7 +770,7 @@ export function Avatar({ name, size = 44, tone = "primary", ring, uri }: { name:
       accessibilityLabel={name}
     >
       {/* DM Sans clips ascenders without a generous line height (>= 1.35x). */}
-      <Text className="font-bold" style={{ color: c.fg, fontSize: Math.round(size * 0.36), lineHeight: Math.round(size * 0.36 * 1.4) }}>
+      <Text className="font-bold" style={{ color: fg, fontSize: Math.round(size * 0.36), lineHeight: Math.round(size * 0.36 * 1.4) }}>
         {initialsOf(name)}
       </Text>
     </View>

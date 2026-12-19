@@ -59,6 +59,14 @@ export function setArea(a: Area) {
   here = a;
 }
 
+export type Units = "mi" | "km";
+let units: Units = "mi";
+
+/** Miles or kilometres in every distance label (Settings → Distances). Only the store calls this. */
+export function setUnits(u: Units) {
+  units = u;
+}
+
 /** Miles from the customer, as the crow flies. */
 export function distanceMi(p: Place) {
   const R = 3958.8;
@@ -70,8 +78,11 @@ export function distanceMi(p: Place) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
+/** A distance (measured in miles) as a label, in the customer's units. */
 export function fmtMiles(mi: number) {
-  return mi < 0.1 ? "Nearby" : `${mi < 10 ? mi.toFixed(1) : Math.round(mi)} mi`;
+  if (mi < 0.1) return "Nearby";
+  const v = units === "km" ? mi * 1.609344 : mi;
+  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${units}`;
 }
 
 /** "5:00 PM" → minutes past midnight. */

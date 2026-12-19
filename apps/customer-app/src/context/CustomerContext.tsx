@@ -39,13 +39,20 @@ import {
   type WaitlistSpot,
 } from "@sparkr/shared";
 import { useAuth } from "./AuthContext";
-import { AREAS, setArea, type Area } from "../lib/places";
+import { AREAS, setArea, setUnits, type Area, type Units } from "../lib/places";
 import { longDate, longDateFromNow, makeCode, todayIso, todayShort } from "../lib/format";
 
 // Everything the customer sees and owns, in one store round the signed-in app (every tab reads
 // it: a membership joined on a business profile shows up in Wallet, a ticket bought from
 // Discover in Events). Starts from the mock data in @sparkr/shared; nothing is saved yet.
 // Payments are mocked: by the time an action here runs, the checkout sheet has "charged".
+
+/** The app's own preferences (Settings). The phone's own settings — permissions, device
+ * language — aren't mirrored here; Settings links out to them instead. */
+export type Prefs = {
+  /** Miles or kilometres in every distance label. */
+  units: Units;
+};
 
 type Ctx = {
   profile: CustomerProfile;
@@ -54,6 +61,9 @@ type Ctx = {
   /** Where distances are measured from: the (mocked) current location or a picked area. */
   area: Area;
   chooseArea: (key: string) => void;
+
+  prefs: Prefs;
+  setPref: <K extends keyof Prefs>(key: K, value: Prefs[K]) => void;
 
   places: Place[];
   placeOf: (id: string) => Place;
@@ -135,6 +145,7 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
     setArea(AREAS[0]);
     return AREAS[0];
   });
+  const [prefs, setPrefs] = useState<Prefs>({ units: "mi" });
   const [events, setEvents] = useState(mockPlaceEvents);
   const [following, setFollowing] = useState<string[]>(fresh ? [] : mockFollowing);
   const [savedPosts, setSavedPosts] = useState<string[]>(fresh ? [] : mockSavedPosts);
@@ -170,6 +181,12 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
         const next = AREAS.find((a) => a.key === key) ?? AREAS[0];
         setArea(next); // before the re-render, so every distance is measured from it
         setAreaState(next);
+      },
+
+      prefs,
+      setPref: (key, value) => {
+        if (key === "units") setUnits(value as Units); // before the re-render, so every label switches
+        setPrefs((p) => ({ ...p, [key]: value }));
       },
 
       places: mockPlaces,
@@ -243,8 +260,9 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
             m.placeId === placeId
               ? {
                   ...m,
-                  wallet: m.wallet + pay + bonus,
-                  history: [{ id: makeCode("mm"), kind: "topup", amount: pay + bonus, date: todayShort(), note: `Paid $${pay}${bonus ? ` · +$${bonus} bonus` : ""}` }, ...m.history],
+                  // 1 coin = $1 at this business: a top-up (and its bonus) arrives as coins, not a cash balance.
+                  coins: m.coins + pay + bonus,
+                  history: [{ id: makeCode("mm"), kind: "topup", amount: pay + bonus, date: todayShort(), note: `Paid $${pay}${bonus ? ` · +${bonus} bonus coins` : ""}` }, ...m.history],
                 }
               : m
           )
@@ -353,7 +371,7 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
       markAllRead: () => setNotifications((l) => l.map((n) => ({ ...n, read: true }))),
       markRead: (id) => setNotifications((l) => l.map((n) => (n.id === id ? { ...n, read: true } : n))),
     };
-  }, [profile, area, events, following, savedPosts, savedDeals, savedOffers, likedPosts, memberships, ownedVouchers, giftCards, bookings, waitlist, chats, tickets, myCheckIns, checkInDays, memories, notifications, placeOf, eventOf, fresh]);
+  }, [profile, area, prefs, events, following, savedPosts, savedDeals, savedOffers, likedPosts, memberships, ownedVouchers, giftCards, bookings, waitlist, chats, tickets, myCheckIns, checkInDays, memories, notifications, placeOf, eventOf, fresh]);
 
   return <CustomerContext.Provider value={value}>{children}</CustomerContext.Provider>;
 }

@@ -26,6 +26,18 @@ export async function pickPhoto(options: { square?: boolean } = {}): Promise<str
   return result.canceled ? null : (result.assets[0]?.uri ?? null);
 }
 
+/** Several pictures at once, whole (no crop step) — screenshots for a problem report. Empty when the user backs out. */
+export async function pickPhotos(limit = 5): Promise<string[]> {
+  if (!(await allowed(ImagePicker.requestMediaLibraryPermissionsAsync, "Photos"))) return [];
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ["images"],
+    allowsMultipleSelection: true,
+    selectionLimit: limit,
+    quality: 0.85,
+  });
+  return result.canceled ? [] : result.assets.map((a) => a.uri);
+}
+
 export async function takePhoto(options: { square?: boolean } = {}): Promise<string | null> {
   if (!(await allowed(ImagePicker.requestCameraPermissionsAsync, "Camera"))) return null;
   const result = await ImagePicker.launchCameraAsync({

@@ -41,6 +41,7 @@ export declare const colors: typeof palette & {
   text: string;
   textMuted: string;
   border: string;
+  control: string;
   blue: string;
   blueDark: string;
   blueTint: string;

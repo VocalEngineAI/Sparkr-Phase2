@@ -1,72 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
-import Animated, { LinearTransition, useReducedMotion } from "react-native-reanimated";
-import type { GiftCard, Membership, OwnedVoucher } from "@sparkr/shared";
-import { colors, shadows } from "@sparkr/ui";
-import { Badge, Button, EmptyState, Icon, money, OptionCard, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import type { GiftCard, OwnedVoucher } from "@sparkr/shared";
+import { colors } from "@sparkr/ui";
+import { Badge, EmptyState, Icon, ListRow, money, OptionCard, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import { NavCircles } from "../../components/CategoryNav";
 import { cn } from "@sparkr/ui/lib/utils";
 import { useCustomer } from "../../context/CustomerContext";
-import { useCardPopup } from "../../components/CardPopup";
-import { MemberCard as BusinessCard } from "../../components/Sheets";
 import { useAppNavigation, useParams } from "../../navigation/types";
 
-// Wallet (Features 12, 14, 6, 17): the customer's membership cards (coins and any top-up
-// balance, one per business), their vouchers and their gift cards, sent and received. Coins
-// and balances only ever spend at the business they came from.
+// Activity (the "Wallet" tab in the navigator; Features 14, 6, 17): the customer's vouchers and their gift cards, sent and received
+// (the member cards themselves live at the top of Me), then the rest of what the customer
+// holds: bookings, tickets, saved deals and memories. Vouchers and gift cards only ever spend
+// at the business they came from.
 
-type Tab = "cards" | "vouchers" | "gifts";
-
-/** How much of a folded card shows above the one stacked over it. */
-const STRIP = 84;
-const TUCK = 20;
-
-/** A membership as a full-width wallet card: the card the business designed in its app
- *  (shared `MembershipCard`). `folded`: stacked under the next card, only its top strip
- *  (business name and coins) showing. Any tap pops the card up (CardPopup). */
-function MemberCard({ m, onPress, folded }: { m: Membership; onPress: () => void; folded?: boolean }) {
-  const { placeOf } = useCustomer();
-  const place = placeOf(m.placeId);
-  const reduce = useReducedMotion();
-  return (
-    <Animated.View
-      layout={reduce ? undefined : LinearTransition.duration(260)}
-      style={[shadows.card, { borderRadius: 22 }, folded ? { height: STRIP, marginBottom: -TUCK, overflow: "hidden" } : null]}
-    >
-      <Button
-        variant="ghost"
-        className="h-auto p-0 flex-col items-stretch justify-start bg-transparent active:bg-transparent active:opacity-90"
-        style={{ borderRadius: 22, overflow: "hidden" }}
-        onPress={onPress}
-        accessibilityLabel={`${place.name} member card, ${m.coins} coins`}
-        accessibilityHint="Opens the card"
-      >
-        <BusinessCard membership={m} />
-      </Button>
-    </Animated.View>
-  );
-}
-
-/** The member cards stacked like a phone wallet: every card folded to its top strip except
- *  the one in front, shown whole at the bottom of the stack. Tapping any card pops it up over
- *  a blurred screen, and it stays in front of the stack once the pop-up closes. */
-function CardStack({ memberships, onOpen }: { memberships: Membership[]; onOpen: (placeId: string) => void }) {
-  const popup = useCardPopup();
-  const [front, setFront] = useState(memberships[0]?.placeId);
-  const current = memberships.find((m) => m.placeId === front) ?? memberships[0];
-  // The front card always sits last, so nothing covers it.
-  const order = [...memberships.filter((m) => m !== current), current];
-  return (
-    <View>
-      {order.map((m) => (
-        <MemberCard key={m.placeId} m={m} folded={m !== current} onPress={() => {
-            setFront(m.placeId);
-            popup.open(m, () => onOpen(m.placeId));
-          }} />
-      ))}
-    </View>
-  );
-}
+type Tab = "vouchers" | "gifts";
 
 function VoucherRow({ v, onPress, last }: { v: OwnedVoucher; onPress: () => void; last?: boolean }) {
   const { placeOf } = useCustomer();
@@ -118,8 +65,8 @@ function GiftRow({ g, onPress, last }: { g: GiftCard; onPress: () => void; last?
 export default function WalletScreen() {
   const nav = useAppNavigation();
   const params = useParams<"WalletHub">();
-  const { memberships, ownedVouchers, giftCards } = useCustomer();
-  const [tab, setTab] = useState<Tab>(params?.tab ?? "cards");
+  const { ownedVouchers, giftCards } = useCustomer();
+  const [tab, setTab] = useState<Tab>(params?.tab ?? "vouchers");
   useEffect(() => {
     if (params?.tab) setTab(params.tab);
   }, [params?.tab]);
@@ -129,35 +76,15 @@ export default function WalletScreen() {
 
   return (
     // The same page as Discover and Events: the short brand band with the title, then the
-    // round picture shortcuts, which work as the page's three tabs here.
-    <Screen flat hub sticky title="Wallet" overlap={false}>
+    // round picture shortcuts, which work as the page's two tabs here.
+    <Screen flat hub sticky title="Activity" overlap={false}>
       <NavCircles
         selected={tab}
         items={[
-          { key: "cards", label: "Cards", image: require("../../../assets/categories/member-cards.png"), onPress: () => setTab("cards") },
           { key: "vouchers", label: "Vouchers", image: require("../../../assets/categories/vouchers.png"), onPress: () => setTab("vouchers") },
           { key: "gifts", label: "Gift cards", image: require("../../../assets/categories/gift-cards.png"), onPress: () => setTab("gifts") },
         ]}
       />
-
-      {tab === "cards" ? (
-        memberships.length ? (
-          <Section title="Member cards">
-            <CardStack memberships={memberships} onOpen={(placeId) => nav.navigate("Membership", { placeId })} />
-          </Section>
-        ) : (
-          <EmptyState
-            icon="card-outline"
-            title="No member cards yet"
-            detail="Join a business for free to collect coins there."
-            action={
-              <Button onPress={() => nav.navigate("Discover", { screen: "Search" })}>
-                <Text>Find a business</Text>
-              </Button>
-            }
-          />
-        )
-      ) : null}
 
       {tab === "vouchers" ? (
         ownedVouchers.length ? (
@@ -195,6 +122,14 @@ export default function WalletScreen() {
           <EmptyState icon="gift-outline" title="No gift cards yet" detail="Send one from any business's page." />
         )
       ) : null}
+
+      {/* Everything else the customer holds, as plain rows (the same as Me's "More"). */}
+      <Section title="More">
+        <ListRow tile={<Icon name="calendar-outline" size={22} color={colors.text} />} title="Bookings" onPress={() => nav.navigate("Bookings")} />
+        <ListRow tile={<Icon name="ticket-outline" size={22} color={colors.text} />} title="My Tickets" onPress={() => nav.navigate("Tickets")} />
+        <ListRow tile={<Icon name="bookmark-outline" size={22} color={colors.text} />} title="Saved" onPress={() => nav.navigate("Saved")} />
+        <ListRow tile={<Icon name="images-outline" size={22} color={colors.text} />} title="Memories" onPress={() => nav.navigate("MyMemories")} last />
+      </Section>
     </Screen>
   );
 }

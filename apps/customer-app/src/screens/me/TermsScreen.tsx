@@ -28,11 +28,11 @@ const TERMS: TermsSection[] = [
   },
   {
     id: "wallet",
-    title: "Wallet top-ups",
+    title: "Top-ups",
     icon: "wallet-outline",
     terms: [
-      "Top-ups are paid directly to the business and can only be spent there.",
-      "Refunds of a top-up balance are up to the business.",
+      "Top-ups are paid directly to the business and arrive as coins, which spend only there.",
+      "Refunds of a top-up are up to the business.",
     ],
   },
   {
@@ -76,5 +76,5 @@ const TERMS: TermsSection[] = [
 ];
 
 export default function TermsScreen() {
-  return <TermsPage sections={TERMS} />;
+  return <TermsPage sections={TERMS} flat />;
 }

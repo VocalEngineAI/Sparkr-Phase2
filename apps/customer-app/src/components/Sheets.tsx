@@ -22,9 +22,9 @@ import { slotsFor } from "../lib/places";
 
 // --- Member card ---------------------------------------------------------------------------
 
-/** The customer's branded card at one business (Feature 12), filled from their profile. */
-/** `onTopUp` makes the card's wallet balance open the top-up (on the membership page). */
-export function MemberCard({ membership, onTopUp }: { membership: Membership; onTopUp?: () => void }) {
+/** The customer's branded card at one business (Feature 12), filled from their profile. Coins
+ *  only — a top-up arrives as coins (1 coin = $1 there), so the card never shows a dollar figure. */
+export function MemberCard({ membership }: { membership: Membership }) {
   const { placeOf, profile } = useCustomer();
   const place = placeOf(membership.placeId);
   return (
@@ -33,8 +33,6 @@ export function MemberCard({ membership, onTopUp }: { membership: Membership; on
       memberName={profile.name}
       birthday={birthdayLabel(profile.birthday)}
       coins={membership.coins}
-      wallet={place.topUpEnabled ? membership.wallet : undefined}
-      onTopUp={place.topUpEnabled ? onTopUp : undefined}
       memberNo={membership.memberNo}
       qrValue={`sparkr:member:${membership.memberNo}`}
       // No birthday on the card: it is in the membership's Details instead.
@@ -430,7 +428,7 @@ export function WaitlistSheet({ placeId, visible, onClose }: { placeId: string; 
 
 // --- Wallet top-up ---------------------------------------------------------------------------------
 
-/** Top up a wallet at one business (opt-in, Feature 17): pay the business, get a bonus. */
+/** Top up coins at one business (opt-in, Feature 17): pay the business; the money, plus any bonus, arrives as coins. */
 export function TopUpSheet({ placeId, visible, onClose }: { placeId: string; visible: boolean; onClose: () => void }) {
   const { placeOf, topUp } = useCustomer();
   const toast = useToast();
@@ -441,7 +439,7 @@ export function TopUpSheet({ placeId, visible, onClose }: { placeId: string; vis
     <PaySheet
       visible={visible}
       onClose={onClose}
-      title="Top up wallet"
+      title="Top up coins"
       subtitle={place.name}
       lines={[
         { label: "Top-up", value: p.pay },

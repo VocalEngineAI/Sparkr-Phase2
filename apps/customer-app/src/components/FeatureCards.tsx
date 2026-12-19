@@ -18,10 +18,10 @@ const FEATURES: Feature[] = [
   {
     key: "cards",
     title: "One card for every business",
-    detail: "Join free in a tap; the card lives in your Wallet.",
+    detail: "Join free in a tap; the card lives under Me.",
     image: require("../../assets/categories/member-cards.png"),
     tone: "primary",
-    go: (nav) => nav.navigate("Wallet", { screen: "WalletHub", params: { tab: "cards" } }),
+    go: (nav) => nav.navigate("Me", { screen: "MeHub" }),
   },
   {
     key: "deals",

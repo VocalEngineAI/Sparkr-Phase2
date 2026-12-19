@@ -53,7 +53,7 @@ export default function AccountScreen() {
     // photo sits on the page, not in the band.
     <Screen flat>
       <View className="flex-row items-center">
-        <Avatar name={name || "?"} uri={photoUri} size={72} tone="accent" />
+        <Avatar name={name || "?"} uri={photoUri} size={72} solid />
         <Button
           variant="secondary"
           size="sm"

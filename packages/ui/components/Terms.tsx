@@ -12,9 +12,9 @@ import { cn } from "../lib/utils";
 
 export type TermsSection = { id: string; title: string; icon: IconName; terms: string[] };
 
-export function TermsPage({ sections }: { sections: TermsSection[] }) {
+export function TermsPage({ sections, flat }: { sections: TermsSection[]; flat?: boolean }) {
   return (
-    <Screen jumpLinks={sections.map((t) => ({ key: t.id, label: t.title, icon: t.icon }))}>
+    <Screen flat={flat} jumpLinks={sections.map((t) => ({ key: t.id, label: t.title, icon: flat ? undefined : t.icon }))}>
       {sections.map((t) => (
         <Section key={t.id} id={t.id} title={t.title}>
           <View>

@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
-import type { EventKind } from "@sparkr/shared";
+import type { EventKind, PlaceEvent } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { Button, EmptyState, FieldGroup, GUTTER, Icon, PresetChoice, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { Input } from "@sparkr/ui/components/ui/input";
 import { ProfileTabs } from "../../components/ProfileTabs";
 import { EventPoster, EventRow } from "../../components/EventCards";
 import { useCustomer } from "../../context/CustomerContext";
@@ -37,34 +38,51 @@ export default function EventsScreen() {
   const [when, setWhen] = useState<When>("any");
   const [area, setArea] = useState<Area>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // The pinned search: narrows Selling fast and Upcoming by name, venue, description or business.
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const matches = (e: PlaceEvent) => !q || [e.title, e.venue, e.description, placeOf(e.placeId).name].some((f) => f?.toLowerCase().includes(q));
 
   const upcoming = events.filter((e) => daysUntil(e.date) >= 0);
   const list = useMemo(
     () =>
       upcoming
-        .filter((e) => (kind === "all" || e.kind === kind) && inWindow(e.date, when) && (area === "all" || placeOf(e.placeId).city === area))
+        .filter((e) => (kind === "all" || e.kind === kind) && inWindow(e.date, when) && (area === "all" || placeOf(e.placeId).city === area) && matches(e))
         .sort((a, b) => a.date.localeCompare(b.date) || distanceMi(placeOf(a.placeId)) - distanceMi(placeOf(b.placeId))),
-    [upcoming, kind, when, area, placeOf]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [upcoming, kind, when, area, placeOf, q]
   );
-  const popular = [...upcoming].filter((e) => e.ticketsLeft > 0).sort((a, b) => a.ticketsLeft / a.ticketsTotal - b.ticketsLeft / b.ticketsTotal).slice(0, 4);
+  const popular = [...upcoming].filter((e) => e.ticketsLeft > 0 && matches(e)).sort((a, b) => a.ticketsLeft / a.ticketsTotal - b.ticketsLeft / b.ticketsTotal).slice(0, 4);
   const nFilters = (when !== "any" ? 1 : 0) + (area !== "all" ? 1 : 0);
   const kinds = (Object.keys(EVENT_KIND) as EventKind[]).filter((k) => upcoming.some((e) => e.kind === k));
 
+  // The pinned top row in place of an "Events" title: Discover's search pill, and My tickets beside it.
+  const top = (
+    <View className="flex-row items-center gap-2">
+      <View className="flex-1 flex-row items-center bg-muted rounded-full pl-4 pr-1" style={{ height: 44 }}>
+        <Icon name="search" size={18} color={colors.text} />
+        <Input
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search events"
+          placeholderTextColor={colors.text}
+          className="flex-1 h-10 px-2.5 py-0 bg-transparent border-transparent text-base"
+          autoCorrect={false}
+          returnKeyType="search"
+          accessibilityLabel="Search events"
+        />
+        {query ? (
+          <Button variant="ghost" size="icon" className="w-9 h-9 rounded-full" onPress={() => setQuery("")} accessibilityLabel="Clear search">
+            <Icon name="close-circle" size={18} color={colors.textMuted} />
+          </Button>
+        ) : null}
+      </View>
+    </View>
+  );
+
   return (
     <>
-      <Screen
-        flat
-        hub
-        sticky
-        title="Events"
-        overlap={false}
-        headerRight={
-          <Button variant="secondary" size="sm" className="h-9 self-center" onPress={() => nav.navigate("Tickets")}>
-            <Icon name="ticket-outline" size={15} color={colors.primaryDeep} />
-            <Text>My tickets</Text>
-          </Button>
-        }
-      >
+      <Screen flat hub sticky overlap={false} bandContent={top}>
         {popular.length ? (
           <Section title="Selling fast">
             <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: GUTTER, paddingVertical: 6, gap: 12 }}>
@@ -96,7 +114,7 @@ export default function EventsScreen() {
           {list.length ? (
             list.map((e, i) => <EventRow key={e.id} e={e} onPress={() => nav.navigate("Event", { eventId: e.id })} last={i === list.length - 1} />)
           ) : (
-            <EmptyState icon="calendar-outline" title="No events match" detail="Try another date or area." />
+            <EmptyState icon="calendar-outline" title="No events match" detail={q ? `Nothing matches "${query.trim()}".` : "Try another date or area."} />
           )}
         </Section>
       </Screen>

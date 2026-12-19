@@ -160,7 +160,8 @@ export default function Field({
           ) : null}
         </View>
 
-        <View style={{ height: focused || error ? 1.5 : 1, backgroundColor: error ? colors.coral : focused ? colors.primaryDeep : colors.line }} />
+        {/* Resting line in the app's control-outline colour (the `control` token); focus and error paint over it. */}
+        <View className="bg-control" style={{ height: focused || error ? 1.5 : 1, backgroundColor: error ? colors.coral : focused ? colors.primaryDeep : undefined }} />
       </View>
       {under}
     </View>
