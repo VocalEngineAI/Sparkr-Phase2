@@ -44,13 +44,20 @@ export function MemoryGrid({
   onRemove,
   showPlace,
   columns = 3,
+  dateBelow,
+  onOpen,
 }: {
   memories: Memory[];
   onAdd?: () => void;
   onRemove?: (m: Memory) => void;
+  /** Tapping a photo (e.g. to open it big in the `PhotoViewer`). */
+  onOpen?: (m: Memory) => void;
   showPlace?: (placeId: string) => string;
   /** Squares per row: 3 on the full walls, 2 (bigger squares) on a business profile. */
   columns?: 2 | 3;
+  /** Bare photos with the date in small grey type under each, instead of the name-and-date
+   *  strip over the picture (My Memories, where the business is already the heading). */
+  dateBelow?: boolean;
 }) {
   const tiles: (Memory | "add")[] = onAdd ? ["add", ...memories] : memories;
   const big = columns === 2;
@@ -64,18 +71,40 @@ export function MemoryGrid({
               <Text className={big ? "text-sm" : "text-xs"}>Add yours</Text>
             </Button>
           ) : (
-            <View style={{ aspectRatio: 1, borderRadius: big ? 20 : 16, overflow: "hidden" }}>
-              <Photo uri={m.uri} fill />
-              <View className={big ? "absolute left-0 right-0 bottom-0 px-3 py-2" : "absolute left-0 right-0 bottom-0 px-2 py-1.5"} style={{ backgroundColor: "rgba(22,48,74,0.55)" }}>
-                <Text className={big ? "text-xs font-semibold text-white" : "text-[10px] font-semibold text-white"} numberOfLines={1}>
-                  {showPlace ? showPlace(m.placeId) : m.mine ? "You" : m.by}
-                </Text>
-                <Text className={big ? "text-[11px] text-white/75" : "text-[9px] text-white/75"}>{m.date}</Text>
+            <View>
+              <View style={{ aspectRatio: 1, borderRadius: big ? 20 : 16, overflow: "hidden" }}>
+                {onOpen ? (
+                  <Button
+                    variant="ghost"
+                    className="h-auto p-0 rounded-none active:bg-transparent active:opacity-85"
+                    style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
+                    onPress={() => onOpen(m)}
+                    accessibilityLabel={`Photo at ${showPlace ? showPlace(m.placeId) : m.by}, ${m.date}`}
+                    accessibilityHint="Opens the photo"
+                  >
+                    <Photo uri={m.uri} fill />
+                  </Button>
+                ) : (
+                  <Photo uri={m.uri} fill />
+                )}
+                {dateBelow ? null : (
+                  <View className={big ? "absolute left-0 right-0 bottom-0 px-3 py-2" : "absolute left-0 right-0 bottom-0 px-2 py-1.5"} style={{ backgroundColor: "rgba(22,48,74,0.55)" }}>
+                    <Text className={big ? "text-xs font-semibold text-white" : "text-[10px] font-semibold text-white"} numberOfLines={1}>
+                      {showPlace ? showPlace(m.placeId) : m.mine ? "You" : m.by}
+                    </Text>
+                    <Text className={big ? "text-[11px] text-white/75" : "text-[9px] text-white/75"}>{m.date}</Text>
+                  </View>
+                )}
+                {onRemove && m.mine ? (
+                  <Button variant="ghost" size="icon" className="absolute top-1 right-1 w-7 h-7 rounded-full bg-text/50 active:bg-text/70" onPress={() => onRemove(m)} accessibilityLabel="Remove photo">
+                    <Icon name="close" size={14} color={colors.white} />
+                  </Button>
+                ) : null}
               </View>
-              {onRemove && m.mine ? (
-                <Button variant="ghost" size="icon" className="absolute top-1 right-1 w-7 h-7 rounded-full bg-text/50 active:bg-text/70" onPress={() => onRemove(m)} accessibilityLabel="Remove photo">
-                  <Icon name="close" size={14} color={colors.white} />
-                </Button>
+              {dateBelow ? (
+                <Text className="text-[11px] text-textMuted mt-1" numberOfLines={1}>
+                  {m.date}
+                </Text>
               ) : null}
             </View>
           )}

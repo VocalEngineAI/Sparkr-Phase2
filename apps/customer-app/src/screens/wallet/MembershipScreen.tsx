@@ -1,8 +1,8 @@
 import React, { useLayoutEffect, useState } from "react";
 import { View } from "react-native";
 import { colors } from "@sparkr/ui";
-import { Button, EmptyState, Icon, ListRow, money, Screen, Section, Text } from "@sparkr/ui/components/kit";
-import { cn } from "@sparkr/ui/lib/utils";
+import { Button, EmptyState, Icon, ListRow, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { DetailRows } from "../../components/DetailRows";
 import { JoinSheet, MemberCard, TopUpSheet } from "../../components/Sheets";
 import { useCustomer } from "../../context/CustomerContext";
 import { birthdayLabel } from "../../lib/format";
@@ -76,17 +76,14 @@ export default function MembershipScreen() {
       ) : null}
 
       <Section title="Details">
-        {[
-          ["Member since", m.since],
-          ["Member no.", m.memberNo],
-          ["Birthday", birthdayLabel(profile.birthday) || "Not added"],
-        ].map(([k, v], i, a) => (
-          <View key={k} className={cn("flex-row justify-between py-3", i < a.length - 1 && "border-b border-border")}>
-            <Text className="text-sm text-textMuted">{k}</Text>
-            <Text className="text-sm font-semibold">{v}</Text>
-          </View>
-        ))}
-        <View className="mt-3">
+        <DetailRows
+          rows={[
+            ["Member since", m.since],
+            ["Member no.", m.memberNo],
+            ["Birthday", birthdayLabel(profile.birthday) || "Not added"],
+          ]}
+        />
+        <View className="mt-2">
           <ListRow tile={<Icon name="storefront-outline" size={22} color={colors.text} />} title={`Visit ${place.name}`} onPress={() => nav.navigate("Place", { placeId })} last />
         </View>
       </Section>

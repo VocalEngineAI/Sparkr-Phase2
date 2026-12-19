@@ -32,7 +32,7 @@ export default function NotificationsScreen() {
       return t ? nav.navigate("Ticket", { ticketId: t.id }) : nav.navigate("Event", { eventId: n.eventId });
     }
     if (n.kind === "booking") return nav.navigate("Bookings");
-    if (n.kind === "gift") return nav.navigate("Wallet", { screen: "WalletHub", params: { tab: "gifts" } });
+    if (n.kind === "gift") return nav.navigate("MyGiftCards");
     if (n.kind === "coins" && n.placeId) return nav.navigate("Membership", { placeId: n.placeId });
     if (n.eventId) return nav.navigate("Event", { eventId: n.eventId });
     if (n.placeId) nav.navigate("Place", { placeId: n.placeId });

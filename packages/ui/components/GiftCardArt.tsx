@@ -8,21 +8,38 @@ import { mix, money, Text } from "./kit";
 // A gift card drawn as a wrapped present: a peach-to-coral card with a darker coral ribbon
 // crossing it and a bow (SVG) where the ribbons meet, the business name top-left, the amount
 // top-right and "GIFT CARD" bottom-right. Shared so the business app (Vouchers & Gift Cards)
-// and the customer app (a business's page) show the same card.
+// and the customer app (a business's page, Activity) show the same card. `tone="green"` wraps it
+// in the brand's green instead (Activity uses it for cards sent to the customer, coral for ones
+// they sent, so the two read apart).
 
 const RIBBON = 16;
 const RIBBON_X = 0.3; // vertical ribbon, fraction of the width
 const RIBBON_Y = 0.46; // horizontal ribbon, fraction of the height
 const ASPECT = 1.6;
 
-const washFrom = mix(colors.peach, colors.coral, 0.35);
-const washTo = mix(colors.coral, colors.text, 0.12);
-const ribbon = mix(colors.coral, colors.text, 0.3);
-const ribbonDark = mix(colors.coral, colors.text, 0.5);
-const ribbonLight = mix(colors.coral, colors.white, 0.3);
+export type GiftCardTone = "coral" | "green";
+
+/** The wrapping paper and ribbon for each tone. */
+const WRAP: Record<GiftCardTone, { washFrom: string; washTo: string; ribbon: string; ribbonDark: string; ribbonLight: string }> = {
+  coral: {
+    washFrom: mix(colors.peach, colors.coral, 0.35),
+    washTo: mix(colors.coral, colors.text, 0.12),
+    ribbon: mix(colors.coral, colors.text, 0.3),
+    ribbonDark: mix(colors.coral, colors.text, 0.5),
+    ribbonLight: mix(colors.coral, colors.white, 0.3),
+  },
+  green: {
+    washFrom: mix(colors.green, colors.white, 0.1),
+    washTo: mix(colors.green, colors.text, 0.3),
+    ribbon: mix(colors.green, colors.text, 0.4),
+    ribbonDark: mix(colors.green, colors.text, 0.6),
+    ribbonLight: mix(colors.green, colors.white, 0.4),
+  },
+};
 
 /** A satin bow: two loops with an inner sheen, two tails and a knot. 120×88 viewBox. */
-function Bow({ width }: { width: number }) {
+function Bow({ width, tone }: { width: number; tone: GiftCardTone }) {
+  const { ribbon, ribbonDark, ribbonLight } = WRAP[tone];
   const height = (width * 88) / 120;
   return (
     <Svg width={width} height={height} viewBox="0 0 120 88">
@@ -42,7 +59,8 @@ function Bow({ width }: { width: number }) {
   );
 }
 
-export function GiftCardArt({ amount, name }: { amount?: number; name: string }) {
+export function GiftCardArt({ amount, name, tone = "coral" }: { amount?: number; name: string; tone?: GiftCardTone }) {
+  const { washFrom, washTo, ribbon } = WRAP[tone];
   const [w, setW] = useState(0);
   const h = w / ASPECT;
   const bowW = Math.max(72, w * 0.3);
@@ -66,7 +84,7 @@ export function GiftCardArt({ amount, name }: { amount?: number; name: string })
         {/* Bow on the crossing (positioned once the card has measured itself) */}
         {w > 0 ? (
           <View pointerEvents="none" style={{ position: "absolute", left: cx - bowW / 2, top: cy - bowH * 0.46 }}>
-            <Bow width={bowW} />
+            <Bow width={bowW} tone={tone} />
           </View>
         ) : null}
 

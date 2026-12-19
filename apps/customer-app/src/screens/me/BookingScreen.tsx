@@ -1,10 +1,10 @@
 import React from "react";
-import { Alert, View } from "react-native";
+import { Alert } from "react-native";
 import { colors } from "@sparkr/ui";
 import { Button, EmptyState, Icon, ListRow, money, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import { useToast } from "@sparkr/ui/components/Toast";
-import { cn } from "@sparkr/ui/lib/utils";
 import { CoverTop, COVER_SCREEN_STYLE, useCoverHeader } from "../../components/CoverTop";
+import { DetailRows } from "../../components/DetailRows";
 import { useCustomer } from "../../context/CustomerContext";
 import { clock, parseDay } from "../../lib/format";
 import { callPlace, openDirections } from "../../lib/places";
@@ -68,12 +68,7 @@ export default function BookingScreen() {
       />
 
       <Section title="Details">
-        {rows.map(([k, v], i) => (
-          <View key={k} className={cn("flex-row justify-between py-3", i < rows.length - 1 && "border-b border-border")}>
-            <Text className="text-sm text-textMuted mr-4">{k}</Text>
-            <Text className="text-sm font-semibold flex-1 text-right">{v}</Text>
-          </View>
-        ))}
+        <DetailRows rows={rows} />
       </Section>
 
       <Section title="Get in touch">

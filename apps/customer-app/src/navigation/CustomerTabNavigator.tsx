@@ -31,7 +31,9 @@ import WalletScreen from "../screens/wallet/WalletScreen";
 import MembershipScreen from "../screens/wallet/MembershipScreen";
 import MemberHistoryScreen from "../screens/wallet/MemberHistoryScreen";
 import VoucherScreen from "../screens/wallet/VoucherScreen";
+import VouchersScreen from "../screens/wallet/VouchersScreen";
 import GiftCardScreen from "../screens/wallet/GiftCardScreen";
+import MyGiftCardsScreen from "../screens/wallet/MyGiftCardsScreen";
 import MeScreen from "../screens/me/MeScreen";
 import BookingsScreen from "../screens/me/BookingsScreen";
 import BookingScreen from "../screens/me/BookingScreen";
@@ -93,6 +95,8 @@ const DETAIL: { [K in keyof DetailParamList]: { component: React.ComponentType<a
   SavedPosts: { component: SavedPostsScreen, title: "Saved" },
   Post: { component: PostScreen, title: "Post" },
   MemberHistory: { component: MemberHistoryScreen, title: "History" },
+  Vouchers: { component: VouchersScreen, title: "My Vouchers" },
+  MyGiftCards: { component: MyGiftCardsScreen, title: "My Gift Cards" },
 };
 
 const Stack = createNativeStackNavigator<AppStackParamList>();

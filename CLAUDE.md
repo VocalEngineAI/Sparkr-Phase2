@@ -325,12 +325,23 @@ rules as above.
   a Log in / Sign up `Segmented`; no welcome screen, by request) → `CustomerTabNavigator`. Mock
   `AuthContext`: log in = demo customer **Maya Rodriguez** (`mockCustomers` c_1); sign up passes
   the form's name / email / phone / birthday as `account`, and the store then starts empty.
-- **Tabs:** Discover · Map · Events · Wallet · Me. Each is a native stack whose hub has no header;
-  every detail screen (`DetailParamList` in `navigation/types.ts`: Place, Event, Ticket,
-  Membership, Voucher, GiftCard, Booking, Search, Deals, Leaderboard, …) is registered in **every**
-  tab's stack, so a place opened from the map stays in Map. Use `useAppNavigation()` and
-  `useParams<"Route">()` from there; cross-tab hubs are `navigate("Wallet", { screen: "WalletHub",
-  params: { tab } })`.
+- **Tabs:** Reels · Events · Discover (the centre button) · Activity (route name `Wallet`) · Me,
+  on a floating white bar with a cradle for the centre button. Each is a native stack whose hub
+  has no native header and opens on a flat cream top (`Screen flat hub sticky`); every detail
+  screen (`DetailParamList` in `navigation/types.ts`: Place, Event, Ticket, Membership, Voucher,
+  GiftCard, Booking, Search, Deals, Leaderboard, …) is registered in **every** tab's stack, so a
+  place opened from a tab stays in it. Use `useAppNavigation()` and `useParams<"Route">()` from
+  there; cross-tab hubs are `navigate("Me", { screen: "MeHub" })`. Page-level two-to-four-way
+  toggles are `components/SlidingTabs` (underlined, sliding) pinned in the band with `bleed`;
+  longer filter rows are `ProfileTabs scroll`; rows lead with a plain ink outline `Icon`, never
+  an `IconTile`.
+- **Activity** (`screens/wallet/WalletScreen.tsx`) is laid out like Discover: one `Section` per
+  thing the customer holds (bookings + waitlist, tickets, vouchers, gift cards, saved deals,
+  their own Memories photos), each showing up to three current items with a "View all"
+  `LinkButton` opening the full list, where the past ones live (`Bookings` and `Tickets`
+  Upcoming / Past, `Vouchers` Active / Past, `MyGiftCards` Received / Sent, `Saved`,
+  `MyMemories`). Shared rows live in `components/ActivityRows.tsx`. Member cards are on Me
+  (`components/CardStack`), not here.
 - **Discover** opens, under the band (no hero card, no jump links), on a plain search pill (no location picker; location stays
   mocked) and `components/CategoryNav` under it, whose pictures are Fluent Emoji 3D PNGs
   (MIT) in `assets/categories/`, artwork rather than `Icon` glyphs (Hot Deals →
@@ -338,10 +349,10 @@ rules as above.
   vouchers / coupons; Gift Cards → `GiftCards`; All Stores / Restaurants / Salons → `Stores`
   with an optional `category`), then Your businesses, On now, events, featured, Top visited,
   and the map last (a pin opens that business's card over the map; nothing under it).
-- **Wallet card pop-up:** tapping any member card in Wallet zooms it up over a blurred app
+- **Member card pop-up:** tapping any member card on Me zooms it up over a blurred app
   (`components/CardPopup.tsx`: `CardPopupProvider` wraps the tab navigator in an expo-blur
-  `BlurTargetView`, which Android needs, and draws the pop-up over it, tab bar included; card
-  card is the business-designed `MemberCard` from `Sheets.tsx`, as in the Wallet stack, with
+  `BlurTargetView`, which Android needs, and draws the pop-up over it, tab bar included; the
+  card is the business-designed `MemberCard` from `Sheets.tsx`, as on the Membership page, with
   "Tap to view details" under it; tapping the card again opens Membership). Close by tapping
   outside, ✕ or Back.
 - **State:** `context/CustomerContext.tsx` (`useCustomer()`, wraps the tab navigator) holds the

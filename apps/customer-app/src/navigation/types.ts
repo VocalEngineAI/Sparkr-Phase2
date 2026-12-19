@@ -42,13 +42,17 @@ export type DetailParamList = {
   Post: { postId: string };
   /** A membership's coin history, from the card page's header. */
   MemberHistory: { placeId: string };
+  /** Every voucher the customer owns, Active / Past (Activity → View all). */
+  Vouchers: undefined;
+  /** Every gift card the customer has, Received / Sent (Activity → View all). */
+  MyGiftCards: undefined;
 };
 
 export type AppStackParamList = DetailParamList & {
   DiscoverHub: undefined;
   ReelsHub: undefined;
   EventsHub: undefined;
-  WalletHub: { tab?: "vouchers" | "gifts" } | undefined;
+  WalletHub: undefined;
   MeHub: undefined;
 };
 

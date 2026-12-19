@@ -22,12 +22,12 @@ import {
   useHeaderButton,
 } from "@sparkr/ui/components/kit";
 import { useToast } from "@sparkr/ui/components/Toast";
-import { cn } from "@sparkr/ui/lib/utils";
 import { DealSheet, OfferSheet, VoucherCard } from "../../components/DealCards";
 import { DealBanners, PromoGrid } from "../../components/OfferCards";
 import { EventRow } from "../../components/EventCards";
 import { MemoryGrid, useAddMemory } from "../../components/Memories";
 import { CoverTop, COVER_SCREEN_STYLE, useCoverHeader } from "../../components/CoverTop";
+import { DetailRows } from "../../components/DetailRows";
 import { ActionTile, ProfileTabs, type ProfileTab } from "../../components/ProfileTabs";
 import { PostCard } from "../../components/PostCard";
 import { PostCarousel } from "../../components/PostCarousel";
@@ -269,14 +269,7 @@ export default function PlaceScreen() {
 
         {tab === "about" ? (
           <Section title="Opening hours">
-            <View>
-              {place.hours.map((h, i) => (
-                <View key={h.day} className={cn("flex-row justify-between py-2.5", i < place.hours.length - 1 && "border-b border-border")}>
-                  <Text className="text-sm text-textMuted">{h.day}</Text>
-                  <Text className="text-sm font-semibold">{h.closed ? "Closed" : `${h.open} – ${h.close}`}</Text>
-                </View>
-              ))}
-            </View>
+            <DetailRows rows={place.hours.map((h) => [h.day, h.closed ? "Closed" : `${h.open} – ${h.close}`] as const)} />
           </Section>
         ) : null}
 

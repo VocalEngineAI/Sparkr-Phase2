@@ -1,10 +1,12 @@
 import React from "react";
 import { View } from "react-native";
 import { colors } from "@sparkr/ui";
-import { Badge, Card, EmptyState, Icon, ListRow, money, Screen, Section, Text } from "@sparkr/ui/components/kit";
-import { cn } from "@sparkr/ui/lib/utils";
+import { EmptyState, Icon, ListRow, money, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { DetailRows } from "../../components/DetailRows";
+import { Photo } from "../../components/Photo";
 import { QrBlock } from "../../components/QrBlock";
 import { useCustomer } from "../../context/CustomerContext";
+import { CATEGORY } from "../../lib/places";
 import { useAppNavigation, useParams } from "../../navigation/types";
 
 // A voucher the customer owns (Feature 6): its QR for the counter, what it's worth, what was
@@ -26,22 +28,25 @@ export default function VoucherScreen() {
     ...(v.conditions ? ([["Conditions", v.conditions]] as [string, string][]) : []),
   ];
   return (
-    <Screen flat overlap={false} hero={<QrBlock value={v.code} label="Show at the counter" caption={active ? place.name : v.status === "redeemed" ? "Used" : "Expired"} used={!active} />}>
-      <Card>
-        <View className="flex-row items-start justify-between">
-          <Text className="text-lg font-extrabold flex-1 mr-2">{v.title}</Text>
-          <Badge label={active ? "Active" : v.status === "redeemed" ? "Used" : "Expired"} tone={active ? "success" : "neutral"} />
+    <Screen flat>
+      {/* The offer as the big heading on the left; the business's round logo on the right with
+          its name under it; no card around them. The QR follows (greyed, with Used / Expired
+          under it, once the voucher is spent). */}
+      <View className="flex-row items-center mt-1">
+        <Text className="flex-1 mr-4 text-[24px] font-extrabold leading-[30px]">{v.title}</Text>
+        <View className="items-center" style={{ width: 84 }}>
+          <Photo uri={place.logo} icon={CATEGORY[place.category].icon} style={{ width: 52, height: 52, borderRadius: 26 }} />
+          <Text className="text-[11px] font-semibold text-primaryDeep text-center mt-1.5" numberOfLines={2}>
+            {place.name}
+          </Text>
         </View>
-        <Text className="text-[13px] text-textMuted mt-1">{place.name}</Text>
-      </Card>
+      </View>
+
+      <QrBlock value={v.code} label="Show at the counter" caption={active ? undefined : v.status === "redeemed" ? "Used" : "Expired"} used={!active} />
+
       <Section title="Details">
-        {rows.map(([k, val], i) => (
-          <View key={k} className={cn("flex-row justify-between py-3", i < rows.length - 1 && "border-b border-border")}>
-            <Text className="text-sm text-textMuted mr-4">{k}</Text>
-            <Text className="text-sm font-semibold flex-1 text-right">{val}</Text>
-          </View>
-        ))}
-        <View className="mt-3">
+        <DetailRows rows={rows} />
+        <View className="mt-2">
           <ListRow tile={<Icon name="storefront-outline" size={22} color={colors.text} />} title={place.name} subtitle={place.address} onPress={() => nav.navigate("Place", { placeId: place.id })} last />
         </View>
       </Section>

@@ -10,6 +10,7 @@ import { DatePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
 import { Button, CheckCircle, FieldGroup, Icon, IconCircle, money, OptionCard, Preset, PresetChoice, PresetRow, SwitchRow, Text } from "@sparkr/ui/components/kit";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { cn } from "@sparkr/ui/lib/utils";
+import { DetailRows } from "./DetailRows";
 import { PaySheet, Stepper, type PayLine } from "./PaySheet";
 import { useCustomer } from "../context/CustomerContext";
 import { addDays, birthdayLabel, clock, dayLabel, todayIso } from "../lib/format";
@@ -94,12 +95,7 @@ export function JoinSheet({ placeId, visible, onClose, onJoined }: { placeId: st
           ))}
         </View>
         <FieldGroup label="Shared with the business">
-          {rows.map(([k, v], i) => (
-            <View key={k} className={cn("flex-row justify-between py-2.5", i < rows.length - 1 && "border-b border-border")}>
-              <Text className="text-sm text-textMuted">{k}</Text>
-              <Text className="text-sm font-semibold">{v}</Text>
-            </View>
-          ))}
+          <DetailRows rows={rows} />
         </FieldGroup>
       </View>
     </BottomSheet>

@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { colors } from "@sparkr/ui";
 import { Badge, Button, Card, EmptyState, Icon, ListRow, money, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import { useToast } from "@sparkr/ui/components/Toast";
-import { cn } from "@sparkr/ui/lib/utils";
+import { DetailRows } from "../../components/DetailRows";
 import { QrBlock } from "../../components/QrBlock";
 import { shareGiftLink } from "../../components/Sheets";
 import { useCustomer } from "../../context/CustomerContext";
@@ -76,17 +76,14 @@ export default function GiftCardScreen() {
       )}
 
       <Section title="Details">
-        {[
-          ["Amount", money(g.amount)],
-          ["Code", g.code],
-          ["Where", `${place.name} only, in store`],
-        ].map(([k, v], i, a) => (
-          <View key={k} className={cn("flex-row justify-between py-3", i < a.length - 1 && "border-b border-border")}>
-            <Text className="text-sm text-textMuted">{k}</Text>
-            <Text className="text-sm font-semibold">{v}</Text>
-          </View>
-        ))}
-        <View className="mt-3">
+        <DetailRows
+          rows={[
+            ["Amount", money(g.amount)],
+            ["Code", g.code],
+            ["Where", `${place.name} only, in store`],
+          ]}
+        />
+        <View className="mt-2">
           <ListRow tile={<Icon name="storefront-outline" size={22} color={colors.text} />} title={place.name} subtitle={place.address} onPress={() => nav.navigate("Place", { placeId: place.id })} last />
         </View>
       </Section>
