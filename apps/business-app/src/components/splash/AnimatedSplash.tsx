@@ -40,9 +40,8 @@ import * as NavigationBar from "expo-navigation-bar";
  * The wordmark is the one in the splash art (photos/25745.PNG), cut into a layer per letter
  * (assets/splash/sparkr/): every layer is the full wordmark frame, so they stack exactly, and
  * each letter is moved by its own offset. The doodles are the art's shapes, cut out one by one
- * (assets/splash/sparkr/doodles/) and scattered as a filled cloud around the word, the art's
- * own spots plus more at other distances and sizes, so they burst out as a ball like the
- * Rakuten launch; the soft wash in the art's top corner is its own static layer. Tap anywhere
+ * (assets/splash/sparkr/doodles/) in a ring around the word, the art's own spots plus smaller
+ * ones between them and the word, so they burst out together like the Rakuten launch; the soft wash in the art's top corner is its own static layer. Tap anywhere
  * to skip.
  *
  * It covers the whole display: the app is edge-to-edge, the backgrounds are sized from the
@@ -81,10 +80,9 @@ const SPRITE = {
 } as const;
 type SpriteKind = keyof typeof SPRITE;
 // Where each doodle rests: its centre's offset from the logo spot, in art pixels, and its size
-// as a fraction of the sprite. The first eleven are the art's own placement; the rest fill the
-// disc in, closer to the word and further out, smaller as they go. Nothing sits within the
-// word's own box (about ±260 × ±150 around the logo at full size), and nothing further out
-// than ±340 sideways, which is the edge of a tall phone's screen.
+// as a fraction of the sprite. The first eleven are the art's own ring; the rest are smaller
+// ones tucked between them and the word, so the ring reads as a band rather than an outline.
+// Nothing sits within the word's own box (about ±260 × ±150 around the logo at full size).
 const DOODLES: { kind: SpriteKind; x: number; y: number; size?: number }[] = [
   // the art's ring
   { kind: "cutlery", x: -89, y: -234 },
@@ -99,32 +97,13 @@ const DOODLES: { kind: SpriteKind; x: number; y: number; size?: number }[] = [
   { kind: "spark3", x: 355, y: 36 },
   { kind: "spark4", x: 220, y: 315 },
   // close in, around the word
-  { kind: "tag", x: -40, y: -162, size: 0.5 },
+  { kind: "tag", x: 40, y: -165, size: 0.5 },
   { kind: "spark3", x: 150, y: -170, size: 0.8 },
-  { kind: "search", x: 20, y: 185, size: 0.55 },
+  { kind: "search", x: -10, y: 180, size: 0.55 },
   { kind: "spark1", x: -190, y: 200, size: 0.7 },
-  { kind: "calendar", x: 330, y: -80, size: 0.5 },
   { kind: "camera", x: -320, y: 60, size: 0.5 },
   { kind: "pin", x: 190, y: 160, size: 0.55 },
-  { kind: "spark2", x: 280, y: -70, size: 0.8 },
-  // further out
-  { kind: "bag", x: -300, y: -400, size: 0.7 },
-  { kind: "pin", x: 60, y: -470, size: 0.75 },
-  { kind: "search", x: 300, y: -400, size: 0.65 },
-  { kind: "spark4", x: -120, y: -420, size: 0.9 },
-  { kind: "calendar", x: -330, y: -250, size: 0.7 },
-  { kind: "cutlery", x: 300, y: 420, size: 0.7 },
-  { kind: "tag", x: -300, y: 450, size: 0.7 },
-  { kind: "camera", x: -60, y: 480, size: 0.7 },
-  { kind: "spark1", x: 160, y: 520, size: 0.8 },
-  { kind: "calendar", x: -230, y: 560, size: 0.6 },
-  { kind: "spark2", x: 330, y: -520, size: 0.8 },
-  { kind: "search", x: -300, y: -560, size: 0.6 },
-  { kind: "spark3", x: 20, y: -610, size: 0.7 },
-  { kind: "pin", x: -350, y: 330, size: 0.6 },
-  { kind: "spark4", x: -130, y: 620, size: 0.7 },
-  { kind: "bag", x: 90, y: 640, size: 0.6 },
-  { kind: "cutlery", x: -200, y: -620, size: 0.6 },
+  { kind: "spark2", x: 280, y: -90, size: 0.8 },
 ];
 // Burst order: nearest the word first, so the cloud grows outward like a ball.
 const RANK: number[] = [];
