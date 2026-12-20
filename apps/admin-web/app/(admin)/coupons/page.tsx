@@ -2,170 +2,249 @@
 
 import { useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
-import { mockCoupons, mockPlaces } from "@sparkr/shared";
-import type { Coupon } from "@sparkr/shared";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
-import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
-import { Input, Select } from "@/components/ui/Field";
-import { Table, TActions, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
-import { Button, TrashButton } from "@/components/ui/Button";
-import { useToast } from "@/components/ui/Toast";
+import { mockCoupons, mockPlaces, type Coupon } from "@sparkr/shared";
+import { useAdmin } from "@/lib/admin-context";
+import { useQueryFlag } from "@/lib/query";
+import { fmtDate, money, todayIso } from "@/lib/format";
 import { EmptyState, Page } from "@/components/admin/Page";
+import { Card } from "@/components/ui/Card";
+import { StatTile } from "@/components/ui/StatTile";
+import { StatusBadge, type Tone } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { FieldLabel, Input, Select } from "@/components/ui/Field";
+import { Chips, ToggleChips } from "@/components/ui/Chips";
+import { Menu } from "@/components/ui/Menu";
+import { Modal } from "@/components/ui/Modal";
+import { Table, TActions, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
 
-const STATUS_TONE: Record<Coupon["status"], StatusTone> = {
-  active: "success",
-  expired: "neutral",
-  exhausted: "warning",
-  disabled: "danger",
+const STATUS: Record<Coupon["status"], { label: string; tone: Tone }> = {
+  active: { label: "Active", tone: "success" },
+  expired: { label: "Expired", tone: "neutral" },
+  exhausted: { label: "Used up", tone: "warning" },
+  disabled: { label: "Disabled", tone: "danger" },
 };
 
+type Filter = "all" | "active" | "ended";
+
 let nextId = mockCoupons.length + 1;
+const emptyDraft = () => ({ code: "", kind: "percent" as Coupon["kind"], value: "", scope: "all" as "all" | "some", businesses: [] as string[], limit: "capped" as "capped" | "once" | "uncapped", maxUses: "", expires: "" });
 
-const emptyDraft = () => ({ code: "", kind: "percent" as Coupon["kind"], value: "", businesses: "all" as Coupon["businesses"], maxUses: "", expires: "" });
-
-// Feature 25: percentage or fixed-amount codes, capped or one-time, with an expiry and one
-// or several target businesses — never for SMS, MMS or AI reviews (those cost Sparkr money).
-// Seeded from @sparkr/shared's mockCoupons; create/disable/delete only updates this page's
-// own state until a backend exists to actually enforce redemption.
+// Feature 25: percentage or fixed-amount codes for businesses, one-time / capped /
+// uncapped, with an expiry and one or several target businesses. They only ever apply to
+// features that cost Sparkr nothing (a featured post, a sponsored spot) — never SMS, MMS
+// or AI reviews, which is why the sheet has no "applies to" field.
 export default function CouponsPage() {
-  const toast = useToast();
+  const { act } = useAdmin();
   const [coupons, setCoupons] = useState(mockCoupons);
+  const [filter, setFilter] = useState<Filter>("all");
   const [draft, setDraft] = useState(emptyDraft());
+  const [open, setOpen] = useQueryFlag("new");
+  const [creating, setCreating] = useState(false);
+  const isOpen = open || creating;
+
+  const close = () => {
+    setOpen();
+    setCreating(false);
+    setDraft(emptyDraft());
+  };
+
+  const canCreate = draft.code.trim() && Number(draft.value) > 0 && draft.expires && (draft.scope === "all" || draft.businesses.length > 0) && (draft.limit !== "capped" || Number(draft.maxUses) > 0);
 
   const create = (e: FormEvent) => {
     e.preventDefault();
-    const code = draft.code.trim().toUpperCase();
-    const value = Number(draft.value);
-    if (!code || !value || !draft.expires) return;
+    if (!canCreate) return;
     const coupon: Coupon = {
       id: `cp_${nextId++}`,
-      code,
+      code: draft.code.trim().toUpperCase().replace(/\s+/g, ""),
       kind: draft.kind,
-      value,
-      businesses: draft.businesses,
-      maxUses: draft.maxUses ? Number(draft.maxUses) : undefined,
+      value: Number(draft.value),
+      businesses: draft.scope === "all" ? "all" : draft.businesses,
+      maxUses: draft.limit === "once" ? 1 : draft.limit === "capped" ? Number(draft.maxUses) : undefined,
       uses: 0,
       expires: draft.expires,
       status: "active",
     };
     setCoupons((list) => [coupon, ...list]);
-    setDraft(emptyDraft());
-    toast.showToast(`${code} created`);
+    act("coupons", "Created coupon", `${coupon.code} · ${coupon.kind === "percent" ? `${coupon.value}% off` : `${money(coupon.value)} off`}`);
+    close();
   };
 
-  const disable = (id: string) => {
-    setCoupons((list) => list.map((c) => (c.id === id ? { ...c, status: "disabled" } : c)));
-    toast.showToast("Coupon disabled", "error");
+  const disable = (c: Coupon) => {
+    setCoupons((list) => list.map((x) => (x.id === c.id ? { ...x, status: "disabled" } : x)));
+    act("coupons", "Disabled coupon", c.code, "error");
   };
-  const remove = (id: string) => {
-    setCoupons((list) => list.filter((c) => c.id !== id));
-    toast.showToast("Coupon deleted", "error");
+  const enable = (c: Coupon) => {
+    setCoupons((list) => list.map((x) => (x.id === c.id ? { ...x, status: "active" } : x)));
+    act("coupons", "Re-enabled coupon", c.code);
   };
+  const remove = (c: Coupon) => {
+    setCoupons((list) => list.filter((x) => x.id !== c.id));
+    act("coupons", "Deleted coupon", c.code, "error");
+  };
+  const copy = (c: Coupon) => {
+    navigator.clipboard?.writeText(c.code).catch(() => undefined);
+    act("coupons", "Copied code", c.code, "info");
+  };
+
+  const active = coupons.filter((c) => c.status === "active");
+  const redemptions = coupons.reduce((s, c) => s + c.uses, 0);
+  const rows = coupons.filter((c) => filter === "all" || (filter === "active" ? c.status === "active" : c.status !== "active"));
 
   return (
-    <Page title="Coupons" description="Percentage or fixed-amount codes for businesses, on features that cost Sparkr nothing (Feature 25).">
+    <Page
+      title="Coupons"
+      action={
+        <Button onClick={() => setCreating(true)}>
+          <Plus size={16} /> New coupon
+        </Button>
+      }
+    >
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatTile label="Active codes" value={active.length} />
+        <StatTile label="Redemptions" value={redemptions} />
+        <StatTile label="Expiring soon" value={active.filter((c) => c.expires <= "2027-01-31").length} />
+      </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>New coupon</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={create} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Input label="Code" required value={draft.code} onChange={(e) => setDraft((d) => ({ ...d, code: e.target.value }))} placeholder="FEATURE50" />
+      <Chips<Filter>
+        items={[
+          { key: "all", label: "All", count: coupons.length },
+          { key: "active", label: "Active", count: active.length },
+          { key: "ended", label: "Expired, used up & disabled", count: coupons.length - active.length },
+        ]}
+        value={filter}
+        onChange={setFilter}
+      />
+
+      <Card flush>
+        {rows.length === 0 ? (
+          <EmptyState
+            action={
+              <Button variant="secondary" size="compact" onClick={() => setCreating(true)}>
+                <Plus size={16} /> New coupon
+              </Button>
+            }
+          >
+            No coupons here yet.
+          </EmptyState>
+        ) : (
+          <Table>
+            <THead>
+              <TR>
+                <TH sticky>Code</TH>
+                <TH>Discount</TH>
+                <TH>Businesses</TH>
+                <TH>Used</TH>
+                <TH>Expires</TH>
+                <TH>Status</TH>
+                <TH />
+              </TR>
+            </THead>
+            <TBody>
+              {rows.map((c) => (
+                <TR key={c.id}>
+                  <TD sticky>
+                    <span className="rounded-full bg-fill px-3 py-1 font-mono text-[13px] font-bold tracking-wide text-deep-blue">{c.code}</span>
+                  </TD>
+                  <TD className="font-semibold">{c.kind === "percent" ? `${c.value}% off` : `${money(c.value)} off`}</TD>
+                  <TD className="max-w-xs truncate text-slate">{c.businesses === "all" ? "Every business" : c.businesses.join(", ")}</TD>
+                  <TD className="text-slate">
+                    {c.uses}
+                    {c.maxUses ? ` / ${c.maxUses}` : " · uncapped"}
+                  </TD>
+                  <TD className="whitespace-nowrap text-slate">{fmtDate(c.expires)}</TD>
+                  <TD>
+                    <StatusBadge label={STATUS[c.status].label} tone={STATUS[c.status].tone} />
+                  </TD>
+                  <TActions>
+                    <Menu
+                      items={[
+                        { label: "Copy code", onSelect: () => copy(c) },
+                        ...(c.status === "active" ? [{ label: "Disable", onSelect: () => disable(c) }] : c.status === "disabled" ? [{ label: "Re-enable", onSelect: () => enable(c) }] : []),
+                        { label: "Delete", danger: true, onSelect: () => remove(c) },
+                      ]}
+                    />
+                  </TActions>
+                </TR>
+              ))}
+            </TBody>
+          </Table>
+        )}
+      </Card>
+
+      <Modal
+        open={isOpen}
+        onClose={close}
+        title="New coupon"
+        footer={
+          <>
+            <Button variant="ghost" onClick={close}>
+              Cancel
+            </Button>
+            <Button type="submit" form="coupon-form" disabled={!canCreate}>
+              Create coupon
+            </Button>
+          </>
+        }
+      >
+        <form id="coupon-form" onSubmit={create} className="flex flex-col gap-5">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+            <Input label="Code" required value={draft.code} onChange={(e) => setDraft((d) => ({ ...d, code: e.target.value.toUpperCase() }))} placeholder="e.g. FEATURE50" autoFocus className="sm:col-span-1" />
             <Select label="Type" value={draft.kind} onChange={(e) => setDraft((d) => ({ ...d, kind: e.target.value as Coupon["kind"] }))}>
-              <option value="percent">Percentage off</option>
-              <option value="fixed">Fixed amount off</option>
+              <option value="percent">Percent off</option>
+              <option value="fixed">Amount off</option>
             </Select>
             <Input
               label="Value"
               required
+              type="number"
+              min={1}
+              max={draft.kind === "percent" ? 100 : undefined}
               value={draft.value}
               onChange={(e) => setDraft((d) => ({ ...d, value: e.target.value }))}
-              type="number"
-              placeholder={draft.kind === "percent" ? "25" : "50"}
-              suffix={draft.kind === "percent" ? "%" : "$"}
+              placeholder={draft.kind === "percent" ? "e.g. 25" : "e.g. 50"}
+              prefix={draft.kind === "fixed" ? "$" : undefined}
+              suffix={draft.kind === "percent" ? "%" : undefined}
             />
-            <Select
-              label="Target business"
-              value={draft.businesses === "all" ? "all" : draft.businesses[0]}
-              onChange={(e) => setDraft((d) => ({ ...d, businesses: e.target.value === "all" ? "all" : [e.target.value] }))}
-            >
-              <option value="all">Every business</option>
-              {mockPlaces.map((p) => (
-                <option key={p.id} value={p.name}>
-                  {p.name}
-                </option>
-              ))}
-            </Select>
-            <Input label="Max uses" value={draft.maxUses} onChange={(e) => setDraft((d) => ({ ...d, maxUses: e.target.value }))} type="number" placeholder="Uncapped" />
-            <Input label="Expires" required value={draft.expires} onChange={(e) => setDraft((d) => ({ ...d, expires: e.target.value }))} type="date" />
-            <div className="flex items-end sm:col-span-2 lg:col-span-4">
-              <Button type="submit" disabled={!draft.code.trim() || !draft.value || !draft.expires}>
-                <Plus size={16} /> Create coupon
-              </Button>
+          </div>
+
+          <div>
+            <FieldLabel required>Businesses</FieldLabel>
+            <Chips<"all" | "some">
+              items={[
+                { key: "all", label: "Every business" },
+                { key: "some", label: "Chosen businesses" },
+              ]}
+              value={draft.scope}
+              onChange={(scope) => setDraft((d) => ({ ...d, scope }))}
+            />
+            {draft.scope === "some" ? (
+              <ToggleChips
+                className="mt-3"
+                items={mockPlaces.map((p) => ({ key: p.name, label: p.name }))}
+                values={draft.businesses}
+                onToggle={(name) => setDraft((d) => ({ ...d, businesses: d.businesses.includes(name) ? d.businesses.filter((x) => x !== name) : [...d.businesses, name] }))}
+              />
+            ) : null}
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div>
+              <FieldLabel required>Uses</FieldLabel>
+              <Chips<"once" | "capped" | "uncapped">
+                items={[
+                  { key: "once", label: "One time" },
+                  { key: "capped", label: "Capped" },
+                  { key: "uncapped", label: "Unlimited" },
+                ]}
+                value={draft.limit}
+                onChange={(limit) => setDraft((d) => ({ ...d, limit }))}
+              />
+              {draft.limit === "capped" ? <Input className="mt-3 sm:w-40" label="Max uses" required type="number" min={2} value={draft.maxUses} onChange={(e) => setDraft((d) => ({ ...d, maxUses: e.target.value }))} placeholder="e.g. 100" /> : null}
             </div>
-          </form>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>All coupons</CardTitle>
-          <span className="text-sm text-secondary">{coupons.filter((c) => c.status === "active").length} active</span>
-        </CardHeader>
-        <CardContent className="p-0">
-          {coupons.length === 0 ? (
-            <EmptyState>No coupons yet.</EmptyState>
-          ) : (
-            <Table>
-              <THead>
-                <TR>
-                  <TH sticky>Code</TH>
-                  <TH>Discount</TH>
-                  <TH>Business</TH>
-                  <TH>Used</TH>
-                  <TH>Expires</TH>
-                  <TH>Status</TH>
-                  <TH className="text-right">Actions</TH>
-                </TR>
-              </THead>
-              <TBody>
-                {coupons.map((c) => (
-                  <TR key={c.id}>
-                    <TD sticky className="font-mono font-bold">
-                      {c.code}
-                    </TD>
-                    <TD>{c.kind === "percent" ? `${c.value}% off` : `$${c.value} off`}</TD>
-                    <TD className="text-secondary">{c.businesses === "all" ? "Every business" : c.businesses.join(", ")}</TD>
-                    <TD className="text-secondary">
-                      {c.uses}
-                      {c.maxUses ? ` / ${c.maxUses}` : ""}
-                    </TD>
-                    <TD className="whitespace-nowrap text-secondary">{c.expires}</TD>
-                    <TD>
-                      <StatusBadge label={c.status} tone={STATUS_TONE[c.status]} />
-                    </TD>
-                    <TActions>
-                      {c.status === "active" ? (
-                        <Button size="compact" onClick={() => disable(c.id)}>
-                          Disable
-                        </Button>
-                      ) : null}
-                      <TrashButton onClick={() => remove(c.id)} aria-label={`Delete ${c.code}`} />
-                    </TActions>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent>
-          <CardDescription>Coupons only ever apply to features that cost Sparkr nothing (e.g. a featured post) — never SMS, MMS or AI reviews.</CardDescription>
-        </CardContent>
-      </Card>
+            <Input label="Expires" required type="date" min={todayIso()} value={draft.expires} onChange={(e) => setDraft((d) => ({ ...d, expires: e.target.value }))} />
+          </div>
+        </form>
+      </Modal>
     </Page>
   );
 }

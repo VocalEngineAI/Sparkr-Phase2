@@ -3,24 +3,28 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 
+// Pills: solid brand blue carries white text, a soft grey for the quiet second action,
+// coral for anything destructive, green for approve / resolve.
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2",
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-blue/40 focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:cursor-not-allowed disabled:opacity-50",
   {
     variants: {
       variant: {
-        primary: "bg-brand-blue text-white shadow-xs shadow-black/5 hover:bg-brand-blue-dark disabled:hover:bg-brand-blue",
-        secondary: "bg-secondary text-white shadow-xs shadow-black/5 hover:bg-secondary/90 disabled:hover:bg-secondary",
-        outline: "bg-card text-primary border border-subtle shadow-xs shadow-black/5 hover:bg-app disabled:hover:bg-card",
-        ghost: "text-primary hover:bg-app disabled:hover:bg-transparent",
-        success: "bg-success text-white shadow-xs shadow-black/5 hover:bg-success/90 disabled:hover:bg-success",
-        destructive: "bg-danger text-white shadow-xs shadow-black/5 hover:bg-danger/90 disabled:hover:bg-danger",
+        primary: "bg-deep-blue text-white hover:bg-deep-blue-dark",
+        secondary: "bg-fill text-ink hover:bg-line/70",
+        outline: "border border-line bg-surface text-ink hover:bg-fill",
+        ghost: "text-ink hover:bg-fill",
+        success: "bg-green text-white hover:bg-green/90",
+        destructive: "bg-coral text-white hover:bg-coral/90",
+        softDanger: "bg-coral-tint text-coral hover:bg-coral/20",
+        onBrand: "bg-white text-deep-blue hover:bg-white/90",
       },
       size: {
-        md: "min-h-11 px-4 py-2.5 text-sm md:px-5 md:py-3 md:text-base",
-        lg: "min-h-12 px-6 py-3.5 text-base",
-        compact: "min-h-11 px-4 py-2 text-sm",
-        sm: "h-8 rounded-md px-3 text-xs",
-        icon: "size-9 rounded-md p-0 shrink-0",
+        md: "h-11 px-5 text-sm",
+        compact: "h-10 px-4 text-sm",
+        sm: "h-9 px-3.5 text-[13px]",
+        icon: "h-10 w-10 p-0",
+        iconSm: "h-9 w-9 p-0",
       },
     },
     defaultVariants: {
@@ -35,20 +39,29 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> &
     isLoading?: boolean;
   };
 
-export function Button({ variant, size, isLoading = false, disabled, className, children, ...props }: Props) {
+export function Button({ variant, size, isLoading = false, disabled, className, children, type = "button", ...props }: Props) {
   return (
-    <button className={cn(buttonVariants({ variant, size, className }))} disabled={disabled || isLoading} aria-busy={isLoading} {...props}>
+    <button type={type} className={cn(buttonVariants({ variant, size, className }))} disabled={disabled || isLoading} aria-busy={isLoading} {...props}>
       {isLoading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />}
       {children}
     </button>
   );
 }
 
-/** The red trash icon button for a row's delete / remove action (44px target). */
+/** The coral trash button for a row's delete / remove action. */
 export function TrashButton({ className, children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { "aria-label": string }) {
   return (
-    <Button variant="ghost" size="icon" className={cn("size-11 text-danger hover:bg-danger/10", className)} {...props}>
-      {children ?? <Trash2 size={18} />}
+    <Button variant="ghost" size="iconSm" className={cn("text-coral hover:bg-coral-tint", className)} {...props}>
+      {children ?? <Trash2 size={17} />}
     </Button>
+  );
+}
+
+/** A plain text link-button, for "View all" and the like. */
+export function LinkButton({ className, children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button type="button" className={cn("inline-flex items-center gap-1 text-sm font-semibold text-deep-blue hover:underline", className)} {...props}>
+      {children}
+    </button>
   );
 }

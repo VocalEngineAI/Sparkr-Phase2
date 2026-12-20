@@ -1,112 +1,136 @@
+"use client";
+
 import Link from "next/link";
-import { AlertTriangle, Coins, Globe, LayoutDashboard, ShieldAlert, Store, Ticket, User, Users, Wallet } from "lucide-react";
-import { mockBusiness, mockCreator, mockCreatorDisputes, mockOneTab, mockPlaces, mockTickets } from "@sparkr/shared";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { StatCard } from "@/components/ui/StatCard";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { EmptyState, Page } from "@/components/admin/Page";
+import { mockCustomers, mockInfluencerApplications, mockInfluencerDirectory, mockPlaceEvents, mockPlaces, mockPlatformRevenue, type RevenueMonth } from "@sparkr/shared";
+import { useAdmin, useAttention } from "@/lib/admin-context";
+import { count, daysUntil, fmtDate, money } from "@/lib/format";
+import { Page } from "@/components/admin/Page";
+import { Card, CardHeader, Rows, Section } from "@/components/ui/Card";
+import { StatTile } from "@/components/ui/StatTile";
+import { Badge, type Tone } from "@/components/ui/Badge";
+import { BarRow } from "@/components/ui/ProgressBar";
+import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
+import { LinkButton } from "@/components/ui/Button";
 
-const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const STREAMS: { key: keyof Omit<RevenueMonth, "month">; label: string; tone: "primary" | "gold" | "green" | "coral" }[] = [
+  { key: "campaigns", label: "Campaign fees", tone: "primary" },
+  { key: "tickets", label: "Ticket fees", tone: "primary" },
+  { key: "vouchers", label: "Voucher fees", tone: "gold" },
+  { key: "sponsored", label: "Sponsored", tone: "gold" },
+  { key: "messaging", label: "SMS & MMS", tone: "green" },
+  { key: "addons", label: "Add-ons", tone: "green" },
+];
 
-function Bubble({ icon: Icon }: { icon: typeof User }) {
-  return (
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 text-brand-blue">
-      <Icon size={18} />
-    </span>
-  );
-}
+const total = (m: RevenueMonth) => m.campaigns + m.vouchers + m.tickets + m.sponsored + m.messaging + m.addons;
 
+
+// The first screen: the reference's quick-access tiles for what needs doing, the platform's
+// headline numbers, then the queue itself and the latest admin actions.
 export default function DashboardPage() {
-  const openDisputes = mockCreatorDisputes.filter((d) => d.status === "open");
-  const pendingApprovals = (mockCreator.approval !== "approved" ? 1 : 0) + (mockOneTab.status === "in_review" ? 1 : 0);
+  const { audit, influencerApprovals } = useAdmin();
+  const attention = useAttention();
+
+  const thisMonth = mockPlatformRevenue[mockPlatformRevenue.length - 1];
+  const lastMonth = mockPlatformRevenue[mockPlatformRevenue.length - 2];
+  const trend = Math.round(((total(thisMonth) - total(lastMonth)) / total(lastMonth)) * 100);
+  const onSale = mockPlaceEvents.filter((e) => daysUntil(e.date) >= 0).length;
+  const approvedInfluencers = 1 + mockInfluencerDirectory.length + mockInfluencerApplications.filter((a) => influencerApprovals[a.id] === "approved").length;
+  const byCategory = { restaurant: 0, nail_salon: 0, spa: 0 };
+  mockPlaces.forEach((p) => (byCategory[p.category] += 1));
+  const maxStream = Math.max(...STREAMS.map((s) => thisMonth[s.key]));
+
+  const queue: { id: string; title: string; meta: string; tag: string; tone: Tone; href: string }[] = [
+    ...attention.pendingInfluencers.map((a) => ({ id: a.id, title: `${a.name} · ${a.handle}`, meta: `Influencer sign-up · ${fmtDate(a.submitted, false)}`, tag: "Approval", tone: "warning" as Tone, href: "/approvals" })),
+    ...attention.pendingOneTab.map((r) => ({ id: r.id, title: `${r.business} · One-Tab page`, meta: `${r.summary} · ${fmtDate(r.submitted, false)}`, tag: "Approval", tone: "warning" as Tone, href: "/approvals" })),
+    ...attention.openDisputes.map((d) => ({ id: d.id, title: d.reason, meta: `${d.business} · ${d.campaignTitle} · opened ${d.opened}`, tag: d.status === "open" ? "Dispute" : "Under review", tone: "danger" as Tone, href: "/disputes" })),
+    ...attention.dues.map((d) => ({ id: d.id, title: `${d.campaign} · ${d.handle}`, meta: `${money(d.amount)} unpaid · ${d.hoursLeft <= 0 ? "past the 72-hour window" : `${d.hoursLeft}h left`}`, tag: "Unpaid", tone: "gold" as Tone, href: "/payments" })),
+  ];
 
   return (
-    <Page title="Overview" description="Cross-app metrics for every business, customer and influencer on Sparkr.">
+    <Page title="Overview">
+      <Section label="Quick access">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatTile tone="brand" label="Approvals" value={attention.approvals} href="/approvals" />
+          <StatTile label="Open disputes" value={attention.openDisputes.length} href="/disputes" />
+          <StatTile label="Unpaid campaigns" value={attention.dues.length} href="/payments" />
+          <StatTile label="Events on sale" value={onSale} href="/events" />
+        </div>
+      </Section>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={Store} label="Businesses on Sparkr" value={mockPlaces.length} />
-        <StatCard icon={Users} label="Members (Tang Sushie)" value={mockBusiness.memberCount.toLocaleString()} />
-        <StatCard icon={Coins} label="Coins outstanding" value={mockBusiness.coinsOutstanding.toLocaleString()} />
-        <StatCard icon={Wallet} label="Business wallet balance" value={money(mockBusiness.walletBalance)} />
-        <StatCard icon={Ticket} label="Event tickets sold" value={mockTickets.length} />
-        <StatCard
-          icon={ShieldAlert}
-          label="Approvals pending"
-          value={pendingApprovals}
-          iconClassName={pendingApprovals ? "bg-warning/10 text-warning" : "bg-success/10 text-success"}
-        />
-        <StatCard
-          icon={AlertTriangle}
-          label="Open disputes"
-          value={openDisputes.length}
-          iconClassName={openDisputes.length ? "bg-danger/10 text-danger" : "bg-success/10 text-success"}
-        />
-        <StatCard icon={LayoutDashboard} label="One-Tab pages live" value={mockOneTab.status === "live" ? 1 : 0} />
-      </div>
+      <Section label="Sparkr this month">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatTile label="Sparkr revenue" value={money(total(thisMonth))} trendPct={trend} />
+          <StatTile label="Businesses" value={mockPlaces.length} />
+          <StatTile label="Influencers" value={approvedInfluencers} />
+          <StatTile label="Customers" value={count(mockCustomers.length)} />
+        </div>
+      </Section>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Needs attention</CardTitle>
-            <Link href="/disputes" className="text-sm font-semibold text-brand-blue hover:underline">
-              View disputes
-            </Link>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {openDisputes.length === 0 ? (
-              <EmptyState>Nothing open right now.</EmptyState>
-            ) : (
-              openDisputes.map((d) => (
-                <div key={d.id} className="flex items-start justify-between gap-3 rounded-lg border border-subtle p-3">
-                  <Bubble icon={AlertTriangle} />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+        <Card flush className="lg:col-span-3">
+          <CardHeader className="px-5 pt-5 sm:px-6 sm:pt-6" title="Needs attention" sub={`${queue.length} open`} aside={<Link href="/approvals" className="text-sm font-semibold text-deep-blue hover:underline">Approvals</Link>} />
+          {queue.length === 0 ? (
+            <p className="px-6 pb-8 pt-2 text-center text-sm text-slate">Nothing waiting on you right now.</p>
+          ) : (
+            <Rows className="px-5 pb-2 sm:px-6">
+              {queue.slice(0, 7).map((q) => (
+                <Link key={q.id} href={q.href} className="flex items-center gap-4 py-3.5 transition-colors hover:bg-fill/60 -mx-2 px-2 rounded-lg">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-primary">{d.reason}</p>
-                    <p className="mt-0.5 text-xs text-secondary">
-                      {d.business} · {d.campaignTitle} · opened {d.opened}
-                    </p>
+                    <p className="truncate text-sm font-semibold text-ink">{q.title}</p>
+                    <p className="truncate text-xs text-slate">{q.meta}</p>
                   </div>
-                  <StatusBadge label="Open" tone="danger" />
-                </div>
-              ))
-            )}
-          </CardContent>
+                  <Badge label={q.tag} tone={q.tone} />
+                </Link>
+              ))}
+            </Rows>
+          )}
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Influencer profile</CardTitle>
-            <Link href="/approvals" className="text-sm font-semibold text-brand-blue hover:underline">
-              View approvals
-            </Link>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-subtle p-3">
-              <Bubble icon={User} />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-primary">{mockCreator.name}</p>
-                <p className="mt-0.5 text-xs text-secondary">
-                  {mockCreator.title} · {mockCreator.pastCollabs} past collabs
-                </p>
-              </div>
-              <StatusBadge
-                label={mockCreator.approval === "approved" ? "Approved" : mockCreator.approval === "pending" ? "In review" : "Changes needed"}
-                tone={mockCreator.approval === "approved" ? "success" : mockCreator.approval === "pending" ? "warning" : "danger"}
-              />
-            </div>
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-subtle p-3">
-              <Bubble icon={Globe} />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-primary">{mockBusiness.name} · One-Tab page</p>
-                <p className="mt-0.5 text-xs text-secondary">{mockOneTab.url}</p>
-              </div>
-              <StatusBadge
-                label={mockOneTab.status === "live" ? "Live" : mockOneTab.status === "in_review" ? "In review" : mockOneTab.status}
-                tone={mockOneTab.status === "live" ? "success" : "warning"}
-              />
-            </div>
-          </CardContent>
+        <Card className="lg:col-span-2">
+          <CardHeader title={`Revenue by stream · ${thisMonth.month}`} sub={`${money(total(thisMonth))} to Sparkr`} aside={<Link href="/reports" className="text-sm font-semibold text-deep-blue hover:underline">Reports</Link>} />
+          <div className="-my-2">
+            {STREAMS.map((s) => (
+              <BarRow key={s.key} label={s.label} value={thisMonth[s.key]} max={maxStream} display={money(thisMonth[s.key])} tone={s.tone} />
+            ))}
+          </div>
         </Card>
       </div>
+
+      <Section
+        label="Recent activity"
+        aside={
+          <Link href="/audit">
+            <LinkButton tabIndex={-1}>View log</LinkButton>
+          </Link>
+        }
+      >
+        <Card flush>
+          <Table>
+            <THead>
+              <TR>
+                <TH sticky>Action</TH>
+                <TH>On</TH>
+                <TH>By</TH>
+                <TH>When</TH>
+              </TR>
+            </THead>
+            <TBody>
+              {audit.slice(0, 6).map((a) => (
+                <TR key={a.id}>
+                  <TD sticky className="font-semibold">
+                    {a.action}
+                  </TD>
+                  <TD className="text-slate">{a.target}</TD>
+                  <TD className="text-slate">{a.by}</TD>
+                  <TD className="whitespace-nowrap text-slate">
+                    {fmtDate(a.date, false)} · {a.time}
+                  </TD>
+                </TR>
+              ))}
+            </TBody>
+          </Table>
+        </Card>
+      </Section>
     </Page>
   );
 }

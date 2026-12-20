@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
+import { AdminProvider } from "@/lib/admin-context";
+import { ToastProvider } from "@/components/ui/Toast";
 import { AdminShell } from "@/components/admin/AdminShell";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -18,5 +20,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   // redirect above takes effect.
   if (!ready || !admin) return null;
 
-  return <AdminShell admin={admin}>{children}</AdminShell>;
+  // This layout persists across page changes, so the shared admin state (queues, audit
+  // log, suspensions) survives navigating between pages.
+  return (
+    <ToastProvider>
+      <AdminProvider>
+        <AdminShell admin={admin}>{children}</AdminShell>
+      </AdminProvider>
+    </ToastProvider>
+  );
 }

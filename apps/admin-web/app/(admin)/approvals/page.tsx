@@ -1,135 +1,248 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Globe, User, X } from "lucide-react";
-import { mockCreator, mockOneTab } from "@sparkr/shared";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
+import { mockInfluencerApplications, mockOneTabRequests, mockPlaces } from "@sparkr/shared";
+import { useAdmin } from "@/lib/admin-context";
+import { compact, fmtDate, PLATFORM_LABEL } from "@/lib/format";
+import { EmptyState, Page } from "@/components/admin/Page";
+import { Card, Rows, Section } from "@/components/ui/Card";
+import { StatTile } from "@/components/ui/StatTile";
+import { Avatar } from "@/components/ui/Avatar";
+import { Badge, StatusBadge, type Tone } from "@/components/ui/Badge";
+import { Tabs } from "@/components/ui/Tabs";
 import { Button } from "@/components/ui/Button";
-import { useToast } from "@/components/ui/Toast";
-import { Page } from "@/components/admin/Page";
+import { Modal } from "@/components/ui/Modal";
+import { Textarea } from "@/components/ui/Field";
 
-// Feature 25: one approvals queue for influencer profiles and One-Tab pages. There's one
-// of each in the current mock dataset (Sam Nakamura, Tang Sushie) — both already approved —
-// so this renders from local state seeded off @sparkr/shared rather than a backend queue;
-// approve/reject here only updates this page's own state, there's nowhere else for it to go yet.
-type Approval = "approved" | "pending" | "rejected";
-const STATUS_META: Record<Approval, { label: string; tone: StatusTone }> = {
-  approved: { label: "Approved", tone: "success" },
-  pending: { label: "In review", tone: "warning" },
-  rejected: { label: "Changes needed", tone: "danger" },
+type Tab = "pending" | "done";
+type Rejecting = { kind: "influencer" | "onetab"; id: string; name: string } | null;
+
+/** Five business days after an ISO date, shown as the review deadline (slide 23). */
+function dueBy(iso: string) {
+  const d = new Date(iso);
+  let added = 0;
+  while (added < 5) {
+    d.setDate(d.getDate() + 1);
+    if (d.getDay() !== 0 && d.getDay() !== 6) added += 1;
+  }
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+const ONE_TAB_TONE: Record<string, { label: string; tone: Tone }> = {
+  pending: { label: "Pending", tone: "warning" },
+  approved: { label: "Approved · setting up", tone: "info" },
+  live: { label: "Live", tone: "success" },
+  rejected: { label: "Sent back", tone: "danger" },
 };
 
+// Feature 25: one queue for influencer sign-ups (slide 41) and One-Tab page requests
+// (slide 23). Decisions land in the shared admin state, so Influencers, Businesses and the
+// Overview all reflect them.
 export default function ApprovalsPage() {
-  const toast = useToast();
-  const [profileStatus, setProfileStatus] = useState<Approval>(mockCreator.approval);
-  const [oneTabStatus, setOneTabStatus] = useState<Approval>(mockOneTab.status === "live" ? "approved" : mockOneTab.status === "in_review" ? "pending" : "rejected");
+  const { influencerApprovals, influencerNotes, setInfluencerApproval, oneTabApprovals, setOneTabApproval, act } = useAdmin();
+  const [tab, setTab] = useState<Tab>("pending");
+  const [rejecting, setRejecting] = useState<Rejecting>(null);
+  const [reason, setReason] = useState("");
 
-  const pendingCount = [profileStatus, oneTabStatus].filter((s) => s === "pending").length;
+  const pendingInfluencers = mockInfluencerApplications.filter((a) => influencerApprovals[a.id] === "pending");
+  const pendingOneTab = mockOneTabRequests.filter((r) => oneTabApprovals[r.id] === "pending");
+  const doneInfluencers = mockInfluencerApplications.filter((a) => influencerApprovals[a.id] !== "pending");
+  const doneOneTab = mockOneTabRequests.filter((r) => oneTabApprovals[r.id] !== "pending");
+  const pendingCount = pendingInfluencers.length + pendingOneTab.length;
+
+  const approveInfluencer = (id: string, name: string, handle: string) => {
+    setInfluencerApproval(id, "approved");
+    act("approvals", "Approved influencer profile", `${name} · ${handle}`);
+  };
+  const approveOneTab = (id: string, business: string) => {
+    setOneTabApproval(id, "approved");
+    act("approvals", "Approved One-Tab page", business);
+  };
+  const markLive = (id: string, business: string) => {
+    setOneTabApproval(id, "live");
+    act("approvals", "One-Tab page set live", business);
+  };
+  const confirmReject = () => {
+    if (!rejecting) return;
+    if (rejecting.kind === "influencer") {
+      setInfluencerApproval(rejecting.id, "rejected", reason.trim() || undefined);
+      act("approvals", "Sent influencer profile back", rejecting.name, "error");
+    } else {
+      setOneTabApproval(rejecting.id, "rejected");
+      act("approvals", "Sent One-Tab request back", rejecting.name, "error");
+    }
+    setRejecting(null);
+    setReason("");
+  };
+
+  const logoFor = (placeId: string) => mockPlaces.find((p) => p.id === placeId || (placeId === "biz_tang_sushie" && p.id === mockPlaces[0].id))?.logo;
 
   return (
-    <Page title="Approvals" description="Influencer profiles and One-Tab pages, from one queue (Feature 25).">
+    <Page title="Approvals">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile label="Waiting" value={pendingCount} tone={pendingCount ? "brand" : "white"} />
+        <StatTile label="Influencer profiles" value={pendingInfluencers.length} />
+        <StatTile label="One-Tab pages" value={pendingOneTab.length} />
+        <StatTile label="Decided" value={doneInfluencers.length + doneOneTab.length} />
+      </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Queue</CardTitle>
-          <Badge label={pendingCount ? `${pendingCount} pending` : "Nothing pending"} tone={pendingCount ? "warning" : "success"} />
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <div className="flex flex-col gap-3 rounded-lg border border-subtle p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 text-brand-blue">
-                <User size={18} />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-primary">{mockCreator.name}'s creator profile</p>
-                <p className="mt-0.5 text-xs text-secondary">
-                  {mockCreator.handle} · {mockCreator.title} · {mockCreator.city}, {mockCreator.region}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge label={STATUS_META[profileStatus].label} tone={STATUS_META[profileStatus].tone} className="mr-2" />
-              {profileStatus !== "approved" ? (
-                <Button
-                  size="compact"
-                  variant="success"
-                  onClick={() => {
-                    setProfileStatus("approved");
-                    toast.showToast(`${mockCreator.name} approved`);
-                  }}
-                >
-                  <Check size={14} /> Approve
-                </Button>
-              ) : null}
-              {profileStatus !== "rejected" ? (
-                <Button
-                  size="compact"
-                  variant="destructive"
-                  onClick={() => {
-                    setProfileStatus("rejected");
-                    toast.showToast(`${mockCreator.name} sent back for changes`, "error");
-                  }}
-                >
-                  <X size={14} /> Reject
-                </Button>
-              ) : null}
-            </div>
-          </div>
+      <Tabs<Tab>
+        items={[
+          { key: "pending", label: "Pending", count: pendingCount },
+          { key: "done", label: "Decided", count: doneInfluencers.length + doneOneTab.length },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
 
-          <div className="flex flex-col gap-3 rounded-lg border border-subtle p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 text-brand-blue">
-                <Globe size={18} />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-primary">Tang Sushie's One-Tab page</p>
-                <p className="mt-0.5 text-xs text-secondary">{mockOneTab.url}</p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge label={STATUS_META[oneTabStatus].label} tone={STATUS_META[oneTabStatus].tone} className="mr-2" />
-              {oneTabStatus !== "approved" ? (
-                <Button
-                  size="compact"
-                  variant="success"
-                  onClick={() => {
-                    setOneTabStatus("approved");
-                    toast.showToast("Tang Sushie's One-Tab page approved");
-                  }}
-                >
-                  <Check size={14} /> Approve
-                </Button>
-              ) : null}
-              {oneTabStatus !== "rejected" ? (
-                <Button
-                  size="compact"
-                  variant="destructive"
-                  onClick={() => {
-                    setOneTabStatus("rejected");
-                    toast.showToast("Tang Sushie's One-Tab page sent back for changes", "error");
-                  }}
-                >
-                  <X size={14} /> Reject
-                </Button>
-              ) : null}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      {tab === "pending" ? (
+        pendingCount === 0 ? (
+          <Card>
+            <EmptyState>Nothing waiting for approval.</EmptyState>
+          </Card>
+        ) : (
+          <>
+            {pendingInfluencers.length ? (
+              <Section label="Influencer profiles">
+                <div className="flex flex-col gap-3">
+                  {pendingInfluencers.map((a) => (
+                    <Card key={a.id}>
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <Avatar name={a.name} size="lg" tone="gold" />
+                          <div className="min-w-0">
+                            <p className="text-base font-bold text-ink">
+                              {a.name} <span className="font-medium text-slate">{a.handle}</span>
+                            </p>
+                            <p className="text-sm text-slate">
+                              {a.title} · {a.city}, {a.region}
+                            </p>
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {a.accounts.map((x) => (
+                                <Badge key={x.platform} label={`${PLATFORM_LABEL[x.platform]} · ${compact(x.followers)}`} tone="info" />
+                              ))}
+                            </div>
+                            <p className="mt-2 text-xs text-slate">
+                              Applied {fmtDate(a.submitted)} · reply by {dueBy(a.submitted)}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 gap-2">
+                          <Button variant="softDanger" size="compact" onClick={() => setRejecting({ kind: "influencer", id: a.id, name: `${a.name} · ${a.handle}` })}>
+                            Reject
+                          </Button>
+                          <Button variant="success" size="compact" onClick={() => approveInfluencer(a.id, a.name, a.handle)}>
+                            Approve
+                          </Button>
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              </Section>
+            ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>About this queue</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <CardDescription>
-            Every new influencer sign-up is blocked from using the app until approved here (slide 41). Every new One-Tab add-on request is approved here within 5 business days before
-            Sparkr builds the page (slide 23). Approvals and rejections notify the business/influencer once the backend exists.
-          </CardDescription>
-        </CardContent>
-      </Card>
+            {pendingOneTab.length ? (
+              <Section label="One-Tab pages">
+                <div className="flex flex-col gap-3">
+                  {pendingOneTab.map((r) => (
+                    <Card key={r.id}>
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <Avatar name={r.business} src={logoFor(r.placeId)} square size="lg" />
+                          <div className="min-w-0">
+                            <p className="text-base font-bold text-ink">{r.business}</p>
+                            <p className="text-sm font-medium text-deep-blue">{r.requestedUrl}</p>
+                            <p className="mt-1 text-sm text-slate">{r.summary}</p>
+                            <p className="mt-2 text-xs text-slate">
+                              {r.nfcTags} NFC tags to mail · requested {fmtDate(r.submitted)} · reply by {dueBy(r.submitted)}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 gap-2">
+                          <Button variant="softDanger" size="compact" onClick={() => setRejecting({ kind: "onetab", id: r.id, name: r.business })}>
+                            Reject
+                          </Button>
+                          <Button variant="success" size="compact" onClick={() => approveOneTab(r.id, r.business)}>
+                            Approve
+                          </Button>
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              </Section>
+            ) : null}
+          </>
+        )
+      ) : (
+        <Card flush>
+          <Rows className="px-5 sm:px-6">
+            {doneInfluencers.map((a) => {
+              const s = influencerApprovals[a.id];
+              return (
+                <div key={a.id} className="flex items-center gap-3 py-3.5">
+                  <Avatar name={a.name} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-ink">
+                      {a.name} <span className="font-normal text-slate">{a.handle}</span>
+                    </p>
+                    <p className="truncate text-xs text-slate">Influencer profile{influencerNotes[a.id] ? ` · ${influencerNotes[a.id]}` : ""}</p>
+                  </div>
+                  <StatusBadge label={s === "approved" ? "Approved" : "Sent back"} tone={s === "approved" ? "success" : "danger"} />
+                  {s === "rejected" ? (
+                    <Button size="sm" variant="secondary" onClick={() => approveInfluencer(a.id, a.name, a.handle)}>
+                      Approve
+                    </Button>
+                  ) : null}
+                </div>
+              );
+            })}
+            {doneOneTab.map((r) => {
+              const s = oneTabApprovals[r.id];
+              return (
+                <div key={r.id} className="flex items-center gap-3 py-3.5">
+                  <Avatar name={r.business} src={logoFor(r.placeId)} square />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-ink">{r.business}</p>
+                    <p className="truncate text-xs text-slate">One-Tab page · {r.requestedUrl}</p>
+                  </div>
+                  <StatusBadge label={ONE_TAB_TONE[s].label} tone={ONE_TAB_TONE[s].tone} />
+                  {s === "approved" ? (
+                    <Button size="sm" onClick={() => markLive(r.id, r.business)}>
+                      Mark live
+                    </Button>
+                  ) : s === "rejected" ? (
+                    <Button size="sm" variant="secondary" onClick={() => approveOneTab(r.id, r.business)}>
+                      Approve
+                    </Button>
+                  ) : null}
+                </div>
+              );
+            })}
+          </Rows>
+        </Card>
+      )}
+
+      <Modal
+        open={!!rejecting}
+        onClose={() => setRejecting(null)}
+        title={rejecting ? `Send back ${rejecting.kind === "influencer" ? "profile" : "request"}` : ""}
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setRejecting(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={confirmReject}>
+              Send back
+            </Button>
+          </>
+        }
+      >
+        <p className="mb-4 text-sm text-slate">{rejecting?.name}</p>
+        <Textarea label="Reason (they'll see this)" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="e.g. Please link a second platform" autoFocus />
+      </Modal>
     </Page>
   );
 }

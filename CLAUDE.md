@@ -17,10 +17,12 @@ root; the docs/ files are a structured breakdown of it.
 **Frontend-only**, building in this order:
 1. Business & Influencer App (mobile) — **in progress**
 2. Customer App (mobile) — **in progress**
-3. Admin Dashboard (web) — **every Phase 3 screen is built** (see `admin-web`'s own section
-   below): shell, mocked staff auth, Overview, Feature Control, Approvals, Disputes &
-   Moderation, Coupons, Payments & Fees, Reports, Announcements, Featured Marketing. All
-   on mocked data/local state, same as the two mobile apps — no backend to persist to yet.
+3. Admin Dashboard (web) — **built, redesigned Dec 2026** (see `admin-web`'s own section
+   below): mocked staff auth, shell, and 17 pages — Overview, Businesses, Influencers,
+   Customers, Approvals, Disputes & Moderation, Campaigns, Events & Tickets, Featured
+   Marketing, Announcements, Payments, Fees & Pricing, Coupons, Reports, Feature Control,
+   Staff & Roles, Audit Log. All on mocked data/local state, same as the two mobile apps —
+   no backend to persist to yet.
 
 No backend/API integration yet — screens use mocked/static data from `packages/shared`.
 See [`docs/10-frontend-phase-plan.md`](docs/10-frontend-phase-plan.md) for the screen
@@ -375,90 +377,133 @@ rules as above.
 
 ## admin-web
 
-Next.js 16 (App Router) + React 19 + Tailwind v4, staff-only, **not mobile** — a completely
-separate stack from the two Expo apps (no `@sparkr/ui`, no NativeWind). Run `npx next dev` /
-`npx next build` / `npx tsc --noEmit` from `apps/admin-web/`, or `npm run admin` from the
-root. `next.config.ts` sets `transpilePackages: ["@sparkr/shared"]` so Next can consume that
-package's raw `.ts` exports the same way both mobile apps do.
+Next.js 16 (App Router) + React 19 + Tailwind v4, staff-only, **not mobile** — a separate
+stack from the two Expo apps (no `@sparkr/ui`, no NativeWind). Run `npx next dev` /
+`npx tsc --noEmit` from `apps/admin-web/`, or `npm run admin` from the root. **Never run
+`next build`** (or any production build) — the typecheck is the only check. `next.config.ts`
+sets `transpilePackages: ["@sparkr/shared"]` so Next can consume that package's raw `.ts`
+exports the same way both mobile apps do.
 
-- **Theme is deliberately not the mobile apps' brand.** `packages/ui/theme.js`'s bright
-  teal/cyan/gold consumer palette is for the product; this is internal staff tooling, kept
-  in step with VocalEngineAI's other Sparkr admin product
-  (`../SparkrMedia-TemplateWebsite/frontend`, a sibling repo, different product — business
-  onboarding/landing-page generator, not this app) on purpose, so every Sparkr admin surface
-  the client sees reads as the same tool. Fixed light palette only (`app/globals.css`'
-  `@theme inline` tokens): `brand-navy` `#0b1220` (sidebar), `brand-blue` `#2563eb` /
-  `brand-blue-dark` (active nav, primary buttons), `app` `#f3f5f9` (page), `card` white,
-  `subtle` `#e5e7eb` (borders), `primary`/`secondary` text, `success`/`warning`/`danger`.
-  Inter font. The admin shell's fluid `clamp()`-based sizing (`--admin-sidebar-w`,
-  `--admin-topbar-h`, `.admin-gutter-x/y`, `.admin-card-pad`, `.admin-title`,
-  `.admin-stat-value`) is copied from that same sibling project — don't reintroduce fixed
-  Tailwind breakpoints for the shell itself. `public/images/sparkr-tile.png` (the real Sparkr
-  app-icon mark, copied from `business-app/assets/brand/`) is the one piece of actual Sparkr
-  Phase 2 brand identity in the sidebar/login, not the sibling project's own "Sparkr Media"
-  wordmark.
+- **Design: plain and professional, designed for admin work, not a copy of the mobile apps.**
+  The layout is the Google Drive reference the client gave (Dec 2026): a white top bar
+  across the whole window with the logo in its left corner, and under it one solid blue
+  sidebar (`rounded-tr-band` where it meets the white) beside a white page. No gradients,
+  doodles, shadows or cream — hairline borders (`line`) and a cool light grey (`fill`) for
+  soft surfaces. Only the **colours** come from the mobile theme (`packages/ui/theme.js`):
+  `deep-blue` is the apps' `primaryDeep` `#0B86D8` (sidebar, every primary control, active
+  states, links), `green` / `gold` / `coral` (+ `*-tint`) are the status colours, text is
+  `ink` / `slate`. All tokens live in `app/globals.css`' `@theme inline` block (radii `card`
+  16 / `tile` 12 / `band` 28; `shadow-float` only for menus, modals and toasts). Never put
+  raw hex in a page. **DM Sans** via `next/font/google` (`--font-dm-sans`), weights 400–800,
+  `font-bold` at most (no extra-bold). The shell's fluid sizes (`--admin-sidebar-w`,
+  `--admin-topbar-h`, `.admin-gutter-x/y`, `.admin-section-gap`, `.admin-title`,
+  `.admin-stat-value`) are `clamp()`s; don't reintroduce fixed breakpoints for the shell
+  itself. `public/images/sparkr-tile.png` is the real app-icon mark in the top bar and on
+  sign-in.
 - **Auth is mocked**, same approach as both mobile apps' role pickers: `lib/auth-context.tsx`
   `AuthProvider`/`useAuth` holds `{ name, email }` in React state, persisted to
   `localStorage` only so a browser refresh doesn't bounce the admin back to `/login` — not a
-  security boundary. `app/login/page.tsx` accepts any name+email. `app/(admin)/layout.tsx`
-  client-side-redirects to `/login` when signed out and otherwise wraps children in
-  `AdminShell`; `app/page.tsx` redirects `/` to whichever of `/dashboard` / `/login` applies.
-- **Shell**: `components/admin/AdminShell.tsx` (fixed `h-screen`, sidebar + topbar + scrolling
-  `main`, mirrors the sibling project's shell structure), `Sidebar.tsx` (nav items for every
-  Phase 3 screen, in `docs/10-frontend-phase-plan.md`'s build order — Overview, Feature
-  Control, Approvals, Disputes & Moderation, Coupons, Payments & Fees, Reports,
-  Announcements, Featured Marketing), `TopBar.tsx` (clock, a bell listing the mock
-  "needs attention" items — open disputes, pending approvals, unpaid campaigns — since there's
-  no notification feed yet, and the admin name/initials menu with log out).
-  `components/admin/Page.tsx` has `Page` (every page's wrapper: `PageHeader` title /
-  description / optional `action`, then the sections at `admin-section-gap`) and `EmptyState`.
-  `components/ui/` has the generic primitives (`Card`/`CardHeader`/`CardContent`/…,
-  `Button` + `TrashButton` (the red row-delete icon), `Badge` (pill, for counts and tags),
-  `StatusBadge` (dot + label + optional sub-label, for every status), `StatCard` (optional
-  `trendPct`), `Field.tsx`'s `Input`/`Select`/`Textarea`/`FieldLabel`, `Table` (`THead`/`TR`/
-  `TH`/`TD`/`TActions`; sideways scroll with a sticky first column below `md`), `Modal`,
-  `Switch`, `Toast` + `useToast()`), styled exactly to the sibling project's theme. Every
-  control is at least 44px tall: use Button `size="compact"`, not `sm`, in pages.
-- **Every Phase 3 screen is built** (all under `app/(admin)/`, gated by the layout above).
-  Every mutation on every page (approve/reject, create/disable/delete a coupon, post/take
-  down an announcement, feature/sponsor something, advance a dispute, remove/pause/cancel
-  content) only updates that page's own local React state — there's no backend yet to
-  persist to, same "frontend-only, mocked data" rule as both mobile apps. Two new shared
-  types exist purely for this app to seed from: `types/admin.ts`'s `Coupon` and
-  `Announcement` (+ `mocks/admin.ts`'s `mockCoupons`/`mockAnnouncements`) — the mobile apps
-  don't read or render these yet (no announcement banner on their dashboards, no coupon
-  redemption flow); wiring that up is a separate, explicit follow-up.
-  - **Overview** (`dashboard/page.tsx`) — cross-app stat cards + a "needs attention" panel,
-    real numbers from `@sparkr/shared` (`mockBusiness`, `mockPlaces`, `mockCreator`,
-    `mockCreatorDisputes`, `mockOneTab`, `mockTickets`).
-  - **Feature Control** (`features/page.tsx`) — Feature 24's "every feature, managed from
-    admin": a `Switch` per numbered feature (1–23 from docs/03–07) grouped by app surface,
-    plus Social Media Management and Events & Tickets. Flipping one only updates this page;
-    there's no feature-flag service on the mobile apps to actually gate yet.
-  - **Approvals** (`approvals/page.tsx`) — the one queue for influencer profiles and
-    One-Tab pages (Feature 25), seeded from `mockCreator.approval` / `mockOneTab.status`.
-  - **Disputes & Moderation** (`disputes/page.tsx`) — `mockCreatorDisputes` (advance
-    open → under review → resolved) plus moderation lists for campaigns
-    (`mockCreatorCampaigns`, 14 across several businesses), Tang Sushie's own business posts
-    (`mockBusinessPosts`), vouchers (`mockVouchers`) and events (`mockEvents`), each with a
-    remove/pause/cancel action.
-  - **Coupons** (`coupons/page.tsx`) — full generator: create (code, percent/fixed, target
-    business via `mockPlaces`, max uses, expiry), disable, delete; seeded from `mockCoupons`.
-  - **Payments & Fees** (`payments/page.tsx`) — unpaid-campaign alerts from
-    `mockWalletDues` (remind/disable/ban, the 72-hour enforcement rule) above the fee
-    structure (the 5% voucher/gift-card rate is the one admin-editable field, per the
-    proposal's "adjustable"; the 10% ticket fee and 10/15/20% campaign tiers from
-    `packages/shared/fees.ts`'s `sparkrFeePct` are fixed, not editable) and
-    `mockBusiness.payoutsConnected`'s Stripe status.
-  - **Reports** (`reports/page.tsx`) — Tang Sushie's real KPIs (`mockAnalyticsKpis`), a
-    wallet-spend-by-category bar breakdown (`mockWalletSpend`, plain divs, no chart
-    library), and the same auto-generated invoices (`mockInvoices`) the business app's own
-    wallet screen shows.
-  - **Announcements** (`announcements/page.tsx`) — create/toggle-active/delete, targeting
-    one or more dashboards (`AnnouncementAudience`); seeded from `mockAnnouncements`.
-  - **Featured Marketing** (`featured/page.tsx`) — toggles `CreatorCampaign.featured` across
-    all 14 campaigns, and sets `BusinessPost`/`Deal.sponsoredDaysLeft` (1/3/7-day buys) on
-    Tang Sushie's own posts and deals — both real fields on the shared types, not new ones.
+  security boundary. `app/login/page.tsx` (blue side panel + a plain form on white) accepts
+  any name + email. `app/(admin)/layout.tsx` client-side-redirects to `/login` when signed
+  out and otherwise mounts `ToastProvider` → `AdminProvider` → `AdminShell`; `app/page.tsx`
+  redirects `/` to `/dashboard` or `/login`.
+- **Shared admin state** lives in `lib/admin-context.tsx` (`useAdmin()`), mounted by the
+  persistent admin layout so it survives navigating between pages: the audit log,
+  influencer approvals + per-platform verification, One-Tab approvals, suspensions
+  (businesses, influencers, customers), disputes and unpaid campaigns. Every mutation goes
+  through `act(area, action, target, tone?)`, which appends an `AuditEntry` **and** shows the
+  toast — pages never call `toast` directly for an action. `useAttention()` derives the
+  "needs attention" set (pending approvals, open disputes, unpaid campaigns) that the
+  Overview, the bell and the sidebar's bottom block all read. Everything else is page-local
+  React state: no backend to persist to yet, same "frontend-only, mocked data" rule as the
+  mobile apps.
+- **Shell**: `components/admin/AdminShell.tsx` (`h-screen`: `TopBar` across the top, then
+  `Sidebar` + scrolling `main`), `TopBar.tsx` (logo in the sidebar's column, the search pill
+  — an index of pages + businesses + influencers + campaigns, records open their list page
+  with `?q=` pre-filled via `lib/query.ts`' `useQueryValue`; clock; bell listing the
+  attention items; help; admin avatar menu with log out), `Sidebar.tsx` (the white **Create**
+  pill — a `Menu` with New coupon / New announcement / Invite staff, which open the target
+  page's sheet via `?new=1` / `?invite=1` read by `useQueryFlag`; nav groups from
+  `lib/nav.ts` `NAV_GROUPS` — Overview · People (Businesses, Influencers, Customers) ·
+  Review (Approvals, Disputes & Moderation) · Content (Campaigns, Events & Tickets, Featured
+  Marketing, Announcements) · Money (Payments, Fees & Pricing, Coupons, Reports) · Platform
+  (Feature Control, Staff & Roles, Audit Log); active item is a lighter row; the bottom
+  block is the attention counts with bars, where the reference keeps storage details;
+  off-canvas drawer below `lg`), `Page.tsx` (`Page` = `PageHeader` title / one-line
+  description / the page's one `action`, then sections at `admin-section-gap`; `EmptyState`
+  takes an `action`).
+- **UI kit (`components/ui/`)**: `Button` (pills: `primary` blue + white text, `secondary`
+  grey fill, `outline`, `ghost`, `success`, `destructive`, `softDanger` for quiet
+  reject/remove, `onBrand` white-on-blue; sizes `md` 44 / `compact` 40 / `sm` 36 / `icon`;
+  plus `TrashButton`, `LinkButton`), `Card` (`white` = bordered, `tint` = grey fill, `brand`
+  = solid blue, `gold` / `coral` / `green` / `ink`; `flush` for tables and row lists) with
+  `CardHeader`, `SectionLabel` (small-caps grey, the reference's "QUICK ACCESS"), `Section`
+  (label row + content), `Metric`, `Rows` (hairline-divided flat rows), `Badge` (tinted
+  pill) and `StatusBadge` (dot + label + sub; tones `success` / `warning` / `danger` /
+  `info` / `neutral` / `gold`), `StatTile` (the figure card; `href` makes it a quick-access
+  link, `tone="brand"` the one highlighted blue tile, `trendPct`), `Avatar` (initials or
+  image; `square` for logos), `Field.tsx` (`Input` / `Select` / `Textarea` — underline
+  fields with a small-caps label; `FieldLabel`, `PillInput` for one editable figure in a
+  row, `SearchInput`), `Switch` + `SwitchRow`, `Tabs` (underlined page tabs with counts),
+  `Chips` / `ToggleChips` (filter pills), `Table` (`THead`/`TR`/`TH`/`TD`/`TActions`;
+  small-caps headings, hairline rows, hover; sticky first column below `md`; `TR onClick`
+  opens the row's drawer), `Menu` (the "…" action menu; secondary and destructive row
+  actions go here, the one primary action stays a button), `Modal` + `ConfirmModal` (one
+  sentence, two buttons; every destructive action confirms), `Drawer` + `DetailRow` (the
+  right-hand detail sheet behind a table row), `ProgressBar` + `BarRow` (the only chart
+  primitives — plain divs, no chart library), `Toast` (`useToast().success / error / info /
+  show`). **Cards = discrete items; everything else flat**: a queue item, a stat, a table is
+  a card; settings rows, fee rows and forms sit flat with hairlines. Create / edit sheets
+  carry labels, `e.g.` placeholders, live counts and inline errors only — no explanatory
+  copy.
+- **Pages** (all under `app/(admin)/`), each seeded from `@sparkr/shared` and the admin
+  mocks in `mocks/admin.ts` (`mockStaff`, `mockAuditLog`, `mockInfluencerApplications`,
+  `mockOneTabRequests`, `mockPricing`, `mockPlatformRevenue`, plus `mockCoupons` /
+  `mockAnnouncements`; types in `types/admin.ts`). The mobile apps don't read any of these
+  yet; wiring that up is a separate, explicit follow-up.
+  - **Overview** (`dashboard`) — quick-access tiles (Approvals highlighted, open disputes,
+    unpaid campaigns, events on sale), this month's platform numbers, the attention queue,
+    revenue by stream, recent audit entries.
+  - **Businesses** — every `mockPlaces` entry with category chips, search, Stripe / wallet /
+    members (demo wallet + Stripe values are fixed arrays in `mockPlaces` order); drawer
+    with account, profile and features in use; suspend / reactivate, message owner.
+  - **Influencers** — the demo creator + `mockInfluencerDirectory` + sign-ups; tabs
+    All / Pending / Approved / Rejected & suspended; drawer with approve / reject (reason)
+    and a **Verified** switch per linked platform (slide 41: campaigns only show on
+    verified platforms).
+  - **Customers** — `mockCustomers` with joined-via filter, drawer, suspend, password reset.
+  - **Approvals** — Pending / Decided; influencer sign-ups and One-Tab requests as cards
+    with Approve / Reject (reason sheet); approved One-Tab pages get a **Mark live** step
+    (admin sets the page up and mails the NFC tag, slide 23); reply-by date = 5 business days.
+  - **Disputes & Moderation** — disputes (Start review → Resolve with a resolution note,
+    Message both sides) and tabs for posts, vouchers, happy hours & deals and Memories
+    photos across every business (`mockPlacePosts` / `mockPlaceVouchers` / `mockPlaceDeals`
+    / `mockMemories`): remove (confirm) or pause / resume.
+  - **Campaigns** — all 14 `mockCreatorCampaigns`: pays, Sparkr fee (`splitPayout`), slots
+    bar, status (live / paused / ended / removed); drawer; pause / remove.
+  - **Events & Tickets** — `mockPlaceEvents` across businesses with tickets sold bar, gross,
+    Sparkr's 10%, Upcoming / Past; cancel (confirm) or message the business.
+  - **Featured Marketing** — tabs: featured campaigns (switch), sponsored posts and deals
+    (1 / 3 / 7-day picker + Stop), business top spots (`Place.sponsored`).
+  - **Announcements** — new-announcement sheet (title, 160-char message, audiences, optional
+    take-down date), per-audience live counts, live switch, delete.
+  - **Payments** — unpaid-campaign alerts (remind; disable / ban behind the menu with a
+    confirm; coral when past 72 h), then tabs: Stripe accounts (businesses + influencers,
+    "Send link"), influencer payouts (`mockCreatorPayouts`), business wallets (add
+    goodwill credit).
+  - **Fees & Pricing** — the adjustable 5% voucher / gift-card fee (`PillInput` + Save), the
+    fixed ticket / campaign-tier / barter rates, every `mockPricing` price editable (SMS &
+    MMS, featured & sponsored spots, add-ons; "Price TBD" where docs/08 says it's open),
+    customer top-up packages.
+  - **Coupons** — new-coupon sheet (code, percent / amount, every or chosen businesses, one
+    time / capped / unlimited, expiry), filter chips, copy / disable / re-enable / delete.
+  - **Reports** — Sparkr revenue by month (stacked bars, tap a month) and by stream, Tang
+    Sushie's KPIs, invoices, and the two automatic business-email switches.
+  - **Feature Control** — one `SwitchRow` per feature grouped by app in tabs, "Paid" tags,
+    All on / All off per app.
+  - **Staff & Roles** — `mockStaff` with role menu, invite sheet, remove (last owner can't
+    be removed), and what each role can do.
+  - **Audit Log** — `mockAuditLog` + everything done this session, area chips, search.
 
 ## Docs index
 

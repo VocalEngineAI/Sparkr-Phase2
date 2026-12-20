@@ -33,13 +33,17 @@ import * as NavigationBar from "expo-navigation-bar";
  * the same frame and plays:
  *
  *   the "S" rests → shrinks a little → "parkr" slides out from behind it letter by letter,
- *   the sparks pop over the "r" and the doodles drift in around the word as it grows to full
- *   size → rests → the word sinks away, the doodles go → it springs back as the splash fades
- *   into the app.
+ *   the sparks pop over the "r" and the doodles come out from behind the word one after
+ *   another as it grows to full size, each on one unbroken arc: out, over the top, and back in
+ *   as the word sinks away → it springs back as the splash fades into the app.
  *
  * The wordmark is the one in the splash art (photos/25745.PNG), cut into a layer per letter
  * (assets/splash/sparkr/): every layer is the full wordmark frame, so they stack exactly, and
- * each letter is moved by its own offset. Tap anywhere to skip.
+ * each letter is moved by its own offset. The doodles are the art's shapes, cut out one by one
+ * (assets/splash/sparkr/doodles/) and scattered as a filled cloud around the word, the art's
+ * own spots plus more at other distances and sizes, so they burst out as a ball like the
+ * Rakuten launch; the soft wash in the art's top corner is its own static layer. Tap anywhere
+ * to skip.
  *
  * It covers the whole display: the app is edge-to-edge, the backgrounds are sized from the
  * physical screen (plus a bleed), and on Android the navigation bar is hidden while the splash
@@ -59,7 +63,75 @@ const L = {
   sparks: require("../../../assets/splash/sparkr/logo-sparks.png"),
   shadow: require("../../../assets/splash/sparkr/logo-shadow.png"),
 };
-const DOODLES = require("../../../assets/splash/sparkr/doodles.png");
+const GLOW = require("../../../assets/splash/sparkr/doodles/glow.png");
+// The art's shapes, each with its crop size in art pixels. `spark` marks the little four-point
+// stars, which spin rather than lean.
+const SPRITE = {
+  cutlery: { source: require("../../../assets/splash/sparkr/doodles/cutlery.png"), w: 137, h: 142 },
+  tag: { source: require("../../../assets/splash/sparkr/doodles/tag.png"), w: 134, h: 110 },
+  pin: { source: require("../../../assets/splash/sparkr/doodles/pin.png"), w: 92, h: 108 },
+  bag: { source: require("../../../assets/splash/sparkr/doodles/bag.png"), w: 129, h: 138 },
+  camera: { source: require("../../../assets/splash/sparkr/doodles/camera.png"), w: 143, h: 131 },
+  calendar: { source: require("../../../assets/splash/sparkr/doodles/calendar.png"), w: 135, h: 137 },
+  search: { source: require("../../../assets/splash/sparkr/doodles/search.png"), w: 104, h: 108 },
+  spark1: { source: require("../../../assets/splash/sparkr/doodles/spark1.png"), w: 63, h: 64, spark: true },
+  spark2: { source: require("../../../assets/splash/sparkr/doodles/spark2.png"), w: 64, h: 64, spark: true },
+  spark3: { source: require("../../../assets/splash/sparkr/doodles/spark3.png"), w: 63, h: 61, spark: true },
+  spark4: { source: require("../../../assets/splash/sparkr/doodles/spark4.png"), w: 63, h: 63, spark: true },
+} as const;
+type SpriteKind = keyof typeof SPRITE;
+// Where each doodle rests: its centre's offset from the logo spot, in art pixels, and its size
+// as a fraction of the sprite. The first eleven are the art's own placement; the rest fill the
+// disc in, closer to the word and further out, smaller as they go. Nothing sits within the
+// word's own box (about ±260 × ±150 around the logo at full size), and nothing further out
+// than ±340 sideways, which is the edge of a tall phone's screen.
+const DOODLES: { kind: SpriteKind; x: number; y: number; size?: number }[] = [
+  // the art's ring
+  { kind: "cutlery", x: -89, y: -234 },
+  { kind: "tag", x: 242, y: -216 },
+  { kind: "pin", x: -304, y: -95 },
+  { kind: "bag", x: 312, y: 179 },
+  { kind: "camera", x: -291, y: 206 },
+  { kind: "calendar", x: 107, y: 274 },
+  { kind: "search", x: -124, y: 324 },
+  { kind: "spark1", x: 98, y: -294 },
+  { kind: "spark2", x: -217, y: -155 },
+  { kind: "spark3", x: 355, y: 36 },
+  { kind: "spark4", x: 220, y: 315 },
+  // close in, around the word
+  { kind: "tag", x: -40, y: -162, size: 0.5 },
+  { kind: "spark3", x: 150, y: -170, size: 0.8 },
+  { kind: "search", x: 20, y: 185, size: 0.55 },
+  { kind: "spark1", x: -190, y: 200, size: 0.7 },
+  { kind: "calendar", x: 330, y: -80, size: 0.5 },
+  { kind: "camera", x: -320, y: 60, size: 0.5 },
+  { kind: "pin", x: 190, y: 160, size: 0.55 },
+  { kind: "spark2", x: 280, y: -70, size: 0.8 },
+  // further out
+  { kind: "bag", x: -300, y: -400, size: 0.7 },
+  { kind: "pin", x: 60, y: -470, size: 0.75 },
+  { kind: "search", x: 300, y: -400, size: 0.65 },
+  { kind: "spark4", x: -120, y: -420, size: 0.9 },
+  { kind: "calendar", x: -330, y: -250, size: 0.7 },
+  { kind: "cutlery", x: 300, y: 420, size: 0.7 },
+  { kind: "tag", x: -300, y: 450, size: 0.7 },
+  { kind: "camera", x: -60, y: 480, size: 0.7 },
+  { kind: "spark1", x: 160, y: 520, size: 0.8 },
+  { kind: "calendar", x: -230, y: 560, size: 0.6 },
+  { kind: "spark2", x: 330, y: -520, size: 0.8 },
+  { kind: "search", x: -300, y: -560, size: 0.6 },
+  { kind: "spark3", x: 20, y: -610, size: 0.7 },
+  { kind: "pin", x: -350, y: 330, size: 0.6 },
+  { kind: "spark4", x: -130, y: 620, size: 0.7 },
+  { kind: "bag", x: 90, y: 640, size: 0.6 },
+  { kind: "cutlery", x: -200, y: -620, size: 0.6 },
+];
+// Burst order: nearest the word first, so the cloud grows outward like a ball.
+const RANK: number[] = [];
+DOODLES.map((d, i) => ({ i, r: Math.hypot(d.x, d.y) }))
+  .sort((a, b) => a.r - b.r)
+  .forEach((d, rank) => (RANK[d.i] = rank));
+const GLOW_BOX = { x: 0, y: 0, w: 371, h: 504 };
 
 // Sampled from the centre of the splash art's gradient; app.json's native splash uses the same
 // value so the hand-off is seamless. Not a theme token: it only exists inside the art.
@@ -110,8 +182,18 @@ const T = {
   fadeOut: 420,
   skip: 320, // fade when tapped
 };
-const SCALE = { start: 1, drawn: 0.62, full: 1, sunk: 0.3, popped: 1.1 };
-const IMAGE_COUNT = 9; // doodles, shadow, 5 letters, sparks, S
+// `start` is the native splash's S (1 = the size app.json draws it, so the hand-off is seamless);
+// `full` is the word a touch under that, and the pop overshoots it by the same tenth.
+const SCALE = { start: 1, drawn: 0.62, full: 0.88, sunk: 0.3, popped: 0.97 };
+// The doodles' own choreography. Each travels one unbroken arc, like something tossed: out
+// from behind the word (starting `from` of the way to its spot), slowing as it reaches it,
+// turning over the top and coming back in along the same line, faster as it goes. Each arc
+// takes `duration`; they leave one `stagger` apart in order of distance (nearest first), first
+// out first back, timed so the last is back as the word finishes sinking. `hang` shapes the
+// arc: 2 is a plain parabola, higher spends longer near the top. `tilt` is how far a shape
+// leans while on the move, upright at the top.
+const DOODLE = { from: 0.25, stagger: 14, duration: 950, hang: 2.4, tilt: 18 };
+const IMAGE_COUNT = 8 + DOODLES.length + 1; // shadow, 5 letters, sparks, S + the doodles + glow
 const LOAD_TIMEOUT = 1200; // start anyway if an image never reports in
 // Curves: a soft ease for moves that start and stop at rest, a long-tailed ease-out for the
 // unfold so the word glides into place without a stall, and an ease-in for the sink.
@@ -129,6 +211,9 @@ export default function AnimatedSplash({ onFinishing, onFinish }: { onFinishing?
   const H = frame.h;
   const reduceMotion = useReducedMotion();
   const [ready, setReady] = useState(false);
+  // When the doodles set off and when the last must be back, in ms after the timeline starts;
+  // set as it starts so every <Doodle> schedules itself off the same clock.
+  const [cues, setCues] = useState<{ outAt: number; inBy: number } | null>(null);
   const loaded = useRef(0);
   const started = useRef(false);
   const finished = useRef(false);
@@ -235,6 +320,8 @@ export default function AnimatedSplash({ onFinishing, onFinish }: { onFinishing?
       l.value = withDelay(unfoldAt + i * T.stagger, withTiming(1, t(T.unfold, GLIDE)));
     });
     sparks.value = withDelay(unfoldAt + T.unfold + 40, withTiming(1, t(360, Easing.out(Easing.back(2)))));
+    // `doodles` only fades the glow (and, with reduced motion, the shapes); each shape's own
+    // arc runs in <Doodle> between these cues.
     doodles.value = withDelay(
       unfoldAt + 60,
       withSequence(
@@ -242,6 +329,7 @@ export default function AnimatedSplash({ onFinishing, onFinish }: { onFinishing?
         withDelay(sinkAt - (unfoldAt + 60 + T.grow), withTiming(0, t(T.sink - 80, SINK))),
       ),
     );
+    setCues({ outAt: unfoldAt + 60, inBy: sinkAt + T.sink - 80 });
     // Exit. As the word starts to sink, the welcome reel starts underneath (still hidden), so
     // it is already moving when the background clears; then the word springs back and fades.
     bgOpacity.value = withDelay(
@@ -282,14 +370,7 @@ export default function AnimatedSplash({ onFinishing, onFinish }: { onFinishing?
 
   // Scaled like the art (cover), offset so the art's logo spot is the screen centre.
   const cover = Math.max(W / ART.w, H / ART.h);
-  const doodlesStyle = useAnimatedStyle(() => ({
-    opacity: doodles.value,
-    transform: [
-      { translateX: -ART.logoDx * cover },
-      { translateY: -ART.logoDy * cover },
-      { scale: interpolate(doodles.value, [0, 1], [0.86, 1]) },
-    ],
-  }));
+  const glowStyle = useAnimatedStyle(() => ({ opacity: doodles.value }));
   const gradientStyle = useAnimatedStyle(() => ({ opacity: bgIn.value }));
   const bgStyle = useAnimatedStyle(() => ({ opacity: bgOpacity.value }));
 
@@ -331,13 +412,27 @@ export default function AnimatedSplash({ onFinishing, onFinish }: { onFinishing?
               style={full}
             />
           </Animated.View>
-          <View style={[full, styles.center]}>
+          {/* The art, piece by piece, each placed from the screen centre (the art's logo spot). */}
+          <View style={full}>
             <Animated.Image
-              source={DOODLES}
-              style={[{ width: ART.w * cover, height: ART.h * cover }, doodlesStyle]}
+              source={GLOW}
+              style={[artBox(GLOW_BOX, fullW, fullH, cover), glowStyle]}
               fadeDuration={0} // Android fades images in over 300ms by default
               onLoad={onImageLoad}
             />
+            {DOODLES.map((d, i) => (
+              <Doodle
+                key={i}
+                index={i}
+                doodle={d}
+                centre={{ x: fullW / 2, y: fullH / 2 }}
+                cover={cover}
+                cues={cues}
+                still={reduceMotion}
+                fade={doodles}
+                onLoad={onImageLoad}
+              />
+            ))}
           </View>
         </Animated.View>
 
@@ -389,6 +484,95 @@ export default function AnimatedSplash({ onFinishing, onFinish }: { onFinishing?
 
 function showNavigationBar() {
   if (Platform.OS === "android") NavigationBar.setVisibilityAsync("visible").catch(() => {});
+}
+
+/**
+ * Where a crop of the art sits on screen: the art is scaled to cover the screen and placed so
+ * its logo spot is the screen centre, the same way the wordmark is centred.
+ */
+function artBox(box: { x: number; y: number; w: number; h: number }, fullW: number, fullH: number, cover: number) {
+  return {
+    position: "absolute" as const,
+    left: fullW / 2 + (box.x - ART.w / 2 - ART.logoDx) * cover,
+    top: fullH / 2 + (box.y - ART.h / 2 - ART.logoDy) * cover,
+    width: box.w * cover,
+    height: box.h * cover,
+  };
+}
+
+/**
+ * One doodle. `arc` runs 0 → 1 once, linearly, from the moment it sets off to the moment it is
+ * back; the style turns that into the out-and-in path, so there is no hold at the top and no
+ * seam between going out and coming back. With reduced motion it only fades, with the glow.
+ */
+function Doodle({
+  index,
+  doodle,
+  centre,
+  cover,
+  cues,
+  still,
+  fade,
+  onLoad,
+}: {
+  index: number;
+  doodle: (typeof DOODLES)[number];
+  centre: { x: number; y: number }; // the screen centre (the logo spot) in the layer's coordinates
+  cover: number;
+  cues: { outAt: number; inBy: number } | null;
+  still: boolean;
+  fade: SharedValue<number>;
+  onLoad: () => void;
+}) {
+  const arc = useSharedValue(0);
+  const sprite = SPRITE[doodle.kind];
+  const spark = "spark" in sprite;
+  const size = doodle.size ?? 1;
+  const w = sprite.w * size * cover;
+  const h = sprite.h * size * cover;
+  // Its resting offset from the screen centre: the line it travels out and back along.
+  const dx = doodle.x * cover;
+  const dy = doodle.y * cover;
+  const box = { position: "absolute" as const, left: centre.x + dx - w / 2, top: centre.y + dy - h / 2, width: w, height: h };
+  const dir = index % 2 === 0 ? 1 : -1; // alternate the lean so they don't all tip one way
+
+  useEffect(() => {
+    if (!cues || still) return;
+    // Counted back from when the last must be in, so a quicker arc starts later, not earlier.
+    const outAt = Math.max(cues.outAt, cues.inBy - DOODLE.duration - (DOODLES.length - 1 - RANK[index]) * DOODLE.stagger);
+    arc.value = withDelay(outAt, withTiming(1, { duration: DOODLE.duration, easing: Easing.linear }));
+  }, [cues, still]);
+
+  const style = useAnimatedStyle(() => {
+    if (still) return { opacity: fade.value };
+    // 0 at both ends, 1 at the top of the arc: fast off the mark, slowing to the turn, then
+    // gathering speed on the way back in.
+    const b = 1 - Math.pow(Math.abs(2 * arc.value - 1), DOODLE.hang);
+    const away = 1 - b;
+    const travel = 1 - DOODLE.from;
+    if (spark) {
+      // Sparks spin as they travel and are upright at the top.
+      return {
+        opacity: Math.min(1, b * 1.6),
+        transform: [
+          { translateX: -dx * travel * away },
+          { translateY: -dy * travel * away },
+          { rotate: `${dir * 90 * away}deg` },
+          { scale: Math.max(0, b) },
+        ],
+      };
+    }
+    return {
+      opacity: Math.min(1, b * 2),
+      transform: [
+        { translateX: -dx * travel * away },
+        { translateY: -dy * travel * away },
+        { rotate: `${dir * DOODLE.tilt * away}deg` },
+        { scale: 0.35 + 0.65 * b },
+      ],
+    };
+  });
+  return <Animated.Image source={sprite.source} style={[box, style]} fadeDuration={0} onLoad={onLoad} />;
 }
 
 /** One letter of "parkr": starts tucked behind the S, slides out to its place as it fades up. */

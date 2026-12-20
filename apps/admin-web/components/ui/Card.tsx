@@ -1,38 +1,81 @@
-import { type HTMLAttributes } from "react";
+import { type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col rounded-xl border border-subtle bg-card shadow-xs shadow-black/5", className)} {...props} />;
+export type CardTone = "white" | "tint" | "brand" | "gold" | "coral" | "green" | "ink";
+
+// Flat surfaces with a hairline, no shadows. `tint` is the reference's soft grey card,
+// `brand` the one highlighted blue card.
+const TONE: Record<CardTone, string> = {
+  white: "border border-line bg-surface text-ink",
+  tint: "bg-fill text-ink",
+  brand: "bg-deep-blue text-white",
+  gold: "bg-gold-tint text-ink",
+  coral: "bg-coral-tint text-ink",
+  green: "bg-green-tint text-ink",
+  ink: "bg-ink text-white",
+};
+
+type CardProps = HTMLAttributes<HTMLDivElement> & {
+  tone?: CardTone;
+  /** Turn the inner padding off for tables and row lists that run edge to edge. */
+  flush?: boolean;
+};
+
+/** The one surface for anything discrete (a stat, a queue item, a table). */
+export function Card({ tone = "white", flush = false, className, ...props }: CardProps) {
+  return <div className={cn("flex flex-col rounded-card", TONE[tone], !flush && "p-5", className)} {...props} />;
 }
 
-function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex min-h-14 flex-wrap items-center justify-between gap-2.5 border-b border-subtle px-5", className)} {...props} />;
+/** A card's title row: title on the left, an action / badge on the right. */
+export function CardHeader({ title, sub, aside, className }: { title: ReactNode; sub?: ReactNode; aside?: ReactNode; className?: string }) {
+  return (
+    <div className={cn("mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-2", className)}>
+      <div className="min-w-0">
+        <h3 className="text-[15px] font-semibold leading-6 text-ink">{title}</h3>
+        {sub ? <p className="mt-0.5 text-sm text-slate">{sub}</p> : null}
+      </div>
+      {aside ? <div className="flex shrink-0 items-center gap-2">{aside}</div> : null}
+    </div>
+  );
 }
 
-function CardHeading({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("space-y-1", className)} {...props} />;
+/** Small-caps grey label over a flat group, like the reference's "QUICK ACCESS". */
+export function SectionLabel({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cn("text-[11px] font-bold uppercase tracking-[0.14em] text-slate", className)}>{children}</p>;
 }
 
-function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn("text-base font-semibold leading-none text-primary", className)} {...props} />;
+/** A flat group on the page: label row, then its content. */
+export function Section({ label, aside, children, className }: { label: ReactNode; aside?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={cn("flex flex-col gap-3", className)}>
+      <div className="flex items-center justify-between gap-3">
+        <SectionLabel>{label}</SectionLabel>
+        {aside ? <div className="flex items-center gap-2">{aside}</div> : null}
+      </div>
+      {children}
+    </section>
+  );
 }
 
-function CardDescription({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("text-sm text-secondary", className)} {...props} />;
+/** A figure with its label under it, for a card's numbers row. */
+export function Metric({ label, value, tone = "ink", className }: { label: string; value: ReactNode; tone?: "ink" | "white" | "primary" | "coral" | "green" | "gold"; className?: string }) {
+  const color = {
+    ink: "text-ink",
+    white: "text-white",
+    primary: "text-deep-blue",
+    coral: "text-coral",
+    green: "text-green",
+    gold: "text-gold",
+  }[tone];
+  return (
+    <div className={cn("min-w-0", className)}>
+      <p className={cn("text-xl font-bold leading-7 tracking-tight", color)}>{value}</p>
+      <p className={cn("mt-0.5 text-xs", tone === "white" ? "text-white/75" : "text-slate")}>{label}</p>
+    </div>
+  );
 }
 
-function CardToolbar({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex items-center gap-2.5", className)} {...props} />;
+/** A hairline between flat rows. */
+export function Rows({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn("divide-y divide-line", className)}>{children}</div>;
 }
-
-function CardContent({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  // Arbitrary-value padding rather than the unlayered `.admin-card-pad` class, so a
-  // page's `p-0` / `p-…` override actually wins (twMerge resolves it).
-  return <div className={cn("grow p-[clamp(12px,1.2vh+6.4px,20px)]", className)} {...props} />;
-}
-
-function CardFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex min-h-14 items-center border-t border-subtle px-5", className)} {...props} />;
-}
-
-export { Card, CardContent, CardDescription, CardFooter, CardHeader, CardHeading, CardTitle, CardToolbar };

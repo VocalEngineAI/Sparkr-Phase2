@@ -1,89 +1,122 @@
 @import "tailwindcss";
 
 /*
- * Admin platform brand tokens — kept in step with VocalEngineAI's other Sparkr admin
- * product (SparkrMedia-TemplateWebsite/frontend/app/globals.css) so every Sparkr admin
- * surface reads as the same tool: fixed navy/blue palette, not the mobile apps' bright
- * teal/gold consumer brand (packages/ui/theme.js) — this is staff tooling, not the product.
+ * Sparkr admin theme. Plain, professional staff tooling: a white app with one solid brand-blue
+ * sidebar (the Google Drive reference the client gave), hairline borders instead of shadows,
+ * DM Sans. The colours are the mobile apps' brand tokens (packages/ui/theme.js) — the logo's
+ * blue for the sidebar and primary controls, the mascot's green / gold / coral for statuses —
+ * nothing else from the mobile design is carried over.
  */
 :root {
-  --background: #f3f5f9;
-  --foreground: #0f172a;
   color-scheme: light;
+
+  /* Fluid shell sizes, in px so they don't compound with the root type scale. */
+  --admin-sidebar-w: clamp(224px, 2vw + 196px, 256px);
+  --admin-topbar-h: 64px;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
 
-  --color-brand-blue: #2563eb;
-  --color-brand-blue-dark: #1d4ed8;
-  --color-brand-navy: #0b1220;
-  --color-app: #f3f5f9;
-  --color-card: #ffffff;
-  --color-subtle: #e5e7eb;
-  --color-primary: #0f172a;
-  --color-secondary: #64748b;
-  --color-success: #16a34a;
-  --color-warning: #f59e0b;
-  --color-danger: #dc2626;
+  /* Surfaces: white page, a cool light grey for soft fills, hairlines. */
+  --color-page: #ffffff;
+  --color-surface: #ffffff;
+  --color-fill: #f4f6f9;
+  --color-line: #e6eaf0;
+  --color-muted: #eaf8fb;
+
+  /* The brand ramp. `deep-blue` is the mobile theme's primaryDeep (#0B86D8), the blue that
+     carries white text in the apps — the sidebar and every primary control here. */
+  --color-primary: #06c3d6;
+  --color-cyan: #1de8e0;
+  --color-deep-blue: #0b86d8;
+  --color-deep-blue-dark: #0a6fb4;
+  --color-deep-blue-tint: #e0f1fb;
+
+  /* Mascot accents / status */
+  --color-gold: #f2b33d;
+  --color-gold-tint: #fdf0d2;
+  --color-coral: #f4787c;
+  --color-coral-tint: #fee7e8;
+  --color-green: #1fb58c;
+  --color-green-tint: #dcf3ec;
+
+  /* Text */
+  --color-ink: #16304a;
+  --color-slate: #7c8a9c;
+
+  --radius-card: 16px;
+  --radius-tile: 12px;
+  --radius-band: 28px;
+
+  --shadow-float: 0 12px 32px rgba(22, 48, 74, 0.14);
+}
+
+html {
+  /* Fluid root type: everything sized in rem scales between 13px and 15px. */
+  font-size: clamp(13px, 0.2vw + 12.2px, 15px);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: #ffffff;
+  color: var(--color-ink);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Fluid root type: everything sized in rem scales between 12px and 14px. */
-html {
-  font-size: clamp(12px, 0.19vw + 11.3px, 14px);
-}
-
-/*
- * Admin shell fluid scale, in px so it doesn't compound with the root scale — same clamp() approach as the template project, so the
- * sidebar/topbar/content fit the viewport (no page-level scroll) across common desktop
- * resolutions instead of jumping in discrete Tailwind breakpoint steps.
- */
-:root {
-  --admin-sidebar-w: clamp(200px, 2vw + 180px, 220px);
-  --admin-topbar-h: clamp(56px, 4vh + 32px, 80px);
-}
-
-.admin-topbar-h {
-  height: var(--admin-topbar-h);
-}
-
+/* Shell spacing */
 .admin-gutter-x {
-  padding-inline: clamp(16px, 2vw, 32px);
+  padding-inline: clamp(20px, 2.6vw, 44px);
 }
 
 .admin-gutter-y {
-  padding-block: clamp(8px, 2vh, 24px);
+  padding-block: clamp(18px, 2.4vh, 32px);
 }
 
 .admin-section-gap {
-  gap: clamp(12px, 1.2vh + 6.4px, 24px);
-}
-
-.admin-card-pad {
-  padding: clamp(12px, 1.2vh + 6.4px, 20px);
-}
-
-.admin-tile-pad {
-  padding: clamp(6px, 0.7vh + 3px, 12px);
-}
-
-.admin-row-pad {
-  padding-block: clamp(6px, 0.6vh + 3.2px, 10px);
+  gap: clamp(20px, 2.4vh + 8px, 36px);
 }
 
 .admin-title {
-  font-size: clamp(22px, 1.5vh + 17.6px, 30px);
+  font-size: clamp(22px, 1.2vh + 16px, 28px);
+  line-height: 1.25;
 }
 
 .admin-stat-value {
-  font-size: clamp(18px, 1.1vh + 12px, 24px);
+  font-size: clamp(22px, 1.1vh + 16px, 28px);
+  line-height: 1.2;
+}
+
+/* Thin, quiet scrollbars. */
+.admin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(124, 138, 156, 0.35) transparent;
+}
+
+.admin-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.admin-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(124, 138, 156, 0.35);
+}
+
+/* Native date / number controls pick up the brand colour. */
+input,
+select,
+textarea {
+  accent-color: #0b86d8;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
 }

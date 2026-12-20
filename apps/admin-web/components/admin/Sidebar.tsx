@@ -2,84 +2,92 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
-import { AlertTriangle, BarChart3, LayoutDashboard, Megaphone, Receipt, ShieldAlert, SlidersHorizontal, Sparkles, Ticket, X } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Plus, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-
-// Phase 3 build order (docs/10-frontend-phase-plan.md): Overview → Approvals →
-// Disputes/Moderation → Coupon Generator → Payments & Fees → Reports →
-// Announcement/Featured Marketing managers. Feature Control sits right under Overview —
-// it's the "every feature, managed from admin" control surface the rest of the panel serves.
-const NAV_ITEMS = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/features", label: "Feature Control", icon: SlidersHorizontal },
-  { href: "/approvals", label: "Approvals", icon: ShieldAlert },
-  { href: "/disputes", label: "Disputes & Moderation", icon: AlertTriangle },
-  { href: "/coupons", label: "Coupons", icon: Ticket },
-  { href: "/payments", label: "Payments & Fees", icon: Receipt },
-  { href: "/reports", label: "Reports", icon: BarChart3 },
-  { href: "/announcements", label: "Announcements", icon: Megaphone },
-  { href: "/featured", label: "Featured Marketing", icon: Sparkles },
-];
+import { NAV_GROUPS } from "@/lib/nav";
+import { Button } from "@/components/ui/Button";
+import { Menu } from "@/components/ui/Menu";
 
 type Props = {
   isOpen: boolean;
   onClose: () => void;
 };
 
-// Pinned to the viewport at every breakpoint (`fixed`) so it never scrolls away — off-canvas
-// drawer below `lg` (1024px), always visible (fluid width via --admin-sidebar-w) at `lg` and
-// above. The content column gets a matching offset (see AdminShell). Same structure as the
-// other Sparkr admin product's Sidebar, kept in step deliberately — see globals.css.
+// Solid brand-blue column: the Create pill, then the nav groups. Off-canvas drawer below `lg`.
 export function Sidebar({ isOpen, onClose }: Props) {
   const pathname = usePathname();
+  const router = useRouter();
+
+  const go = (href: string) => {
+    onClose();
+    router.push(href);
+  };
 
   return (
     <>
-      {isOpen && <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={onClose} aria-hidden="true" />}
+      {isOpen && <div className="fixed inset-0 z-40 bg-ink/40 lg:hidden" onClick={onClose} aria-hidden="true" />}
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex h-screen w-64 shrink-0 flex-col overflow-hidden bg-brand-navy transition-transform duration-200 ease-in-out",
-          "lg:w-[var(--admin-sidebar-w)] lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] shrink-0 flex-col bg-deep-blue text-white transition-transform duration-200 ease-in-out",
+          "lg:static lg:w-[var(--admin-sidebar-w)] lg:max-w-none lg:translate-x-0 lg:rounded-tr-band",
           isOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="admin-topbar-h flex shrink-0 items-center gap-2 bg-card px-4">
-          <Image src="/images/sparkr-tile.png" alt="" width={44} height={44} priority className="h-8 w-auto rounded-lg sm:h-11" />
-          <span className="font-bold text-primary">Sparkr Admin</span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-secondary hover:bg-black/5 hover:text-primary lg:hidden"
-            aria-label="Close menu"
-          >
+        <div className="flex items-center gap-3 px-5 pb-2 pt-5 lg:hidden">
+          <Image src="/images/sparkr-tile.png" alt="" width={40} height={40} className="h-9 w-9 rounded-[10px]" />
+          <span className="text-base font-bold">Sparkr Admin</span>
+          <button type="button" onClick={onClose} className="ml-auto flex h-10 w-10 items-center justify-center rounded-full text-white/80 hover:bg-white/15 hover:text-white" aria-label="Close menu">
             <X size={20} />
           </button>
         </div>
 
-        <div className="admin-gutter-y flex flex-1 flex-col overflow-y-auto px-4">
-          <nav className="mt-2 flex flex-col gap-1">
-            {NAV_ITEMS.map((item) => {
-              const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={onClose}
-                  className={cn(
-                    "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                    isActive ? "bg-brand-blue text-white" : "text-white/70 hover:bg-white/10 hover:text-white"
-                  )}
-                >
-                  <Icon size={18} />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+        <div className="px-5 pb-2 pt-5 lg:pt-6">
+          <Menu
+            className="w-full"
+            align="left"
+            trigger={
+              <Button variant="onBrand" className="w-full">
+                <Plus size={16} /> Create
+              </Button>
+            }
+            items={[
+              { label: "New coupon", onSelect: () => go("/coupons?new=1") },
+              { label: "New announcement", onSelect: () => go("/announcements?new=1") },
+              { label: "Invite staff member", onSelect: () => go("/staff?invite=1") },
+            ]}
+          />
         </div>
+
+        <nav className="admin-scroll flex-1 overflow-y-auto px-3 pb-6 pt-3">
+          {NAV_GROUPS.map((group, gi) => (
+            <div key={group.title ?? gi} className={cn(gi > 0 && "mt-5")}>
+              {group.title ? <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/55">{group.title}</p> : null}
+              <div className="flex flex-col gap-0.5">
+                {group.items.map((item) => {
+                  const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={onClose}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] font-medium transition-colors",
+                        active ? "bg-white/15 font-semibold text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
+                      )}
+                    >
+                      <Icon size={17} className={active ? "text-white" : "text-white/75"} />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
       </aside>
     </>
   );
