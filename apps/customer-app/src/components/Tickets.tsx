@@ -11,7 +11,7 @@ import { useCustomer } from "../context/CustomerContext";
 import { clock, daysUntil } from "../lib/format";
 import { EVENT_KIND } from "../lib/places";
 
-// What the customer holds, drawn as the real thing: `OwnedVoucherCard` is the same photo coupon
+// What the customer holds, drawn as the real thing: `OwnedVoucherCard` is the same paper coupon
 // a business's page sells (`VoucherCoupon`); `TicketStub` a portrait event ticket
 // (a short poster on top with the date tile and the name over it, a horizontal tear line, then
 // a short stub with the time, admit count, and the business · venue on one line). A tap opens
@@ -52,7 +52,7 @@ function Stamp({ label, light }: { label: string; light?: boolean }) {
 
 /** A voucher the customer owns: the same coupon a business's page sells, with its expiry along the bottom. A tap opens its page with the QR. */
 export function OwnedVoucherCard({ v, onOpen, index, last }: { v: OwnedVoucher; onOpen: () => void; index?: number; last?: boolean }) {
-  const { placeOf, vouchersOnSale } = useCustomer();
+  const { placeOf } = useCustomer();
   const active = v.status === "active";
   const status = active ? `Valid until ${v.validUntil}` : v.status === "redeemed" ? "Used" : `Expired ${v.validUntil}`;
   return (
@@ -61,7 +61,6 @@ export function OwnedVoucherCard({ v, onOpen, index, last }: { v: OwnedVoucher; 
       title={v.title}
       value={v.value}
       price={v.paid}
-      image={vouchersOnSale.find((x) => x.id === v.voucherId)?.image}
       footer={status}
       footerIcon="time-outline"
       onPress={onOpen}

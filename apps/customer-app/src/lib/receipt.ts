@@ -77,13 +77,16 @@ const DOWNLOADS = "content://com.android.externalstorage.documents/document/prim
  * Files" is how a file is saved there. Web: the print dialog ("Save as PDF").
  */
 export async function downloadReceiptPdf(t: OwnedTicket, e?: PlaceEvent, host?: string): Promise<ReceiptSave> {
-  const doc = await html(t, e, host);
+  return savePdf(await html(t, e, host), `Sparkr receipt ${t.id.toUpperCase()}.pdf`);
+}
+
+/** Renders any HTML document to a PDF and saves it the way `downloadReceiptPdf` describes (also used for account statements). */
+export async function savePdf(doc: string, name: string): Promise<ReceiptSave> {
   if (Platform.OS === "web") {
     await Print.printAsync({ html: doc });
     return { kind: "shared" };
   }
   const { uri } = await Print.printToFileAsync({ html: doc, base64: false });
-  const name = `Sparkr receipt ${t.id.toUpperCase()}.pdf`;
 
   if (Platform.OS === "android") {
     const bytes = await new File(uri).bytes();
@@ -101,11 +104,11 @@ export async function downloadReceiptPdf(t: OwnedTicket, e?: PlaceEvent, host?: 
         return { kind: "saved", name };
       } catch (err) {
         // The remembered folder's permission can lapse; forget it and ask once more.
-        console.warn("Receipt save failed", err);
+        console.warn("PDF save failed", err);
         androidFolder = undefined;
       }
     }
-    throw new Error("Couldn't write the receipt");
+    throw new Error("Couldn't write the PDF");
   }
 
   if (await Sharing.isAvailableAsync()) {

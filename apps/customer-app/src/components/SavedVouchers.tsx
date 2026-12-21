@@ -48,7 +48,6 @@ export function SavedVoucherList({ vouchers, onOpen }: { vouchers: PlaceVoucher[
           title={v.title}
           value={v.value}
           price={v.kind === "paid" ? v.price : undefined}
-          image={v.image}
           footer="Terms of use"
           footerIcon="information-circle"
           onPress={() => onOpen(v)}

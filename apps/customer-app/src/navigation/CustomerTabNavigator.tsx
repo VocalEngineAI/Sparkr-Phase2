@@ -29,7 +29,6 @@ import TicketScreen from "../screens/events/TicketScreen";
 import TicketsScreen from "../screens/events/TicketsScreen";
 import WalletScreen from "../screens/wallet/WalletScreen";
 import MembershipScreen from "../screens/wallet/MembershipScreen";
-import MemberHistoryScreen from "../screens/wallet/MemberHistoryScreen";
 import VoucherScreen from "../screens/wallet/VoucherScreen";
 import VouchersScreen from "../screens/wallet/VouchersScreen";
 import GiftCardScreen from "../screens/wallet/GiftCardScreen";
@@ -94,7 +93,6 @@ const DETAIL: { [K in keyof DetailParamList]: { component: React.ComponentType<a
   Terms: { component: TermsScreen, title: "Terms & Conditions" },
   SavedPosts: { component: SavedPostsScreen, title: "Saved" },
   Post: { component: PostScreen, title: "Post" },
-  MemberHistory: { component: MemberHistoryScreen, title: "History" },
   Vouchers: { component: VouchersScreen, title: "My Vouchers" },
   MyGiftCards: { component: MyGiftCardsScreen, title: "My Gift Cards" },
 };

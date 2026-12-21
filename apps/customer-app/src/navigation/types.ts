@@ -40,8 +40,6 @@ export type DetailParamList = {
   SavedPosts: undefined;
   /** One post or reel on its own. */
   Post: { postId: string };
-  /** A membership's coin history, from the card page's header. */
-  MemberHistory: { placeId: string };
   /** Every voucher the customer owns, Active / Past (Activity → View all). */
   Vouchers: undefined;
   /** Every gift card the customer has, Received / Sent (Activity → View all). */

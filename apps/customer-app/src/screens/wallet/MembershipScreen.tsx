@@ -1,40 +1,26 @@
 import React, { useLayoutEffect, useState } from "react";
 import { View } from "react-native";
 import { colors } from "@sparkr/ui";
-import { Button, EmptyState, Icon, ListRow, Screen, Section, Text } from "@sparkr/ui/components/kit";
-import { DetailRows } from "../../components/DetailRows";
+import { Button, EmptyState, Icon, LinkButton, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { CoinLedger } from "../../components/CoinLedger";
 import { JoinSheet, MemberCard, TopUpSheet } from "../../components/Sheets";
+import { StatementSheet } from "../../components/StatementSheet";
 import { useCustomer } from "../../context/CustomerContext";
-import { birthdayLabel } from "../../lib/format";
 import { useAppNavigation, useParams } from "../../navigation/types";
 
 // One membership (Features 12, 14, 17): the branded card with the QR the cashier scans to add
 // or take coins, the coin balance ($1 each at this business; a top-up arrives as coins), and
-// the card's details. The coin history is its own page (MemberHistoryScreen), from the
-// "History" button in the header.
+// the coin history right under it, with a Statement link that picks a period and saves a PDF.
+// Member number and dates are on the card itself.
 
 export default function MembershipScreen() {
   const nav = useAppNavigation();
   const { placeId } = useParams<"Membership">();
-  const { placeOf, membershipOf, profile } = useCustomer();
+  const { placeOf, membershipOf } = useCustomer();
   const place = placeOf(placeId);
   const m = membershipOf(placeId);
-  const [sheet, setSheet] = useState<"topup" | "join" | null>(null);
-  useLayoutEffect(
-    () =>
-      nav.setOptions({
-        title: place.name,
-        // Top right: the coin history, on its own page.
-        headerRight: () =>
-          m ? (
-            <Button variant="ghost" size="sm" className="h-9 px-2 gap-1.5 active:bg-transparent active:opacity-70" onPress={() => nav.navigate("MemberHistory", { placeId })} accessibilityLabel="Coin history">
-              <Icon name="time-outline" size={18} color={colors.primaryDeep} />
-              <Text className="text-primaryDeep font-semibold">History</Text>
-            </Button>
-          ) : null,
-      }),
-    [nav, place.name, placeId, !!m]
-  );
+  const [sheet, setSheet] = useState<"topup" | "join" | "statement" | null>(null);
+  useLayoutEffect(() => nav.setOptions({ title: place.name }), [nav, place.name]);
 
   if (!m)
     return (
@@ -75,20 +61,12 @@ export default function MembershipScreen() {
         </View>
       ) : null}
 
-      <Section title="Details">
-        <DetailRows
-          rows={[
-            ["Member since", m.since],
-            ["Member no.", m.memberNo],
-            ["Birthday", birthdayLabel(profile.birthday) || "Not added"],
-          ]}
-        />
-        <View className="mt-2">
-          <ListRow tile={<Icon name="storefront-outline" size={22} color={colors.text} />} title={`Visit ${place.name}`} onPress={() => nav.navigate("Place", { placeId })} last />
-        </View>
+      <Section title="History" action={<LinkButton label="Statement" onPress={() => setSheet("statement")} />}>
+        <CoinLedger history={m.history} />
       </Section>
 
       <TopUpSheet placeId={placeId} visible={sheet === "topup"} onClose={() => setSheet(null)} />
+      <StatementSheet membership={m} visible={sheet === "statement"} onClose={() => setSheet(null)} />
     </Screen>
   );
 }
