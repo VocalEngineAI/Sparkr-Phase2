@@ -83,10 +83,13 @@ type Ctx = {
   savedDeals: string[];
   /** Member promotions the customer saved (offer ids). */
   savedOffers: string[];
+  /** Vouchers on sale the customer saved for later (voucher ids), not ones they own. */
+  savedVouchers: string[];
   likedPosts: string[];
   toggleSavePost: (id: string) => boolean;
   toggleSaveDeal: (id: string) => boolean;
   toggleSaveOffer: (id: string) => boolean;
+  toggleSaveVoucher: (id: string) => boolean;
   toggleLike: (id: string) => void;
 
   memberships: Membership[];
@@ -151,6 +154,7 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
   const [savedPosts, setSavedPosts] = useState<string[]>(fresh ? [] : mockSavedPosts);
   const [savedDeals, setSavedDeals] = useState<string[]>(fresh ? [] : mockSavedDeals);
   const [savedOffers, setSavedOffers] = useState<string[]>([]);
+  const [savedVouchers, setSavedVouchers] = useState<string[]>([]);
   const [likedPosts, setLikedPosts] = useState<string[]>([]);
   const [memberships, setMemberships] = useState<Membership[]>(fresh ? [] : mockMemberships);
   const [ownedVouchers, setOwnedVouchers] = useState<OwnedVoucher[]>(fresh ? [] : mockOwnedVouchers);
@@ -216,6 +220,7 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
       savedPosts,
       savedDeals,
       savedOffers,
+      savedVouchers,
       likedPosts,
       toggleSavePost: (id) => {
         const on = !savedPosts.includes(id);
@@ -230,6 +235,11 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
       toggleSaveOffer: (id) => {
         const on = !savedOffers.includes(id);
         setSavedOffers((l) => toggle(l, id));
+        return on;
+      },
+      toggleSaveVoucher: (id) => {
+        const on = !savedVouchers.includes(id);
+        setSavedVouchers((l) => toggle(l, id));
         return on;
       },
       toggleLike: (id) => setLikedPosts((l) => toggle(l, id)),
@@ -371,7 +381,7 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
       markAllRead: () => setNotifications((l) => l.map((n) => ({ ...n, read: true }))),
       markRead: (id) => setNotifications((l) => l.map((n) => (n.id === id ? { ...n, read: true } : n))),
     };
-  }, [profile, area, prefs, events, following, savedPosts, savedDeals, savedOffers, likedPosts, memberships, ownedVouchers, giftCards, bookings, waitlist, chats, tickets, myCheckIns, checkInDays, memories, notifications, placeOf, eventOf, fresh]);
+  }, [profile, area, prefs, events, following, savedPosts, savedDeals, savedOffers, savedVouchers, likedPosts, memberships, ownedVouchers, giftCards, bookings, waitlist, chats, tickets, myCheckIns, checkInDays, memories, notifications, placeOf, eventOf, fresh]);
 
   return <CustomerContext.Provider value={value}>{children}</CustomerContext.Provider>;
 }

@@ -10,7 +10,8 @@ import { BookingCard } from "../../components/BookingCard";
 import { DealPoster, DealSheet } from "../../components/DealCards";
 import { Photo } from "../../components/Photo";
 import { PhotoViewer } from "../../components/PhotoViewer";
-import { TicketStub, VoucherTicket } from "../../components/Tickets";
+import { OwnedVoucherCard, TicketStub } from "../../components/Tickets";
+import { SavedVoucherList, useSavedVouchers } from "../../components/SavedVouchers";
 import { useCustomer } from "../../context/CustomerContext";
 import { daysUntil } from "../../lib/format";
 import { useAppNavigation } from "../../navigation/types";
@@ -23,6 +24,9 @@ import { useAppNavigation } from "../../navigation/types";
 // Active / Past, Gift cards Received / Sent). The member cards themselves live on Me. Every
 // section stays on the page even when empty, with one line on where that thing comes from, so
 // the whole of what Sparkr keeps for you is always in view.
+
+/** Vouchers: stacked full width as on a business's page, so only a few before "View all". */
+const VOUCHER_PEEK = 3;
 
 /** Memories: two rows of three before "View all". */
 const MEMORY_PEEK = 6;
@@ -65,11 +69,12 @@ export default function WalletScreen() {
       return !!e && daysUntil(e.date) >= 0 && t.status !== "used";
     })
     .sort((a, b) => (eventOf(a.eventId)?.date ?? "").localeCompare(eventOf(b.eventId)?.date ?? ""));
-  const activeVouchers = ownedVouchers.filter((v) => v.status === "active");
+  const activeVouchers = ownedVouchers.filter((v) => v.status === "active").slice(0, VOUCHER_PEEK);
   // Only the gift cards still to be claimed: one sent to you that you haven't opened, or one you
   // sent that your friend hasn't yet. Claimed ones are under View all.
   const pendingCards = giftCards.filter((g) => g.status === "pending").sort((a, b) => Number(b.direction === "received") - Number(a.direction === "received"));
   const saved = deals.filter((d) => savedDeals.includes(d.id));
+  const { vouchers: savedVouchers, open: openVoucher, sheets: voucherSheets } = useSavedVouchers();
   const mine = memories.filter((m) => m.mine);
 
   return (
@@ -113,12 +118,13 @@ export default function WalletScreen() {
 
         <Section title="Vouchers" action={<LinkButton label="View all" onPress={() => nav.navigate("Vouchers")} />}>
           {activeVouchers.length ? (
-            // Each as a tear-off voucher; a tap opens it with its counter QR.
-            <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={scroller}>
-              {activeVouchers.map((v) => (
-                <VoucherTicket key={v.id} v={v} width={280} onOpen={() => nav.navigate("Voucher", { voucherId: v.id })} />
+            // The same coupons, stacked the same way, as on a business's page; a tap opens the
+            // voucher with its counter QR.
+            <View>
+              {activeVouchers.map((v, i) => (
+                <OwnedVoucherCard key={v.id} v={v} index={i} last={i === activeVouchers.length - 1} onOpen={() => nav.navigate("Voucher", { voucherId: v.id })} />
               ))}
-            </ScrollView>
+            </View>
           ) : (
             <Nothing>No vouchers to use. Find them under Hot Deals or on a business's page.</Nothing>
           )}
@@ -126,7 +132,7 @@ export default function WalletScreen() {
 
         <Section title="Gift cards" action={<LinkButton label="View all" onPress={() => nav.navigate("MyGiftCards")} />}>
           {pendingCards.length ? (
-            // The wrapped-present card the business app draws, one per unclaimed gift card,
+            // The same wrapped-present card as on a business's page, one per unclaimed gift card,
             // with who it's from or to under it; a tap opens the card to claim or resend.
             <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={scroller}>
               {pendingCards.map((g) => {
@@ -141,8 +147,7 @@ export default function WalletScreen() {
                     accessibilityLabel={`${money(g.amount)} gift card for ${placeOf(g.placeId).name}, ${received ? `from ${g.person}, tap to claim` : `sent to ${g.person}, not claimed yet`}`}
                   >
                     <View style={{ width: 260 }}>
-                      {/* Green wrapping for a card sent to you, coral for one you sent. */}
-                      <GiftCardArt amount={g.amount} name={placeOf(g.placeId).name} tone={received ? "green" : "coral"} />
+                      <GiftCardArt amount={g.amount} name={placeOf(g.placeId).name} />
                     </View>
                     {/* Who it's from or to, centred under the card. */}
                     <Text className="text-[13px] font-semibold text-text text-center" numberOfLines={1}>
@@ -167,9 +172,14 @@ export default function WalletScreen() {
                 <DealPoster key={d.id} deal={d} onPress={() => setDeal(d)} />
               ))}
             </ScrollView>
-          ) : (
-            <Nothing>Nothing saved. Tap the bookmark on a deal to keep it here.</Nothing>
-          )}
+          ) : null}
+          {/* Vouchers saved for later, still to be bought or claimed, under the deals. */}
+          {savedVouchers.length ? (
+            <View className={saved.length ? "mt-3" : undefined}>
+              <SavedVoucherList vouchers={savedVouchers.slice(0, VOUCHER_PEEK)} onOpen={openVoucher} />
+            </View>
+          ) : null}
+          {!saved.length && !savedVouchers.length ? <Nothing>Nothing saved. Tap Save on a deal or voucher to keep it here.</Nothing> : null}
         </Section>
 
         <Section title="Memories you added" action={<LinkButton label="View all" onPress={() => nav.navigate("MyMemories")} />}>
@@ -212,6 +222,7 @@ export default function WalletScreen() {
 
       {/* A poster already shows the photo, headline and description, so its tap opens just the terms. */}
       <DealSheet deal={deal} onClose={() => setDeal(null)} termsOnly />
+      {voucherSheets}
       <PhotoViewer
         uri={viewing?.uri}
         caption={viewing ? placeOf(viewing.placeId).name : undefined}

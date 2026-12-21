@@ -2,13 +2,13 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { EmptyState, Screen } from "@sparkr/ui/components/kit";
 import { SlidingTabs } from "../../components/SlidingTabs";
-import { VoucherTicket } from "../../components/Tickets";
+import { OwnedVoucherCard } from "../../components/Tickets";
 import { useCustomer } from "../../context/CustomerContext";
 import { useAppNavigation } from "../../navigation/types";
 
 // Every voucher the customer owns (Feature 6), behind Activity's "View all": the ones still
-// good to use, and under Past the ones already used or expired, each as the tear-off voucher
-// (a tap opens its page with the QR).
+// good to use, and under Past the ones already used or expired, each as the coupon a
+// business's page sells (a tap opens its page with the QR).
 
 const TABS = [
   ["active", "Active"],
@@ -23,9 +23,9 @@ export default function VouchersScreen() {
   return (
     <Screen flat sticky bandContent={<SlidingTabs bleed options={TABS} value={tab} onChange={setTab} />}>
       {list.length ? (
-        <View className="gap-3 pt-3">
-          {list.map((v) => (
-            <VoucherTicket key={v.id} v={v} onOpen={() => nav.navigate("Voucher", { voucherId: v.id })} />
+        <View className="pt-3">
+          {list.map((v, i) => (
+            <OwnedVoucherCard key={v.id} v={v} index={i} last={i === list.length - 1} onOpen={() => nav.navigate("Voucher", { voucherId: v.id })} />
           ))}
         </View>
       ) : (

@@ -98,7 +98,7 @@ export type PlaceOffer = {
   image?: string;
 };
 
-/** A voucher on sale (Feature 6): paid ("$125 for $100") or free. Members only. */
+/** A voucher on sale (Feature 6): paid ("$125 for $100") or free. Open to everyone, member or not. */
 export type PlaceVoucher = {
   id: string;
   placeId: string;

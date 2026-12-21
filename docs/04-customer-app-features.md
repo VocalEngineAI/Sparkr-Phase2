@@ -6,7 +6,7 @@
 - Discover deals, happy hours, vouchers, secret menus, rewards from all Sparkr businesses in one place
 - Follow businesses; like, save, share their posts outside the app
 - Wallet & membership cards: per-business coin balances, earn/redeem/expiry history
-- Vouchers & bookings: members buy/redeem vouchers; any user can buy gift cards for friends, reserve, or join a waitlist
+- Vouchers & bookings: any user can buy/redeem vouchers (client change, Dec 2026: no membership needed), buy gift cards for friends, reserve, or join a waitlist
 - **Not included**: food ordering/delivery, Sparkr holding wallet funds, customer posts or friend lists
 
 ### Wallet top-up (sub-feature)
@@ -20,7 +20,7 @@
 
 - Browse every Sparkr business, including ones not yet joined
 - Business profile: posts, menu, photos, contact details, happy hours
-- Offers/vouchers visible to everyone viewing the profile, but **redeemable only after becoming a member** (free, one-tap join)
+- Member offers visible to everyone viewing the profile, but **redeemable only after becoming a member** (free, one-tap join). Vouchers are open to non-members too (client change, Dec 2026)
 - **Not included**: redeeming without membership, customer reviews inside Sparkr, businesses outside Sparkr
 
 ### Business profile page contents

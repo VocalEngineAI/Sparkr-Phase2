@@ -104,13 +104,12 @@ export function JoinSheet({ placeId, visible, onClose, onJoined }: { placeId: st
 
 // --- Vouchers -----------------------------------------------------------------------------------
 
-/** Buy (or claim) a voucher. Members only, so non-members join in the same tap. */
+/** Buy (or claim) a voucher. Open to everyone; no membership needed. */
 export function VoucherSheet({ voucher, onClose, onBought }: { voucher: PlaceVoucher | null; onClose: () => void; onBought: (ownedId: string) => void }) {
-  const { placeOf, membershipOf, join, buyVoucher } = useCustomer();
+  const { placeOf, buyVoucher } = useCustomer();
   const toast = useToast();
   if (!voucher) return null;
   const place = placeOf(voucher.placeId);
-  const member = !!membershipOf(voucher.placeId);
   const price = voucher.price ?? 0;
   const lines: PayLine[] = price ? [{ label: `Worth ${money(voucher.value)} at ${place.name}`, value: price }] : [];
   return (
@@ -121,10 +120,8 @@ export function VoucherSheet({ voucher, onClose, onBought }: { voucher: PlaceVou
       subtitle={place.name}
       lines={lines}
       total={price}
-      payLabel={member ? undefined : `Join & pay ${money(price)}`}
-      freeLabel={member ? "Claim voucher" : "Join & claim"}
+      freeLabel="Claim voucher"
       onPay={() => {
-        if (!member) join(voucher.placeId);
         const id = buyVoucher(voucher);
         onClose();
         toast.success(price ? "Voucher bought" : "Voucher claimed", "It's under Activity");

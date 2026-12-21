@@ -295,34 +295,52 @@ export function OfferCard({ offer, onPress, showPlace = true, last }: { offer: P
 }
 
 /**
- * A voucher on sale (Feature 6), as a coupon: the business, the value and "Terms of use" on
- * the left, a photo on the right, a V notch cut into the left edge. Every third one is dark,
- * so a list doesn't read as one block. Nothing else is on the card: a tap opens
- * `VoucherInfoSheet` (the terms, like a happy hour's), and its Buy / Claim hands over to
- * `onPress`, which opens `VoucherSheet` to pay, joining first if needed.
+ * The voucher coupon itself: the business, the value and one small line on the left, a photo on
+ * the right, a V notch cut into the left edge. Every third one is dark, so a list doesn't read
+ * as one block. Shared by `VoucherCard` (on sale: Hot Deals, a business's page) and
+ * `OwnedVoucherCard` (bought or claimed: Activity), so a voucher looks the same in both.
  */
-export function VoucherCard({
-  voucher,
+export function VoucherCoupon({
+  placeId,
+  title,
+  value,
+  price,
+  image,
+  footer,
+  footerIcon,
   onPress,
+  accessibilityLabel,
   showPlace = true,
   index = 0,
   last,
+  spent,
   pageColor = colors.paper,
+  children,
 }: {
-  voucher: PlaceVoucher;
-  /** Buy / Claim, from the info sheet. */
+  placeId: string;
+  title: string;
+  value: number;
+  /** What it costs (or cost); nothing for a free voucher. */
+  price?: number;
+  image?: string;
+  /** The small line along the bottom ("Terms of use", "Valid until …"). */
+  footer: string;
+  footerIcon: React.ComponentProps<typeof Icon>["name"];
   onPress: () => void;
+  accessibilityLabel: string;
   showPlace?: boolean;
   /** Position in the list; every third card is the dark one. */
   index?: number;
   last?: boolean;
+  /** Used or expired: the coupon fades back. */
+  spent?: boolean;
   /** The page behind the card, which the notch is cut out of. */
   pageColor?: string;
+  /** Drawn over the coupon (a stamp). */
+  children?: React.ReactNode;
 }) {
   const { placeOf } = useCustomer();
-  const [info, setInfo] = useState(false);
-  const place = placeOf(voucher.placeId);
-  const paid = voucher.kind === "paid" && !!voucher.price;
+  const place = placeOf(placeId);
   const dark = index % 3 === 1;
   const bg = dark ? colors.ink : colors.surface;
   return (
@@ -333,29 +351,29 @@ export function VoucherCard({
         // The light card keeps a hairline edge so it (and its notch) read on the pale page.
         // Grows with its text (a long name wraps rather than being cut off), never below 136.
         style={{ minHeight: 136, backgroundColor: bg, borderWidth: dark ? 0 : 1, borderColor: colors.muted }}
-        onPress={() => setInfo(true)}
-        accessibilityLabel={`${voucher.title}${showPlace ? ` at ${place.name}` : ""}. Terms of use`}
+        onPress={onPress}
+        accessibilityLabel={accessibilityLabel}
       >
-        <View className="flex-row flex-1 w-full">
+        <View className="flex-row flex-1 w-full" style={{ opacity: spent ? 0.45 : 1 }}>
           <View className="flex-1 justify-between gap-2.5 pl-7 pr-3 py-4">
             <Text className={cn("text-[10px] font-extrabold tracking-[1.2px] leading-[14px]", dark ? "text-white" : "text-text")}>
-              {(showPlace ? place.name : voucher.title).toUpperCase()}
+              {(showPlace ? place.name : title).toUpperCase()}
             </Text>
             <View>
               <Text className={cn("text-[30px] font-extrabold leading-[34px]", dark ? "text-primary" : "text-primaryDeep")} numberOfLines={1} adjustsFontSizeToFit>
-                {paid ? money(voucher.value) : "FREE"}
+                {price ? money(value) : "FREE"}
               </Text>
               <Text className={cn("text-[13px] font-semibold leading-[17px]", dark ? "text-white/70" : "text-textMuted")}>
-                {paid ? `VOUCHER FOR ${money(voucher.price ?? 0)}` : showPlace ? voucher.title.replace(/^free\s+/i, "").toUpperCase() : "VOUCHER"}
+                {price ? `VOUCHER FOR ${money(price)}` : showPlace ? title.replace(/^free\s+/i, "").toUpperCase() : "VOUCHER"}
               </Text>
             </View>
             <View className="flex-row items-center gap-1.5">
-              <Icon name="information-circle" size={15} color={dark ? "rgba(255,255,255,0.55)" : colors.textMuted} />
-              <Text className={cn("text-[10px] font-bold tracking-[1px]", dark ? "text-white/60" : "text-textMuted")}>TERMS OF USE</Text>
+              <Icon name={footerIcon} size={15} color={dark ? "rgba(255,255,255,0.55)" : colors.textMuted} />
+              <Text className={cn("flex-1 text-[10px] font-bold tracking-[1px]", dark ? "text-white/60" : "text-textMuted")}>{footer.toUpperCase()}</Text>
             </View>
           </View>
           <View style={{ width: "40%" }}>
-            <Photo uri={voucher.image ?? place.photos[0] ?? place.cover} fill icon="pricetag-outline" />
+            <Photo uri={image ?? place.photos[0] ?? place.cover} fill icon="pricetag-outline" />
             {/* The card's colour fading over the photo's left edge, so the two meet softly. */}
             <LinearGradient colors={[bg, `${bg}00`]} start={{ x: 0, y: 0 }} end={{ x: 0.45, y: 0 }} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }} />
           </View>
@@ -363,6 +381,48 @@ export function VoucherCard({
       </Button>
       {/* The notch: a page-coloured diamond half over the left edge. */}
       <View pointerEvents="none" style={{ position: "absolute", left: -9, top: "50%", marginTop: -9, width: 18, height: 18, backgroundColor: pageColor, transform: [{ rotate: "45deg" }] }} />
+      {children}
+    </View>
+  );
+}
+
+/**
+ * A voucher on sale (Feature 6), as a `VoucherCoupon`: a tap opens `VoucherInfoSheet` (the
+ * terms, like a happy hour's), and its Buy / Claim hands over to `onPress`, which opens
+ * `VoucherSheet` to pay. Anyone can buy one, member or not.
+ */
+export function VoucherCard({
+  voucher,
+  onPress,
+  showPlace = true,
+  index,
+  last,
+}: {
+  voucher: PlaceVoucher;
+  /** Buy / Claim, from the info sheet. */
+  onPress: () => void;
+  showPlace?: boolean;
+  index?: number;
+  last?: boolean;
+}) {
+  const { placeOf } = useCustomer();
+  const [info, setInfo] = useState(false);
+  return (
+    <>
+      <VoucherCoupon
+        placeId={voucher.placeId}
+        title={voucher.title}
+        value={voucher.value}
+        price={voucher.kind === "paid" ? voucher.price : undefined}
+        image={voucher.image}
+        footer="Terms of use"
+        footerIcon="information-circle"
+        onPress={() => setInfo(true)}
+        accessibilityLabel={`${voucher.title}${showPlace ? ` at ${placeOf(voucher.placeId).name}` : ""}. Terms of use`}
+        showPlace={showPlace}
+        index={index}
+        last={last}
+      />
       <VoucherInfoSheet
         voucher={info ? voucher : null}
         onClose={() => setInfo(false)}
@@ -372,20 +432,20 @@ export function VoucherCard({
           setTimeout(onPress, 350);
         }}
       />
-    </View>
+    </>
   );
 }
 
 /** A voucher's details, revealed on tap like a happy hour's: photo, value, terms of use. */
 export function VoucherInfoSheet({ voucher, onClose, onBuy }: { voucher: PlaceVoucher | null; onClose: () => void; onBuy: () => void }) {
-  const { placeOf, membershipOf } = useCustomer();
+  const { placeOf, savedVouchers, toggleSaveVoucher } = useCustomer();
+  const toast = useToast();
   if (!voucher) return null;
+  const saved = savedVouchers.includes(voucher.id);
   const place = placeOf(voucher.placeId);
-  const member = !!membershipOf(voucher.placeId);
   const paid = voucher.kind === "paid" && !!voucher.price;
   const action = paid ? `Buy for ${money(voucher.price ?? 0)}` : "Claim";
   const terms = [
-    `For ${place.name} members only. Joining is free.`,
     paid ? `Worth ${money(voucher.value)} at ${place.name}, for ${money(voucher.price ?? 0)}` : null,
     voucher.validUntil ? `Valid until ${longDate(voucher.validUntil)}` : voucher.validity,
     voucher.conditions ?? null,
@@ -398,7 +458,7 @@ export function VoucherInfoSheet({ voucher, onClose, onBuy }: { voucher: PlaceVo
       subtitle={place.name}
       footer={
         <Button onPress={onBuy}>
-          <Text>{member ? action : `Join & ${action.charAt(0).toLowerCase()}${action.slice(1)}`}</Text>
+          <Text>{action}</Text>
         </Button>
       }
     >
@@ -406,7 +466,21 @@ export function VoucherInfoSheet({ voucher, onClose, onBuy }: { voucher: PlaceVo
         <Photo uri={voucher.image ?? place.photos[0] ?? place.cover} fill icon="pricetag-outline" />
       </View>
       <View className="flex-row items-center gap-2 mt-4">
-        <Badge label="Members only" tone="neutral" />
+        <Badge label="Voucher" tone="primary" />
+        {/* Save sits by the photo, as on a deal. */}
+        <View className="ml-auto">
+          <Button
+            variant="outline"
+            size="sm"
+            onPress={() => {
+              const on = toggleSaveVoucher(voucher.id);
+              toast.success(on ? "Saved" : "Removed from saved");
+            }}
+          >
+            <Icon name={saved ? "bookmark" : "bookmark-outline"} size={16} color={colors.primaryDeep} />
+            <Text>{saved ? "Saved" : "Save"}</Text>
+          </Button>
+        </View>
       </View>
       <Text className="text-2xl font-extrabold text-primaryDeep mt-3">{paid ? `${money(voucher.value)} VOUCHER` : "FREE"}</Text>
       {paid ? <Text className="text-base mt-1">For {money(voucher.price ?? 0)}</Text> : null}

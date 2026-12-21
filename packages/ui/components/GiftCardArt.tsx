@@ -9,8 +9,7 @@ import { mix, money, Text } from "./kit";
 // crossing it and a bow (SVG) where the ribbons meet, the business name top-left, the amount
 // top-right and "GIFT CARD" bottom-right. Shared so the business app (Vouchers & Gift Cards)
 // and the customer app (a business's page, Activity) show the same card. `tone="green"` wraps it
-// in the brand's green instead (Activity uses it for cards sent to the customer, coral for ones
-// they sent, so the two read apart).
+// in the brand's green instead.
 
 const RIBBON = 16;
 const RIBBON_X = 0.3; // vertical ribbon, fraction of the width

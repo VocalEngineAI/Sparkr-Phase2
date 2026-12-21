@@ -1,43 +1,25 @@
 import React from "react";
 import { View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import type { OwnedTicket, OwnedVoucher } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
-import { Button, Icon, mix, money, Text } from "@sparkr/ui/components/kit";
+import { Button, Icon, Text } from "@sparkr/ui/components/kit";
 import { cn } from "@sparkr/ui/lib/utils";
+import { VoucherCoupon } from "./DealCards";
 import { DateTile } from "./EventCards";
 import { ScrimPhoto } from "./Photo";
 import { useCustomer } from "../context/CustomerContext";
 import { clock, daysUntil } from "../lib/format";
 import { EVENT_KIND } from "../lib/places";
 
-// What the customer holds, drawn as the real thing, each with its own shape so the two never
-// read alike: `VoucherTicket` is a landscape tear-off voucher (a brand-blue value stub on the
-// left, a vertical perforation, the offer on the body); `TicketStub` a portrait event ticket
+// What the customer holds, drawn as the real thing: `OwnedVoucherCard` is the same photo coupon
+// a business's page sells (`VoucherCoupon`); `TicketStub` a portrait event ticket
 // (a short poster on top with the date tile and the name over it, a horizontal tear line, then
 // a short stub with the time, admit count, and the business · venue on one line). A tap opens
-// the full page with the QR. A used,
-// expired or past one is greyed and stamped. Used on Activity (sideways strips) and in the
-// full lists behind its "View all".
+// the full page with the QR. A used, expired or past one is stamped. Used on Activity and in
+// the full lists behind its "View all".
 
 const RADIUS = 20;
 const NOTCH = 20;
-
-/** A vertical tear line: dashes with a half-circle bitten out of the top and bottom edges. */
-function PerforationV({ height, page }: { height: number; page: string }) {
-  const dashes = Math.max(0, Math.floor((height - NOTCH * 2) / 9));
-  return (
-    <View style={{ width: 0, height, alignItems: "center" }}>
-      <View style={{ position: "absolute", top: NOTCH, bottom: NOTCH, justifyContent: "space-between", alignItems: "center" }}>
-        {Array.from({ length: dashes }, (_, i) => (
-          <View key={i} style={{ width: 2, height: 5, borderRadius: 1, backgroundColor: colors.line }} />
-        ))}
-      </View>
-      <View style={{ position: "absolute", top: -NOTCH / 2, width: NOTCH, height: NOTCH, borderRadius: NOTCH / 2, backgroundColor: page }} />
-      <View style={{ position: "absolute", bottom: -NOTCH / 2, width: NOTCH, height: NOTCH, borderRadius: NOTCH / 2, backgroundColor: page }} />
-    </View>
-  );
-}
 
 /** A horizontal tear line: dashes across, a half-circle bitten out of each side edge. */
 function PerforationH({ page }: { page: string }) {
@@ -68,46 +50,28 @@ function Stamp({ label, light }: { label: string; light?: boolean }) {
   );
 }
 
-const VOUCHER_H = 128;
-const STUB_W = 92;
-
-/** A voucher the customer owns, as a tear-off voucher: value on the stub, the offer on the body. A tap opens its page. */
-export function VoucherTicket({ v, onOpen, width, page = colors.paper, className }: { v: OwnedVoucher; onOpen: () => void; width?: number; page?: string; className?: string }) {
-  const { placeOf } = useCustomer();
-  const place = placeOf(v.placeId);
+/** A voucher the customer owns: the same coupon a business's page sells, with its expiry along the bottom. A tap opens its page with the QR. */
+export function OwnedVoucherCard({ v, onOpen, index, last }: { v: OwnedVoucher; onOpen: () => void; index?: number; last?: boolean }) {
+  const { placeOf, vouchersOnSale } = useCustomer();
   const active = v.status === "active";
-  const stubColors: [string, string] = active ? [colors.primaryDeep, colors.deepBlue] : [mix(colors.textMuted, colors.white, 0.1), mix(colors.textMuted, colors.text, 0.2)];
+  const status = active ? `Valid until ${v.validUntil}` : v.status === "redeemed" ? "Used" : `Expired ${v.validUntil}`;
   return (
-    <Button
-      variant="ghost"
-      className={cn("h-auto p-0 flex-row items-stretch bg-surface active:bg-surface active:opacity-90", className)}
-      style={[shadows.card, { height: VOUCHER_H, width, alignSelf: width ? undefined : "stretch", borderRadius: RADIUS, overflow: "hidden" }]}
+    <VoucherCoupon
+      placeId={v.placeId}
+      title={v.title}
+      value={v.value}
+      price={v.paid}
+      image={vouchersOnSale.find((x) => x.id === v.voucherId)?.image}
+      footer={status}
+      footerIcon="time-outline"
       onPress={onOpen}
-      accessibilityLabel={`${money(v.value)} voucher, ${v.title}, ${place.name}${active ? "" : `, ${v.status}`}`}
-      accessibilityHint="Opens the voucher"
+      accessibilityLabel={`${v.title} at ${placeOf(v.placeId).name}. ${status}. Opens the voucher`}
+      index={index}
+      last={last}
+      spent={!active}
     >
-      <LinearGradient colors={stubColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: STUB_W, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 }}>
-        <Text className="text-[26px] font-extrabold text-white leading-[30px]" numberOfLines={1} adjustsFontSizeToFit>
-          {money(v.value)}
-        </Text>
-        <Text className="text-[9px] font-bold tracking-[2px] text-white/80 mt-1">VOUCHER</Text>
-      </LinearGradient>
-      <PerforationV height={VOUCHER_H} page={page} />
-      <View className="flex-1 px-4 py-3 justify-between">
-        <View>
-          <Text className="text-[10px] font-bold tracking-[1.5px] text-textMuted" numberOfLines={1}>
-            {place.name.toUpperCase()}
-          </Text>
-          <Text className={cn("text-[15px] font-bold leading-[20px] mt-1", !active && "text-textMuted")} numberOfLines={2}>
-            {v.title}
-          </Text>
-        </View>
-        <Text className={cn("text-xs", active ? "text-coral font-semibold" : "text-textMuted")} numberOfLines={1}>
-          {active ? `Valid until ${v.validUntil}` : v.status === "redeemed" ? "Used" : `Expired ${v.validUntil}`}
-        </Text>
-      </View>
       {active ? null : <Stamp label={v.status === "redeemed" ? "USED" : "EXPIRED"} />}
-    </Button>
+    </VoucherCoupon>
   );
 }
 

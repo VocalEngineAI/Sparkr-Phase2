@@ -41,7 +41,7 @@ const TERMS: TermsSection[] = [
     icon: "gift-outline",
     terms: [
       "Vouchers and gift cards work only at the business that issued them, in store, until their end date.",
-      "Buying a voucher needs a membership of that business, which is free.",
+      "Anyone can buy or claim a voucher. You don't need to be a member of that business.",
       "A gift card is claimed by the person it's sent to; until then you can resend the link.",
     ],
   },

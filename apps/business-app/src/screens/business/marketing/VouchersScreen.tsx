@@ -21,7 +21,7 @@ import { cn } from "@sparkr/ui/lib/utils";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 import { useMarketing } from "../../../context/MarketingContext";
 
-// Feature 6: paid or free vouchers redeemed in store by members, and gift cards customers
+// Feature 6: paid or free vouchers redeemed in store by customers (members or not), and gift cards customers
 // buy for friends (shared by link, QR or code). Money goes to the business via Stripe
 // Connect; Sparkr takes a default 5% commission. Vouchers and gift card amounts live in the
 // Marketing store, so a post can link to a voucher made here.
@@ -60,7 +60,7 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
     const editing = !!editor.initial;
     setVouchers((list) => (editing ? list.map((v) => (v.id === saved.id ? saved : v)) : [saved, ...list]));
     setEditor({ open: false });
-    toast.success(editing ? "Voucher updated" : "Voucher on sale", editing ? undefined : "Members can buy it in the app now.");
+    toast.success(editing ? "Voucher updated" : "Voucher on sale", editing ? undefined : "Customers can buy it in the app now.");
   };
 
   const deleteVoucher = (v: Voucher) => {
