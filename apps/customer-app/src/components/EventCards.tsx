@@ -1,8 +1,8 @@
 import React from "react";
 import { View } from "react-native";
 import type { PlaceEvent } from "@sparkr/shared";
-import { shadows } from "@sparkr/ui";
-import { Button, OptionCard, Text, money } from "@sparkr/ui/components/kit";
+import { colors, shadows } from "@sparkr/ui";
+import { Button, Icon, OptionCard, Text, money } from "@sparkr/ui/components/kit";
 import { cn } from "@sparkr/ui/lib/utils";
 import { Photo, ScrimPhoto } from "./Photo";
 import { clock, dateParts, daysUntil, relDay } from "../lib/format";
@@ -11,6 +11,8 @@ import { useCustomer } from "../context/CustomerContext";
 
 // Events as customers browse them (docs/07): `EventPoster` for carousels (cover, date tile,
 // title over a scrim), `EventRow` for lists, `DateTile` the month-over-day badge they share.
+// `EventPoster` also carries a "X left" flame badge once an event is genuinely close to selling
+// out, wherever it's shown (not just the Events hub's "Almost sold out" row).
 
 export function whenLabel(e: PlaceEvent) {
   return `${relDay(e.date)} · ${timeLabel(e)}`;
@@ -45,13 +47,21 @@ export function DateTile({ date, size = 44, tint }: { date: string; size?: numbe
  * business behind it underneath, nothing more. */
 export function EventPoster({ e, onPress, width = 250, height = 190 }: { e: PlaceEvent; onPress: () => void; width?: number; height?: number }) {
   const { placeOf } = useCustomer();
+  // Genuinely close to selling out, not just "popular": fewer than 20 tickets left.
+  const low = e.ticketsLeft > 0 && e.ticketsLeft < 20;
   return (
     <View style={[shadows.card, { width, height, borderRadius: 20 }]}>
-      <Button variant="ghost" className="h-auto p-0 items-stretch bg-transparent active:bg-transparent active:opacity-90" style={{ width, height, borderRadius: 20, overflow: "hidden" }} onPress={onPress} accessibilityLabel={`${e.title}, ${placeOf(e.placeId).name}`}>
+      <Button variant="ghost" className="h-auto p-0 items-stretch bg-transparent active:bg-transparent active:opacity-90" style={{ width, height, borderRadius: 20, overflow: "hidden" }} onPress={onPress} accessibilityLabel={`${e.title}, ${placeOf(e.placeId).name}${low ? `, only ${e.ticketsLeft} tickets left` : ""}`}>
         <ScrimPhoto uri={e.cover} style={{ width, height }} from={0.3}>
           <View style={{ position: "absolute", top: 12, right: 12 }}>
             <DateTile date={e.date} />
           </View>
+          {low ? (
+            <View className="flex-row items-center gap-1 bg-coral rounded-full pl-2 pr-2.5 py-1" style={{ position: "absolute", top: 12, left: 12 }}>
+              <Icon name="flame" size={13} color={colors.white} />
+              <Text className="text-[11px] font-extrabold text-white">{e.ticketsLeft} left</Text>
+            </View>
+          ) : null}
           <View style={{ position: "absolute", left: 14, right: 14, bottom: 14 }}>
             <Text className="text-base font-extrabold text-white" numberOfLines={2} style={{ lineHeight: 21 }}>
               {e.title}
@@ -95,3 +105,4 @@ export function EventRow({ e, onPress, last }: { e: PlaceEvent; onPress: () => v
     </OptionCard>
   );
 }
+

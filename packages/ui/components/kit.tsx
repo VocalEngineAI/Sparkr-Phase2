@@ -529,6 +529,7 @@ export function Section({
   count,
   action,
   help,
+  tight,
   children,
 }: {
   /** Target for a `Screen` jump link with the same key. */
@@ -539,6 +540,9 @@ export function Section({
   action?: React.ReactNode;
   /** The ⓘ beside the title: titled paragraphs for anything that needs more than a `Note`. */
   help?: HelpItem[];
+  /** Drops the heading's own top padding, for the first section right under a sticky flat
+   * band (its own bottom padding already carries the gap). */
+  tight?: boolean;
   children: React.ReactNode;
 }) {
   const jump = React.useContext(JumpContext);
@@ -554,7 +558,7 @@ export function Section({
     <View ref={box} onLayout={id && jump ? measure : undefined}>
       {/* The heading carries 12px above it as well as below, so a section reads with the
           same breathing room as the Google screen's sections (28px gap + 12px here). */}
-      <View className="flex-row items-center justify-between pt-3 mb-3 min-h-[28px]">
+      <View className={cn("flex-row items-center justify-between mb-3 min-h-[28px]", tight ? "pt-0" : "pt-3")}>
         <View className="flex-row items-center gap-2 flex-1">
           <Text className="text-lg font-bold">{title}</Text>
           {count ? (

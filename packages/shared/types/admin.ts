@@ -31,6 +31,8 @@ export type Announcement = {
   start: string;
   end?: string;
   active: boolean;
+  /** The banner photo admin sets when posting; a hosted stock photo until real uploads exist. */
+  image?: string;
 };
 
 /** Slide 58: role-based access for the Sparkr team. */

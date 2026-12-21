@@ -42,6 +42,26 @@ export const mockAnnouncements: Announcement[] = [
     start: "2026-12-05",
     active: true,
   },
+  {
+    id: "an_5",
+    title: "Gift cards are here",
+    body: "Send a Sparkr gift card to anyone — they claim it right in the app, no account needed to receive it.",
+    audiences: ["customer"],
+    start: "2026-12-10",
+    active: true,
+    // A stock photo for now; admin sets the real one when posting (no upload pipeline yet).
+    image: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=1200&h=700&q=70&auto=format&fit=crop",
+  },
+  {
+    id: "an_6",
+    title: "Holiday deals, every day",
+    body: "New happy hours and flash deals are dropping across the city through New Year's.",
+    audiences: ["customer"],
+    start: "2026-12-15",
+    end: "2027-01-02",
+    active: true,
+    image: "https://images.unsplash.com/photo-1512909006721-3d6018887383?w=1200&h=700&q=70&auto=format&fit=crop",
+  },
 ];
 
 export const mockStaff: StaffMember[] = [

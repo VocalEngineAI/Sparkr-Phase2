@@ -55,7 +55,7 @@ export default function MeScreen() {
     <Screen flat hub sticky overlap={false} bandContent={header}>
       {/* The member cards first: the thing a customer opens Me for at the counter. */}
       {c.memberships.length ? (
-        <Section title="Member cards">
+        <Section title="Member cards" tight>
           <CardStack memberships={c.memberships} onOpen={(placeId) => nav.navigate("Membership", { placeId })} />
         </Section>
       ) : (
