@@ -14,13 +14,13 @@ import { BarRow } from "@/components/ui/ProgressBar";
 import { Table, TActions, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
 import { cn } from "@/lib/cn";
 
-const STREAMS: { key: keyof Omit<RevenueMonth, "month">; label: string; color: string; tone: "primary" | "gold" | "green" | "coral" }[] = [
-  { key: "campaigns", label: "Campaign fees", color: "bg-deep-blue", tone: "primary" },
-  { key: "tickets", label: "Ticket fees", color: "bg-deep-blue", tone: "primary" },
-  { key: "vouchers", label: "Voucher & gift card fees", color: "bg-gold", tone: "gold" },
-  { key: "sponsored", label: "Featured & sponsored", color: "bg-coral", tone: "coral" },
-  { key: "messaging", label: "SMS & MMS", color: "bg-green", tone: "green" },
-  { key: "addons", label: "Add-ons & AI", color: "bg-ink", tone: "primary" },
+const STREAMS: { key: keyof Omit<RevenueMonth, "month">; label: string }[] = [
+  { key: "campaigns", label: "Campaign fees" },
+  { key: "tickets", label: "Ticket fees" },
+  { key: "vouchers", label: "Voucher fees" },
+  { key: "sponsored", label: "Sponsored" },
+  { key: "messaging", label: "SMS & MMS" },
+  { key: "addons", label: "Add-ons" },
 ];
 
 const total = (m: RevenueMonth) => STREAMS.reduce((s, st) => s + m[st.key], 0);
@@ -60,19 +60,20 @@ export default function ReportsPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <CardHeader title="Revenue by month" />
-          <div className="flex h-56 items-end gap-3 sm:gap-5">
+          {/* One plain bar per month; picking a month fills in the breakdown beside it. */}
+          <div className="flex h-56 gap-3 sm:gap-5">
             {mockPlatformRevenue.map((m, i) => {
               const t = total(m);
               const selected = i === monthIdx;
               return (
-                <button key={m.month} type="button" onClick={() => setMonthIdx(i)} className="group flex h-full flex-1 flex-col items-center justify-end gap-2 rounded-lg focus-visible:outline-none" aria-pressed={selected}>
-                  <span className={cn("text-xs font-bold", selected ? "text-ink" : "text-slate")}>{money(t)}</span>
-                  <div className="flex w-full flex-col-reverse overflow-hidden rounded-t-[10px] rounded-b-[6px]" style={{ height: `${(t / maxMonth) * 100}%` }}>
-                    {STREAMS.map((s) => (
-                      <div key={s.key} className={cn(s.color, "w-full transition-opacity", selected ? "opacity-100" : "opacity-45 group-hover:opacity-70")} style={{ height: `${(m[s.key] / t) * 100}%` }} />
-                    ))}
+                <button key={m.month} type="button" onClick={() => setMonthIdx(i)} className="group flex h-full flex-1 flex-col items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-blue/40" aria-pressed={selected}>
+                  <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-end pt-6">
+                    <div className="relative w-full max-w-14" style={{ height: `${(t / maxMonth) * 100}%` }}>
+                      <span className={cn("absolute inset-x-0 -top-6 text-center text-sm font-bold", selected ? "text-ink" : "text-slate")}>{money(t)}</span>
+                      <div className={cn("h-full rounded-t-lg transition-colors", selected ? "bg-deep-blue" : "bg-deep-blue/25 group-hover:bg-deep-blue/40")} />
+                    </div>
                   </div>
-                  <span className={cn("text-xs font-bold uppercase tracking-wide", selected ? "text-deep-blue" : "text-slate")}>{m.month}</span>
+                  <span className={cn("text-sm font-semibold", selected ? "text-deep-blue" : "text-slate")}>{m.month}</span>
                 </button>
               );
             })}
@@ -83,7 +84,7 @@ export default function ReportsPage() {
           <CardHeader title={`${month.month} by stream`} sub={`${money(total(month))} total`} />
           <div className="-my-2">
             {STREAMS.map((s) => (
-              <BarRow key={s.key} label={s.label} value={month[s.key]} max={maxStream} display={money(month[s.key])} tone={s.tone} />
+              <BarRow key={s.key} label={s.label} value={month[s.key]} max={maxStream} display={money(month[s.key])} />
             ))}
           </div>
         </Card>
@@ -95,7 +96,6 @@ export default function ReportsPage() {
             {mockAnalyticsKpis.map((k) => (
               <div key={k.id}>
                 <Metric label={k.label} value={k.value} />
-                {k.changePct !== undefined ? <p className={cn("mt-1 text-xs font-semibold", k.changePct >= 0 ? "text-green" : "text-coral")}>{k.changePct >= 0 ? "+" : ""}{k.changePct}% vs last month</p> : null}
               </div>
             ))}
           </div>

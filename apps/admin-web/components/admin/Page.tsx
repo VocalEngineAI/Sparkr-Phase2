@@ -1,12 +1,33 @@
-import type { ReactNode } from "react";
-import { cn } from "@/lib/cn";
+"use client";
 
-/** Top of every admin page: a big title, one line under it, the page's one action on the right. */
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { useQueryFlag } from "@/lib/query";
+
+/**
+ * Top of every admin page: a big title, one line under it, the page's one action on the right.
+ * Opened from a link on Overview (`?from=overview`), it leads with an arrow back there.
+ */
 export function PageHeader({ title, description, action, className }: { title: string; description?: string; action?: ReactNode; className?: string }) {
+  const [fromOverview] = useQueryFlag("from");
   return (
     <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between", className)}>
       <div className="min-w-0">
-        <h1 className="admin-title font-bold tracking-tight text-ink">{title}</h1>
+        <div className="flex items-center gap-2">
+          {fromOverview ? (
+            <Link
+              href="/dashboard"
+              aria-label="Back to Overview"
+              title="Back to Overview"
+              className="-ml-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-blue/40"
+            >
+              <ArrowLeft size={22} />
+            </Link>
+          ) : null}
+          <h1 className="admin-title font-bold tracking-tight text-ink">{title}</h1>
+        </div>
         {description ? <p className="mt-1 text-[15px] text-slate">{description}</p> : null}
       </div>
       {action ? <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div> : null}

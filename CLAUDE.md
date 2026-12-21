@@ -453,7 +453,7 @@ exports the same way both mobile apps do.
   image; `square` for logos), `Field.tsx` (`Input` / `Select` / `Textarea` — underline
   fields with a small-caps label; `FieldLabel`, `PillInput` for one editable figure in a
   row, `SearchInput`), `Switch` + `SwitchRow`, `Tabs` (underlined page tabs with counts),
-  `Chips` / `ToggleChips` (filter pills), `Table` (`THead`/`TR`/`TH`/`TD`/`TActions`;
+  `Chips` / `ToggleChips` (option pills inside forms; a page's own filter is always `Tabs`), `Table` (`THead`/`TR`/`TH`/`TD`/`TActions`;
   small-caps headings, hairline rows, hover; sticky first column below `md`; `TR onClick`
   opens the row's drawer), `Menu` (the "…" action menu; secondary and destructive row
   actions go here, the one primary action stays a button), `Modal` + `ConfirmModal` (one
@@ -471,15 +471,16 @@ exports the same way both mobile apps do.
   yet; wiring that up is a separate, explicit follow-up.
   - **Overview** (`dashboard`) — quick-access tiles (Approvals highlighted, open disputes,
     unpaid campaigns, events on sale), this month's platform numbers, the attention queue,
-    revenue by stream, recent audit entries.
-  - **Businesses** — every `mockPlaces` entry with category chips, search, Stripe / wallet /
+    revenue by stream, recent audit entries. Its links carry `?from=overview`, which gives the
+    page they open a back arrow beside its title (`PageHeader`).
+  - **Businesses** — every `mockPlaces` entry with category tabs, search, Stripe / wallet /
     members (demo wallet + Stripe values are fixed arrays in `mockPlaces` order); drawer
     with account, profile and features in use; suspend / reactivate, message owner.
   - **Influencers** — the demo creator + `mockInfluencerDirectory` + sign-ups; tabs
     All / Pending / Approved / Rejected & suspended; drawer with approve / reject (reason)
     and a **Verified** switch per linked platform (slide 41: campaigns only show on
     verified platforms).
-  - **Customers** — `mockCustomers` with joined-via filter, drawer, suspend, password reset.
+  - **Customers** — `mockCustomers` with joined-via tabs, drawer, suspend, password reset.
   - **Approvals** — Pending / Decided; influencer sign-ups and One-Tab requests as cards
     with Approve / Reject (reason sheet); approved One-Tab pages get a **Mark live** step
     (admin sets the page up and mails the NFC tag, slide 23); reply-by date = 5 business days.
@@ -488,7 +489,7 @@ exports the same way both mobile apps do.
     photos across every business (`mockPlacePosts` / `mockPlaceVouchers` / `mockPlaceDeals`
     / `mockMemories`): remove (confirm) or pause / resume.
   - **Campaigns** — all 14 `mockCreatorCampaigns`: pays, Sparkr fee (`splitPayout`), slots
-    bar, status (live / paused / ended / removed); drawer; pause / remove.
+    filled, status (live / paused / ended / removed); drawer; pause / remove.
   - **Events & Tickets** — `mockPlaceEvents` across businesses with tickets sold bar, gross,
     Sparkr's 10%, Upcoming / Past; cancel (confirm) or message the business.
   - **Featured Marketing** — tabs: featured campaigns (switch), sponsored posts and deals
@@ -504,14 +505,14 @@ exports the same way both mobile apps do.
     MMS, featured & sponsored spots, add-ons; "Price TBD" where docs/08 says it's open),
     customer top-up packages.
   - **Coupons** — new-coupon sheet (code, percent / amount, every or chosen businesses, one
-    time / capped / unlimited, expiry), filter chips, copy / disable / re-enable / delete.
-  - **Reports** — Sparkr revenue by month (stacked bars, tap a month) and by stream, Tang
+    time / capped / unlimited, expiry), status tabs, copy / disable / re-enable / delete.
+  - **Reports** — Sparkr revenue by month (one plain bar each, tap a month) and by stream, Tang
     Sushie's KPIs, invoices, and the two automatic business-email switches.
   - **Feature Control** — one `SwitchRow` per feature grouped by app in tabs, "Paid" tags,
     All on / All off per app.
   - **Staff & Roles** — `mockStaff` with role menu, invite sheet, remove (last owner can't
     be removed), and what each role can do.
-  - **Audit Log** — `mockAuditLog` + everything done this session, area chips, search.
+  - **Audit Log** — `mockAuditLog` + everything done this session, area tabs, search.
 
 ## Docs index
 

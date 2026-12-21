@@ -40,20 +40,20 @@ export default function DashboardPage() {
   const maxStream = Math.max(...STREAMS.map((s) => thisMonth[s.key]));
 
   const queue: { id: string; title: string; meta: string; tag: string; tone: Tone; href: string }[] = [
-    ...attention.pendingInfluencers.map((a) => ({ id: a.id, title: `${a.name} · ${a.handle}`, meta: `Influencer sign-up · ${fmtDate(a.submitted, false)}`, tag: "Approval", tone: "warning" as Tone, href: "/approvals" })),
-    ...attention.pendingOneTab.map((r) => ({ id: r.id, title: `${r.business} · One-Tab page`, meta: `${r.summary} · ${fmtDate(r.submitted, false)}`, tag: "Approval", tone: "warning" as Tone, href: "/approvals" })),
-    ...attention.openDisputes.map((d) => ({ id: d.id, title: d.reason, meta: `${d.business} · ${d.campaignTitle} · opened ${d.opened}`, tag: d.status === "open" ? "Dispute" : "Under review", tone: "danger" as Tone, href: "/disputes" })),
-    ...attention.dues.map((d) => ({ id: d.id, title: `${d.campaign} · ${d.handle}`, meta: `${money(d.amount)} unpaid · ${d.hoursLeft <= 0 ? "past the 72-hour window" : `${d.hoursLeft}h left`}`, tag: "Unpaid", tone: "gold" as Tone, href: "/payments" })),
+    ...attention.pendingInfluencers.map((a) => ({ id: a.id, title: `${a.name} · ${a.handle}`, meta: `Influencer sign-up · ${fmtDate(a.submitted, false)}`, tag: "Approval", tone: "warning" as Tone, href: "/approvals?from=overview" })),
+    ...attention.pendingOneTab.map((r) => ({ id: r.id, title: `${r.business} · One-Tab page`, meta: `${r.summary} · ${fmtDate(r.submitted, false)}`, tag: "Approval", tone: "warning" as Tone, href: "/approvals?from=overview" })),
+    ...attention.openDisputes.map((d) => ({ id: d.id, title: d.reason, meta: `${d.business} · ${d.campaignTitle} · opened ${d.opened}`, tag: d.status === "open" ? "Dispute" : "Under review", tone: "danger" as Tone, href: "/disputes?from=overview" })),
+    ...attention.dues.map((d) => ({ id: d.id, title: `${d.campaign} · ${d.handle}`, meta: `${money(d.amount)} unpaid · ${d.hoursLeft <= 0 ? "past the 72-hour window" : `${d.hoursLeft}h left`}`, tag: "Unpaid", tone: "gold" as Tone, href: "/payments?from=overview" })),
   ];
 
   return (
     <Page title="Overview">
       <Section label="Quick access">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatTile tone="brand" label="Approvals" value={attention.approvals} href="/approvals" />
-          <StatTile label="Open disputes" value={attention.openDisputes.length} href="/disputes" />
-          <StatTile label="Unpaid campaigns" value={attention.dues.length} href="/payments" />
-          <StatTile label="Events on sale" value={onSale} href="/events" />
+          <StatTile tone="brand" label="Approvals" value={attention.approvals} href="/approvals?from=overview" />
+          <StatTile label="Open disputes" value={attention.openDisputes.length} href="/disputes?from=overview" />
+          <StatTile label="Unpaid campaigns" value={attention.dues.length} href="/payments?from=overview" />
+          <StatTile label="Events on sale" value={onSale} href="/events?from=overview" />
         </div>
       </Section>
 
@@ -68,7 +68,7 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <Card flush className="lg:col-span-3">
-          <CardHeader className="px-5 pt-5 sm:px-6 sm:pt-6" title="Needs attention" sub={`${queue.length} open`} aside={<Link href="/approvals" className="text-sm font-semibold text-deep-blue hover:underline">Approvals</Link>} />
+          <CardHeader className="px-5 pt-5 sm:px-6 sm:pt-6" title="Needs attention" sub={`${queue.length} open`} aside={<Link href="/approvals?from=overview" className="text-sm font-semibold text-deep-blue hover:underline">Approvals</Link>} />
           {queue.length === 0 ? (
             <p className="px-6 pb-8 pt-2 text-center text-sm text-slate">Nothing waiting on you right now.</p>
           ) : (
@@ -87,7 +87,7 @@ export default function DashboardPage() {
         </Card>
 
         <Card className="lg:col-span-2">
-          <CardHeader title={`Revenue by stream · ${thisMonth.month}`} sub={`${money(total(thisMonth))} to Sparkr`} aside={<Link href="/reports" className="text-sm font-semibold text-deep-blue hover:underline">Reports</Link>} />
+          <CardHeader title={`Revenue by stream · ${thisMonth.month}`} sub={`${money(total(thisMonth))} to Sparkr`} aside={<Link href="/reports?from=overview" className="text-sm font-semibold text-deep-blue hover:underline">Reports</Link>} />
           <div className="-my-2">
             {STREAMS.map((s) => (
               <BarRow key={s.key} label={s.label} value={thisMonth[s.key]} max={maxStream} display={money(thisMonth[s.key])} tone={s.tone} />
@@ -99,7 +99,7 @@ export default function DashboardPage() {
       <Section
         label="Recent activity"
         aside={
-          <Link href="/audit">
+          <Link href="/audit?from=overview">
             <LinkButton tabIndex={-1}>View log</LinkButton>
           </Link>
         }

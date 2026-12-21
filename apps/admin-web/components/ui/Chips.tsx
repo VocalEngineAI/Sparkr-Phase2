@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 
 export type ChipItem<K extends string = string> = { key: K; label: string; count?: number };
 
-/** A row of filter pills: light brand tint, solid brand blue while selected. */
+/** One-of-a-few pills inside a form: light brand tint, solid brand blue while selected. A page's own filter is `Tabs`. */
 export function Chips<K extends string>({ items, value, onChange, className }: { items: ChipItem<K>[]; value: K; onChange: (key: K) => void; className?: string }) {
   return (
     <div className={cn("flex flex-wrap gap-2", className)}>
