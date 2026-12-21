@@ -136,7 +136,7 @@ export default function DiscoverScreen() {
               )}
             </Section>
 
-            <Section title="Top visited" subtitle="Last 30 days" action={<LinkButton label="Leaderboard" onPress={() => nav.navigate("Leaderboard")} />}>
+            <Section title="Top visited" action={<LinkButton label="Leaderboard" onPress={() => nav.navigate("Leaderboard")} />}>
               {ranked.map((p, i) => (
                 <RankRow key={p.id} place={p} rank={i + 1} checkIns={checkInsOf(p.id).month} onPress={() => openPlace(p.id)} last={i === ranked.length - 1} />
               ))}
@@ -205,7 +205,7 @@ export default function DiscoverScreen() {
       </Screen>
 
       {/* A poster already shows the photo, headline and description, so its tap opens just the terms. */}
-      <DealSheet deal={deal} onClose={() => setDeal(null)} termsOnly />
+      <DealSheet deal={deal} onClose={() => setDeal(null)} onOpenPlace={openPlace} />
     </>
   );
 }

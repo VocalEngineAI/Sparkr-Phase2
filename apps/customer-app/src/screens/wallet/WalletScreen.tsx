@@ -243,7 +243,7 @@ export default function WalletScreen() {
       </Screen>
 
       {/* A poster already shows the photo, headline and description, so its tap opens just the terms. */}
-      <DealSheet deal={deal} onClose={() => setDeal(null)} termsOnly />
+      <DealSheet deal={deal} onClose={() => setDeal(null)} onOpenPlace={(placeId) => nav.navigate("Place", { placeId })} />
       {voucherSheets}
       <PhotoViewer
         uri={viewing?.uri}

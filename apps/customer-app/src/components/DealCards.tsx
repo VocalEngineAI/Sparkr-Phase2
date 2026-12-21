@@ -91,9 +91,8 @@ export function DealPoster({ deal, onPress, width = 250, height = 140 }: { deal:
 }
 
 /** The deal's details, with save, Redeem (members only, see `Redeem.tsx`) and a way to the business.
- *  `termsOnly` (a poster's tap, where the photo, headline and description are already on the
- *  poster) shows just the title and the terms & conditions. */
-export function DealSheet({ deal, onClose, onOpenPlace, termsOnly }: { deal: PlaceDeal | null; onClose: (leaving?: boolean) => void; onOpenPlace?: (placeId: string) => void; termsOnly?: boolean }) {
+ *  The one pop-up for a deal, wherever it's tapped. */
+export function DealSheet({ deal, onClose, onOpenPlace }: { deal: PlaceDeal | null; onClose: (leaving?: boolean) => void; onOpenPlace?: (placeId: string) => void }) {
   const { placeOf, savedDeals, toggleSaveDeal } = useCustomer();
   const toast = useToast();
   const { actions, joinSheet } = useRedeem(onClose);
@@ -104,23 +103,6 @@ export function DealSheet({ deal, onClose, onOpenPlace, termsOnly }: { deal: Pla
   // When it runs, minimum spend and limit are all conditions, so they're listed once, under
   // Terms & conditions, rather than in rows above it as well.
   const terms = dealTerms(deal, place.name);
-  if (termsOnly) {
-    return (
-      // Just the heading, the deal and business under it, and the terms.
-      <BottomSheet visible onClose={() => onClose()} title="Terms & conditions" subtitle={`${deal.title} · ${place.name}`} footer={actions(deal.placeId, { redeem: { kind: "deal", id: deal.id } })}>
-        {terms.length ? (
-          terms.map((t) => (
-            <View key={t} className="flex-row items-start gap-2 py-1">
-              <Text className="text-sm text-textMuted">•</Text>
-              <Text className="text-sm flex-1 leading-5">{t}</Text>
-            </View>
-          ))
-        ) : (
-          <Text className="text-sm text-textMuted">No conditions. Just show up.</Text>
-        )}
-      </BottomSheet>
-    );
-  }
   // Save sits up under the deal's photo, beside its headline, for every deal; the footer
   // is always Redeem.
   const saveButton = (

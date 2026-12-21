@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { View } from "react-native";
 import type { BusinessCategory, Place } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
-import { compact, Icon, OptionCard, Screen, Section, Text, toneColors } from "@sparkr/ui/components/kit";
+import { compact, Icon, OptionCard, Screen, Text } from "@sparkr/ui/components/kit";
 import { cn } from "@sparkr/ui/lib/utils";
 import { Photo } from "../../components/Photo";
 import { SlidingTabs } from "../../components/SlidingTabs";
@@ -13,8 +13,6 @@ import { useAppNavigation } from "../../navigation/types";
 // Top Visited (Feature 18): businesses ranked by check-ins over the last 30 days, overall or by
 // category (the pinned underlined tabs). A check-in the customer makes today counts straight away.
 
-const MEDAL = ["accent", "neutral", "warning"] as const;
-
 const FILTERS = [
   ["all", "All"],
   ["restaurant", "Food"],
@@ -22,15 +20,10 @@ const FILTERS = [
   ["spa", "Spas"],
 ] as const;
 
+/** The order is the ranking; the number itself is only read out, not drawn. */
 export function RankRow({ place, rank, checkIns, onPress, last }: { place: Place; rank: number; checkIns: number; onPress: () => void; last?: boolean }) {
-  const medal = rank <= 3 ? toneColors(MEDAL[rank - 1]) : null;
   return (
     <OptionCard className={cn(!last && "mb-3")} pad="p-3" onPress={onPress} accessibilityLabel={`Number ${rank}, ${place.name}, ${checkIns} check-ins`}>
-      <View className="w-9 h-9 rounded-full items-center justify-center mr-3" style={{ backgroundColor: medal?.bg ?? colors.muted }}>
-        <Text className="font-extrabold" style={{ color: medal?.fg ?? colors.textMuted }}>
-          {rank}
-        </Text>
-      </View>
       <Photo uri={place.cover} icon={CATEGORY[place.category].icon} style={{ width: 48, height: 48, borderRadius: 14 }} />
       <View className="flex-1 ml-3">
         <Text className="font-bold text-[15px]" numberOfLines={1}>
@@ -60,11 +53,11 @@ export default function LeaderboardScreen() {
   );
   return (
     <Screen flat sticky bandContent={<SlidingTabs bleed options={FILTERS} value={filter} onChange={setFilter} />}>
-      <Section title="Last 30 days">
+      <View>
         {ranked.map((p, i) => (
           <RankRow key={p.id} place={p} rank={i + 1} checkIns={checkInsOf(p.id).month} onPress={() => nav.navigate("Place", { placeId: p.id })} last={i === ranked.length - 1} />
         ))}
-      </Section>
+      </View>
     </Screen>
   );
 }
