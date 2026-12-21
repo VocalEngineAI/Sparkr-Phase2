@@ -114,7 +114,7 @@ tracking, profile performance monitoring).
 - Paid or free vouchers: sell upfront (e.g. $125 for $100) or free, redeemed in store
 - Redemption rules: business sets usage window/conditions/validity
 - Paid to the business via Stripe Connect; **Sparkr default commission 5% (adjustable)**
-- Anyone can redeem, member or not (client change, Dec 2026); marked redeemed after use
+- Only members can redeem (anyone can view and buy); marked redeemed after use
 - Voucher analytics (sold, revenue, redemptions) — in advanced analytics
 - **Not included**: Sparkr holding voucher funds, cross-business vouchers, Sparkr-handled refunds
 

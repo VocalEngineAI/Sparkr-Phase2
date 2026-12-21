@@ -28,6 +28,13 @@ export function daysUntil(iso: string) {
   return Math.round(ms / 86_400_000);
 }
 
+/** Now on a venue's own clock, as "YYYY-MM-DDTHH:MM": compares directly with a booking's date and time. */
+export function venueNow(timeZone = "America/New_York") {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date());
+  const p = (type: string) => parts.find((x) => x.type === type)?.value ?? "";
+  return `${p("year")}-${p("month")}-${p("day")}T${p("hour")}:${p("minute")}`;
+}
+
 /** "Dec 18" */
 export function shortDate(iso: string) {
   const d = parseDay(iso);

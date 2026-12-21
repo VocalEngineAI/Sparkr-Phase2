@@ -26,7 +26,7 @@ const FEATURES: Feature[] = [
   {
     key: "deals",
     title: "Deals you'll actually use",
-    detail: "Happy hours, member promos and coupons near you.",
+    detail: "Happy hours, promotions and coupons near you.",
     image: require("../../assets/categories/hot-deals.png"),
     tone: "warning",
     go: (nav) => nav.navigate("Deals"),

@@ -41,7 +41,7 @@ import { useAppNavigation, useParams } from "../../navigation/types";
 
 // A business profile (Feature 18), open to everyone whether or not they've joined: a full-width
 // cover photo (no brand band), the round logo, name and details, Member and Check in tiles, then
-// tabs: Offers (deals, member promotions, vouchers and gift cards), Events, Reservations and
+// tabs: Offers (happy hours, promotions and deals, vouchers and gift cards), Events, Reservations and
 // Memories (with the business's posts) and About (description, map with directions, hours,
 // call, email, website, socials). Share is in the header. Offers and vouchers are visible to all and
 // usable once you're a member (free, one tap).
@@ -106,14 +106,19 @@ export default function PlaceScreen() {
     // Let this card's modal fade out before the next one is presented.
     else setTimeout(() => setScratchAt(next), 400);
   };
-  const closeDeal = () => {
+  // `leaving`: they tapped Redeem or Become a member, so no more scratch cards over what opens next.
+  const closeDeal = (leaving?: boolean) => {
     setDeal(null);
+    if (leaving) return setPendingScratch(null);
     if (pendingScratch !== null) {
       const next = pendingScratch;
       setPendingScratch(null);
       setTimeout(() => setScratchAt(next), 400);
     }
   };
+  const liveFirst = (list: PlaceDeal[]) => [...list].sort((a, b) => Number(b.liveNow) - Number(a.liveNow));
+  const happyHours = liveFirst(shownDeals.filter((d) => d.kind === "happy_hour"));
+  const otherDeals = liveFirst(shownDeals.filter((d) => d.kind !== "happy_hour"));
   const offers = c.offers.filter((o) => o.placeId === placeId);
   const vouchers = c.vouchersOnSale.filter((v) => v.placeId === placeId);
   const events = c.events.filter((e) => e.placeId === placeId && daysUntil(e.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
@@ -172,23 +177,23 @@ export default function PlaceScreen() {
         {tab === "offers" && !shownDeals.length && !offers.length && !vouchers.length && !place.giftCardAmounts.length ? (
           <EmptyState icon="pricetags-outline" title="No offers right now" />
         ) : null}
-        {tab === "offers" && shownDeals.length ? (
-          <Section id="deals" title="Happy hours & deals">
-            <DealBanners deals={[...shownDeals].sort((a, b) => Number(b.liveNow) - Number(a.liveNow))} onOpen={setDeal} />
+        {tab === "offers" && happyHours.length ? (
+          <Section id="deals" title="Happy hours">
+            <DealBanners deals={happyHours} onOpen={setDeal} />
           </Section>
         ) : null}
 
-        {tab === "offers" && offers.length ? (
-          <Section id="promos" title="Member promotions">
-            <PromoGrid offers={offers} member={() => !!member} onOpen={setOffer} />
+        {tab === "offers" && (otherDeals.length || offers.length) ? (
+          <Section id="promos" title="Promotions and deals">
+            <PromoGrid deals={otherDeals} onOpenDeal={setDeal} offers={offers} onOpen={setOffer} />
           </Section>
         ) : null}
 
         {tab === "offers" && vouchers.length ? (
           <Section id="offers" title="Vouchers">
-            {/* Vouchers as the business app's flip tickets. */}
+            {/* The same coupons as on Activity and Hot Deals. */}
             {vouchers.map((v, i) => (
-              <VoucherCard key={v.id} voucher={v} index={i} showPlace={false} onPress={() => setVoucher(v)} />
+              <VoucherCard key={v.id} voucher={v} index={i} showPlace={false} last={i === vouchers.length - 1} onPress={() => setVoucher(v)} />
             ))}
           </Section>
         ) : null}
@@ -310,8 +315,8 @@ export default function PlaceScreen() {
       <JoinSheet placeId={placeId} visible={sheet === "join"} onClose={() => setSheet(null)} />
       <GiftCardSheet placeId={placeId} amount={giftAmount} visible={sheet === "gift"} onClose={() => setSheet(null)} onSent={(id) => nav.navigate("GiftCard", { giftCardId: id })} />
       <WaitlistSheet placeId={placeId} visible={sheet === "waitlist"} onClose={() => setSheet(null)} />
-      <OfferSheet offer={offer} onClose={() => setOffer(null)} onJoin={() => setSheet("join")} onShowCard={() => nav.navigate("Membership", { placeId })} />
-      <DealSheet deal={deal} onClose={closeDeal} onOpenPlace={deal?.membersOnly && !member ? () => setSheet("join") : undefined} />
+      <OfferSheet offer={offer} onClose={() => setOffer(null)} />
+      <DealSheet deal={deal} onClose={closeDeal} />
       <ScratchPopup key={scratch?.id} deal={scratch} placeName={place.name} onClose={nextScratch} onOpen={setDeal} />
       <VoucherSheet voucher={voucher} onClose={() => setVoucher(null)} onBought={(id) => nav.navigate("Voucher", { voucherId: id })} />
       <BottomSheet visible={!!post} onClose={() => setPost(null)} title="Post">

@@ -21,6 +21,8 @@ export type Place = {
   neighborhood: string;
   city: string;
   location: GeoPoint;
+  /** IANA zone its booking times are in; New York when not set. */
+  timeZone?: string;
   phone: string;
   email: string;
   website: string;
@@ -58,7 +60,8 @@ export type Place = {
   sponsored?: boolean;
 };
 
-/** A happy hour or deal as customers see it (Feature 7): nothing to buy in advance. */
+/** A happy hour or deal as customers see it (Feature 7): nothing to buy in advance. Seen by
+ *  everyone, redeemed by members of the business, like every offer. */
 export type PlaceDeal = {
   id: string;
   placeId: string;
@@ -73,7 +76,6 @@ export type PlaceDeal = {
   liveNow: boolean;
   /** On at some point this week (the map's "this week's specials" filter). */
   thisWeek: boolean;
-  membersOnly?: boolean;
   minSpend?: number;
   limit?: string;
   /** Last day the deal can be used ("YYYY-MM-DD"), for its terms & conditions. */
@@ -98,7 +100,7 @@ export type PlaceOffer = {
   image?: string;
 };
 
-/** A voucher on sale (Feature 6): paid ("$125 for $100") or free. Open to everyone, member or not. */
+/** A voucher on sale (Feature 6): paid ("$125 for $100") or free. Anyone can buy one; members redeem. */
 export type PlaceVoucher = {
   id: string;
   placeId: string;

@@ -21,7 +21,7 @@ const FAQS = [
   { q: "Do coins expire?", a: "Some businesses set an expiry. The card's page under Me shows any coins about to expire." },
   { q: "What's a top-up?", a: "Some businesses let you buy coins ahead of time, sometimes with bonus coins. It's paid to the business, and the coins spend there." },
   { q: "Where are my tickets?", a: "Activity → My Tickets. Each ticket has its own QR for the door, and a copy is emailed to you." },
-  { q: "How do I use a voucher or gift card?", a: "Open it from Activity and show the QR at the counter. It works only at the business it's from." },
+  { q: "How do I use a voucher or gift card?", a: "Open it from Activity and show the QR at the counter. To redeem a voucher you need to be a member of the business, which is free. It works only at the business it's from." },
   { q: "How do I cancel a reservation?", a: "Activity → Bookings, open it and tap Cancel booking. Deposits and refunds are handled by the business." },
 ];
 

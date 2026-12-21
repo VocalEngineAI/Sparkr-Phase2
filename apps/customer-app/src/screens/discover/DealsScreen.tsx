@@ -5,7 +5,7 @@ import { EmptyState, GUTTER, Screen, Section } from "@sparkr/ui/components/kit";
 import { DealCard, DealSheet, OfferSheet, VoucherCard } from "../../components/DealCards";
 import { PromoGrid } from "../../components/OfferCards";
 import { ProfileTabs } from "../../components/ProfileTabs";
-import { JoinSheet, VoucherSheet } from "../../components/Sheets";
+import { VoucherSheet } from "../../components/Sheets";
 import { useCustomer } from "../../context/CustomerContext";
 import { distanceMi } from "../../lib/places";
 import { useAppNavigation } from "../../navigation/types";
@@ -28,11 +28,10 @@ const KINDS: { key: Kind; label: string }[] = [
 
 export default function DealsScreen() {
   const nav = useAppNavigation();
-  const { deals, offers, vouchersOnSale, placeOf, membershipOf } = useCustomer();
+  const { deals, offers, vouchersOnSale, placeOf } = useCustomer();
   const [kind, setKind] = useState<Kind>("all");
   const [deal, setDeal] = useState<PlaceDeal | null>(null);
   const [offer, setOffer] = useState<PlaceOffer | null>(null);
-  const [joining, setJoining] = useState<string | null>(null);
   const [voucher, setVoucher] = useState<PlaceVoucher | null>(null);
 
   const near = (placeId: string) => distanceMi(placeOf(placeId));
@@ -79,16 +78,16 @@ export default function DealsScreen() {
         ) : null}
 
         {show("promos") && promos.length ? (
-          <Section title="Member promotions">
+          <Section title="Promotions">
             {/* Square tiles, two to a row, each naming its business. */}
-            <PromoGrid offers={promos} member={(id) => !!membershipOf(id)} onOpen={setOffer} showPlace={(id) => placeOf(id).name} />
+            <PromoGrid offers={promos} onOpen={setOffer} showPlace={(id) => placeOf(id).name} />
           </Section>
         ) : null}
 
         {show("vouchers") && vouchers.length ? (
           <Section title="Vouchers & coupons">
             {vouchers.map((v, i) => (
-              <VoucherCard key={v.id} voucher={v} index={i} onPress={() => setVoucher(v)} last={i === vouchers.length - 1} />
+              <VoucherCard key={v.id} voucher={v} index={i} last={i === vouchers.length - 1} onPress={() => setVoucher(v)} />
             ))}
           </Section>
         ) : null}
@@ -96,8 +95,7 @@ export default function DealsScreen() {
         {shown ? null : <EmptyState icon="pricetags-outline" title="Nothing here right now" />}
       </Screen>
       <DealSheet deal={deal} onClose={() => setDeal(null)} onOpenPlace={openPlace} />
-      <OfferSheet offer={offer} onClose={() => setOffer(null)} onJoin={setJoining} onShowCard={(placeId) => nav.navigate("Membership", { placeId })} />
-      {joining ? <JoinSheet placeId={joining} visible onClose={() => setJoining(null)} /> : null}
+      <OfferSheet offer={offer} onClose={() => setOffer(null)} />
       <VoucherSheet voucher={voucher} onClose={() => setVoucher(null)} onBought={(id) => nav.navigate("Voucher", { voucherId: id })} />
     </>
   );

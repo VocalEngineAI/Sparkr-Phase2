@@ -8,9 +8,9 @@ import { Photo } from "./Photo";
 import { DEAL_KIND } from "../lib/places";
 
 // How a business profile shows what it's offering, after the client's references:
-// `DealBanners` — happy hours and deals as a swipeable row of promo banners (tinted card, the
+// `PromoGrid` — promotions and deals as square tiles; `DealBanners` — happy hours as a swipeable row of wide banners (tinted card, the
 // kind and a live dot, the big headline, the deal's name, and the deal's photo fading
-// in from the right; the whole banner opens the deal, there's no button); `CouponCard` — member promotions, vouchers and gift cards as
+// in from the right; the whole banner opens the deal, there's no button); `CouponCard` — promotions, vouchers and gift cards as
 // coupons (a coloured stub down the left with a scalloped edge and its kind written up it, the
 // headline and two lines of detail, and whatever sits on the right: a price, a lock, a chevron).
 
@@ -19,17 +19,32 @@ const BANNER_GAP = 12;
 const TILE_GAP = 12;
 
 /**
- * Member promotions as square tiles, two to a row: a coral slip (the member colour) with the
- * offer's title big, what you get and when underneath. Members tap through to their card;
- * anyone else is asked to join (free).
+ * Promotions, and on a business's page its deals before them, as square tiles, two to a row: a
+ * coral slip with the offer's title (a deal's headline) big and when it runs underneath. A tap
+ * opens its details, with Redeem.
  */
-export function PromoGrid({ offers, member, onOpen, showPlace }: { offers: PlaceOffer[]; member: (placeId: string) => boolean; onOpen: (o: PlaceOffer) => void; showPlace?: (placeId: string) => string }) {
+export function PromoGrid({
+  offers,
+  onOpen,
+  deals = [],
+  onOpenDeal,
+  showPlace,
+}: {
+  offers: PlaceOffer[];
+  onOpen: (o: PlaceOffer) => void;
+  deals?: PlaceDeal[];
+  onOpenDeal?: (d: PlaceDeal) => void;
+  showPlace?: (placeId: string) => string;
+}) {
   const { width: screen } = useWindowDimensions();
   const size = Math.floor((screen - GUTTER * 2 - TILE_GAP) / 2);
+  const tiles = [
+    ...deals.map((d) => ({ id: d.id, placeId: d.placeId, title: d.highlight, detail: d.title, schedule: d.schedule.replace(" • ", " · "), image: d.image, open: () => onOpenDeal?.(d) })),
+    ...offers.map((o) => ({ ...o, open: () => onOpen(o) })),
+  ];
   return (
     <View className="flex-row flex-wrap" style={{ gap: TILE_GAP }}>
-      {offers.map((o, i) => {
-        const isMember = member(o.placeId);
+      {tiles.map((o, i) => {
         // Alternate the fade so neighbouring tiles differ while staying in the coral family.
         const end = i % 2 ? mix(colors.coral, colors.gold, 0.55) : mix(colors.coral, colors.ink, 0.25);
         const deep = mix(end, colors.ink, 0.35);
@@ -39,8 +54,8 @@ export function PromoGrid({ offers, member, onOpen, showPlace }: { offers: Place
               variant="ghost"
               className="h-auto p-0 items-stretch justify-start bg-transparent active:bg-transparent active:opacity-90"
               style={{ width: size, height: size, borderRadius: 22, overflow: "hidden" }}
-              onPress={() => onOpen(o)}
-              accessibilityLabel={`${o.title}. ${o.detail}. ${isMember ? "Members offer" : "Join to use"}`}
+              onPress={o.open}
+              accessibilityLabel={`${o.title}. ${o.detail}. ${o.schedule}`}
             >
               {/* The promotion's photo, fading into the coral member colour where the words sit;
                   with no photo the tile is the plain coral slip. */}
@@ -56,18 +71,23 @@ export function PromoGrid({ offers, member, onOpen, showPlace }: { offers: Place
                 </>
               ) : null}
               <View className="flex-1 justify-between p-3.5">
-                <View className="self-start rounded-full px-2.5 py-1" style={{ backgroundColor: "rgba(22,48,74,0.45)" }}>
-                  <Text className="text-[9px] font-bold tracking-[1.2px] text-white" numberOfLines={1}>
-                    {showPlace ? showPlace(o.placeId).toUpperCase() : "MEMBERS ONLY"}
-                  </Text>
-                </View>
+                {/* The business, on lists that mix them; the empty view keeps the words at the foot. */}
+                {showPlace ? (
+                  <View className="self-start rounded-full px-2.5 py-1" style={{ backgroundColor: "rgba(22,48,74,0.45)" }}>
+                    <Text className="text-[9px] font-bold tracking-[1.2px] text-white" numberOfLines={1}>
+                      {showPlace(o.placeId).toUpperCase()}
+                    </Text>
+                  </View>
+                ) : (
+                  <View />
+                )}
                 <View>
                   <Text className="text-[17px] font-extrabold text-white leading-[21px]" numberOfLines={3}>
                     {o.title}
                   </Text>
                   {/* No detail line: it only restated the title ("Free glass of house sake"). */}
                   <Text className="text-[11px] text-white/80 mt-1.5" numberOfLines={1}>
-                    {isMember ? o.schedule : "Join free to use"}
+                    {o.schedule}
                   </Text>
                 </View>
               </View>
