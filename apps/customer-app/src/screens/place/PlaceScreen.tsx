@@ -190,7 +190,7 @@ export default function PlaceScreen() {
         ) : null}
 
         {tab === "offers" && vouchers.length ? (
-          <Section id="offers" title="Vouchers">
+          <Section id="offers" title="Grab your vouchers">
             {/* The same coupons as on Activity and Hot Deals. */}
             {vouchers.map((v, i) => (
               <VoucherCard key={v.id} voucher={v} index={i} showPlace={false} last={i === vouchers.length - 1} onPress={() => setVoucher(v)} />
