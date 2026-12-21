@@ -10,14 +10,13 @@ import { EmptyState, Page } from "@/components/admin/Page";
 import { Card, Rows } from "@/components/ui/Card";
 import { StatTile } from "@/components/ui/StatTile";
 import { Badge, StatusBadge, type Tone } from "@/components/ui/Badge";
-import { Chips } from "@/components/ui/Chips";
+import { Tabs } from "@/components/ui/Tabs";
 import { SearchInput } from "@/components/ui/Field";
 import { Table, TActions, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
 import { Menu } from "@/components/ui/Menu";
 import { Button } from "@/components/ui/Button";
 import { ConfirmModal } from "@/components/ui/Modal";
 import { Drawer, DetailRow } from "@/components/ui/Drawer";
-import { ProgressBar } from "@/components/ui/ProgressBar";
 
 type Filter = "all" | "paid" | "barter" | "featured";
 type Status = "live" | "paused" | "ended" | "removed";
@@ -87,8 +86,8 @@ export default function CampaignsPage() {
         <StatTile label="Featured" value={mockCreatorCampaigns.filter((c) => c.featured).length} />
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Chips<Filter>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <Tabs<Filter>
           items={[
             { key: "all", label: "All", count: mockCreatorCampaigns.length },
             { key: "paid", label: "Paid", count: paid.length },
@@ -97,6 +96,7 @@ export default function CampaignsPage() {
           ]}
           value={filter}
           onChange={setFilter}
+          className="min-w-0 sm:flex-1"
         />
         <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search campaigns or businesses" icon={<Search size={16} />} className="sm:w-80" />
       </div>
@@ -142,13 +142,8 @@ export default function CampaignsPage() {
                     </TD>
                     <TD>{split ? <Badge label={`${split.pct}% · ${money(split.fee)}`} tone="gold" /> : <Badge label="Free" tone="neutral" />}</TD>
                     <TD className="text-slate">{c.platforms.map((p) => PLATFORM_LABEL[p]).join(", ")}</TD>
-                    <TD>
-                      <div className="w-24">
-                        <p className="text-xs font-semibold text-ink">
-                          {filled} / {c.slotsTotal}
-                        </p>
-                        <ProgressBar value={filled / c.slotsTotal} className="mt-1" />
-                      </div>
+                    <TD className="whitespace-nowrap font-semibold text-ink">
+                      {filled} / {c.slotsTotal}
                     </TD>
                     <TD className="whitespace-nowrap text-slate">{c.endDate}</TD>
                     <TD>

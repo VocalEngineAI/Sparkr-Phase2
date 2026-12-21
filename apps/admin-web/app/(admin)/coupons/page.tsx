@@ -13,6 +13,7 @@ import { StatusBadge, type Tone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { FieldLabel, Input, Select } from "@/components/ui/Field";
 import { Chips, ToggleChips } from "@/components/ui/Chips";
+import { Tabs } from "@/components/ui/Tabs";
 import { Menu } from "@/components/ui/Menu";
 import { Modal } from "@/components/ui/Modal";
 import { Table, TActions, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
@@ -105,7 +106,7 @@ export default function CouponsPage() {
         <StatTile label="Expiring soon" value={active.filter((c) => c.expires <= "2027-01-31").length} />
       </div>
 
-      <Chips<Filter>
+      <Tabs<Filter>
         items={[
           { key: "all", label: "All", count: coupons.length },
           { key: "active", label: "Active", count: active.length },

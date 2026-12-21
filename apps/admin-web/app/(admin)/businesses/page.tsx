@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { StatTile } from "@/components/ui/StatTile";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
-import { Chips } from "@/components/ui/Chips";
+import { Tabs } from "@/components/ui/Tabs";
 import { SearchInput } from "@/components/ui/Field";
 import { Table, TActions, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
 import { Menu } from "@/components/ui/Menu";
@@ -72,8 +72,8 @@ export default function BusinessesPage() {
         <StatTile label="Suspended" value={suspendedCount} tone={suspendedCount ? "coral" : "white"} />
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Chips<Filter>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <Tabs<Filter>
           items={[
             { key: "all", label: "All", count: ROWS.length },
             { key: "restaurant", label: "Restaurants" },
@@ -82,6 +82,7 @@ export default function BusinessesPage() {
           ]}
           value={filter}
           onChange={setFilter}
+          className="min-w-0 sm:flex-1"
         />
         <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search businesses" icon={<Search size={16} />} className="sm:w-72" />
       </div>

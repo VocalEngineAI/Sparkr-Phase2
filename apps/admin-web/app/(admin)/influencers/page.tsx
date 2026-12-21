@@ -201,7 +201,7 @@ export default function InfluencersPage() {
                     <TD>
                       <div className="flex flex-wrap gap-1.5">
                         {r.accounts.map((a) => (
-                          <Badge key={a.platform} label={`${PLATFORM_LABEL[a.platform]} ${compact(a.followers)}${verified.includes(a.platform) ? " ✓" : ""}`} tone={verified.includes(a.platform) ? "info" : "neutral"} />
+                          <Badge key={a.platform} label={`${PLATFORM_LABEL[a.platform]} ${compact(a.followers)}`} tone={verified.includes(a.platform) ? "info" : "neutral"} />
                         ))}
                       </div>
                     </TD>

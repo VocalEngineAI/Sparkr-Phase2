@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { StatTile } from "@/components/ui/StatTile";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge, type Tone } from "@/components/ui/Badge";
-import { Chips } from "@/components/ui/Chips";
+import { Tabs } from "@/components/ui/Tabs";
 import { SearchInput } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
@@ -62,9 +62,9 @@ export default function AuditPage() {
         <StatTile label="Team members active" value={people} />
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Chips<Filter> items={[{ key: "all", label: "All", count: audit.length }, ...areasUsed.map((k) => ({ key: k, label: AREA[k].label }))]} value={filter} onChange={setFilter} />
-        <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search actions" icon={<Search size={16} />} className="sm:w-72" />
+      <div className="flex flex-col gap-4">
+        <Tabs<Filter> items={[{ key: "all", label: "All", count: audit.length }, ...areasUsed.map((k) => ({ key: k, label: AREA[k].label }))]} value={filter} onChange={setFilter} />
+        <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search actions" icon={<Search size={16} />} className="sm:w-72 sm:self-end" />
       </div>
 
       <Card flush>
