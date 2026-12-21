@@ -25,7 +25,7 @@ const AUDIENCES: { key: AnnouncementAudience; label: string }[] = [
 const AUDIENCE_SHORT: Record<AnnouncementAudience, string> = { business: "Business", customer: "Customer", influencer: "Influencer" };
 
 let nextId = mockAnnouncements.length + 1;
-const emptyDraft = () => ({ title: "", body: "", audiences: [] as AnnouncementAudience[], end: "" });
+const emptyDraft = () => ({ title: "", body: "", audiences: [] as AnnouncementAudience[], end: "", image: "" });
 
 // Feature 24: notices posted at the top of the business, customer or influencer dashboard.
 // Creating one is a sheet (the Create menu opens it too); the list shows what's live where.
@@ -48,7 +48,16 @@ export default function AnnouncementsPage() {
   const create = (e: FormEvent) => {
     e.preventDefault();
     if (!canPost) return;
-    const item: Announcement = { id: `an_${nextId++}`, title: draft.title.trim(), body: draft.body.trim(), audiences: draft.audiences, start: todayIso(), end: draft.end || undefined, active: true };
+    const item: Announcement = {
+      id: `an_${nextId++}`,
+      title: draft.title.trim(),
+      body: draft.body.trim(),
+      audiences: draft.audiences,
+      start: todayIso(),
+      end: draft.end || undefined,
+      active: true,
+      image: draft.image.trim() || undefined,
+    };
     setItems((list) => [item, ...list]);
     act("announcements", "Posted announcement", item.title);
     close();
@@ -97,7 +106,12 @@ export default function AnnouncementsPage() {
           {items.map((a) => (
             <Card key={a.id} className={a.active ? undefined : "opacity-70"}>
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0">
+                <div className="flex min-w-0 gap-3">
+                  {a.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={a.image} alt="" className="h-14 w-14 shrink-0 rounded-tile object-cover" />
+                  ) : null}
+                  <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-base font-bold text-ink">{a.title}</p>
                     {a.audiences.map((aud) => (
@@ -108,6 +122,7 @@ export default function AnnouncementsPage() {
                   <p className="mt-2 text-xs text-slate">
                     {fmtDate(a.start)} – {a.end ? fmtDate(a.end) : "until taken down"}
                   </p>
+                  </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
                   <StatusBadge label={a.active ? "Live" : "Off"} tone={a.active ? "success" : "neutral"} />
@@ -143,6 +158,7 @@ export default function AnnouncementsPage() {
             <ToggleChips items={AUDIENCES} values={draft.audiences} onToggle={(k) => setDraft((d) => ({ ...d, audiences: d.audiences.includes(k) ? d.audiences.filter((x) => x !== k) : [...d.audiences, k] }))} />
           </div>
           <Input label="Take down on" value={draft.end} onChange={(e) => setDraft((d) => ({ ...d, end: e.target.value }))} type="date" min={todayIso()} className="sm:w-64" />
+          <Input label="Image URL" value={draft.image} onChange={(e) => setDraft((d) => ({ ...d, image: e.target.value }))} placeholder="https://…" />
         </form>
       </Modal>
     </Page>

@@ -4,12 +4,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { PlaceDeal } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import { Button, EmptyState, GUTTER, Icon, LinkButton, OptionCard, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { AnnouncementBanner } from "../../components/AnnouncementBanner";
 import { CategoryNav } from "../../components/CategoryNav";
 import { DealPoster, DealSheet } from "../../components/DealCards";
 import { EventPoster } from "../../components/EventCards";
 import { CoinsSteps, FeatureCards } from "../../components/FeatureCards";
 import { MyPlaceCard } from "../../components/PlaceCards";
-import { NearbyFilterButton, NearbyMap, useNearbyFilters } from "../../components/map/NearbyMap";
 import { SlidingTabs } from "../../components/SlidingTabs";
 import { RankRow } from "./LeaderboardScreen";
 import { useCustomer } from "../../context/CustomerContext";
@@ -19,7 +19,8 @@ import { useAppNavigation } from "../../navigation/types";
 // Discover (Feature 17): every Sparkr business's deals, events and posts in one place. The
 // search pill leads, pinned at the top, then a Discover / Following tab switch:
 // Discover is everything open to explore (the category row, deals, featured spots, events
-// this week, the Top Visited leaderboard and the nearby map); Following is just the
+// this week, the Top Visited leaderboard and the full map, opened from its icon beside the
+// search pill); Following is just the
 // customer's own joined businesses and what's live or upcoming from them.
 // Posts live in Reels.
 
@@ -55,7 +56,6 @@ export default function DiscoverScreen() {
   const onNow = deals.filter((d) => d.liveNow && !d.membersOnly && !d.scratch);
   const myDeals = onNow.filter((d) => mineIds.has(d.placeId));
   const featured = places.filter((p) => p.sponsored);
-  const nearby = useNearbyFilters();
   /** The search pill's example, as in "Try searching Tang Sushie". */
   const suggestion = (featured[0] ?? places[0])?.name ?? "sushi";
   const thisWeek = events.filter((e) => daysUntil(e.date) >= 0 && daysUntil(e.date) <= 7 && e.ticketsLeft > 0).sort((a, b) => a.date.localeCompare(b.date));
@@ -74,13 +74,17 @@ export default function DiscoverScreen() {
         className="absolute top-0 left-0 right-0 z-10 bg-background"
         onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
       >
-        <View style={{ paddingTop: insets.top + BAR_PAD_TOP, paddingBottom: BAR_PAD_BOTTOM, paddingHorizontal: GUTTER }}>
-          <OptionCard flat className="bg-muted rounded-full" pad="px-4 py-2.5" onPress={() => nav.navigate("Search", { focus: true })} accessibilityLabel="Search">
+        <View className="flex-row items-center gap-2.5" style={{ paddingTop: insets.top + BAR_PAD_TOP, paddingBottom: BAR_PAD_BOTTOM, paddingHorizontal: GUTTER }}>
+          <OptionCard flat className="flex-1 bg-muted rounded-full" pad="px-4 py-2.5" onPress={() => nav.navigate("Search", { focus: true })} accessibilityLabel="Search">
             <Icon name="search" size={18} color={colors.text} />
             <Text className="text-base text-text font-normal ml-2.5 flex-1" numberOfLines={1}>
               Try searching {suggestion}
             </Text>
           </OptionCard>
+          <Button variant="ghost" className="h-auto flex-col gap-0.5 px-1 active:bg-transparent active:opacity-70" onPress={() => nav.navigate("Map")} accessibilityLabel="Open the map">
+            <Icon name="map-outline" size={30} color={colors.text} />
+            <Text className="text-xs font-bold text-text">Map</Text>
+          </Button>
         </View>
         <SlidingTabs options={DISC_TABS} value={tab} onChange={setTab} />
       </View>
@@ -93,6 +97,10 @@ export default function DiscoverScreen() {
         <View style={{ gap: 28 }}>
         {tab === "discover" ? (
           <>
+            {/* Admin's own announcements (Feature 24), first thing in the feed — a Shein/Temu-style
+                promo carousel: admin's own photo with a dark scrim carrying the text. */}
+            <AnnouncementBanner />
+
             <CategoryNav />
 
             <Section id="now" title="Deals you'll love" action={<LinkButton label="All deals" onPress={() => nav.navigate("Deals")} />}>
@@ -132,10 +140,6 @@ export default function DiscoverScreen() {
               {ranked.map((p, i) => (
                 <RankRow key={p.id} place={p} rank={i + 1} checkIns={checkInsOf(p.id).month} onPress={() => openPlace(p.id)} last={i === ranked.length - 1} />
               ))}
-            </Section>
-
-            <Section id="nearby" title="Near you" action={<NearbyFilterButton filters={nearby} />}>
-              <NearbyMap filters={nearby} />
             </Section>
 
             {/* What you can do on Sparkr, as the sample's split feature cards: a tinted art panel,
