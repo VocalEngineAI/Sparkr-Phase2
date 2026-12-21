@@ -199,7 +199,7 @@ export default function PlaceScreen() {
         ) : null}
 
         {tab === "offers" && place.giftCardAmounts.length ? (
-          <Section id="gift-cards" title="Gift cards">
+          <Section id="gift-cards" title="Send a gift card">
             {/* One wrapped-present card per amount, as in the business app; tap to send that amount. */}
             <ScrollView
               horizontal

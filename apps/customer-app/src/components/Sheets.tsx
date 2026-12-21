@@ -7,7 +7,7 @@ import Field from "@sparkr/ui/components/Field";
 import MembershipCard from "@sparkr/ui/components/MembershipCard";
 import { SelectField } from "@sparkr/ui/components/Picker";
 import { DatePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
-import { Button, CheckCircle, FieldGroup, Icon, IconCircle, money, OptionCard, Preset, PresetChoice, PresetRow, SwitchRow, Text } from "@sparkr/ui/components/kit";
+import { Button, CheckCircle, FieldGroup, Icon, IconCircle, money, OptionCard, Preset, PresetRow, SwitchRow, Text } from "@sparkr/ui/components/kit";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { cn } from "@sparkr/ui/lib/utils";
 import { DetailRows } from "./DetailRows";
@@ -197,12 +197,9 @@ export function GiftCardSheet({ placeId, visible, onClose, onSent, amount: picke
         onSent?.(id);
       }}
     >
-      <FieldGroup label="Amount">
-        <PresetChoice options={place.giftCardAmounts.map((a) => [String(a), money(a)] as const)} value={amount} onChange={setAmount} />
-      </FieldGroup>
       <View>
-        <Field label="Their name" hint="Alex Chen" value={person} onChangeText={setPerson} autoCapitalize="words" error={errors.person} />
-        <Field label="Their mobile or email" hint="(917) 555-0188" value={contact} onChangeText={setContact} autoCapitalize="none" error={errors.contact} />
+        <Field label="Name" hint="Alex Chen" value={person} onChangeText={setPerson} autoCapitalize="words" error={errors.person} />
+        <Field label="Mobile or email" hint="(917) 555-0188" value={contact} onChangeText={setContact} autoCapitalize="none" error={errors.contact} />
         <Field label="Message" hint="Dinner's on me!" value={message} onChangeText={setMessage} maxLength={120} helper={`${message.length}/120`} />
       </View>
     </PaySheet>

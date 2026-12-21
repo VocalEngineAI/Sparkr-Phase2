@@ -285,10 +285,7 @@ export function VoucherInfoSheet({ voucher, onClose, onBuy }: { voucher: PlaceVo
       subtitle={place.name}
       footer={actions(voucher.placeId, { buy: { label: action, onPress: onBuy } })}
     >
-      <View style={{ height: 170, borderRadius: 20, overflow: "hidden" }}>
-        <Photo uri={voucher.image ?? place.photos[0] ?? place.cover} fill icon="pricetag-outline" />
-      </View>
-      <View className="flex-row items-start gap-3 mt-4">
+      <View className="flex-row items-start gap-3">
         <Text className="flex-1 text-2xl font-extrabold text-text">{paid ? `${money(voucher.value)} VOUCHER` : "FREE"}</Text>
         <Button
           variant="outline"

@@ -85,10 +85,6 @@ export function PromoGrid({
                   <Text className="text-[17px] font-extrabold text-white leading-[21px]" numberOfLines={3}>
                     {o.title}
                   </Text>
-                  {/* No detail line: it only restated the title ("Free glass of house sake"). */}
-                  <Text className="text-[11px] text-white/80 mt-1.5" numberOfLines={1}>
-                    {o.schedule}
-                  </Text>
                 </View>
               </View>
             </Button>
