@@ -8,7 +8,7 @@ import { useAppNavigation } from "../../navigation/types";
 
 // Every voucher the customer owns (Feature 6), behind Activity's "View all": the ones still
 // good to use, and under Past the ones already used or expired, each as the coupon a
-// business's page sells (a tap opens its page with the QR).
+// business's page sells (a tap opens its page, QR first).
 
 const TABS = [
   ["active", "Active"],

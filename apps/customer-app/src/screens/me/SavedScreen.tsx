@@ -4,19 +4,17 @@ import { EmptyState, Screen, Section } from "@sparkr/ui/components/kit";
 import { DealCard, DealSheet, OfferSheet } from "../../components/DealCards";
 import { PromoGrid } from "../../components/OfferCards";
 import { SavedVoucherList, useSavedVouchers } from "../../components/SavedVouchers";
-import { JoinSheet } from "../../components/Sheets";
 import { useCustomer } from "../../context/CustomerContext";
 import { useAppNavigation } from "../../navigation/types";
 
-// Saved deals, vouchers and member promotions (Feature 17: save and like). Unsaving from the card takes
+// Saved deals, vouchers and promotions (Feature 17: save and like). Unsaving from the card takes
 // it off here. Saved posts and reels live in the Reels tab's saved grid, not here.
 
 export default function SavedScreen() {
   const nav = useAppNavigation();
-  const { deals, offers, savedDeals, savedOffers, placeOf, membershipOf } = useCustomer();
+  const { deals, offers, savedDeals, savedOffers, placeOf } = useCustomer();
   const [deal, setDeal] = useState<PlaceDeal | null>(null);
   const [offer, setOffer] = useState<PlaceOffer | null>(null);
-  const [joining, setJoining] = useState<string | null>(null);
   const myDeals = deals.filter((d) => savedDeals.includes(d.id));
   const myOffers = offers.filter((o) => savedOffers.includes(o.id));
   const { vouchers, open: openVoucher, sheets: voucherSheets } = useSavedVouchers();
@@ -41,7 +39,7 @@ export default function SavedScreen() {
             ) : null}
             {myOffers.length ? (
               <Section title="Saved promotions">
-                <PromoGrid offers={myOffers} member={(id) => !!membershipOf(id)} onOpen={setOffer} showPlace={(id) => placeOf(id).name} />
+                <PromoGrid offers={myOffers} onOpen={setOffer} showPlace={(id) => placeOf(id).name} />
               </Section>
             ) : null}
           </>
@@ -50,9 +48,8 @@ export default function SavedScreen() {
         )}
       </Screen>
       <DealSheet deal={deal} onClose={() => setDeal(null)} onOpenPlace={openPlace} />
-      <OfferSheet offer={offer} onClose={() => setOffer(null)} onJoin={setJoining} onShowCard={(placeId) => nav.navigate("Membership", { placeId })} />
+      <OfferSheet offer={offer} onClose={() => setOffer(null)} />
       {voucherSheets}
-      {joining ? <JoinSheet placeId={joining} visible onClose={() => setJoining(null)} /> : null}
     </>
   );
 }

@@ -1,19 +1,21 @@
 import React, { useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import type { Memory, PlaceDeal } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import { GiftCardArt } from "@sparkr/ui/components/GiftCardArt";
 import { Button, GUTTER, Icon, LinkButton, money, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { WaitlistRow } from "../../components/ActivityRows";
-import { BookingCard } from "../../components/BookingCard";
+import { BookingTimeline } from "../../components/BookingTimeline";
 import { DealPoster, DealSheet } from "../../components/DealCards";
 import { Photo } from "../../components/Photo";
 import { PhotoViewer } from "../../components/PhotoViewer";
+import { TicketStrip } from "../../components/TicketFrame";
 import { OwnedVoucherCard, TicketStub } from "../../components/Tickets";
 import { SavedVoucherList, useSavedVouchers } from "../../components/SavedVouchers";
 import { useCustomer } from "../../context/CustomerContext";
-import { daysUntil } from "../../lib/format";
+import { daysUntil, venueNow } from "../../lib/format";
 import { useAppNavigation } from "../../navigation/types";
 
 // Activity (the "Wallet" route in the navigator; Features 6, 14, 16, 17 and docs/07): everything
@@ -25,7 +27,10 @@ import { useAppNavigation } from "../../navigation/types";
 // section stays on the page even when empty, with one line on where that thing comes from, so
 // the whole of what Sparkr keeps for you is always in view.
 
-/** Vouchers: stacked full width as on a business's page, so only a few before "View all". */
+/** Bookings on the timeline before "View all". */
+const BOOKING_PEEK = 3;
+
+/** Vouchers: stacked full width, so only a few before "View all". */
 const VOUCHER_PEEK = 3;
 
 /** Memories: two rows of three before "View all". */
@@ -33,6 +38,18 @@ const MEMORY_PEEK = 6;
 const MEMORY_GAP = 8;
 
 const scroller = { paddingHorizontal: GUTTER, paddingVertical: 6, gap: 12 };
+
+/** The space `Screen`'s flat band leaves under its title. */
+const BAND_TAIL = 28;
+
+/** A soft shadow along the bottom edge of the pinned title, edge to edge; the page scrolls under it. */
+function TitleShade() {
+  return (
+    <View pointerEvents="none" style={{ height: 0, marginHorizontal: -GUTTER }}>
+      <LinearGradient colors={["rgba(18,58,74,0.10)", "rgba(18,58,74,0)"]} style={{ position: "absolute", top: BAND_TAIL, left: 0, right: 0, height: 12 }} />
+    </View>
+  );
+}
 
 /** The one-line note a section shows while there's nothing current in it. */
 function Nothing({ children }: { children: string }) {
@@ -62,7 +79,11 @@ export default function WalletScreen() {
       },
     ]);
 
-  const upcomingBookings = bookings.filter((b) => b.status === "upcoming").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  // Still ahead on the venue's own clock, soonest first.
+  const upcomingBookings = bookings
+    .filter((b) => b.status === "upcoming" && `${b.date}T${b.time}` >= venueNow(placeOf(b.placeId).timeZone))
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+    .slice(0, BOOKING_PEEK);
   const upcomingTickets = tickets
     .filter((t) => {
       const e = eventOf(t.eventId);
@@ -80,37 +101,39 @@ export default function WalletScreen() {
   return (
     <>
       {/* The same flat page as Discover, Events and Me: the pinned title, then titled sections. */}
-      <Screen flat hub sticky title="Activity" overlap={false}>
-        <Section title="Bookings" tight action={<LinkButton label="View all" onPress={() => nav.navigate("Bookings")} />}>
-          {waitlist.length || upcomingBookings.length ? (
-            <>
-              {/* Waitlist spots are happening now, so they come first, as rows. */}
-              {waitlist.map((w, i) => (
-                <WaitlistRow key={w.id} w={w} last={i === waitlist.length - 1} />
-              ))}
-              {waitlist.length && upcomingBookings.length ? <View className="h-3" /> : null}
-              {/* Then the reservations as slips, the next one first; a tap opens the booking. */}
-              {upcomingBookings.length ? (
-                <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={scroller}>
-                  {upcomingBookings.map((b) => (
-                    <BookingCard key={b.id} b={b} width={300} onOpen={() => nav.navigate("Booking", { bookingId: b.id })} />
-                  ))}
-                </ScrollView>
-              ) : null}
-            </>
-          ) : (
-            <Nothing>Nothing booked. Reserve a table or join a waitlist from a business's page.</Nothing>
-          )}
+      <Screen flat hub sticky title="Activity" overlap={false} bandContent={<TitleShade />}>
+        <Section
+          title="Coming up"
+          action={
+            // 44px to tap; the negative margin keeps the header row its usual height.
+            <Button variant="link" className="h-11 -my-2 px-0" onPress={() => nav.navigate("Bookings")} accessibilityLabel="View all bookings">
+              <Text className="text-sm font-semibold text-primaryDeep">View all</Text>
+            </Button>
+          }
+        >
+          {/* 8px under the header rather than a section's usual 12. */}
+          <View className="-mt-1">
+            {/* Waitlist spots are happening now, so they come first, as rows. */}
+            {waitlist.map((w, i) => (
+              <WaitlistRow key={w.id} w={w} last={i === waitlist.length - 1} />
+            ))}
+            {waitlist.length && upcomingBookings.length ? <View className="h-3" /> : null}
+            {upcomingBookings.length ? (
+              <BookingTimeline bookings={upcomingBookings} onOpen={(b) => nav.navigate("Booking", { bookingId: b.id })} />
+            ) : waitlist.length ? null : (
+              <Nothing>No bookings yet</Nothing>
+            )}
+          </View>
         </Section>
 
         <Section title="Tickets" action={<LinkButton label="View all" onPress={() => nav.navigate("Tickets")} />}>
           {upcomingTickets.length ? (
             // Each purchase as a portrait event ticket; a tap opens it with its door QR.
-            <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={scroller}>
+            <TicketStrip>
               {upcomingTickets.map((t) => (
-                <TicketStub key={t.id} t={t} width={188} onOpen={() => nav.navigate("Ticket", { ticketId: t.id })} />
+                <TicketStub key={t.id} t={t} onOpen={() => nav.navigate("Ticket", { ticketId: t.id })} />
               ))}
-            </ScrollView>
+            </TicketStrip>
           ) : (
             <Nothing>No upcoming events. See what's on in Events.</Nothing>
           )}
@@ -118,8 +141,7 @@ export default function WalletScreen() {
 
         <Section title="Vouchers" action={<LinkButton label="View all" onPress={() => nav.navigate("Vouchers")} />}>
           {activeVouchers.length ? (
-            // The same coupons, stacked the same way, as on a business's page; a tap opens the
-            // voucher with its counter QR.
+            // The same coupons as on a business's page; a tap opens the voucher, QR first.
             <View>
               {activeVouchers.map((v, i) => (
                 <OwnedVoucherCard key={v.id} v={v} index={i} last={i === activeVouchers.length - 1} onOpen={() => nav.navigate("Voucher", { voucherId: v.id })} />
@@ -221,7 +243,7 @@ export default function WalletScreen() {
       </Screen>
 
       {/* A poster already shows the photo, headline and description, so its tap opens just the terms. */}
-      <DealSheet deal={deal} onClose={() => setDeal(null)} termsOnly />
+      <DealSheet deal={deal} onClose={() => setDeal(null)} onOpenPlace={(placeId) => nav.navigate("Place", { placeId })} />
       {voucherSheets}
       <PhotoViewer
         uri={viewing?.uri}

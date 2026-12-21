@@ -399,15 +399,14 @@ const tangDeals: PlaceDeal[] = mockDeals
     placeId: TANG,
     kind: d.kind,
     title: d.title,
-    // A secret menu item is headlined as what it is; "members only" is its own flag (badge and
-    // terms), so it's dropped from the schedule line rather than said twice.
+    // A secret menu item is headlined as what it is. "Members only" is dropped from the schedule
+    // line: every offer is redeemed by members, so none is labelled with it.
     highlight: d.kind === "secret_menu" && d.highlight === "OFF-MENU" ? "SECRET MENU" : (d.highlight ?? ""),
     offer: d.offer ?? d.title,
     schedule: d.schedule.replace(/^Members only\s*•\s*/i, "").replace(/^./, (c) => c.toUpperCase()),
     image: d.image ?? img("1553621042-f6e147245754"),
     liveNow: d.status === "live",
     thisWeek: d.status === "live",
-    membersOnly: d.kind === "secret_menu",
     minSpend: d.minSpend,
     limit: d.redemptionLimit ? (d.kind === "happy_hour" ? `Up to ${d.redemptionLimit} per visit` : `First ${d.redemptionLimit} only`) : undefined,
     // A dated deal is valid until its window closes; ongoing ones carry a sample end date.
@@ -443,7 +442,6 @@ export const mockPlaceDeals: PlaceDeal[] = [
     image: img("1604654894610-df63bc536371", 400, 400),
     liveNow: true,
     thisWeek: true,
-    membersOnly: true,
     limit: "One per member",
     validUntil: "2027-01-31",
     terms: ["With any full-price gel set", "Ask for it at booking or at the desk", "Can't be combined with other deals"],
@@ -486,7 +484,6 @@ export const mockPlaceDeals: PlaceDeal[] = [
     image: img("1599974579688-8dbdd335c77f", 400, 400),
     liveNow: false,
     thisWeek: true,
-    membersOnly: true,
     validUntil: "2027-02-28",
     terms: ["Weekends only, while it lasts", "Dine-in only"],
     // Hidden behind the scratch card on Brooklyn Taco Co.'s profile.

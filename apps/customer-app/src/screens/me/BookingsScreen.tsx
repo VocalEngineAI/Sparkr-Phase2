@@ -10,7 +10,7 @@ import { useAppNavigation } from "../../navigation/types";
 
 // Bookings (Feature 16; Activity → View all): waitlist spots live now, upcoming tables and
 // appointments, and the past (done or cancelled), behind the same pinned Upcoming / Past tabs
-// as My Tickets. Each booking is the reservation slip from Activity (`BookingCard`) and opens
+// as My Tickets. Each booking is a reservation slip (`BookingCard`) and opens
 // its page.
 
 const TABS = [

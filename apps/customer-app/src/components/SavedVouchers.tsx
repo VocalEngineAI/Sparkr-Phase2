@@ -1,9 +1,8 @@
 import React, { useState } from "react";
-import { View } from "react-native";
 import type { PlaceVoucher } from "@sparkr/shared";
-import { money } from "@sparkr/ui/components/kit";
-import { VoucherCoupon, VoucherInfoSheet } from "./DealCards";
+import { VoucherInfoSheet } from "./DealCards";
 import { VoucherSheet } from "./Sheets";
+import { SaleCoupon } from "./VoucherCoupon";
 import { useCustomer } from "../context/CustomerContext";
 import { useAppNavigation } from "../navigation/types";
 
@@ -38,24 +37,11 @@ export function useSavedVouchers() {
 }
 
 export function SavedVoucherList({ vouchers, onOpen }: { vouchers: PlaceVoucher[]; onOpen: (v: PlaceVoucher) => void }) {
-  const { placeOf } = useCustomer();
   return (
-    <View>
+    <>
       {vouchers.map((v, i) => (
-        <VoucherCoupon
-          key={v.id}
-          placeId={v.placeId}
-          title={v.title}
-          value={v.value}
-          price={v.kind === "paid" ? v.price : undefined}
-          footer="Terms of use"
-          footerIcon="information-circle"
-          onPress={() => onOpen(v)}
-          accessibilityLabel={`Saved: ${v.title} at ${placeOf(v.placeId).name}, ${v.price ? money(v.price) : "free"}. Terms of use`}
-          index={i}
-          last={i === vouchers.length - 1}
-        />
+        <SaleCoupon key={v.id} voucher={v} saved index={i} last={i === vouchers.length - 1} onView={() => onOpen(v)} />
       ))}
-    </View>
+    </>
   );
 }

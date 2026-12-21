@@ -342,7 +342,9 @@ rules as above.
   their own Memories photos), each showing up to three current items with a "View all"
   `LinkButton` opening the full list, where the past ones live (`Bookings` and `Tickets`
   Upcoming / Past, `Vouchers` Active / Past, `MyGiftCards` Received / Sent, `Saved`,
-  `MyMemories`). Shared rows live in `components/ActivityRows.tsx`. Member cards are on Me
+  `MyMemories`). Bookings are the
+  exception to cards-when-tappable, by request: "Coming up" is a timeline on one shared panel
+  (`components/BookingTimeline.tsx`, `BookingTimelineRow`). Shared rows live in `components/ActivityRows.tsx`. Member cards are on Me
   (`components/CardStack`), not here.
 - **Discover** opens, under the band (no hero card, no jump links), on a plain search pill (no location picker; location stays
   mocked) and `components/CategoryNav` under it, whose pictures are Fluent Emoji 3D PNGs
@@ -357,6 +359,12 @@ rules as above.
   card is the business-designed `MemberCard` from `Sheets.tsx`, as on the Membership page, with
   "Tap to view details" under it; tapping the card again opens Membership). Close by tapping
   outside, ✕ or Back.
+- **Redeeming takes a membership.** Anyone can view a business's happy hours, deals, promotions
+  and vouchers (and buy a voucher), but Redeem is switched off until they join (free), with
+  Become a member beside it: `components/Redeem.tsx` is the one place that rule lives. Nothing is
+  labelled "members only". A business's Offers tab is Happy hours, Promotions and deals, Vouchers,
+  Gift cards. A bought voucher's page, and the page Redeem opens for a happy hour,
+  deal or promotion (`RedeemScreen`), are the same `CounterPage`: QR at the top, then details.
 - **State:** `context/CustomerContext.tsx` (`useCustomer()`, wraps the tab navigator) holds the
   profile, follows, saves and likes, memberships (join / top-up), owned vouchers, gift cards
   (send / claim), bookings and waitlist, tickets (promo codes), check-ins, Memories and

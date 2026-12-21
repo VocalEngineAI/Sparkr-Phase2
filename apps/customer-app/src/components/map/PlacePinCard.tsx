@@ -49,7 +49,7 @@ export function PlacePinCard({ place, onClose, compact }: { place: Place; onClos
           <View className="px-3 pb-1 gap-1.5">
             {placeDeals.slice(0, compact ? 1 : 2).map((d) => (
               <View key={d.id} className="flex-row items-center gap-2 rounded-xl bg-muted px-3 py-2">
-                <Text className="text-xs font-extrabold text-primaryDeep">{d.membersOnly && !member ? "MEMBERS" : d.highlight}</Text>
+                <Text className="text-xs font-extrabold text-primaryDeep">{d.highlight}</Text>
                 <Text className="text-xs flex-1" numberOfLines={1}>
                   {d.title} · {d.schedule}
                 </Text>

@@ -29,6 +29,7 @@ import TicketScreen from "../screens/events/TicketScreen";
 import TicketsScreen from "../screens/events/TicketsScreen";
 import WalletScreen from "../screens/wallet/WalletScreen";
 import MembershipScreen from "../screens/wallet/MembershipScreen";
+import RedeemScreen from "../screens/wallet/RedeemScreen";
 import VoucherScreen from "../screens/wallet/VoucherScreen";
 import VouchersScreen from "../screens/wallet/VouchersScreen";
 import GiftCardScreen from "../screens/wallet/GiftCardScreen";
@@ -75,6 +76,7 @@ const DETAIL: { [K in keyof DetailParamList]: { component: React.ComponentType<a
   Tickets: { component: TicketsScreen, title: "My Tickets" },
   Membership: { component: MembershipScreen, title: "Membership" },
   Voucher: { component: VoucherScreen, title: "Voucher" },
+  Redeem: { component: RedeemScreen, title: "Redeem" },
   GiftCard: { component: GiftCardScreen, title: "Gift Card" },
   Booking: { component: BookingScreen, title: "", overlay: true },
   Bookings: { component: BookingsScreen, title: "My Bookings" },

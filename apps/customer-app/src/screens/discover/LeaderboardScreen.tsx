@@ -62,11 +62,11 @@ export default function LeaderboardScreen() {
   );
   return (
     <Screen flat sticky bandContent={<SlidingTabs bleed options={FILTERS} value={filter} onChange={setFilter} />}>
-      <Section title="Last 30 days">
+      <View>
         {ranked.map((p, i) => (
           <RankRow key={p.id} place={p} rank={i + 1} checkIns={checkInsOf(p.id).month} onPress={() => nav.navigate("Place", { placeId: p.id })} />
         ))}
-      </Section>
+      </View>
     </Screen>
   );
 }

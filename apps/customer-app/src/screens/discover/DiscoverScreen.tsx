@@ -80,7 +80,7 @@ export default function DiscoverScreen() {
   const mine = memberships.map((m) => placeOf(m.placeId));
   const mineIds = useMemo(() => new Set(mine.map((p) => p.id)), [mine]);
   // Scratch-to-reveal deals stay a surprise for the business's profile.
-  const onNow = deals.filter((d) => d.liveNow && !d.membersOnly && !d.scratch);
+  const onNow = deals.filter((d) => d.liveNow && !d.scratch);
   const myDeals = onNow.filter((d) => mineIds.has(d.placeId));
   const featured = places.filter((p) => p.sponsored);
   /** The search pill's example, as in "Try searching Tang Sushie". */
@@ -229,7 +229,7 @@ export default function DiscoverScreen() {
       </Screen>
 
       {/* A poster already shows the photo, headline and description, so its tap opens just the terms. */}
-      <DealSheet deal={deal} onClose={() => setDeal(null)} termsOnly />
+      <DealSheet deal={deal} onClose={() => setDeal(null)} onOpenPlace={openPlace} />
     </>
   );
 }

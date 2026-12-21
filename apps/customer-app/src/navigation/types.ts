@@ -17,6 +17,8 @@ export type DetailParamList = {
   Tickets: undefined;
   Membership: { placeId: string };
   Voucher: { voucherId: string };
+  /** A happy hour, deal or promotion being redeemed: its QR for the counter. */
+  Redeem: { kind: "deal" | "promotion"; id: string };
   GiftCard: { giftCardId: string };
   Booking: { bookingId: string };
   Bookings: undefined;

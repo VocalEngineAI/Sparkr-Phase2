@@ -12,7 +12,7 @@ import { CATEGORY } from "../lib/places";
 // A reservation as a slip: a big date block on the left (weekday, day, month on the brand
 // tint), then what matters at a glance — the business with its round logo, the time and party
 // size, and its state (Pending / Confirmed / Special, or Done / Cancelled, greyed).
-// Used on Activity (a sideways strip of them) and in the Bookings list. A tap opens the booking.
+// Used in the Bookings list (Activity draws its next few as a `BookingTimeline`). A tap opens the booking.
 
 const RADIUS = 20;
 const DATE_W = 76;

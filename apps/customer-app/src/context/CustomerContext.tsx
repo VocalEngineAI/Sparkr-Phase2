@@ -81,7 +81,7 @@ type Ctx = {
 
   savedPosts: string[];
   savedDeals: string[];
-  /** Member promotions the customer saved (offer ids). */
+  /** Promotions the customer saved (offer ids). */
   savedOffers: string[];
   /** Vouchers on sale the customer saved for later (voucher ids), not ones they own. */
   savedVouchers: string[];
