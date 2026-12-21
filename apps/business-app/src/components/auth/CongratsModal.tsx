@@ -8,9 +8,9 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import { Ionicons } from "@expo/vector-icons";
 import { colors, shadows } from "@sparkr/ui";
 import { Text } from "@sparkr/ui/components/ui/text";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // "Congratulations!" card over a dimmed screen: blue badge with blue / peach / coral
 // confetti, message, a dotted spinner, then `onDone` fires after `delayMs`.
@@ -75,7 +75,7 @@ export default function CongratsModal({
               />
             ))}
             <View style={{ width: BADGE, height: BADGE, borderRadius: BADGE / 2 }} className="bg-primaryDeep items-center justify-center">
-              <Ionicons name="checkmark" size={48} color={colors.white} />
+              <Icon name="checkmark" size={48} color={colors.white} />
             </View>
           </View>
 

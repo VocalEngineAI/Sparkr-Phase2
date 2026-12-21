@@ -83,5 +83,5 @@ const TERMS: TermsSection[] = [
 ];
 
 export default function TermsScreen() {
-  return <TermsPage sections={TERMS} />;
+  return <TermsPage sections={TERMS} flat />;
 }

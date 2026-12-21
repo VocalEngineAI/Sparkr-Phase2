@@ -1,17 +1,18 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Icon, type IconName } from "@sparkr/ui/components/icons";
+import { Icon } from "@sparkr/ui/components/icons";
 import { colors } from "@sparkr/ui";
 import Field from "@sparkr/ui/components/Field";
-import { Avatar, Button, EmptyState, Text } from "@sparkr/ui/components/kit";
+import { Avatar, BottomSpaceContext, Button, EmptyState, Text } from "@sparkr/ui/components/kit";
 import { useInfluencer } from "../../context/InfluencerContext";
 import { cn } from "@sparkr/ui/lib/utils";
 import type { InboxScreenProps } from "../../navigation/influencerTypes";
 
-// Chat with a business about one campaign (Feature 22), in the same shape as the business
-// side's guest chat: campaign strip on top (tap for the campaign), bubbles, quick replies and
-// the underline field. Only opens after the business hires the influencer.
+// Chat with a business about one campaign (Feature 22), in the same shape as the customer
+// app's chat with a business: campaign strip on top (tap for the campaign), bubbles (ours
+// brand blue, theirs the soft tint), quick replies and the underline field. Only opens after
+// the business hires the influencer.
 
 const QUICK_REPLIES = ["On my way!", "Running about 10 minutes late", "My post is live!", "Could we move my visit?", "Thank you!"];
 
@@ -22,6 +23,8 @@ export default function ChatScreen({ navigation, route }: InboxScreenProps<"Chat
   const [draft, setDraft] = useState("");
   const scroll = useRef<ScrollViewInstance>(null);
   const insets = useSafeAreaInsets();
+  // The tab bar overlays the screen, so the composer sits above it.
+  const bottomSpace = useContext(BottomSpaceContext);
 
   useLayoutEffect(() => {
     if (t) navigation.setOptions({ title: t.business });
@@ -53,17 +56,19 @@ export default function ChatScreen({ navigation, route }: InboxScreenProps<"Chat
         <Avatar name={t.business} size={40} />
         <View className="flex-1">
           <Text className="font-bold">{c?.title ?? t.business}</Text>
-          <Text className="text-xs text-textMuted">{t.contact} · {t.business}</Text>
+          <Text className="text-xs text-textMuted">
+            {t.contact} · {t.business}
+          </Text>
         </View>
         <Icon name="chevron-forward" size={16} color={colors.textMuted} />
       </Button>
 
-      <ScrollView overScrollMode="never" ref={scroll} className="flex-1" contentContainerClassName="px-5 py-4 gap-2" keyboardShouldPersistTaps="handled">
+      <ScrollView overScrollMode="never" ref={scroll} className="flex-1" contentContainerClassName="px-5 py-4 gap-2 flex-grow" keyboardShouldPersistTaps="handled">
         {t.messages.map((m) => {
           const mine = m.from === "me";
           return (
             <View key={m.id} className={cn("max-w-[80%]", mine ? "self-end items-end" : "self-start items-start")}>
-              <View className={cn("rounded-2xl px-3.5 py-2.5", mine ? "bg-primaryDeep rounded-br-md" : "bg-surface rounded-bl-md")}>
+              <View className={cn("rounded-2xl px-3.5 py-2.5", mine ? "bg-primaryDeep rounded-br-md" : "bg-muted rounded-bl-md")}>
                 <Text className={cn("text-[15px]", mine ? "text-onPrimary" : "text-text")}>{m.text}</Text>
               </View>
               <Text className="text-[11px] text-textMuted mt-1 mx-1">{m.at}</Text>
@@ -72,7 +77,7 @@ export default function ChatScreen({ navigation, route }: InboxScreenProps<"Chat
         })}
       </ScrollView>
 
-      <View className="border-t border-border bg-surface pt-2 pb-3">
+      <View className="border-t border-border bg-surface pt-2" style={{ paddingBottom: 12 + bottomSpace }}>
         <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="px-5 gap-2" keyboardShouldPersistTaps="handled">
           {QUICK_REPLIES.map((q) => (
             <Button key={q} variant="secondary" size="sm" onPress={() => send(q)}>

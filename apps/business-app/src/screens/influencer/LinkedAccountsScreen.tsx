@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { Alert, View } from "react-native";
+import { Alert } from "react-native";
 import type { InfluencerPlatform } from "@sparkr/shared";
-import { Badge, ListCard, ListRow, PlatformIcon, platformLabel, Screen, Section, Text, type Tone } from "@sparkr/ui/components/kit";
+import { Badge, ListRow, platformLabel, Screen, Section, type Tone } from "@sparkr/ui/components/kit";
 import { PickerSheet } from "@sparkr/ui/components/Picker";
+import { SocialLogo } from "@sparkr/ui/components/SocialLogo";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { AccountSheet } from "../../components/influencer/AccountSheet";
 import { compactFollowers } from "../../components/influencer/common";
@@ -11,7 +12,8 @@ import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes
 
 // Linked accounts (Feature 20): at least one of Instagram, TikTok, YouTube or RedNote, with
 // self-reported follower counts. Sparkr verifies each platform; campaigns only show for
-// verified ones. Businesses verify follower counts themselves.
+// verified ones. Businesses verify follower counts themselves. Each row leads with the
+// platform's real app tile, as the customer app's Follow row does.
 
 const STATUS: Record<"verified" | "pending" | "not_linked", { label: string; tone: Tone }> = {
   verified: { label: "Verified", tone: "success" },
@@ -55,28 +57,21 @@ export default function LinkedAccountsScreen(_: InfluencerMoreScreenProps<"Linke
 
   return (
     <Screen>
-
       <Section title="Platforms" subtitle={`${linkedCount} of 4 linked`}>
-        <ListCard>
-          {profile.accounts.map((a, i) => {
-            const s = STATUS[a.status];
-            return (
-              <ListRow
-                key={a.platform}
-                tile={
-                  <View className="w-[42px] h-[42px] items-center justify-center">
-                    <PlatformIcon platform={a.platform} size={22} />
-                  </View>
-                }
-                title={a.status === "not_linked" ? platformLabel(a.platform) : a.handle ?? platformLabel(a.platform)}
-                subtitle={a.status === "not_linked" ? "Tap to link" : `${compactFollowers(a.followers ?? 0)} followers`}
-                right={<Badge label={s.label} tone={s.tone} />}
-                onPress={() => manage(a.platform)}
-                last={i === profile.accounts.length - 1}
-              />
-            );
-          })}
-        </ListCard>
+        {profile.accounts.map((a, i) => {
+          const s = STATUS[a.status];
+          return (
+            <ListRow
+              key={a.platform}
+              tile={<SocialLogo platform={a.platform} size={44} />}
+              title={a.status === "not_linked" ? platformLabel(a.platform) : a.handle ?? platformLabel(a.platform)}
+              subtitle={a.status === "not_linked" ? "Tap to link" : `${compactFollowers(a.followers ?? 0)} followers`}
+              right={<Badge label={s.label} tone={s.tone} />}
+              onPress={() => manage(a.platform)}
+              last={i === profile.accounts.length - 1}
+            />
+          );
+        })}
       </Section>
 
       <PickerSheet

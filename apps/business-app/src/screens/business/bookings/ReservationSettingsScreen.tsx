@@ -1,18 +1,7 @@
 import React from "react";
 import { Alert, View } from "react-native";
 import type { ReservationSettings } from "@sparkr/shared";
-import {
-  Button,
-  InfoBanner,
-  ListCard,
-  money,
-  Note,
-  Screen,
-  Section,
-  Segmented,
-  SwitchRow,
-  Text,
-} from "@sparkr/ui/components/kit";
+import { Button, ListCard, money, Note, PresetChoice, Screen, Section, SwitchRow, Text } from "@sparkr/ui/components/kit";
 import { useBookings } from "../../../context/BookingsContext";
 import type { HelpItem } from "@sparkr/ui/components/Help";
 
@@ -100,19 +89,17 @@ export default function ReservationSettingsScreen() {
         </ListCard>
         {s.depositsEnabled ? (
           <>
-            <Segmented
+            <PresetChoice
               options={[
                 ["per_person", "Per person"],
                 ["per_booking", "Per booking"],
               ]}
               value={s.depositMode}
               onChange={set("depositMode")}
-              className="mb-3"
             />
-            <InfoBanner
-              tone="warning"
-              text={`Parties of ${s.depositThreshold}+ pay ${money(s.depositAmount)} ${s.depositMode === "per_person" ? "per person" : "per booking"} in the app. You settle each deposit against the final bill.`}
-            />
+            <Note>
+              Parties of {s.depositThreshold}+ pay {money(s.depositAmount)} {s.depositMode === "per_person" ? "per person" : "per booking"} when they book.
+            </Note>
           </>
         ) : null}
       </Section>

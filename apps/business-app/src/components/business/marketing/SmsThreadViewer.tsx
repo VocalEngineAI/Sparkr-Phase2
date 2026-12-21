@@ -1,22 +1,23 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { Modal, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
 import type { SmsCampaign } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
-import { Avatar, Badge, Button, GUTTER, IconCircle, Text, tileTone, type Tone } from "@sparkr/ui/components/kit";
+import { Avatar, Badge, Button, GUTTER, Text } from "@sparkr/ui/components/kit";
 import { PhotoSign } from "./SmsComposerSheet";
 import { cn } from "@sparkr/ui/lib/utils";
+import { Icon } from "@sparkr/ui/components/icons";
 
-// Every message the business has sent, read as a chat: one blue bubble per send, oldest at
-// the top, newest at the bottom, with the delivery and tap counts under each. The audiences
-// are the contacts: a row of avatars across the top filters the thread to one of them, so
-// it's clear what went to whom. The bar at the bottom starts a new message to that contact.
-// Sheets that open over the chat (the composer) are passed as children so they stack inside
-// this modal — iOS shows only one modal tree at a time.
+// Every message the business has sent, read as a chat like the customer app's: one brand-blue
+// bubble per send, oldest at the top, newest at the bottom, with the delivery and tap counts
+// under each; what is still scheduled or a draft sits in a soft grey bubble with a tag. The
+// audiences are the contacts: a row of avatars across the top filters the thread to one of
+// them, so it's clear what went to whom. The bar at the bottom starts a new message to that
+// contact. Sheets that open over the chat (the composer) are passed as children so they
+// stack inside this modal — iOS shows only one modal tree at a time.
 
 /** One audience the business has messaged; `key` is the audience label. */
-export type Contact = { key: string; name: string; audienceId?: string; tone: Tone; count: number };
+export type Contact = { key: string; name: string; audienceId?: string; count: number };
 
 /** The audiences in `campaigns`, most recently messaged first. */
 export function contactsOf(campaigns: SmsCampaign[]): Contact[] {
@@ -24,7 +25,7 @@ export function contactsOf(campaigns: SmsCampaign[]): Contact[] {
   for (const c of campaigns) {
     const existing = seen.get(c.audience);
     if (existing) existing.count += 1;
-    else seen.set(c.audience, { key: c.audience, name: c.audience, audienceId: c.audienceId, tone: tileTone(seen.size), count: 1 });
+    else seen.set(c.audience, { key: c.audience, name: c.audience, audienceId: c.audienceId, count: 1 });
   }
   return [...seen.values()];
 }
@@ -75,15 +76,13 @@ export function SmsThreadViewer({
     if (stick.current) scroll.current?.scrollToEnd({ animated: false });
   };
 
-  const tonesByKey = Object.fromEntries(contacts.map((c) => [c.key, c.tone])) as Record<string, Tone>;
-
   return (
     <Modal visible={visible} animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         {/* Header: close, title, how many */}
         <View className="flex-row items-center" style={{ paddingTop: insets.top + 6, paddingHorizontal: 8, paddingBottom: 2 }}>
           <Button variant="ghost" size="icon" onPress={onClose} accessibilityLabel="Back">
-            <Ionicons name="chevron-down" size={26} color={colors.text} />
+            <Icon name="chevron-down" size={26} color={colors.text} />
           </Button>
           <View className="flex-1 items-center">
             <Text className="text-xs text-textMuted font-semibold uppercase tracking-wide">Messages</Text>
@@ -109,11 +108,13 @@ export function SmsThreadViewer({
           contentContainerStyle={{ paddingHorizontal: GUTTER - 6, paddingTop: 10, paddingBottom: 8, gap: 2, alignItems: "flex-start" }}
         >
           <ContactChip label="All" selected={contact === null} onPress={() => onContact(null)}>
-            <IconCircle icon="chatbubbles" size={48} tone="primary" filled={contact === null} />
+            <View className="w-12 h-12 rounded-full bg-muted items-center justify-center">
+              <Icon name="chatbubbles-outline" size={22} color={colors.text} />
+            </View>
           </ContactChip>
           {contacts.map((c) => (
             <ContactChip key={c.key} label={c.name} selected={contact === c.key} onPress={() => onContact(c.key)}>
-              <Avatar name={c.name} size={48} tone={c.tone} />
+              <Avatar name={c.name} size={48} />
             </ContactChip>
           ))}
         </ScrollView>
@@ -137,17 +138,12 @@ export function SmsThreadViewer({
           }}
           scrollEventThrottle={32}
         >
-          {current ? (
-            <Text className="text-xs text-textMuted text-center leading-[18px] mb-4 px-6">
-              {current.count === 1 ? "1 message" : `${current.count} messages`} to {current.name}. Only members opted in to SMS receive them.
-            </Text>
-          ) : null}
           {shown.map((c, i) => {
             const newDay = i === 0 || dayOf(shown[i - 1]) !== dayOf(c);
             return (
               <View key={c.id}>
                 {newDay ? <DayLabel label={dayOf(c)} first={i === 0} /> : null}
-                <Bubble c={c} showTo={contact === null} tone={tonesByKey[c.audience] ?? "primary"} />
+                <Bubble c={c} showTo={contact === null} />
               </View>
             );
           })}
@@ -165,7 +161,7 @@ export function SmsThreadViewer({
             <Text className="flex-1 text-[15px] text-textMuted font-normal" numberOfLines={1}>
               {current ? `Message ${current.name}…` : "New message…"}
             </Text>
-            <Ionicons name="paper-plane" size={18} color={colors.primaryDeep} />
+            <Icon name="send" size={18} color={colors.primaryDeep} />
           </Button>
         </View>
 
@@ -196,8 +192,8 @@ function DayLabel({ label, first }: { label: string; first?: boolean }) {
   return <Text className={cn("text-[11px] font-semibold text-textMuted text-center uppercase tracking-wide mb-3", !first && "mt-5")}>{label}</Text>;
 }
 
-/** One send, as the business's outgoing bubble: blue when sent, tinted when scheduled, dashed when a draft. */
-function Bubble({ c, showTo, tone }: { c: SmsCampaign; showTo: boolean; tone: Tone }) {
+/** One send, as the business's outgoing bubble: brand blue once sent, soft grey while scheduled or a draft. */
+function Bubble({ c, showTo }: { c: SmsCampaign; showTo: boolean }) {
   const sent = c.status === "sent";
   const draft = c.status === "draft";
   const picture = c.kind === "mms";
@@ -209,30 +205,22 @@ function Bubble({ c, showTo, tone }: { c: SmsCampaign; showTo: boolean; tone: To
           <Text className="text-[11px] text-textMuted">
             To <Text className="text-[11px] font-semibold text-textMuted">{c.audience}</Text>
           </Text>
-          <Avatar name={c.audience} size={16} tone={tone} />
+          <Avatar name={c.audience} size={16} />
         </View>
       ) : null}
-      <View
-        className={cn(
-          "max-w-[84%] rounded-[22px] rounded-br-[6px] px-4 py-3",
-          sent ? "bg-primaryDeep" : draft ? "bg-surface border border-dashed border-textMuted" : "bg-primaryTint"
-        )}
-        style={sent ? shadows.card : undefined}
-      >
+      <View className={cn("max-w-[84%] rounded-2xl rounded-br-md px-3.5 py-2.5", sent ? "bg-primaryDeep" : "bg-muted")}>
         {picture ? (
           <View className="w-[220px] max-w-full mb-2.5">
             <PhotoSign name="Maya" compact />
           </View>
         ) : null}
-        <Text className={cn("text-[15px] leading-[21px]", sent ? "text-white" : "text-text")}>{c.message}</Text>
+        <Text className={cn("text-[15px] leading-[21px]", sent ? "text-onPrimary" : "text-text")}>{c.message}</Text>
       </View>
       <View className="flex-row items-center gap-1.5 mt-1.5 mr-1">
         {!sent ? <Badge label={draft ? "Draft" : "Scheduled"} tone={draft ? "neutral" : "accent"} /> : null}
         <Text className="text-[11px] text-textMuted">
           {sent
-            ? `${time ? `${time} · ` : ""}${(c.delivered ?? c.recipients).toLocaleString("en-US")} of ${c.recipients.toLocaleString("en-US")} delivered${
-                c.clicks ? ` · ${c.clicks} tapped` : ""
-              }`
+            ? `${time ? `${time} · ` : ""}${(c.delivered ?? c.recipients).toLocaleString("en-US")} of ${c.recipients.toLocaleString("en-US")} delivered${c.clicks ? ` · ${c.clicks} tapped` : ""}`
             : draft
               ? `${c.recipients.toLocaleString("en-US")} recipients`
               : `${c.when} · ${c.recipients.toLocaleString("en-US")} recipients`}

@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { FlatList, Modal, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
 import type { BusinessPost } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import { Button, GUTTER, Text } from "@sparkr/ui/components/kit";
 import { PostCard } from "./PostCard";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // Opened from a thumbnail in the Posts grid: the tapped post as a full feed card, and a swipe
 // left or right moves to the neighbouring posts, so the grid stays short and a post is still
@@ -45,7 +45,7 @@ export function PostViewer({
         {/* Header: close, title, position */}
         <View className="flex-row items-center" style={{ paddingTop: insets.top + 6, paddingHorizontal: 8, paddingBottom: 6 }}>
           <Button variant="ghost" size="icon" onPress={onClose} accessibilityLabel="Back to posts">
-            <Ionicons name="chevron-down" size={26} color={colors.text} />
+            <Icon name="chevron-down" size={26} color={colors.text} />
           </Button>
           <View className="flex-1 items-center">
             <Text className="text-xs text-textMuted font-semibold uppercase tracking-wide">Posts</Text>

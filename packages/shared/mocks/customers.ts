@@ -1,3 +1,4 @@
+import { samplePhoto } from "./business";
 import type {
   CoinLedgerEntry,
   Customer,
@@ -186,6 +187,7 @@ export const mockMemberPromotions: MemberPromotion[] = [
   {
     id: "mp_1",
     title: "Free sake on Tuesdays",
+    image: samplePhoto("1664477407933-dd42ed0c6c62", 500, 500),
     kind: "weekly",
     active: true,
     offer: { type: "free_item", item: "Glass of house sake" },
@@ -199,6 +201,7 @@ export const mockMemberPromotions: MemberPromotion[] = [
   {
     id: "mp_2",
     title: "Double coins at lunch",
+    image: samplePhoto("1579871494447-9811cf80d66c", 500, 500),
     kind: "time_specific",
     active: true,
     offer: { type: "coin_multiplier", value: 2 },
@@ -212,6 +215,7 @@ export const mockMemberPromotions: MemberPromotion[] = [
   {
     id: "mp_5",
     title: "Miso soup with any lunch set",
+    image: samplePhoto("1547592166-23ac45744acd", 500, 500),
     kind: "daily",
     active: true,
     offer: { type: "free_item", item: "Miso soup" },
@@ -224,6 +228,7 @@ export const mockMemberPromotions: MemberPromotion[] = [
   {
     id: "mp_3",
     title: "Christmas Eve tasting menu",
+    image: samplePhoto("1615361200098-9e630ec29b4e", 500, 500),
     kind: "holiday",
     active: true,
     offer: { type: "percent_off", value: 15 },

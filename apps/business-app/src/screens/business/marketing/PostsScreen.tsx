@@ -1,21 +1,10 @@
 import React, { useState } from "react";
 import { Alert, Share, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors } from "@sparkr/ui";
 import { mockBusiness, mockBusinessPosts, type BusinessPost } from "@sparkr/shared";
-import {
-  Avatar,
-  Button,
-  Card,
-  compact,
-  EmptyState,
-  Screen,
-  Segmented,
-  Text,
-  useHeaderButton,
-  money,
-} from "@sparkr/ui/components/kit";
+import { Avatar, Button, Card, compact, EmptyState, Screen, Text, useHeaderButton, money } from "@sparkr/ui/components/kit";
+import { SlidingTabs } from "@sparkr/ui/components/SlidingTabs";
 import { MediaFrame, REEL_ASPECT } from "../../../components/business/marketing/MediaFrame";
 import { postGradient } from "../../../components/business/marketing/PostCard";
 import { PostComposerSheet } from "../../../components/business/marketing/PostComposerSheet";
@@ -27,16 +16,17 @@ import { samplePhoto, sampleReel } from "../../../lib/sampleMedia";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 import { useMarketing } from "../../../context/MarketingContext";
 import { useWallet } from "../../../context/WalletContext";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // Feature 8: photos/videos to the business profile and the customer discovery feed. A post
 // can link to a voucher. Posting is free; sponsored top spots rotate for 1, 3 or 7 days.
 // Sharing uses the system share sheet with the post's deep link (viewers sign up to open it).
 //
-// Laid out like an Instagram profile: the header card, Posts and Reels tabs, then a three-
-// column grid of thumbnails so the whole catalogue fits in a screen or two. Tapping a photo
-// opens it as a full feed card (swipe sideways for the neighbours); tapping a reel opens the
-// full-screen player. The ⋯ menu on an open post holds Edit, Sponsor and Delete (share has
-// its own button in the stats row).
+// Laid out like an Instagram profile: the header card (the business's logo beside its
+// counters), Posts and Reels tabs, then a three-column grid of thumbnails so the whole
+// catalogue fits in a screen or two. Tapping a photo opens it as a full feed card (swipe
+// sideways for the neighbours); tapping a reel opens the full-screen player. The ⋯ menu on
+// an open post holds Edit, Sponsor and Delete (share has its own button in the stats row).
 
 const SPONSOR_PRICES = [
   { days: 1, price: 5 },
@@ -181,7 +171,6 @@ export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts"
         visible={!!sponsoring}
         onClose={() => setSponsoring(null)}
         title="Sponsor this post"
-        subtitle="Rotate into the top spots of the discovery feed. Paid from your wallet."
         options={SPONSOR_PRICES.map((p) => ({
           key: String(p.days),
           label: `${p.days} ${p.days === 1 ? "day" : "days"} · $${p.price}`,
@@ -193,14 +182,12 @@ export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts"
     </>
   );
 
-
   return (
-    <Screen overlap>
-      {/* Profile header, as on an Instagram profile: avatar beside the counters, then bio. It is
-          pulled up over the blue band's tail, like the Google page's connect card. */}
+    <Screen>
+      {/* Profile header, as on an Instagram profile: the logo beside the counters, then bio. */}
       <Card>
         <View className="flex-row items-center gap-4">
-          <Avatar name={mockBusiness.name} size={64} />
+          <Avatar name={mockBusiness.name} size={64} uri={mockBusiness.logo} />
           <View className="flex-1 flex-row justify-around">
             <Counter value={String(photos.length)} label="Posts" />
             <Counter value={String(reels.length)} label="Reels" />
@@ -215,10 +202,10 @@ export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts"
       </Card>
 
       <View className="gap-3">
-        <Segmented
+        <SlidingTabs
           options={[
-            ["posts", "Posts"],
-            ["reels", "Reels"],
+            ["posts", `Posts (${photos.length})`],
+            ["reels", `Reels (${reels.length})`],
           ]}
           value={tab}
           onChange={setTab}
@@ -231,20 +218,18 @@ export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts"
             icon={tab === "reels" ? "videocam-outline" : "images-outline"}
             title={tab === "reels" ? "No reels yet" : "No posts yet"}
             detail={tab === "reels" ? "Post a video and it shows up here." : "Post a photo and it shows up here."}
+            action={
+              <Button className="px-5" onPress={() => setComposing(true)}>
+                <Text>New post</Text>
+              </Button>
+            }
           />
         )}
       </View>
 
       {/* The ⋯ menu, the Sponsor sheet and (while editing) the composer live inside the viewer:
           that is the only place a post shows its menu, and nested modals share one tree on iOS. */}
-      <PostViewer
-        posts={photos}
-        startIndex={photoAt ?? 0}
-        visible={photoAt !== null}
-        onClose={() => setPhotoAt(null)}
-        onMenu={setMenuFor}
-        onShare={share}
-      >
+      <PostViewer posts={photos} startIndex={photoAt ?? 0} visible={photoAt !== null} onClose={() => setPhotoAt(null)} onMenu={setMenuFor} onShare={share}>
         {photoAt !== null ? menus : null}
         {photoAt !== null ? composer : null}
       </PostViewer>
@@ -300,22 +285,14 @@ function Thumb({ p, index, size, reel, onPress }: { p: BusinessPost; index: numb
   // Gradient only for media we genuinely can't show (a reel picked on the device has no still).
   const placeholder = reel ? !clip : !p.mediaUri && !image;
   return (
-    <Button
-      variant="ghost"
-      className="h-auto p-0 rounded-none active:bg-transparent active:opacity-80"
-      style={{ width: size }}
-      onPress={onPress}
-      accessibilityLabel={`${reel ? "Reel" : "Post"}: ${p.caption}`}
-    >
+    <Button variant="ghost" className="h-auto p-0 rounded-none active:bg-transparent active:opacity-80" style={{ width: size }} onPress={onPress} accessibilityLabel={`${reel ? "Reel" : "Post"}: ${p.caption}`}>
       <MediaFrame uri={p.mediaUri} image={image} clip={clip} kind={p.kind} layout={p.layout} aspect={reel ? REEL_ASPECT : 1} fit={reel ? "cover" : "contain"} style={{ width: size, backgroundColor: colors.muted }}>
-        {placeholder ? (
-          <LinearGradient colors={[from, to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-        ) : null}
+        {placeholder ? <LinearGradient colors={[from, to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
 
         {/* Reels: play glyph and view count, bottom-left, like Instagram's reel tiles. */}
         {reel ? (
           <View className="absolute left-2 bottom-2 flex-row items-center gap-1" pointerEvents="none">
-            <Ionicons name="play" size={14} color={colors.white} />
+            <Icon name="play" size={14} color={colors.white} />
             <Text className="text-white text-xs font-bold" style={{ textShadowColor: "rgba(0,0,0,0.35)", textShadowRadius: 4 }}>
               {compact(p.views)}
             </Text>
@@ -324,8 +301,8 @@ function Thumb({ p, index, size, reel, onPress }: { p: BusinessPost; index: numb
 
         {/* Sponsored posts carry the rocket, top-right. */}
         {p.sponsoredDaysLeft ? (
-          <View className="absolute top-2 right-2 w-6 h-6 rounded-full items-center justify-center" style={{ backgroundColor: "rgba(31,42,72,0.45)" }} pointerEvents="none">
-            <Ionicons name="rocket" size={13} color={colors.white} />
+          <View className="absolute top-2 right-2 w-6 h-6 rounded-full items-center justify-center" style={{ backgroundColor: "rgba(22,48,74,0.45)" }} pointerEvents="none">
+            <Icon name="rocket" size={13} color={colors.white} />
           </View>
         ) : null}
       </MediaFrame>

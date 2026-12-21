@@ -1,4 +1,4 @@
-import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, RefreshControl, ScrollView, View, type LayoutChangeEvent, type ScrollViewInstance } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import {
@@ -16,7 +16,7 @@ import {
 } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
 import { GoogleLogo } from "../../../components/GoogleLogo";
-import { Button, compact, HeaderBand, OVERSCROLL, Page } from "@sparkr/ui/components/kit";
+import { BottomSpaceContext, Button, compact, OVERSCROLL, Page } from "@sparkr/ui/components/kit";
 import {
   G,
   GAnimatedBar,
@@ -49,8 +49,9 @@ import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 // and reputation insights. Needs Google API approval, so it runs on sample data for now.
 //
 // Built on the Google-flavoured sub-kit (components/business/google.tsx) in the app's own
-// palette: cream page, white floating cards, blue actions, DM Sans type. Sections are flat and
-// collapsible; the chip row under the profile jumps to a section. Reviews expand in place.
+// palette: the near-white page under the white native header, white floating cards, blue
+// actions, DM Sans type. Sections are flat and collapsible; the chip row under the profile
+// jumps to a section. Reviews expand in place.
 // Connect/disconnect, locations, posts, replies and the AI tone are all screen state until
 // the backend exists — the UI is complete, the wiring isn't.
 
@@ -121,6 +122,8 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
   // Page
   const [refreshing, setRefreshing] = useState(false);
   const toast = useToast();
+  // The floating tab bar overlays the page: this screen owns its ScrollView, so it leaves the room itself.
+  const bottomSpace = useContext(BottomSpaceContext);
   const [open, setOpen] = useState<Record<SectionKey, boolean>>({ reviews: true, performance: true, posts: true, settings: true });
   const [activeSection, setActiveSection] = useState<SectionKey | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -238,7 +241,7 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
       headerTitle: () => (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <GoogleLogo size={22} />
-          <GText variant="headline" color={colors.white} style={{ fontSize: 17, lineHeight: 24 }} numberOfLines={1}>
+          <GText variant="headline" color={G.text} style={{ fontSize: 17, lineHeight: 24 }} numberOfLines={1}>
             Google Business Profile
           </GText>
         </View>
@@ -248,13 +251,13 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
           <Button
             variant="ghost"
             size="icon"
-            className="rounded-full active:bg-white/20"
+            className="rounded-full active:bg-primaryTint"
             onPress={() => navigation.navigate("More", { screen: "BusinessProfile", initial: false })}
             accessibilityLabel={`${mockBusiness.name} profile`}
           >
             <GAvatar name={mockBusiness.name} size={30} color={colors.peach} />
           </Button>
-          {connected ? <GIconButton icon="more-vert" label="More options" color={colors.white} onPress={overflow} /> : null}
+          {connected ? <GIconButton icon="more-vert" label="More options" onPress={overflow} /> : null}
         </View>
       ),
     });
@@ -263,10 +266,9 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
   // ------------------------------------------------------------------ not connected
   if (!connected) {
     return (
-      <ScrollView overScrollMode="never" style={{ flex: 1, backgroundColor: G.blue }} contentContainerStyle={{ flexGrow: 1 }}>
-        <Page style={{ paddingBottom: 40 + OVERSCROLL }}>
-          <HeaderBand compact />
-          <Reveal style={{ paddingHorizontal: 20, marginTop: -24 }}>
+      <ScrollView overScrollMode="never" style={{ flex: 1, backgroundColor: G.page }} contentContainerStyle={{ flexGrow: 1 }}>
+        <Page style={{ paddingBottom: 40 + bottomSpace + OVERSCROLL }}>
+          <Reveal style={{ paddingHorizontal: 20, paddingTop: 16 }}>
             <ConnectCard connecting={connecting} onConnect={connect} businessName={mockBusiness.name} />
           </Reveal>
           <Reveal delay={60}>
@@ -285,18 +287,17 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
       <ScrollView
         overScrollMode="never"
         ref={scrollRef}
-        style={{ flex: 1, backgroundColor: G.blue }}
+        style={{ flex: 1, backgroundColor: G.page }}
         contentContainerStyle={{ flexGrow: 1 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={G.blue} colors={[G.blue, G.red, G.yellow, G.green]} />
+          <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={G.blueText} colors={[G.blue, G.red, G.yellow, G.green]} />
         }
       >
-       <Page style={{ paddingBottom: 40 + OVERSCROLL }}>
-        <HeaderBand compact />
-        <View style={{ paddingHorizontal: 20, marginTop: -24, gap: 28 }}>
+       <Page style={{ paddingBottom: 40 + bottomSpace + OVERSCROLL }}>
+        <View style={{ paddingHorizontal: 20, paddingTop: 16, gap: 28 }}>
         {/* Profile overview */}
         <Reveal>
           <GCard>
@@ -347,10 +348,11 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
               <Button
                 key={s.key}
                 variant="ghost"
+                // Unpicked chips in the soft tint, as the kit's `JumpChips muted`: white vanishes on this page.
                 className={
                   activeSection === s.key
                     ? "h-9 rounded-full px-4 py-0 gap-1.5 bg-primaryDeep active:bg-primaryDark"
-                    : "h-9 rounded-full px-4 py-0 gap-1.5 bg-surface active:bg-muted"
+                    : "h-9 rounded-full px-4 py-0 gap-1.5 bg-muted active:bg-primaryTint"
                 }
                 onPress={() => jumpTo(s.key)}
                 accessibilityState={{ selected: activeSection === s.key }}
@@ -568,8 +570,9 @@ export default function GoogleScreen({ navigation }: MarketingScreenProps<"Googl
               return (
                 <Reveal key={p.id} style={{ marginBottom: i < posts.length - 1 ? 12 : 0 }}>
                   <GTapCard onPress={() => postActions(p)} accessibilityLabel={`${p.title}, ${kind.label}`}>
-                    <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: G.blueTint, alignItems: "center", justifyContent: "center" }}>
-                      <MaterialIcons name={kind.icon} size={20} color={G.blue} />
+                    {/* A plain glyph leads the row, as on every list in the app. */}
+                    <View style={{ width: 28, alignItems: "center" }}>
+                      <MaterialIcons name={kind.icon} size={22} color={G.text} />
                     </View>
                     <View style={{ flex: 1, marginLeft: 12 }}>
                       <GText variant="body" weight="medium" numberOfLines={1}>

@@ -1,43 +1,43 @@
 import React, { useMemo, useState } from "react";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockAnalyticsKpis, mockBusiness, mockInfluencerPerformance, mockOfferPerformance, type OfferPerformance } from "@sparkr/shared";
 import {
+  Avatar,
   BarChart,
   Button,
-  ColorTile,
   ListCard,
   ListRow,
   money,
   Screen,
   Section,
-  Segmented,
   StatGrid,
   Text,
   EmptyState,
-  IconTile,
   useHeaderButton,
   type IconName,
   type Tone,
 } from "@sparkr/ui/components/kit";
+import { SlidingTabs } from "@sparkr/ui/components/SlidingTabs";
 import { PickerSheet } from "@sparkr/ui/components/Picker";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { downloadReportPdf, shareReportText, type Report } from "../../../lib/report";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // Feature 2: influencer ROI (unique codes → visits, redemptions, members), offer and deal
-// results in one dashboard, plus downloadable reports. Laid out like the sample's
-// "Statistic" screen: a toggle in the band, a period with its total, a three-colour bar
-// chart, three colour tiles, then the detail lists.
+// results in one dashboard, plus downloadable reports. The Revenue / Redemptions switch is
+// pinned at the top, then a period with its total, a three-colour bar chart with its legend
+// carrying each source's figure, then the detail lists.
 
 type Metric = "revenue" | "redemptions";
 type Period = "7d" | "30d" | "90d";
 
+// The tone colours the glyph in the offers list to match the chart's series: colour that means something.
 const KIND: Record<OfferPerformance["kind"], { label: string; tone: Tone; icon: IconName }> = {
-  deal: { label: "Deals", tone: "primary", icon: "pricetag" },
-  voucher: { label: "Vouchers", tone: "accent", icon: "gift" },
-  influencer_offer: { label: "Influencer offers", tone: "warning", icon: "megaphone" },
+  deal: { label: "Deals", tone: "primary", icon: "pricetag-outline" },
+  voucher: { label: "Vouchers", tone: "accent", icon: "gift-outline" },
+  influencer_offer: { label: "Influencer offers", tone: "warning", icon: "megaphone-outline" },
 };
 const KINDS: OfferPerformance["kind"][] = ["deal", "voucher", "influencer_offer"];
 const SERIES = [colors.teal, colors.gold, colors.coral];
@@ -116,8 +116,9 @@ export default function AnalyticsScreen({ navigation }: MarketingScreenProps<"An
     <Screen
       jumpLinks={[{ key: "offers", label: "Offers", icon: "pricetags-outline" }, { key: "numbers", label: "Key numbers", icon: "stats-chart-outline" }, { key: "influencers", label: "Influencers", icon: "megaphone-outline" }]}
       bandContent={
-        <Segmented
-          onBand
+        // The metric switch changes the whole page, so it's pinned in the band, edge to edge.
+        <SlidingTabs
+          bleed
           options={[
             ["revenue", "Revenue"],
             ["redemptions", "Redemptions"],
@@ -137,27 +138,27 @@ export default function AnalyticsScreen({ navigation }: MarketingScreenProps<"An
               accessibilityLabel={`Period: ${periodLabel}. Tap to change.`}
             >
               <Text className="text-sm font-semibold">{periodLabel}</Text>
-              <Ionicons name="chevron-down" size={14} color={colors.textMuted} />
+              <Icon name="chevron-down" size={14} color={colors.textMuted} />
             </Button>
-            <Text className={`text-lg font-extrabold ${metric === "revenue" ? "text-coral" : "text-primaryDeep"}`}>{fmt(total)}</Text>
+            <Text className="text-lg font-extrabold">{fmt(total)}</Text>
           </View>
           <View className="mt-4">
             <BarChart data={data} labels={labels} series={SERIES} highlight={data.length - 1} />
           </View>
-          <View className="flex-row justify-center gap-4 mt-3">
+          {/* The legend carries each source's figure, in place of a row of coloured tiles. */}
+          <View className="flex-row mt-4">
             {KINDS.map((k, i) => (
-              <View key={k} className="flex-row items-center gap-1.5">
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: SERIES[i] }} />
-                <Text className="text-[11px] text-textMuted">{KIND[k].label}</Text>
+              <View key={k} className="flex-1 items-center">
+                <View className="flex-row items-center gap-1.5">
+                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: SERIES[i] }} />
+                  <Text className="text-[11px] text-textMuted" numberOfLines={1}>
+                    {KIND[k].label}
+                  </Text>
+                </View>
+                <Text className="text-[15px] font-bold mt-0.5">{fmt(totals[i])}</Text>
               </View>
             ))}
           </View>
-        </View>
-
-        <View className="flex-row gap-3">
-          {KINDS.map((k, i) => (
-            <ColorTile key={k} className="flex-1" label={KIND[k].label} value={fmt(totals[i])} tone={KIND[k].tone} icon={KIND[k].icon} />
-          ))}
         </View>
 
         <Section id="offers" title="Deals, vouchers & influencer offers">
@@ -193,9 +194,9 @@ export default function AnalyticsScreen({ navigation }: MarketingScreenProps<"An
             {mockInfluencerPerformance.map((p, i) => (
               <ListRow
                 key={p.id}
-                tile={<IconTile label={p.code.slice(0, 4)} size={42} />}
+                tile={<Avatar name={p.handle.replace(/^@/, "")} size={42} />}
                 title={p.handle}
-                subtitle={`${p.visits} visits · ${p.redemptions} redemptions · ${p.newMembers} new members`}
+                subtitle={`${p.code} · ${p.visits} visits · ${p.redemptions} redemptions · ${p.newMembers} new members`}
                 right={<Text className="font-bold text-green">+{money(p.offerSales)}</Text>}
                 chevron={false}
                 last={i === mockInfluencerPerformance.length - 1}

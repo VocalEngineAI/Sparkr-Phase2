@@ -5,19 +5,21 @@ import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
 import { SelectField } from "@sparkr/ui/components/Picker";
 import Field from "@sparkr/ui/components/Field";
-import { Button, DayPicker, FieldGroup, ListCard, Preset, PresetRow, Segmented, SwitchRow, Text } from "@sparkr/ui/components/kit";
+import { PhotoField } from "@sparkr/ui/components/PhotoPicker";
+import { Button, DayPicker, FieldGroup, ListCard, Preset, PresetChoice, PresetRow, Segmented, SwitchRow, Text } from "@sparkr/ui/components/kit";
 import { isValidHM } from "../../../lib/dealTime";
 import { fmtDate, KIND, OFFER_TYPES } from "./common";
 import { PromoCard } from "./PromoCard";
 
-// Create or edit a member offer, with the card previewed live at the top. The schedule part
-// follows the kind: daily (optional hours), weekly (days, optional hours), time-specific
-// (days + hours), holiday (dates, with presets) or birthday (a window round each member's
-// birthday). Hours and dates come from the shared time and date picker sheets, opened from a
-// `SelectField` like everywhere else; they stack inside this sheet. Deleting is the card
-// menu's job, so the footer only saves.
+// Create or edit a member offer, with the card previewed live at the top (it picks up the
+// photo as soon as one is chosen). The schedule part follows the kind: daily (optional
+// hours), weekly (days, optional hours), time-specific (days + hours), holiday (dates, with
+// presets) or birthday (a window round each member's birthday). Hours and dates come from the
+// shared time and date picker sheets, opened from a `SelectField` like everywhere else; they
+// stack inside this sheet. Deleting is the card menu's job, so the footer only saves.
 
 type Form = {
+  image: string | null;
   title: string;
   offerType: MemberOffer["type"];
   amount: string; // percent, dollars or coins
@@ -57,6 +59,7 @@ function formFor(kind: MemberPromotionKind, p?: MemberPromotion): Form {
   const today = iso(new Date());
   const o = p?.offer;
   return {
+    image: p?.image ?? null,
     title: p?.title ?? "",
     offerType: o?.type ?? (kind === "birthday" ? "free_item" : kind === "time_specific" ? "coin_multiplier" : "percent_off"),
     amount: o && "value" in o && o.type !== "coin_multiplier" ? String(o.value) : "",
@@ -128,6 +131,12 @@ const toMins = (hm: string) => {
 };
 const toHM = (mins: number) => `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
 
+const OFFER_CHOICES = OFFER_TYPES.map((o) => [o.key, o.label] as const);
+const MULTIPLIERS = [
+  ["2", "Double coins"],
+  ["3", "Triple coins"],
+] as const;
+
 export function PromoEditorSheet({
   visible,
   kind,
@@ -165,6 +174,7 @@ export function PromoEditorSheet({
     kind,
     active: initial?.active ?? true,
     offer: offerOf(form),
+    image: form.image ?? undefined,
     days: kind === "weekly" || kind === "time_specific" ? [...form.days].sort() : undefined,
     startTime: hours ? form.startTime.padStart(5, "0") : undefined,
     endTime: hours ? form.endTime.padStart(5, "0") : undefined,
@@ -191,147 +201,113 @@ export function PromoEditorSheet({
 
   return (
     <>
-    <BottomSheet
-      visible={visible}
-      onClose={onClose}
-      title={editing ? "Edit offer" : "New offer"}
-      subtitle={KIND[kind].label}
-      footer={footer}
-    >
-      <View className="gap-5 pb-2">
-        <PromoCard promo={preview} preview />
+      <BottomSheet visible={visible} onClose={onClose} title={editing ? `Edit ${KIND[kind].label.toLowerCase()}` : `New ${KIND[kind].label.toLowerCase()}`} footer={footer}>
+        <View className="gap-5 pb-2">
+          <PromoCard promo={preview} preview />
 
-        <Field
-          label="Offer name"
-          hint={kind === "holiday" ? "e.g. Christmas Eve tasting menu" : kind === "birthday" ? "e.g. Birthday dessert on us" : "e.g. Free sake on Tuesdays"}
-          value={form.title}
-          onChangeText={(v) => set("title", v)}
-          error={tried ? errors.title : null}
-          maxLength={40}
-        />
+          {/* The tile's photo, square like the customer app draws it; the preview above follows it. */}
+          <FieldGroup label="Photo">
+            <View style={{ width: 140 }}>
+              <PhotoField square label="Add photo" uri={form.image} onChange={(uri) => set("image", uri)} />
+            </View>
+          </FieldGroup>
 
-        <FieldGroup label="What members get" error={tried ? errors.offer : null}>
-          {/* Wrapped rather than the scrolling Chips row, so all five types are in view. */}
-          <View className="flex-row flex-wrap gap-2">
-            {OFFER_TYPES.map((o) => {
-              const on = form.offerType === o.key;
-              return (
-                <Button
-                  key={o.key}
-                  size="sm"
-                  variant={on ? "default" : "secondary"}
-                  className="h-9 px-4 rounded-full"
-                  onPress={() => set("offerType", o.key)}
-                  accessibilityState={{ selected: on }}
-                >
-                  <Text className="text-[13px]">{o.label}</Text>
-                </Button>
-              );
-            })}
-          </View>
-          <View className="mt-2">
-            {form.offerType === "free_item" ? (
-              <Field label="Free item" hint="e.g. Glass of house sake" value={form.item} onChangeText={(v) => set("item", v)} maxLength={40} />
-            ) : form.offerType === "coin_multiplier" ? (
-              <View className="flex-row gap-2 mt-2">
-                {[2, 3].map((m) => (
-                  <Button
-                    key={m}
-                    size="sm"
-                    variant={form.multiplier === m ? "default" : "secondary"}
-                    className="flex-1"
-                    onPress={() => set("multiplier", m)}
-                    accessibilityState={{ selected: form.multiplier === m }}
-                  >
-                    <Text>{m === 2 ? "Double coins" : "Triple coins"}</Text>
-                  </Button>
-                ))}
-              </View>
-            ) : (
-              <Field
-                label={form.offerType === "percent_off" ? "Percent off" : form.offerType === "amount_off" ? "Amount off" : "Bonus coins"}
-                hint={form.offerType === "percent_off" ? "15" : form.offerType === "amount_off" ? "10" : "20"}
-                prefix={form.offerType === "amount_off" ? <Text className="text-[15px] text-textMuted">$</Text> : undefined}
-                trailing={form.offerType === "percent_off" ? <Text className="text-[15px] text-textMuted">%</Text> : undefined}
-                value={form.amount}
-                onChangeText={(v) => set("amount", v.replace(/\D/g, "").slice(0, 4))}
-                keyboardType="number-pad"
+          <Field
+            label="Offer name"
+            hint={kind === "holiday" ? "e.g. Christmas Eve tasting menu" : kind === "birthday" ? "e.g. Birthday dessert on us" : "e.g. Free sake on Tuesdays"}
+            value={form.title}
+            onChangeText={(v) => set("title", v)}
+            error={tried ? errors.title : null}
+            maxLength={40}
+          />
+
+          <FieldGroup label="What members get" error={tried ? errors.offer : null}>
+            <PresetChoice options={OFFER_CHOICES} value={form.offerType} onChange={(k) => set("offerType", k)} />
+            <View className="mt-2">
+              {form.offerType === "free_item" ? (
+                <Field label="Free item" hint="e.g. Glass of house sake" value={form.item} onChangeText={(v) => set("item", v)} maxLength={40} />
+              ) : form.offerType === "coin_multiplier" ? (
+                <PresetChoice className="mt-2" options={MULTIPLIERS} value={String(form.multiplier) as "2" | "3"} onChange={(m) => set("multiplier", Number(m))} />
+              ) : (
+                <Field
+                  label={form.offerType === "percent_off" ? "Percent off" : form.offerType === "amount_off" ? "Amount off" : "Bonus coins"}
+                  hint={form.offerType === "percent_off" ? "15" : form.offerType === "amount_off" ? "10" : "20"}
+                  prefix={form.offerType === "amount_off" ? <Text className="text-[15px] text-textMuted">$</Text> : undefined}
+                  trailing={form.offerType === "percent_off" ? <Text className="text-[15px] text-textMuted">%</Text> : undefined}
+                  value={form.amount}
+                  onChangeText={(v) => set("amount", v.replace(/\D/g, "").slice(0, 4))}
+                  keyboardType="number-pad"
+                />
+              )}
+            </View>
+          </FieldGroup>
+
+          <FieldGroup label="When it runs" error={tried ? errors.schedule : null}>
+            {kind === "weekly" || kind === "time_specific" ? <DayPicker days={form.days} onChange={(days) => set("days", days)} /> : null}
+
+            {kind === "daily" || kind === "weekly" ? (
+              <Segmented
+                options={[
+                  ["all", "All day"],
+                  ["hours", "Set hours"],
+                ]}
+                value={form.useHours ? "hours" : "all"}
+                onChange={(v) => {
+                  set("useHours", v === "hours");
+                  if (v === "hours" && !form.startTime) {
+                    set("startTime", "17:00");
+                    set("endTime", "22:00");
+                  }
+                }}
+                className={kind === "weekly" ? "mt-3" : undefined}
               />
-            )}
-          </View>
-        </FieldGroup>
+            ) : null}
 
-        <FieldGroup label="When it runs" error={tried ? errors.schedule : null}>
-          {kind === "weekly" || kind === "time_specific" ? (
-            <>
-              <DayPicker days={form.days} onChange={(days) => set("days", days)} />
-            </>
-          ) : null}
+            {hours ? (
+              <>
+                <View className="flex-row gap-3 mt-3">
+                  <SelectField label="From" className="flex-1" value={form.startTime ? formatMinutes(toMins(form.startTime)) : ""} onPress={() => setTimeFor("startTime")} />
+                  <SelectField label="To" className="flex-1" value={form.endTime ? formatMinutes(toMins(form.endTime)) : ""} onPress={() => setTimeFor("endTime")} />
+                </View>
+                <PresetRow className="mt-2">
+                  {(
+                    [
+                      ["Lunch 12–3", "12:00", "15:00"],
+                      ["Early 4–6", "16:00", "18:00"],
+                      ["Dinner 5–10", "17:00", "22:00"],
+                    ] as const
+                  ).map(([label, from, to]) => (
+                    <Preset
+                      key={label}
+                      label={label}
+                      selected={form.startTime === from && form.endTime === to}
+                      onPress={() => (set("startTime", from), set("endTime", to))}
+                    />
+                  ))}
+                </PresetRow>
+              </>
+            ) : null}
 
-          {kind === "daily" || kind === "weekly" ? (
-            <Segmented
-              options={[
-                ["all", "All day"],
-                ["hours", "Set hours"],
-              ]}
-              value={form.useHours ? "hours" : "all"}
-              onChange={(v) => {
-                set("useHours", v === "hours");
-                if (v === "hours" && !form.startTime) {
-                  set("startTime", "17:00");
-                  set("endTime", "22:00");
-                }
-              }}
-              className={kind === "weekly" ? "mt-3" : undefined}
-            />
-          ) : null}
+            {kind === "holiday" ? (
+              <>
+                <PresetRow>
+                  {holidayPresets().map((h) => (
+                    <Preset
+                      key={h.label}
+                      label={`${h.label} · ${fmtDate(h.date)}`}
+                      selected={form.startDate === h.date && form.endDate === h.date}
+                      onPress={() => (set("startDate", h.date), set("endDate", h.date))}
+                    />
+                  ))}
+                </PresetRow>
+                <View className="flex-row gap-3 mt-3">
+                  <SelectField label="First day" className="flex-1" value={form.startDate ? formatDate(form.startDate) : ""} onPress={() => setDateFor("startDate")} />
+                  <SelectField label="Last day" className="flex-1" value={form.endDate ? formatDate(form.endDate) : ""} onPress={() => setDateFor("endDate")} />
+                </View>
+              </>
+            ) : null}
 
-          {hours ? (
-            <>
-              <View className="flex-row gap-3 mt-3">
-                <SelectField label="From" className="flex-1" value={form.startTime ? formatMinutes(toMins(form.startTime)) : ""} onPress={() => setTimeFor("startTime")} />
-                <SelectField label="To" className="flex-1" value={form.endTime ? formatMinutes(toMins(form.endTime)) : ""} onPress={() => setTimeFor("endTime")} />
-              </View>
-              <PresetRow className="mt-2">
-                {(
-                  [
-                    ["Lunch 12–3", "12:00", "15:00"],
-                    ["Early 4–6", "16:00", "18:00"],
-                    ["Dinner 5–10", "17:00", "22:00"],
-                  ] as const
-                ).map(([label, from, to]) => (
-                  <Preset
-                    key={label}
-                    label={label}
-                    selected={form.startTime === from && form.endTime === to}
-                    onPress={() => (set("startTime", from), set("endTime", to))}
-                  />
-                ))}
-              </PresetRow>
-            </>
-          ) : null}
-
-          {kind === "holiday" ? (
-            <>
-              <PresetRow>
-                {holidayPresets().map((h) => (
-                  <Preset
-                    key={h.label}
-                    label={`${h.label} · ${fmtDate(h.date)}`}
-                    selected={form.startDate === h.date && form.endDate === h.date}
-                    onPress={() => (set("startDate", h.date), set("endDate", h.date))}
-                  />
-                ))}
-              </PresetRow>
-              <View className="flex-row gap-3 mt-3">
-                <SelectField label="First day" className="flex-1" value={form.startDate ? formatDate(form.startDate) : ""} onPress={() => setDateFor("startDate")} />
-                <SelectField label="Last day" className="flex-1" value={form.endDate ? formatDate(form.endDate) : ""} onPress={() => setDateFor("endDate")} />
-              </View>
-            </>
-          ) : null}
-
-          {kind === "birthday" ? (
-            <>
+            {kind === "birthday" ? (
               <Segmented
                 options={[
                   ["day", "On the day"],
@@ -341,30 +317,23 @@ export function PromoEditorSheet({
                 value={form.birthdayWindow}
                 onChange={(v) => set("birthdayWindow", v)}
               />
-            </>
-          ) : null}
-        </FieldGroup>
+            ) : null}
+          </FieldGroup>
 
-        <Field
-          label="Minimum spend"
-          hint="No minimum"
-          prefix={<Text className="text-[15px] text-textMuted">$</Text>}
-          value={form.minSpend}
-          onChangeText={(v) => set("minSpend", v.replace(/\D/g, "").slice(0, 4))}
-          keyboardType="number-pad"
-        />
-
-        <ListCard>
-          <SwitchRow
-            icon="notifications-outline"
-            title="Tell members when it starts"
-            value={form.notify}
-            onValueChange={(v) => set("notify", v)}
-            last
+          <Field
+            label="Minimum spend"
+            hint="No minimum"
+            prefix={<Text className="text-[15px] text-textMuted">$</Text>}
+            value={form.minSpend}
+            onChangeText={(v) => set("minSpend", v.replace(/\D/g, "").slice(0, 4))}
+            keyboardType="number-pad"
           />
-        </ListCard>
-      </View>
-    </BottomSheet>
+
+          <ListCard>
+            <SwitchRow icon="notifications-outline" title="Tell members when it starts" value={form.notify} onValueChange={(v) => set("notify", v)} last />
+          </ListCard>
+        </View>
+      </BottomSheet>
 
       {/* The time and date pickers stack inside this sheet (iOS shows one modal tree at a time). */}
       <DatePickerSheet

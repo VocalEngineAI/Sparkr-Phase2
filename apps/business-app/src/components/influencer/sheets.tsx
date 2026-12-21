@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from "react";
-import { Image, View } from "react-native";
+import { View } from "react-native";
 import { Icon, type IconName } from "@sparkr/ui/components/icons";
 import { colors } from "@sparkr/ui";
 import { PLATFORM_DELIVERABLES, type CreatorCampaign, type CreatorCategory, type CreatorPlace, type InfluencerPlatform } from "@sparkr/shared";
 import Slider from "@react-native-community/slider";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { DatePickerSheet, formatDate, formatMinutes, TimePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
+import { DetailRows } from "@sparkr/ui/components/DetailRows";
 import Field from "@sparkr/ui/components/Field";
-import { Badge, Button, CheckCircle, money, Note, OptionCard, PlatformIcon, platformLabel, Preset, PresetChoice, PresetRow, Segmented, SwitchRow, Text } from "@sparkr/ui/components/kit";
+import { PhotoStrip } from "@sparkr/ui/components/PhotoPicker";
+import { Badge, Button, CheckCircle, money, OptionCard, PlatformIcon, platformLabel, Preset, PresetChoice, PresetRow, Segmented, SwitchRow, Text } from "@sparkr/ui/components/kit";
 import RadiusMap from "../business/map/RadiusMap";
 import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
 import { parseVisitHours } from "../business/marketing/visitHours";
@@ -178,13 +180,13 @@ export function BookVisitSheet({
           <PresetChoice options={guestOptions(campaign.partySize)} value={guests} onChange={setGuests} />
         </View>
 
-        <View className="rounded-2xl bg-muted p-4 gap-1.5">
-          <Row icon="images-outline" text={`Post due 10 days after: ${formatDate(addDaysIso(date, 10))}`} />
-          <Row icon="pricetag-outline" text={`${money(campaign.credit)} credit covers your bill`} />
-        </View>
-        {campaign.visit ? (
-          <Note className="mt-0">A new time needs the business's OK. Your current booking stays until they approve.</Note>
-        ) : null}
+        {/* The two facts the booking fixes: when the post is due and what the visit credit covers. */}
+        <DetailRows
+          rows={[
+            ["Post due", formatDate(addDaysIso(date, 10))],
+            ["Visit credit", money(campaign.credit)],
+          ]}
+        />
       </View>
 
       <DatePickerSheet
@@ -219,15 +221,6 @@ function timeSlots(from: number, to: number) {
   const out: number[] = [];
   for (let m = Math.ceil(from / step) * step; m < to && out.length < 8; m += step) out.push(m);
   return out;
-}
-
-function Row({ icon, text }: { icon: IconName; text: string }) {
-  return (
-    <View className="flex-row items-center gap-2">
-      <Icon name={icon} size={15} color={colors.textMuted} />
-      <Text className="text-[13px] text-textMuted flex-1">{text}</Text>
-    </View>
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -280,17 +273,15 @@ export function ProofSheet({
   const shotsFor = (p: InfluencerPlatform) => shots.filter((x) => x.platform === p);
   const items = campaign.platforms.flatMap((p) => DELIVERABLE_ITEMS[p].map((d) => ({ p, d })));
   const valid = items.every(({ p, d }) => (d.proof === "link" ? !linkError(p) : shotsFor(p).length >= d.count));
-  const addShot = async (p: InfluencerPlatform) => {
-    const m = await pickMedia({ edit: false });
-    if (m) setShots((list) => [...list, { platform: p, uri: m.uri }]);
-  };
+  // A screenshot is taken whole: no crop step.
+  const pickShot = async () => (await pickMedia({ edit: false }))?.uri ?? null;
+  const setShotsFor = (p: InfluencerPlatform, uris: string[]) => setShots((list) => [...list.filter((x) => x.platform !== p), ...uris.map((uri) => ({ platform: p, uri }))]);
 
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
       title="Proof of posting"
-      subtitle={`Shared with ${campaign.business} for approval`}
       footer={
         <SheetFooter
           onCancel={onClose}
@@ -335,38 +326,18 @@ export function ProofSheet({
                     <Text className="text-xs font-semibold text-textMuted mb-2">
                       {d.label.toUpperCase()} · SCREENSHOTS ({Math.min(shotsFor(p).length, d.count)}/{d.count})
                     </Text>
-                    <View className="flex-row flex-wrap gap-2.5">
-                      {shotsFor(p).map((x) => (
-                        <View key={x.uri}>
-                          <Image source={{ uri: x.uri }} style={{ width: 72, height: 128, borderRadius: 12, backgroundColor: colors.muted }} />
-                          <Button
-                            variant="secondary"
-                            size="icon"
-                            className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-surface"
-                            onPress={() => setShots((list) => list.filter((y) => y.uri !== x.uri))}
-                            accessibilityLabel="Remove screenshot"
-                          >
-                            <Icon name="close" size={14} color={colors.text} />
-                          </Button>
-                        </View>
-                      ))}
-                      {shotsFor(p).length < d.count ? (
-                        <Button
-                          variant="outline"
-                          className="w-[72px] h-[128px] rounded-xl flex-col gap-1 px-1 border-dashed"
-                          onPress={() => addShot(p)}
-                          accessibilityLabel={`Add a ${platformLabel(p)} Story screenshot`}
-                        >
-                          <Icon name="add" size={20} color={colors.primaryDeep} />
-                          <Text className="text-[11px] text-primaryDeep">Add</Text>
-                        </Button>
-                      ) : null}
-                    </View>
-                    {touched && shotsFor(p).length < d.count ? (
-                      <Text className="text-xs text-coral mt-2">Add a screenshot of each Story.</Text>
-                    ) : (
-                      <Note>Stories disappear after 24 hours, so add a screenshot of each one.</Note>
-                    )}
+                    <PhotoStrip
+                      inset
+                      portrait
+                      size={80}
+                      max={d.count}
+                      coverLabel={null}
+                      addLabel="Add screenshot"
+                      photos={shotsFor(p).map((x) => x.uri)}
+                      onChange={(uris) => setShotsFor(p, uris)}
+                      pick={pickShot}
+                    />
+                    {touched && shotsFor(p).length < d.count ? <Text className="text-xs text-coral mt-2">Add a screenshot of each Story.</Text> : null}
                   </View>
                 )
               )}
@@ -526,11 +497,6 @@ function LocationFilter({
           onPick={(location) => onChange({ near: { label: DROPPED_PIN, location } })}
         />
       </View>
-      <View className="flex-row items-center gap-1.5 mt-2">
-        <Icon name="hand-left-outline" size={13} color={colors.textMuted} />
-        <Text className="text-xs text-textMuted flex-1">Tap the map to search around another spot.</Text>
-      </View>
-
       <View className="flex-row items-end justify-between mt-5">
         <Text className="text-[15px] font-semibold">Distance</Text>
         <Text className="text-[15px] font-bold text-primaryDeep">{radiusLabel(radiusMi)}</Text>
@@ -563,10 +529,9 @@ function LocationFilter({
         visible={picking}
         onClose={() => setPicking(false)}
         title="Search near"
-        subtitle="Campaigns are measured from here."
         options={[
-          { key: home.label, label: home.label, icon: "locate", description: "Where you are now" },
-          ...(dropped ? [{ key: DROPPED_PIN, label: DROPPED_PIN, icon: "pin" as const, description: "The spot you tapped on the map" }] : []),
+          { key: home.label, label: home.label, icon: "locate" },
+          ...(dropped ? [{ key: DROPPED_PIN, label: DROPPED_PIN, icon: "pin" as const }] : []),
           ...areas.map((a) => ({ key: a.label, label: a.label, icon: "location-outline" as const })),
         ]}
         value={place.label}
@@ -687,8 +652,8 @@ export function FiltersSheet({
           />
         </Group>
         <View>
-          <SwitchRow title="Only ones I qualify for" description="Your verified platforms and follower counts meet the minimum." value={f.eligibleOnly} onValueChange={(v) => set("eligibleOnly", v)} />
-          <SwitchRow title="Ending in the next 30 days" description="Campaign dates close soon." value={f.endingSoon} onValueChange={(v) => set("endingSoon", v)} last />
+          <SwitchRow title="Only ones I qualify for" value={f.eligibleOnly} onValueChange={(v) => set("eligibleOnly", v)} />
+          <SwitchRow title="Ending in the next 30 days" value={f.endingSoon} onValueChange={(v) => set("endingSoon", v)} last />
         </View>
       </View>
     </BottomSheet>

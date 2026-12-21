@@ -257,7 +257,7 @@ export type GButtonVariant = "filled" | "tonal" | "outlined" | "text";
 const BUTTON_CLASS: Record<GButtonVariant, string> = {
   filled: "bg-primaryDeep active:bg-primaryDark",
   tonal: "bg-primaryTint active:bg-primaryTint/70",
-  outlined: "bg-surface border border-border active:bg-muted",
+  outlined: "bg-surface border border-control active:bg-muted",
   text: "bg-transparent active:bg-primaryTint",
 };
 
@@ -335,7 +335,8 @@ export function GFilterChip({ label, selected, onPress }: { label: string; selec
       variant="ghost"
       className={cn(
         "h-9 rounded-full px-3.5 py-0 gap-1",
-        selected ? "bg-primaryDeep active:bg-primaryDark" : "bg-surface active:bg-muted"
+        // Unpicked chips in the soft tint: a white pill has no edge on the near-white page.
+        selected ? "bg-primaryDeep active:bg-primaryDark" : "bg-muted active:bg-primaryTint"
       )}
       onPress={onPress}
       accessibilityState={{ selected }}

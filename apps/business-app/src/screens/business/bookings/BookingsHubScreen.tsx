@@ -28,50 +28,25 @@ export default function BookingsHubScreen({ navigation }: BookingsScreenProps<"B
   };
 
   return (
-    <Screen
-      hub
-      title="Bookings"
-      subtitle="Reservations, waitlist and events"
-      hero={
-        <HubStats
-          items={[
-            { label: "Reservations\ntoday", value: String(today.length), icon: "restaurant", tone: "accent" },
-            { label: "Upcoming\nevents", value: String(published.length), icon: "ticket", tone: "primary" },
-            { label: "Tickets\nleft", value: String(ticketsLeft), icon: "pricetag", tone: "warning" },
-          ]}
-        />
-      }
-    >
+    <Screen hub sticky title="Bookings">
+      <HubStats
+        items={[
+          { label: "Reservations\ntoday", value: String(today.length), icon: "restaurant", tone: "accent" },
+          { label: "Upcoming\nevents", value: String(published.length), icon: "ticket", tone: "primary" },
+          { label: "Tickets\nleft", value: String(ticketsLeft), icon: "pricetag", tone: "warning" },
+        ]}
+      />
+
       <View>
-        <FeatureCard
-          icon="restaurant"
-          tone="primary"
-          title="Reservations & Waitlist"
-          description="Bookings, deposits and the waitlist."
-          onPress={() => navigation.navigate("Reservations")}
-        />
-        <FeatureCard
-          icon="ticket"
-          tone="accent"
-          title="Events & Tickets"
-          description="Sell tickets and promo codes."
-          onPress={() => navigation.navigate("Events")}
-        />
-        <FeatureCard
-          icon="qr-code"
-          tone="warning"
-          title="Ticket Scanner"
-          description="Check guests in at the door."
-          onPress={openScanner}
-          last
-        />
+        <FeatureCard icon="restaurant-outline" title="Reservations & Waitlist" description="Bookings, deposits and the waitlist." onPress={() => navigation.navigate("Reservations")} />
+        <FeatureCard icon="ticket-outline" title="Events & Tickets" description="Sell tickets and promo codes." onPress={() => navigation.navigate("Events")} />
+        <FeatureCard icon="qr-code-outline" title="Ticket Scanner" description="Check guests in at the door." onPress={openScanner} last />
       </View>
 
       <PickerSheet
         visible={pickEvent}
         onClose={() => setPickEvent(false)}
         title="Which event?"
-        subtitle="Tickets for any other event will be turned away."
         options={published.map((e) => ({
           key: e.id,
           label: `${e.title} · ${countdown(e)}`,

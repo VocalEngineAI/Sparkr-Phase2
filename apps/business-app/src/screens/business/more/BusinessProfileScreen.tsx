@@ -1,17 +1,20 @@
-import React, { useMemo, useRef, useState } from "react";
-import { Alert, Image, ScrollView, Switch, View, type ImageSourcePropType } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@sparkr/ui";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Alert, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors, shadows } from "@sparkr/ui";
 import { mockBranches, mockBusiness, mockOpeningHours, mockSocialAccounts, type OpeningHours, type SpecialDay } from "@sparkr/shared";
 import {
   Avatar,
   Badge,
   Button,
-  Card,
   Chips,
+  EmptyState,
+  GUTTER,
+  Icon,
   LinkButton,
-  ListCard,
   ListRow,
+  Note,
   notYet,
   PlatformIcon,
   platformLabel,
@@ -20,28 +23,31 @@ import {
   Section,
   SwitchRow,
   Text,
+  Toggle,
   useHeaderButton,
-  EmptyState,
-  Note,
 } from "@sparkr/ui/components/kit";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import Field from "@sparkr/ui/components/Field";
+import { ABS, Photo } from "@sparkr/ui/components/Photo";
+import { PhotoStrip } from "@sparkr/ui/components/PhotoPicker";
 import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
+import { ProfileTabs, type ProfileTab } from "@sparkr/ui/components/ProfileTabs";
 import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
 import { minutesOf } from "../../../components/business/marketing/plannerDates";
 import { useToast } from "@sparkr/ui/components/Toast";
-import { pickMedia } from "../../../lib/media";
-import { SAMPLE_PHOTOS } from "../../../lib/sampleMedia";
+import { pickPhoto } from "../../../lib/media";
 import { cn } from "@sparkr/ui/lib/utils";
 import type { MoreScreenProps } from "../../../navigation/businessTypes";
 import type { HelpItem } from "@sparkr/ui/components/Help";
 
-// Customer-facing business profile (slide 38). The top card is the profile as customers see
-// it (cover, logo, name, category · rating); below it a strength meter lists what is
-// still missing, then the gallery, the optional menu & services pages, the details, contact,
-// social accounts, opening hours (per location, with special days) and the locations. Photos
-// are picked from the device; everything else is screen state until the backend lands.
-// Save only lights up once something changed, and checks contact details first.
+// Customer-facing business profile (slide 38), opened the way a customer sees it in the Sparkr
+// app: the cover photo edge to edge under a transparent header, the near-white sheet riding up
+// over its bottom edge, the round logo straddling that edge with the name, category and rating
+// beside it. Tapping the cover or the logo picks a new one. Under that the strength meter lists
+// what is still missing, then tabs for the rest: Photos (gallery and menu pages), About, Contact
+// (with the social accounts), Hours (per location, with special days) and Locations. Photos are
+// picked from the device; everything else is screen state until the backend lands. Save only
+// lights up once something changed, and checks contact details first.
 
 // Business types customers browse by. Anything else is typed in through "Something else".
 const CATEGORIES = [
@@ -78,7 +84,19 @@ const MENU_LABEL = "Menu & services";
 const MENU_PAGE_MAX = 12;
 const TODAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date().getDay()];
 
-type Photo = { id: string; source: ImageSourcePropType };
+/** The cover photo's height under the status bar, the round logo's size, and how far the sheet rides up over the photo. */
+const COVER = 230;
+const LOGO = 104;
+const SHEET_RISE = 28;
+
+type Tab = "photos" | "about" | "contact" | "hours" | "locations";
+const TABS: ProfileTab<Tab>[] = [
+  { key: "photos", label: "Photos" },
+  { key: "about", label: "About" },
+  { key: "contact", label: "Contact" },
+  { key: "hours", label: "Hours" },
+  { key: "locations", label: "Locations" },
+];
 
 /** Each branch carries its own address and hours; the main one is what the profile leads with. */
 type Location = { id: string; name: string; address: string; isMain: boolean; hours: OpeningHours[]; special: SpecialDay[] };
@@ -103,10 +121,36 @@ const initialInfo: Info = {
   website: mockBusiness.website,
   description: mockBusiness.description,
 };
-const initialGallery: Photo[] = SAMPLE_PHOTOS.slice(0, 3).map((source, i) => ({ id: `ph_${i}`, source }));
+
+/**
+ * The header stays transparent over the cover (white back arrow on the photo); once the cover
+ * has scrolled up under it, it becomes the app's ordinary white header with the dark title and
+ * arrow, like every other stack screen. The same behaviour as the customer app's CoverTop.
+ */
+function useCoverHeader(navigation: MoreScreenProps<"BusinessProfile">["navigation"], title: string) {
+  const insets = useSafeAreaInsets();
+  const coverHeight = insets.top + COVER;
+  const [solid, setSolid] = useState(false);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const past = e.nativeEvent.contentOffset.y > coverHeight - insets.top - 56 - SHEET_RISE;
+    if (past !== solid) setSolid(past);
+  };
+  useLayoutEffect(
+    () =>
+      navigation.setOptions({
+        title: solid ? title : "",
+        headerTransparent: true,
+        headerStyle: { backgroundColor: solid ? colors.background : "transparent" },
+        headerTintColor: solid ? colors.text : colors.onPrimary,
+      }),
+    [navigation, title, solid]
+  );
+  return { coverHeight, onScroll };
+}
 
 export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"BusinessProfile">) {
   const toast = useToast();
+  const { coverHeight, onScroll } = useCoverHeader(navigation, "Business Profile");
 
   useHeaderButton(navigation, {
     label: "Preview",
@@ -114,6 +158,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
     onPress: () => notYet("Preview as a customer", "Opens your profile exactly as it shows in the Sparkr customer app."),
   });
 
+  const [tab, setTab] = useState<Tab>("photos");
   const [info, setInfo] = useState<Info>(initialInfo);
   const [amenities, setAmenities] = useState<string[]>(["reservations", "walkins", "takeout", "groups"]);
   // Amenities the business typed itself (not in AMENITIES); untick one and it's gone.
@@ -121,14 +166,15 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
   const [customOpen, setCustomOpen] = useState(false);
   const [customText, setCustomText] = useState("");
   const [locations, setLocations] = useState<Location[]>(initialLocations);
-  // Which location's hours the Opening hours section is editing.
+  // Which location's hours the Hours tab is editing.
   const [hoursLocId, setHoursLocId] = useState(initialLocations.find((l) => l.isMain)?.id ?? initialLocations[0]?.id ?? "");
-  const [cover, setCover] = useState<ImageSourcePropType | null>(SAMPLE_PHOTOS[0]);
-  const [logo, setLogo] = useState<string | null>(null);
-  const [gallery, setGallery] = useState<Photo[]>(initialGallery);
+  // The pictures as the customer app shows them: hosted samples until the business picks its
+  // own, then the local URI straight back in the UI (uploads come with the backend).
+  const [cover, setCover] = useState<string | null>(mockBusiness.cover ?? null);
+  const [logo, setLogo] = useState<string | null>(mockBusiness.logo ?? null);
+  const [gallery, setGallery] = useState<string[]>(mockBusiness.photos ?? []);
   // Optional: photos of each menu / price-list page, shown on the customer profile.
-  const [menu, setMenu] = useState<Photo[]>([]);
-  const [menuFor, setMenuFor] = useState<Photo | null>(null);
+  const [menu, setMenu] = useState<string[]>([]);
 
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [categoryCustomOpen, setCategoryCustomOpen] = useState(false);
@@ -142,7 +188,6 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
   const [special, setSpecial] = useState<SpecialDraft | null>(null);
   const [specialDateOpen, setSpecialDateOpen] = useState(false);
   const [specialTimeFor, setSpecialTimeFor] = useState<"open" | "close" | null>(null);
-  const [photoFor, setPhotoFor] = useState<Photo | null>(null);
   const [timeFor, setTimeFor] = useState<{ day: string; edge: "open" | "close" } | null>(null);
   const [touched, setTouched] = useState(false);
 
@@ -152,7 +197,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
   })();
 
   // Unsaved-change tracking: compare against what was last saved.
-  const snapshot = () => JSON.stringify({ info, amenities, custom, locations, cover, logo, gallery: gallery.map((g) => g.id), menu: menu.map((m) => m.id) });
+  const snapshot = () => JSON.stringify({ info, amenities, custom, locations, cover, logo, gallery, menu });
   const saved = useRef(snapshot());
   const dirty = snapshot() !== saved.current;
 
@@ -195,20 +240,12 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
 
   // Actions
   const changeLogo = async () => {
-    const m = await pickMedia({ edit: true });
-    if (m) setLogo(m.uri);
+    const uri = await pickPhoto({ square: true });
+    if (uri) setLogo(uri);
   };
   const changeCover = async () => {
-    const m = await pickMedia({ edit: true });
-    if (m) setCover({ uri: m.uri });
-  };
-  const addPhoto = async () => {
-    const m = await pickMedia();
-    if (m) setGallery((g) => [...g, { id: `ph_${Date.now()}`, source: { uri: m.uri } }]);
-  };
-  const addMenuPage = async () => {
-    const m = await pickMedia();
-    if (m) setMenu((list) => [...list, { id: `mn_${Date.now()}`, source: { uri: m.uri } }]);
+    const uri = await pickPhoto({ wide: true });
+    if (uri) setCover(uri);
   };
 
   const updateLoc = (id: string, patch: Partial<Location> | ((l: Location) => Partial<Location>)) =>
@@ -286,6 +323,8 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
   const save = () => {
     setTouched(true);
     if (!valid) {
+      // Bring the field with the problem into view before pointing at it.
+      setTab(errors.name ? "about" : "contact");
       toast.error("Check the highlighted fields");
       return;
     }
@@ -295,310 +334,258 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
   };
 
   return (
-    // The profile card is the first content block, floating over the band's bottom edge (the
-    // Google screen's overlap); the chips and the rest of the page follow underneath.
-    <Screen
-      overlap
-      jumpLinks={[{ key: "photos", label: "Photos", icon: "images-outline" }, { key: "menu", label: MENU_LABEL, icon: "reader-outline" }, { key: "about", label: "About", icon: "information-circle-outline" }, { key: "offer", label: "What you offer", icon: "pricetags-outline" }, { key: "contact", label: "Contact", icon: "call-outline" }, { key: "social", label: "Social", icon: "share-social-outline" }, { key: "hours", label: "Hours", icon: "time-outline" }, { key: "branches", label: "Locations", icon: "location-outline" }]}
-    >
-      <Card className="p-0 overflow-hidden">
-        {/* Cover */}
-        <View className="h-36 bg-primary items-center justify-center">
-          {cover ? <Image source={cover} className="absolute inset-0 w-full h-full" resizeMode="cover" /> : <Ionicons name="image-outline" size={36} color={colors.primaryLight} />}
-          <Button variant="secondary" size="sm" className="absolute right-3 top-3 h-8 px-3" onPress={changeCover}>
-            <Ionicons name="camera-outline" size={14} color={colors.text} />
+    // No brand band: the page opens on the business's own cover photo, as the customer app's
+    // business page does. The scroll view carries the page colour so an iOS pull-down shows it.
+    <Screen band={false} onScroll={onScroll} scrollEventThrottle={16} style={{ backgroundColor: colors.background }}>
+      <View style={{ marginHorizontal: -GUTTER, marginTop: -16 }}>
+        {/* The cover, up under the status bar; tap it to pick another. */}
+        <View style={{ height: coverHeight }}>
+          <Button
+            variant="ghost"
+            className="h-auto p-0 rounded-none items-stretch justify-start active:bg-transparent active:opacity-90"
+            style={ABS}
+            onPress={changeCover}
+            accessibilityLabel={cover ? "Change cover photo" : "Add cover photo"}
+          >
+            <Photo uri={cover ?? undefined} fill icon="restaurant-outline" />
+            {/* Top fade so the white back arrow, the header pill and the status bar read on any photo. */}
+            <LinearGradient colors={["rgba(22,48,74,0.6)", "rgba(22,48,74,0)"]} pointerEvents="none" style={[ABS, { bottom: undefined, height: coverHeight - COVER + 96 }]} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="absolute right-4 h-8 px-3 bg-surface active:bg-surface active:opacity-80"
+            style={[shadows.card, { bottom: SHEET_RISE + 12 }]}
+            onPress={changeCover}
+            accessibilityLabel={cover ? "Change cover photo" : "Add cover photo"}
+          >
+            <Icon name="camera-outline" size={14} color={colors.text} />
             <Text className="text-xs">{cover ? "Change cover" : "Add cover"}</Text>
           </Button>
         </View>
 
-        {/* Logo + name, as customers see it */}
-        <View className="px-4 pb-4">
-          <View className="flex-row items-end -mt-9">
-            <Button variant="ghost" className="h-auto p-0 rounded-full active:bg-transparent active:opacity-80" onPress={changeLogo} accessibilityLabel={logo ? "Change logo" : "Add logo"}>
-              <View className="w-[76px] h-[76px] rounded-full bg-surface items-center justify-center" style={{ borderWidth: 4, borderColor: colors.surface }}>
-                {logo ? <Image source={{ uri: logo }} className="w-full h-full rounded-full" /> : <Avatar name={info.name || "?"} size={68} />}
+        {/* The sheet riding up over the photo's bottom edge; the logo straddles that edge. */}
+        <View className="bg-background px-5 pt-3" style={{ marginTop: -SHEET_RISE, minHeight: SHEET_RISE, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
+          <View className="flex-row">
+            <Button
+              variant="ghost"
+              className="h-auto p-0 rounded-full active:bg-transparent active:opacity-80"
+              style={{ marginTop: -LOGO / 2 - 4 }}
+              onPress={changeLogo}
+              accessibilityLabel={logo ? "Change logo" : "Add logo"}
+            >
+              <View className="items-center justify-center bg-surface" style={[shadows.card, { width: LOGO, height: LOGO, borderRadius: LOGO / 2, borderWidth: 4, borderColor: colors.white }]}>
+                {logo ? (
+                  <Photo uri={logo} icon="storefront-outline" style={{ width: LOGO - 8, height: LOGO - 8, borderRadius: (LOGO - 8) / 2 }} />
+                ) : (
+                  <Avatar name={info.name || "?"} size={LOGO - 8} solid />
+                )}
               </View>
-              <View className="absolute right-0 bottom-0 w-7 h-7 rounded-full bg-primary items-center justify-center" style={{ borderWidth: 2, borderColor: colors.surface }}>
-                <Ionicons name="camera" size={13} color={colors.onPrimary} />
+              {/* The small camera pill says the logo is a picker too. */}
+              <View className="absolute right-0 bottom-1 w-8 h-8 rounded-full bg-surface items-center justify-center" style={shadows.card}>
+                <Icon name="camera-outline" size={15} color={colors.text} />
               </View>
             </Button>
+            <View className="flex-1 ml-4">
+              <Text className="text-[22px] font-extrabold leading-[27px]" numberOfLines={2}>
+                {info.name || "Your business"}
+              </Text>
+              <View className="flex-row items-center flex-wrap gap-x-1 mt-1">
+                <Text className="text-[13px] text-textMuted" numberOfLines={1}>
+                  {info.category || "Category"} ·
+                </Text>
+                <Icon name="star" size={12} color={colors.gold} />
+                <Text className="text-[13px] text-textMuted">
+                  {mockBusiness.googleRating} ({mockBusiness.googleReviewCount})
+                </Text>
+              </View>
+            </View>
           </View>
-          <Text className="text-xl font-extrabold mt-2" numberOfLines={1}>
-            {info.name || "Your business"}
-          </Text>
-          <View className="flex-row items-center flex-wrap gap-x-1.5 mt-0.5">
-            <Text className="text-[13px] text-textMuted">{info.category || "Category"}</Text>
-            <Text className="text-[13px] text-textMuted">·</Text>
-            <Ionicons name="star" size={12} color={colors.peach} />
-            <Text className="text-[13px] text-textMuted">
-              {mockBusiness.googleRating} ({mockBusiness.googleReviewCount})
-            </Text>
-          </View>
-          <View className="flex-row items-center gap-1.5 mt-1.5">
+          <View className="flex-row items-center gap-1.5 mt-3">
             <View className={cn("w-2 h-2 rounded-full", today?.closed ? "bg-coral" : "bg-green")} />
             <Text className="text-[13px] font-semibold">{today?.closed ? "Closed today" : `Open today ${today?.open} – ${today?.close}`}</Text>
           </View>
-        </View>
-      </Card>
 
-      {/* Profile strength */}
-      <View>
-        <View className="flex-row items-center justify-between mb-2">
-          <Text className="font-bold">Profile strength</Text>
-          <Text className={cn("font-bold", pct === 100 ? "text-green" : "text-primaryDeep")}>{pct}%</Text>
+          {/* Profile strength: a live state, so it stays on the page. */}
+          <View className="mt-5">
+            <View className="flex-row items-center justify-between mb-2">
+              <Text className="font-bold">Profile strength</Text>
+              <Text className={cn("font-bold", pct === 100 ? "text-green" : "text-primaryDeep")}>{pct}%</Text>
+            </View>
+            <ProgressBar pct={pct} tone={pct === 100 ? "success" : "primary"} />
+            <Note>{todo.length ? `Next: ${todo.slice(0, 2).map((t) => t.label.toLowerCase()).join(", ")}.` : "Your profile is complete."}</Note>
+          </View>
         </View>
-        <ProgressBar pct={pct} tone={pct === 100 ? "success" : "primary"} />
-        <Text className="text-xs text-textMuted mt-2">
-          {todo.length ? `Next: ${todo.slice(0, 2).map((t) => t.label.toLowerCase()).join(", ")}. Complete profiles get found more in the customer app.` : "Your profile is complete. Nice work!"}
-        </Text>
+
+        {/* Full-bleed, like the customer page's tabs. */}
+        <View className="mt-5">
+          <ProfileTabs tabs={TABS} value={tab} onChange={setTab} />
+        </View>
       </View>
 
-      {/* Gallery */}
-      <Section id="photos" title="Photos">
-        <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
-          <Button
-            variant="ghost"
-            className="h-[104px] w-[104px] flex-col gap-1 rounded-2xl p-0 bg-primaryTint active:bg-primaryTint active:opacity-80"
-            style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.primaryDeep }}
-            onPress={addPhoto}
-            accessibilityLabel="Add a photo"
-          >
-            <Ionicons name="add" size={26} color={colors.primaryDeep} />
-            <Text className="text-xs font-semibold text-primaryDeep">Add photo</Text>
-          </Button>
-          {gallery.map((p, i) => (
-            <Button
-              key={p.id}
-              variant="ghost"
-              className="h-[104px] w-[104px] p-0 rounded-2xl overflow-hidden active:bg-transparent active:opacity-80"
-              onPress={() => setPhotoFor(p)}
-              accessibilityLabel={`Photo ${i + 1}. Options`}
-            >
-              <Image source={p.source} className="absolute inset-0 w-full h-full" resizeMode="cover" />
-              {i === 0 ? (
-                <View className="absolute left-1.5 top-1.5 rounded-full px-2 py-0.5" style={{ backgroundColor: "rgba(31,42,72,0.6)" }}>
-                  <Text className="text-white text-[10px] font-bold">Lead</Text>
-                </View>
-              ) : null}
-            </Button>
-          ))}
-        </ScrollView>
-      </Section>
-
-      {/* Menu / price list — optional, one photo per page */}
-      <Section id="menu" title={MENU_LABEL}>
-        <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
-          {menu.length < MENU_PAGE_MAX ? (
-            <Button
-              variant="ghost"
-              className="h-[136px] w-[104px] flex-col gap-1 rounded-2xl p-0 bg-primaryTint active:bg-primaryTint active:opacity-80"
-              style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.primaryDeep }}
-              onPress={addMenuPage}
-              accessibilityLabel={menu.length ? "Add a page" : `Add your ${MENU_LABEL.toLowerCase()}`}
-            >
-              <Ionicons name="add" size={26} color={colors.primaryDeep} />
-              <Text className="text-xs font-semibold text-primaryDeep text-center px-2">{menu.length ? "Add page" : "Add a page"}</Text>
-            </Button>
+      {/* Photos: the gallery (first = lead), then the optional menu / price-list pages. */}
+      {tab === "photos" ? (
+        <Section title="Photos" count={gallery.length}>
+          <PhotoStrip photos={gallery} onChange={setGallery} size={104} coverLabel="Lead" />
+        </Section>
+      ) : null}
+      {tab === "photos" ? (
+        <Section title={MENU_LABEL}>
+          <PhotoStrip photos={menu} onChange={setMenu} size={104} portrait coverLabel={null} max={MENU_PAGE_MAX} addLabel={menu.length ? "Add page" : "Add a page"} />
+          {menu.length ? (
+            <Note>
+              {menu.length}/{MENU_PAGE_MAX} {menu.length === 1 ? "page" : "pages"}
+            </Note>
           ) : null}
-          {menu.map((p, i) => (
-            // Portrait tiles: a menu page is taller than it is wide.
-            <Button
-              key={p.id}
-              variant="ghost"
-              className="h-[136px] w-[104px] p-0 rounded-2xl overflow-hidden active:bg-transparent active:opacity-80"
-              onPress={() => setMenuFor(p)}
-              accessibilityLabel={`Page ${i + 1}. Options`}
-            >
-              <Image source={p.source} className="absolute inset-0 w-full h-full" resizeMode="cover" />
-              <View className="absolute left-1.5 top-1.5 rounded-full px-2 py-0.5" style={{ backgroundColor: "rgba(31,42,72,0.6)" }}>
-                <Text className="text-white text-[10px] font-bold">{i + 1}</Text>
-              </View>
-            </Button>
-          ))}
-        </ScrollView>
-        <Text className="text-xs text-textMuted mt-2">
-          {menu.length
-            ? `${menu.length} ${menu.length === 1 ? "page" : "pages"} · customers flip through them on your profile.`
-            : `A photo of each page of your menu or service list. Customers see it on your profile; skip it if you don't have one.`}
-        </Text>
-      </Section>
+        </Section>
+      ) : null}
 
       {/* About */}
-      <Section id="about" title="About">
-        <View className="gap-4">
-          <Field label="Business name" hint="e.g. Tang Sushie" value={info.name} onChangeText={set("name")} error={show("name")} />
-          <SelectField label="Category" value={info.category} placeholder="Category" onPress={() => setCategoryOpen(true)} />
-          <Field
-            label="Description"
-            hint="What makes you worth a visit? Customers read this first."
-            value={info.description}
-            onChangeText={(v) => set("description")(v.slice(0, DESCRIPTION_MAX))}
-            multiline
-            helper={`${info.description.length}/${DESCRIPTION_MAX}`}
-          />
-        </View>
-      </Section>
-
-      {/* What you offer */}
-      <Section
-        id="offer"
-        title="What you offer"
-        help={OFFER_HELP}
-      >
-        <View className="flex-row flex-wrap gap-2">
-          {AMENITIES.map(([key, label, icon]) => {
-            const on = amenities.includes(key);
-            return (
+      {tab === "about" ? (
+        <Section title="About">
+          <View className="gap-4">
+            <Field label="Business name" hint="e.g. Tang Sushie" value={info.name} onChangeText={set("name")} error={show("name")} />
+            <SelectField label="Category" value={info.category} placeholder="Category" onPress={() => setCategoryOpen(true)} />
+            <Field
+              label="Description"
+              hint="e.g. Neighbourhood omakase and hand rolls in Chinatown"
+              value={info.description}
+              onChangeText={(v) => set("description")(v.slice(0, DESCRIPTION_MAX))}
+              multiline
+              helper={`${info.description.length}/${DESCRIPTION_MAX}`}
+            />
+          </View>
+        </Section>
+      ) : null}
+      {tab === "about" ? (
+        <Section title="What you offer" help={OFFER_HELP}>
+          <View className="flex-row flex-wrap gap-2">
+            {AMENITIES.map(([key, label, icon]) => {
+              const on = amenities.includes(key);
+              return (
+                <Button
+                  key={key}
+                  size="sm"
+                  variant={on ? "default" : "outline"}
+                  className="h-9 px-3"
+                  onPress={() => setAmenities((list) => (on ? list.filter((a) => a !== key) : [...list, key]))}
+                  accessibilityState={{ selected: on }}
+                >
+                  <Icon name={on ? "checkmark" : icon} size={14} color={on ? colors.onPrimary : colors.text} />
+                  <Text className="text-xs">{label}</Text>
+                </Button>
+              );
+            })}
+            {custom.map((label) => (
               <Button
-                key={key}
+                key={label}
                 size="sm"
-                variant={on ? "default" : "outline"}
                 className="h-9 px-3"
-                onPress={() => setAmenities((list) => (on ? list.filter((a) => a !== key) : [...list, key]))}
-                accessibilityState={{ selected: on }}
+                onPress={() => {
+                  setCustom((list) => list.filter((c) => c !== label));
+                  setAmenities((list) => list.filter((a) => a !== label));
+                }}
+                accessibilityState={{ selected: true }}
+                accessibilityLabel={`${label}. Tap to remove`}
               >
-                <Ionicons name={on ? "checkmark" : icon} size={14} color={on ? colors.onPrimary : colors.primaryDeep} />
+                <Icon name="checkmark" size={14} color={colors.onPrimary} />
                 <Text className="text-xs">{label}</Text>
               </Button>
-            );
-          })}
-          {custom.map((label) => (
-            <Button
-              key={label}
-              size="sm"
-              className="h-9 px-3"
-              onPress={() => {
-                setCustom((list) => list.filter((c) => c !== label));
-                setAmenities((list) => list.filter((a) => a !== label));
-              }}
-              accessibilityState={{ selected: true }}
-              accessibilityLabel={`${label}. Tap to remove`}
-            >
-              <Ionicons name="checkmark" size={14} color={colors.onPrimary} />
-              <Text className="text-xs">{label}</Text>
-            </Button>
-          ))}
-        </View>
-        {/* Full-width dashed tile, like "Add photo", so it reads as its own action. */}
-        <Button
-          variant="ghost"
-          className="h-12 w-full rounded-card gap-2 mt-5 bg-primaryTint active:bg-primaryTint active:opacity-80"
-          style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.primaryDeep }}
-          onPress={() => setCustomOpen(true)}
-          accessibilityLabel="Add your own"
-        >
-          <Ionicons name="add-circle-outline" size={20} color={colors.primaryDeep} />
-          <Text className="font-semibold text-primaryDeep">Add your own</Text>
-        </Button>
-      </Section>
-
-      {/* Contact */}
-      <Section id="contact" title="Contact">
-        <View className="gap-4">
-          <Field label="Phone" hint="(212) 555-0199" value={info.phone} onChangeText={set("phone")} keyboardType="phone-pad" error={show("phone")} />
-          <Field label="Email" hint="hello@yourbusiness.com" value={info.email} onChangeText={set("email")} keyboardType="email-address" autoCapitalize="none" error={show("email")} />
-          <Field label="Website" hint="yourbusiness.com" value={info.website} onChangeText={set("website")} keyboardType="url" autoCapitalize="none" error={show("website")} />
-        </View>
-      </Section>
-
-      {/* Social accounts — read-only here; connecting and disconnecting happens on the Social
-          media screen, which is what the "Manage" link opens. */}
-      <Section
-        id="social"
-        title="Social accounts"
-        action={<LinkButton label="Manage" onPress={() => navigation.getParent()?.navigate("Marketing", { screen: "Social", initial: false })} />}
-      >
-        {connectedSocials.length === 0 ? (
-          <EmptyState icon="share-social-outline" title="No accounts connected" detail="Connect them under Marketing → Social Media and they show here." />
-        ) : (
-          <ListCard>
-            {connectedSocials.map((a, i) => (
-              <View key={a.platform} className={`flex-row items-center py-3 ${i < connectedSocials.length - 1 ? "border-b border-border" : ""}`}>
-                <View className="w-9 items-center mr-3">
-                  <PlatformIcon platform={a.platform} size={22} />
-                </View>
-                <View className="flex-1">
-                  <Text className="font-semibold">{platformLabel(a.platform)}</Text>
-                  <Text className="text-sm text-textMuted">{a.handle}</Text>
-                </View>
-              </View>
             ))}
-          </ListCard>
-        )}
-      </Section>
+          </View>
+          <Button variant="secondary" size="sm" className="self-start mt-4" onPress={() => setCustomOpen(true)}>
+            <Icon name="add" size={16} color={colors.primaryDeep} />
+            <Text>Add your own</Text>
+          </Button>
+        </Section>
+      ) : null}
+
+      {/* Contact, with the connected social accounts (managed under Marketing → Social Media). */}
+      {tab === "contact" ? (
+        <Section title="Contact">
+          <View className="gap-4">
+            <Field label="Phone" hint="(212) 555-0199" value={info.phone} onChangeText={set("phone")} keyboardType="phone-pad" error={show("phone")} />
+            <Field label="Email" hint="hello@yourbusiness.com" value={info.email} onChangeText={set("email")} keyboardType="email-address" autoCapitalize="none" error={show("email")} />
+            <Field label="Website" hint="yourbusiness.com" value={info.website} onChangeText={set("website")} keyboardType="url" autoCapitalize="none" error={show("website")} />
+          </View>
+        </Section>
+      ) : null}
+      {tab === "contact" ? (
+        <Section title="Social accounts" action={<LinkButton label="Manage" onPress={() => navigation.getParent()?.navigate("Marketing", { screen: "Social", initial: false })} />}>
+          {connectedSocials.length === 0 ? (
+            <EmptyState icon="share-social-outline" title="No accounts connected" />
+          ) : (
+            connectedSocials.map((a, i) => (
+              <ListRow key={a.platform} tile={<PlatformIcon platform={a.platform} size={22} />} title={platformLabel(a.platform)} subtitle={a.handle} last={i === connectedSocials.length - 1} />
+            ))
+          )}
+        </Section>
+      ) : null}
 
       {/* Opening hours — per location; pick which one when there is more than one */}
-      <Section id="hours" title="Opening hours" action={<LinkButton label="Same every day" onPress={sameHoursEveryDay} />}>
-        {locations.length > 1 ? (
-          <View className="mb-3">
-            <Chips options={locations.map((l) => [l.id, l.name.split(" · ").pop() ?? l.name] as const)} value={hoursLoc?.id ?? ""} onChange={setHoursLocId} />
-          </View>
-        ) : null}
-        <View>
-          {hours.map((h, i) => (
-            <View key={h.day} className={cn("flex-row items-center py-2.5", i < hours.length - 1 && "border-b border-border")}>
-              <View className="w-14">
-                <Text className="font-semibold">{h.day.slice(0, 3)}</Text>
-                {h.day === TODAY ? <Text className="text-[10px] font-bold text-primaryDeep">TODAY</Text> : null}
-              </View>
-              {h.closed ? (
-                <Text className="flex-1 text-sm text-textMuted">Closed</Text>
-              ) : (
-                <View className="flex-1 flex-row items-center gap-1.5 pr-3">
-                  <Button variant="secondary" size="sm" className="h-8 px-2.5" onPress={() => setTimeFor({ day: h.day, edge: "open" })} accessibilityLabel={`${h.day} opens ${h.open}. Change`}>
-                    <Text className="text-xs">{h.open}</Text>
-                  </Button>
-                  <Text className="text-textMuted">–</Text>
-                  <Button variant="secondary" size="sm" className="h-8 px-2.5" onPress={() => setTimeFor({ day: h.day, edge: "close" })} accessibilityLabel={`${h.day} closes ${h.close}. Change`}>
-                    <Text className="text-xs">{h.close}</Text>
-                  </Button>
-                </View>
-              )}
-              <Switch
-                value={!h.closed}
-                onValueChange={(open) => setDay(h.day, { closed: !open, open: h.open ?? "5:00 PM", close: h.close ?? "10:00 PM" })}
-                trackColor={{ false: colors.border, true: colors.primary }}
-                thumbColor={colors.white}
-                ios_backgroundColor={colors.border}
-                accessibilityLabel={`Open on ${h.day}`}
-              />
+      {tab === "hours" ? (
+        <Section title="Opening hours" action={<LinkButton label="Same every day" onPress={sameHoursEveryDay} />}>
+          {locations.length > 1 ? (
+            <View className="mb-3">
+              <Chips options={locations.map((l) => [l.id, l.name.split(" · ").pop() ?? l.name] as const)} value={hoursLoc?.id ?? ""} onChange={setHoursLocId} />
             </View>
-          ))}
-        </View>
-
-        {/* Special days: holidays and one-offs that override the weekly hours above */}
-        <View className="flex-row items-center justify-between mt-5 mb-1">
-          <Text className="font-bold">Special days</Text>
-          <LinkButton label="Add" onPress={() => setSpecial(emptySpecial())} />
-        </View>
-        {hoursLoc && hoursLoc.special.length > 0 ? (
+          ) : null}
           <View>
-            {hoursLoc.special.map((d, i) => (
-              <View key={d.id} className={cn("flex-row items-center py-2.5", i < hoursLoc.special.length - 1 && "border-b border-border")}>
-                <View className="flex-1">
-                  <Text className="font-semibold">{d.label || formatDate(d.date)}</Text>
-                  <Text className="text-xs text-textMuted">
-                    {formatDate(d.date)} · {d.closed ? "Closed" : `${d.open} – ${d.close}`}
-                  </Text>
+            {hours.map((h, i) => (
+              <View key={h.day} className={cn("flex-row items-center py-2.5", i < hours.length - 1 && "border-b border-border")}>
+                <View className="w-14">
+                  <Text className="font-semibold">{h.day.slice(0, 3)}</Text>
+                  {h.day === TODAY ? <Text className="text-[10px] font-bold text-primaryDeep">TODAY</Text> : null}
                 </View>
-                <Button variant="ghost" size="sm" className="h-8 px-2.5" onPress={() => setSpecial(d)} accessibilityLabel={`Edit ${d.label || formatDate(d.date)}`}>
-                  <Text className="text-xs">Edit</Text>
-                </Button>
-                <Button variant="ghost" size="icon" className="w-8 h-8" onPress={() => removeSpecial(d)} accessibilityLabel={`Remove ${d.label || formatDate(d.date)}`}>
-                  <Ionicons name="close" size={18} color={colors.textMuted} />
-                </Button>
+                {h.closed ? (
+                  <Text className="flex-1 text-sm text-textMuted">Closed</Text>
+                ) : (
+                  <View className="flex-1 flex-row items-center gap-1.5 pr-3">
+                    <Button variant="secondary" size="sm" className="h-8 px-2.5" onPress={() => setTimeFor({ day: h.day, edge: "open" })} accessibilityLabel={`${h.day} opens ${h.open}. Change`}>
+                      <Text className="text-xs">{h.open}</Text>
+                    </Button>
+                    <Text className="text-textMuted">–</Text>
+                    <Button variant="secondary" size="sm" className="h-8 px-2.5" onPress={() => setTimeFor({ day: h.day, edge: "close" })} accessibilityLabel={`${h.day} closes ${h.close}. Change`}>
+                      <Text className="text-xs">{h.close}</Text>
+                    </Button>
+                  </View>
+                )}
+                <Toggle value={!h.closed} onValueChange={(open) => setDay(h.day, { closed: !open, open: h.open ?? "5:00 PM", close: h.close ?? "10:00 PM" })} label={`Open on ${h.day}`} />
               </View>
             ))}
           </View>
-        ) : (
-          <EmptyState icon="calendar-outline" title="No special hours" detail="Add a holiday closure or a one-off late night." />
-        )}
-        <Text className="text-xs text-textMuted mt-2">Special days override the weekly hours on that date.</Text>
-      </Section>
+        </Section>
+      ) : null}
+      {tab === "hours" ? (
+        <Section title="Special days" action={<LinkButton label="Add" onPress={() => setSpecial(emptySpecial())} />}>
+          {hoursLoc && hoursLoc.special.length > 0 ? (
+            <View>
+              {hoursLoc.special.map((d, i) => (
+                <View key={d.id} className={cn("flex-row items-center py-2.5", i < hoursLoc.special.length - 1 && "border-b border-border")}>
+                  <View className="flex-1">
+                    <Text className="font-semibold">{d.label || formatDate(d.date)}</Text>
+                    <Text className="text-xs text-textMuted">
+                      {formatDate(d.date)} · {d.closed ? "Closed" : `${d.open} – ${d.close}`}
+                    </Text>
+                  </View>
+                  <Button variant="ghost" size="sm" className="h-8 px-2.5" onPress={() => setSpecial(d)} accessibilityLabel={`Edit ${d.label || formatDate(d.date)}`}>
+                    <Text className="text-xs">Edit</Text>
+                  </Button>
+                  <Button variant="ghost" size="icon" className="w-8 h-8" onPress={() => removeSpecial(d)} accessibilityLabel={`Remove ${d.label || formatDate(d.date)}`}>
+                    <Icon name="close" size={18} color={colors.textMuted} />
+                  </Button>
+                </View>
+              ))}
+            </View>
+          ) : (
+            <EmptyState icon="calendar-outline" title="No special hours" detail="Add a holiday closure or a one-off late night." />
+          )}
+        </Section>
+      ) : null}
 
       {/* Locations — the address lives on each branch, not on the business */}
-      <Section id="branches" title="Locations" action={<LinkButton label="Add" onPress={() => openLocation()} />}>
-        <ListCard>
+      {tab === "locations" ? (
+        <Section title="Locations" count={locations.length} action={<LinkButton label="Add" onPress={() => openLocation()} />}>
           {locations.map((b, i) => (
             <ListRow
               key={b.id}
@@ -610,12 +597,11 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
               last={i === locations.length - 1}
             />
           ))}
-        </ListCard>
-        <Note>Shown on your profile and the map. Campaigns and events are per location.</Note>
-      </Section>
+        </Section>
+      ) : null}
 
       <Button size="lg" onPress={save} disabled={!dirty}>
-        <Ionicons name={dirty ? "checkmark" : "checkmark-done"} size={18} color={colors.onPrimary} />
+        <Icon name={dirty ? "checkmark" : "checkmark-done"} size={18} color={colors.onPrimary} />
         <Text>{dirty ? "Save changes" : "All changes saved"}</Text>
       </Button>
 
@@ -624,7 +610,6 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
         visible={customOpen}
         onClose={() => setCustomOpen(false)}
         title="Add your own"
-        subtitle="Something you offer that isn't in the list"
         footer={
           <Button
             disabled={!customText.trim() || customExists}
@@ -647,7 +632,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
           value={customText}
           onChangeText={(v) => setCustomText(v.slice(0, 32))}
           error={customExists ? "You already have that one." : null}
-          helper={`${customText.length}/32 · Keep it short, it shows as a badge.`}
+          helper={`${customText.length}/32`}
           autoFocus
         />
       </BottomSheet>
@@ -655,7 +640,6 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
         visible={categoryOpen}
         onClose={() => setCategoryOpen(false)}
         title="Category"
-        subtitle="How customers find you when they browse."
         options={[
           ...CATEGORIES.map((c) => ({ key: c as string, label: c })),
           { key: CUSTOM_CATEGORY, label: info.category && !isPresetCategory ? `Something else · ${info.category}` : "Something else", icon: "create-outline" as const },
@@ -674,7 +658,6 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
         visible={categoryCustomOpen}
         onClose={() => setCategoryCustomOpen(false)}
         title="Something else"
-        subtitle="What kind of business are you?"
         footer={
           <Button
             disabled={!categoryText.trim()}
@@ -695,13 +678,12 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
         visible={locSheet.open}
         onClose={() => setLocSheet({ open: false })}
         title={locSheet.loc ? "Edit location" : "New location"}
-        subtitle={locSheet.loc ? undefined : "It starts with your main location's hours; change them under Opening hours."}
         footer={
           // One row: Remove as a quiet text action on the left, Save at its normal size on the right.
           <View className="flex-row items-center justify-between gap-3">
             {locSheet.loc && !locSheet.loc.isMain && locations.length > 1 ? (
               <Button variant="ghost" className="px-3 gap-1.5" onPress={() => removeLocation(locSheet.loc!)} accessibilityLabel="Remove location">
-                <Ionicons name="trash-outline" size={16} color={colors.coral} />
+                <Icon name="trash-outline" size={16} color={colors.coral} />
                 <Text className="text-coral">Remove</Text>
               </Button>
             ) : (
@@ -717,9 +699,11 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
           <Field label="Name" hint="e.g. Tang Sushie · Williamsburg" value={locName} onChangeText={setLocName} />
           <Field label="Address" hint="Street, city" value={locAddress} onChangeText={setLocAddress} />
           {locSheet.loc?.isMain ? (
-            <Text className="text-xs text-textMuted">This is your main location — the one your profile leads with.</Text>
+            <View className="flex-row">
+              <Badge label="Main location" tone="accent" />
+            </View>
           ) : (
-            <SwitchRow title="Make this the main location" description="Shown first on your profile and the map" value={locMain} onValueChange={setLocMain} last />
+            <SwitchRow title="Make this the main location" value={locMain} onValueChange={setLocMain} last />
           )}
         </View>
       </BottomSheet>
@@ -729,7 +713,7 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
         visible={!!special}
         onClose={() => setSpecial(null)}
         title={special?.id ? "Edit special day" : "Special day"}
-        subtitle={hoursLoc && locations.length > 1 ? hoursLoc.name : "Overrides the weekly hours on that date"}
+        subtitle={hoursLoc && locations.length > 1 ? hoursLoc.name : undefined}
         footer={
           <Button onPress={saveSpecial} disabled={!special || (!special.closed && (!special.open || !special.close))}>
             <Text>Save</Text>
@@ -770,77 +754,6 @@ export default function BusinessProfileScreen({ navigation }: MoreScreenProps<"B
         ) : null}
       </BottomSheet>
 
-      <PickerSheet
-        visible={!!photoFor}
-        onClose={() => setPhotoFor(null)}
-        title="Photo"
-        options={[
-          { key: "lead", label: "Make lead photo", icon: "star-outline" as const },
-          { key: "cover", label: "Use as cover", icon: "image-outline" as const },
-          { key: "remove", label: "Remove photo", icon: "trash-outline" as const, destructive: true },
-        ]}
-        onSelect={(k) => {
-          const p = photoFor;
-          setPhotoFor(null);
-          if (!p) return;
-          if (k === "lead") {
-            setGallery((g) => [p, ...g.filter((x) => x.id !== p.id)]);
-            toast.success("Lead photo updated", "It shows first on your profile.");
-          } else if (k === "cover") {
-            setCover(p.source);
-            toast.success("Cover updated");
-          } else
-            Alert.alert("Remove this photo?", "It comes off your profile. The original stays on your phone.", [
-              { text: "Keep", style: "cancel" },
-              {
-                text: "Remove",
-                style: "destructive",
-                onPress: () => {
-                  setGallery((g) => g.filter((x) => x.id !== p.id));
-                  toast.info("Photo removed");
-                },
-              },
-            ]);
-        }}
-      />
-
-      <PickerSheet
-        visible={!!menuFor}
-        onClose={() => setMenuFor(null)}
-        title={menuFor ? `Page ${menu.findIndex((m) => m.id === menuFor.id) + 1}` : "Page"}
-        options={[
-          { key: "first", label: "Move to front", icon: "arrow-up-outline" as const },
-          { key: "replace", label: "Replace photo", icon: "camera-outline" as const },
-          { key: "remove", label: "Remove page", icon: "trash-outline" as const, destructive: true },
-        ]}
-        onSelect={async (k) => {
-          const p = menuFor;
-          setMenuFor(null);
-          if (!p) return;
-          if (k === "first") {
-            setMenu((list) => [p, ...list.filter((x) => x.id !== p.id)]);
-            toast.success("Moved to page 1");
-          } else if (k === "replace") {
-            const m = await pickMedia();
-            if (m) {
-              setMenu((list) => list.map((x) => (x.id === p.id ? { ...x, source: { uri: m.uri } } : x)));
-              toast.success("Page replaced");
-            }
-          } else
-            Alert.alert("Remove this menu page?", "Customers no longer see it on your profile.", [
-              { text: "Keep", style: "cancel" },
-              {
-                text: "Remove",
-                style: "destructive",
-                onPress: () => {
-                  setMenu((list) => list.filter((x) => x.id !== p.id));
-                  toast.info("Page removed");
-                },
-              },
-            ]);
-        }}
-      />
-
       <TimePickerSheet
         visible={!!timeFor}
         onClose={() => setTimeFor(null)}
@@ -864,4 +777,3 @@ const OFFER_HELP: HelpItem[] = [
   { title: "They power the filters", text: "When customers browse Discover and the map they can filter by things like outdoor seating, reservations or wheelchair access. Only businesses that have ticked one show up for it." },
   { title: "Only tick what's true", text: "Pick everything you genuinely offer and nothing you don't — a wrong badge is the fastest way to a bad review." },
 ];
-

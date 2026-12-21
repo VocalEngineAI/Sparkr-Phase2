@@ -1,20 +1,28 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
-import { Icon, type IconName } from "@sparkr/ui/components/icons";
+import { Icon } from "@sparkr/ui/components/icons";
 import { colors } from "@sparkr/ui";
-import { mockCreatorAreas, type CreatorCampaign } from "@sparkr/shared";
-import { Button, Card, Chips, EmptyState, GUTTER, LinkButton, Screen, Section, SHADOW_ROOM, Text } from "@sparkr/ui/components/kit";
-import { Input } from "@sparkr/ui/components/ui/input";
-import { CampaignCard, daysUntil, eligibility, milesBetween } from "../../components/influencer/common";
+import { mockCreatorAreas, type CreatorCampaign, type CreatorCategory } from "@sparkr/shared";
+import { Button, EmptyState, GUTTER, JumpChips, LinkButton, Screen, Section, SHADOW_ROOM, Text } from "@sparkr/ui/components/kit";
+import { CampaignCard, daysUntil, eligibility, milesBetween, SearchPill } from "../../components/influencer/common";
 import { activeFilterCount, DEFAULT_FILTERS, FiltersSheet, type DiscoverFilters } from "../../components/influencer/sheets";
 import { netPay, useInfluencer } from "../../context/InfluencerContext";
 import type { DiscoverScreenProps } from "../../navigation/influencerTypes";
 
-// Discover (Feature 21): search and filters (location, category, compensation, platform,
-// follower requirements, dates), featured campaigns businesses paid to pin at the top, AI
-// recommendations ranked by the creator's title and how active each business is, then
-// every open campaign. Only campaigns on platforms Sparkr verified for the influencer can be
-// applied to; the rest say why.
+// Discover (Feature 21), laid out like the customer app's Discover: the search pill and the
+// filters button pinned at the top, the category pills under them, then featured campaigns
+// businesses paid to pin at the top, AI recommendations ranked by the creator's title and how
+// active each business is, and every open campaign. Only campaigns on platforms Sparkr
+// verified for the influencer can be applied to; the rest say why.
+
+const CATEGORIES: { key: "all" | CreatorCategory; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "Restaurant", label: "Restaurants" },
+  { key: "Cafe", label: "Cafés" },
+  { key: "Bar", label: "Bars" },
+  { key: "Nail salon", label: "Nail salons" },
+  { key: "Spa", label: "Spas" },
+];
 
 export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"DiscoverHub">) {
   const { profile, campaigns, toggleSave } = useInfluencer();
@@ -30,6 +38,10 @@ export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"Disc
   const place = filters.near ?? profile.home;
   const dist = (c: CreatorCampaign) => milesBetween(place.location, c.location);
   const searching = !!query.trim() || nFilters > 0;
+  const nearLabel =
+    filters.near || filters.radiusMi !== null
+      ? `${filters.radiusMi !== null ? `Within ${filters.radiusMi} mi of` : "Near"} ${!filters.near ? "you" : filters.near.label === "Dropped pin" ? "your pin" : filters.near.label}`
+      : `Near ${profile.city}, ${profile.region}`;
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -59,66 +71,28 @@ export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"Disc
     .sort((a, b) => b.match - a.match)
     .slice(0, 3);
   const detail = (c: CreatorCampaign) => navigation.navigate("CampaignDetail", { campaignId: c.id });
+  const clear = () => {
+    setQuery("");
+    setFilters(DEFAULT_FILTERS);
+  };
+
+  // Pinned above the scroll: the search pill and the filters button, as on the customer Discover.
+  const bar = (
+    <View className="flex-row items-center gap-2 pt-1 pb-1">
+      <SearchPill className="flex-1" value={query} onChangeText={setQuery} placeholder="Search places, dishes, areas" />
+      <Button variant="ghost" size="icon" className="w-11 h-11 rounded-full active:bg-muted" onPress={() => setFiltersOpen(true)} accessibilityLabel={`Filters${nFilters ? `, ${nFilters} on` : ""}`}>
+        <Icon name="options-outline" size={26} color={colors.text} />
+        {nFilters ? <View pointerEvents="none" className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-coral border-2 border-background" /> : null}
+      </Button>
+    </View>
+  );
 
   return (
-    <Screen
-      hub
-      title="Discover"
-      subtitle={
-        filters.near || filters.radiusMi !== null
-          ? `Campaigns ${filters.radiusMi !== null ? `within ${filters.radiusMi} mi of` : "near"} ${!filters.near ? "you" : filters.near.label === "Dropped pin" ? "your pin" : filters.near.label}`
-          : `Campaigns near ${profile.city}, ${profile.region}`
-      }
-    >
-      {/* First block on a hub floats over the band edge, like the sample's balance card. */}
-      <View className="gap-4">
-        <Card className="flex-row items-center gap-3 p-3">
-          <View className="flex-1">
-            <Input value={query} onChangeText={setQuery} placeholder="Search places, dishes, areas" className="pl-11 bg-muted border-transparent rounded-full" autoCorrect={false} returnKeyType="search" />
-            <View className="absolute left-4 top-0 bottom-0 justify-center" pointerEvents="none">
-              <Icon name="search" size={18} color={colors.textMuted} />
-            </View>
-          </View>
-          <View>
-            <Button variant={nFilters ? "default" : "secondary"} size="icon" className="rounded-full w-12 h-12" onPress={() => setFiltersOpen(true)} accessibilityLabel={`Filters${nFilters ? `, ${nFilters} on` : ""}`}>
-              <Icon name="options-outline" size={20} color={nFilters ? colors.onPrimary : colors.primaryDeep} />
-            </Button>
-            {nFilters ? (
-              <View pointerEvents="none" className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-coral items-center justify-center border-2 border-surface">
-                <Text className="text-[10px] font-bold text-white">{nFilters}</Text>
-              </View>
-            ) : null}
-          </View>
-        </Card>
-
-        <Chips
-          options={[
-            ["all", "All"],
-            ["Restaurant", "Restaurants"],
-            ["Cafe", "Cafés"],
-            ["Bar", "Bars"],
-            ["Nail salon", "Nail salons"],
-            ["Spa", "Spas"],
-          ]}
-          value={filters.category}
-          onChange={(category) => setFilters((f) => ({ ...f, category }))}
-        />
-      </View>
+    <Screen hub sticky overlap={false} bandContent={bar}>
+      <JumpChips muted links={CATEGORIES} active={filters.category} onPress={(k) => setFilters((f) => ({ ...f, category: k as DiscoverFilters["category"] }))} />
 
       {searching ? (
-        <Section
-          title="Results"
-          count={results.length}
-          action={
-            <LinkButton
-              label="Clear"
-              onPress={() => {
-                setQuery("");
-                setFilters(DEFAULT_FILTERS);
-              }}
-            />
-          }
-        >
+        <Section title="Results" count={results.length} subtitle={nearLabel} action={<LinkButton label="Clear" onPress={clear} />}>
           {results.length ? (
             <View className="gap-3">
               {results.map((c) => (
@@ -131,13 +105,7 @@ export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"Disc
               title="No campaigns match"
               detail="Try a wider distance or fewer filters."
               action={
-                <Button
-                  variant="outline"
-                  onPress={() => {
-                    setQuery("");
-                    setFilters(DEFAULT_FILTERS);
-                  }}
-                >
+                <Button variant="outline" onPress={clear}>
                   <Text>Clear search & filters</Text>
                 </Button>
               }
@@ -166,7 +134,7 @@ export default function DiscoverScreen({ navigation }: DiscoverScreenProps<"Disc
             </View>
           </Section>
 
-          <Section title="All campaigns" count={results.length}>
+          <Section title="All campaigns" count={results.length} subtitle={nearLabel}>
             <View className="gap-3">
               {results.map((c) => (
                 <CampaignCard key={c.id} c={c} distanceMi={dist(c)} onPress={() => detail(c)} onToggleSave={() => toggleSave(c.id)} />

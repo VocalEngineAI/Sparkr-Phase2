@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { mockDeals, mockPostReviews, mockSmsCredits } from "@sparkr/shared";
-import { FeatureCard, HubStats, Screen, tileTone, type IconName } from "@sparkr/ui/components/kit";
+import { FeatureCard, HubStats, Screen, type IconName } from "@sparkr/ui/components/kit";
 import { useMarketing } from "../../../context/MarketingContext";
 import { useMemberPromotions } from "../../../context/MemberPromotionsContext";
 import { promoStatus } from "../../../components/business/promotions/common";
@@ -16,19 +16,19 @@ const FEATURES: {
 }[] = [
   {
     route: "Campaigns",
-    icon: "megaphone",
+    icon: "megaphone-outline",
     title: "Influencer Campaigns",
     description: "Create campaigns, review applications, hire influencers and track posts.",
   },
   {
     route: "InfluencerInbox",
-    icon: "chatbubble-ellipses",
+    icon: "chatbubble-ellipses-outline",
     title: "Influencer Inbox",
     description: "Message influencers you've hired about their visit and posts.",
   },
   {
     route: "Analytics",
-    icon: "stats-chart",
+    icon: "stats-chart-outline",
     title: "Analytics & ROI",
     description: "Influencer performance, redemptions, deal revenue and reports.",
   },
@@ -40,37 +40,37 @@ const FEATURES: {
   },
   {
     route: "Social",
-    icon: "share-social",
+    icon: "share-social-outline",
     title: "Social Media",
     description: "Instagram, Facebook, TikTok, YouTube and RedNote management.",
   },
   {
     route: "Messaging",
-    icon: "chatbubbles",
+    icon: "chatbubbles-outline",
     title: "Promotional Messages",
     description: "Message everyone or chosen segments by text or picture message, with AI copy.",
   },
   {
     route: "Vouchers",
-    icon: "gift",
+    icon: "gift-outline",
     title: "Vouchers & Gift Cards",
     description: "Create, sell and monitor vouchers and gift cards.",
   },
   {
     route: "Deals",
-    icon: "pricetag",
+    icon: "pricetag-outline",
     title: "Happy Hours & Deals",
     description: "Create, schedule and manage promotions.",
   },
   {
     route: "MemberPromotions",
-    icon: "ribbon",
+    icon: "ribbon-outline",
     title: "Member Promotions",
     description: "Daily, weekly, holiday and birthday offers every member sees on their card.",
   },
   {
     route: "Posts",
-    icon: "images",
+    icon: "images-outline",
     title: "Business Posts",
     description: "Publish photos and videos to the customer discovery feed.",
   },
@@ -90,23 +90,12 @@ export default function MarketingHubScreen({ navigation }: MarketingScreenProps<
     { label: "Promo\ncredits", value: mockSmsCredits.sms.toLocaleString("en-US"), icon: "chatbubble" as IconName, tone: "accent" as const },
   ];
   return (
-    <Screen
-      hub
-      title="Marketing"
-      subtitle="Attract and engage customers"
-      hero={<HubStats items={stats} />}
-    >
+    // The flat hub: the pinned title, the stats card first, then the feature list.
+    <Screen hub sticky title="Marketing">
+      <HubStats items={stats} />
       <View>
         {FEATURES.map((f, i) => (
-          <FeatureCard
-            key={f.route}
-            icon={f.icon}
-            tone={tileTone(i)}
-            title={f.title}
-            description={f.description}
-            onPress={() => navigation.navigate(f.route)}
-            last={i === FEATURES.length - 1}
-          />
+          <FeatureCard key={f.route} icon={f.icon} title={f.title} description={f.description} onPress={() => navigation.navigate(f.route)} last={i === FEATURES.length - 1} />
         ))}
       </View>
     </Screen>

@@ -1,24 +1,27 @@
-import React, { useState } from "react";
-import { Image, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons } from "@expo/vector-icons";
+import React from "react";
+import { View } from "react-native";
 import type { BusinessEvent } from "@sparkr/shared";
-import { colors, radii, shadows } from "@sparkr/ui";
-import { Button, ProgressBar, Text, toneColors, type Tone } from "@sparkr/ui/components/kit";
+import { colors, shadows } from "@sparkr/ui";
+import { Badge, Button, Card, OptionCard, ProgressBar, Text, toneColors, type Tone } from "@sparkr/ui/components/kit";
+import { Photo, ScrimPhoto } from "@sparkr/ui/components/Photo";
+import { DateTile } from "@sparkr/ui/components/DateTile";
 import { cn } from "@sparkr/ui/lib/utils";
 import { countdown, dateParts, eventPhase, fmtTime, isClosed, salesState, soldPct, timeRange } from "./common";
+import { Icon } from "@sparkr/ui/components/icons";
 
-// Events as posters, after the reference's "Explore events" screen: the photo is the card.
-// `PosterCard` is the big carousel card (cover photo, a white date tile in the corner, the
-// status and title over a dark scrim at the bottom); `EventTile` is the list card (photo on
-// top, title, when and how it's selling below); `HeroPoster` is the full-width photo at the top
-// of the event page; `NextUpCard` is the next event floating over the band as a white card.
-// An event without a photo (or whose photo fails to load) gets a panel of the brand gradient
-// instead, so a card never shows a broken image.
+// Events as posters, drawn with the same shared pieces as the customer app's event cards
+// (`Photo`, `ScrimPhoto`, `DateTile`), so a ticket looks the same to the business selling it
+// and the customer buying it. `PosterCard` is the carousel card (cover photo, white date tile,
+// title over a scrim); `EventTile` the list card (photo on top, details below); `HeroPoster`
+// the full-width photo at the top of the event page with the title over its scrim;
+// `NextUpCard` the next event as a white card with the door scanner one tap away. An event
+// without a photo gets the brand gradient from `Photo`, never a broken image.
 
 export const coverOf = (e: BusinessEvent) => e.photos?.[0];
 /** "Tang Sushie · Grand St" → "Grand St": the branch on its own where the business is implied. */
 export const venueShort = (venue: string) => venue.replace("Tang Sushie · ", "");
+
+const RADIUS = 20;
 
 /** One line of status for a card: what the business needs to know at a glance. */
 export function statusOf(e: BusinessEvent): { label: string; tone: Tone } {
@@ -38,41 +41,18 @@ export function dateLabel(e: BusinessEvent) {
   return `${weekday}, ${month.charAt(0)}${month.slice(1).toLowerCase()} ${day}`;
 }
 
-/** The date tile in a poster's corner: month over day. White over a photo; `tint` (teal) on a white card. */
-export function DateTile({ e, size = 44, tint }: { e: BusinessEvent; size?: number; tint?: boolean }) {
-  const { month, day } = dateParts(e);
-  const past = isClosed(e);
+/** The status as a small pill laid on a photo's corner. */
+function StatusPill({ e, size = "sm" }: { e: BusinessEvent; size?: "sm" | "md" }) {
+  const status = statusOf(e);
+  const c = toneColors(status.tone);
   return (
-    <View
-      className={cn("items-center justify-center rounded-xl", tint ? "bg-primaryTint" : "bg-surface")}
-      style={[{ minWidth: size, height: size, paddingHorizontal: 6 }, tint ? null : shadows.card]}
-    >
-      <Text className={cn("text-[10px] font-bold tracking-[1px]", tint ? "text-primaryDeep" : "text-textMuted")} style={{ lineHeight: 12 }}>
-        {month}
-      </Text>
-      <Text className={cn("text-base font-extrabold", past && "text-textMuted", tint && "text-primaryDeep")} style={{ lineHeight: 20 }}>
-        {day}
+    <View className={cn("rounded-full items-center justify-center", size === "md" ? "px-3 h-7" : "px-2.5 h-6")} style={{ backgroundColor: c.bg }}>
+      <Text className={cn("font-bold", size === "md" ? "text-xs" : "text-[11px]")} style={{ color: c.fg }}>
+        {status.label}
       </Text>
     </View>
   );
 }
-
-/** The photo (or the brand-gradient stand-in) filling whatever sits around it. */
-function Cover({ uri, dim }: { uri?: string; dim?: boolean }) {
-  const [failed, setFailed] = useState(false);
-  if (uri && !failed) {
-    return <Image source={{ uri }} onError={() => setFailed(true)} resizeMode="cover" style={[abs, dim ? { opacity: 0.85 } : null]} />;
-  }
-  return (
-    <LinearGradient colors={[colors.cyan, colors.primary, colors.deepBlue]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={abs}>
-      <View style={{ position: "absolute", right: -40, top: -50, width: 170, height: 170, borderRadius: 85, backgroundColor: "rgba(255,255,255,0.16)" }} />
-      <View style={{ position: "absolute", left: 24, bottom: -70, width: 140, height: 140, borderRadius: 70, borderWidth: 22, borderColor: "rgba(255,255,255,0.12)" }} />
-    </LinearGradient>
-  );
-}
-
-const abs = { position: "absolute" as const, left: 0, right: 0, top: 0, bottom: 0 };
-const scrim = ["rgba(22,48,74,0)", "rgba(22,48,74,0.55)", "rgba(22,48,74,0.92)"] as [string, string, string];
 
 /** Big carousel card: the photo with the title and sales line over a scrim at the bottom. */
 export function PosterCard({ e, width = 236, height = 180, onPress }: { e: BusinessEvent; width?: number; height?: number; onPress: () => void }) {
@@ -87,38 +67,35 @@ export function PosterCard({ e, width = 236, height = 180, onPress }: { e: Busin
           ? `${e.checkedIn} of ${e.ticketsSold} came`
           : `${e.ticketsSold} of ${e.ticketsTotal} tickets sold`;
   return (
-    <View style={[shadows.card, { width, height, borderRadius: 20 }]}>
+    <View style={[shadows.card, { width, height, borderRadius: RADIUS }]}>
       <Button
         variant="ghost"
         className="h-auto p-0 items-stretch bg-transparent active:bg-transparent active:opacity-90"
-        style={{ width, height, borderRadius: 20, overflow: "hidden" }}
+        style={{ width, height, borderRadius: RADIUS, overflow: "hidden" }}
         onPress={onPress}
         accessibilityLabel={`${e.title}, ${e.when}, ${status.label}`}
       >
-        <View style={{ width, height }}>
-          <Cover uri={coverOf(e)} dim={isClosed(e)} />
-          <LinearGradient colors={scrim} style={[abs, { top: height * 0.3 }]} />
+        <ScrimPhoto uri={coverOf(e)} style={{ width, height }} from={0.3}>
           <View style={{ position: "absolute", top: 12, right: 12 }}>
-            <DateTile e={e} />
+            <DateTile date={e.date} muted={isClosed(e)} />
           </View>
           <View style={{ position: "absolute", left: 14, right: 14, bottom: 14 }}>
             <Text className="text-base font-extrabold text-white" numberOfLines={2} style={{ lineHeight: 21 }}>
               {e.title}
             </Text>
-            <Text className="text-xs text-white mt-0.5" style={{ opacity: 0.8 }} numberOfLines={1}>
+            <Text className="text-xs text-white/80 mt-0.5" numberOfLines={1}>
               {sub}
             </Text>
           </View>
-        </View>
+        </ScrimPhoto>
       </Button>
     </View>
   );
 }
 
-/** List card: the photo on top (date tile, status pill), the details below it. */
-export function EventTile({ e, onPress }: { e: BusinessEvent; onPress: () => void }) {
+/** List card, the customer app's `EventRow` shape: the photo on top (date tile, status pill), the details below it. */
+export function EventTile({ e, onPress, last }: { e: BusinessEvent; onPress: () => void; last?: boolean }) {
   const status = statusOf(e);
-  const c = toneColors(status.tone);
   const phase = eventPhase(e);
   const cancelled = phase === "cancelled";
   const past = phase === "past" || cancelled;
@@ -126,31 +103,21 @@ export function EventTile({ e, onPress }: { e: BusinessEvent; onPress: () => voi
   const left = Math.max(0, e.ticketsTotal - e.ticketsSold);
   const pct = past ? (e.ticketsSold ? (e.checkedIn / e.ticketsSold) * 100 : 0) : soldPct(e);
   return (
-    <View style={[shadows.card, { borderRadius: 16 }]}>
-      <Button
-        variant="ghost"
-        className="h-auto p-0 flex-col items-stretch justify-start gap-0 bg-surface active:bg-surface active:opacity-90"
-        // Squarer than the kit card and no border rim, so the photo meets the edge cleanly.
-        style={{ borderRadius: 16, overflow: "hidden" }}
-        onPress={onPress}
-        accessibilityLabel={`${e.title}, ${e.when}, ${status.label}`}
-      >
-      <View style={{ height: 150, alignSelf: "stretch" }}>
-        <Cover uri={coverOf(e)} dim={past} />
+    <OptionCard column pad="p-0" className={cn("overflow-hidden", !last && "mb-3")} onPress={onPress} accessibilityLabel={`${e.title}, ${e.when}, ${status.label}`}>
+      <View style={{ height: 150 }}>
+        <Photo uri={coverOf(e)} fill icon="ticket-outline" dim={past} />
         <View style={{ position: "absolute", top: 12, right: 12 }}>
-          <DateTile e={e} />
+          <DateTile date={e.date} muted={past} />
         </View>
-        <View className="rounded-full px-2.5 h-6 items-center justify-center" style={{ position: "absolute", top: 12, left: 12, backgroundColor: c.bg }}>
-          <Text className="text-[11px] font-bold" style={{ color: c.fg }}>
-            {status.label}
-          </Text>
+        <View style={{ position: "absolute", top: 12, left: 12 }}>
+          <StatusPill e={e} />
         </View>
       </View>
       <View className="px-4 pt-3 pb-4">
         <Text className="text-base font-bold" numberOfLines={2}>
           {e.title}
         </Text>
-        <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
+        <Text className="text-[13px] text-textMuted mt-0.5" numberOfLines={1}>
           {timeRange(e)} · {venueShort(e.venue)}
         </Text>
         {draft ? null : <ProgressBar pct={pct} tone={past ? "neutral" : salesState(e) === "sold_out" ? "success" : "primary"} className="mt-3" />}
@@ -175,46 +142,52 @@ export function EventTile({ e, onPress }: { e: BusinessEvent; onPress: () => voi
           </Text>
         </View>
       </View>
-      </Button>
-    </View>
+    </OptionCard>
   );
 }
 
-/** The full-width photo at the top of the event page, date tile in the corner. */
+/**
+ * The full-width photo at the top of the event page: the title over the scrim in the
+ * bottom-left corner (as the customer's event page draws it), date tile and status pill in
+ * the top corners.
+ */
 export function HeroPoster({ e, height = 240 }: { e: BusinessEvent; height?: number }) {
-  const status = statusOf(e);
-  const c = toneColors(status.tone);
   return (
-    <View style={[shadows.card, { borderRadius: radii.card }]}>
-      <View style={{ height, borderRadius: radii.card, overflow: "hidden" }}>
-        <Cover uri={coverOf(e)} dim={isClosed(e)} />
+    <View style={[shadows.card, { borderRadius: RADIUS }]}>
+      <ScrimPhoto uri={coverOf(e)} style={{ height, borderRadius: RADIUS }} from={0.35}>
         <View style={{ position: "absolute", top: 14, right: 14 }}>
-          <DateTile e={e} size={50} />
+          <DateTile date={e.date} size={50} muted={isClosed(e)} />
         </View>
-        <View className="rounded-full px-3 h-7 items-center justify-center" style={{ position: "absolute", top: 14, left: 14, backgroundColor: c.bg }}>
-          <Text className="text-xs font-bold" style={{ color: c.fg }}>
-            {status.label}
+        <View style={{ position: "absolute", top: 14, left: 14 }}>
+          <StatusPill e={e} size="md" />
+        </View>
+        <View style={{ position: "absolute", left: 16, right: 16, bottom: 16 }}>
+          <Text className="text-2xl font-extrabold text-white" numberOfLines={2} style={{ lineHeight: 30 }}>
+            {e.title}
+          </Text>
+          <Text className="text-[13px] font-semibold text-white/85 mt-1" numberOfLines={1}>
+            {dateLabel(e)} · {timeRange(e)}
           </Text>
         </View>
-      </View>
+      </ScrimPhoto>
     </View>
   );
 }
 
 /**
- * The next event, floating over the band as a white card: the countdown, how it's selling,
- * and the door scanner one tap away.
+ * The next event, a white card at the top of the Events page: the countdown, how it's
+ * selling, and the door scanner one tap away.
  */
 export function NextUpCard({ e, onScan }: { e: BusinessEvent; onScan: () => void }) {
   const soldOut = salesState(e) === "sold_out";
   const left = e.ticketsTotal - e.ticketsSold;
   return (
-    <View className="rounded-card bg-surface p-4" style={shadows.card}>
+    <Card>
       <View className="flex-row items-center justify-between">
-        <Text className="text-[11px] font-bold tracking-[1.5px] text-primaryDeep">NEXT UP · {countdown(e).toUpperCase()}</Text>
-        <DateTile e={e} size={42} tint />
+        <Badge label={`Next up · ${countdown(e)}`} tone="primary" />
+        <DateTile date={e.date} size={42} tint />
       </View>
-      <Text className="text-xl font-extrabold mt-2" numberOfLines={2}>
+      <Text className="text-xl font-extrabold mt-3" numberOfLines={2}>
         {e.title}
       </Text>
       <Text className="text-sm text-textMuted mt-0.5" numberOfLines={1}>
@@ -230,10 +203,9 @@ export function NextUpCard({ e, onScan }: { e: BusinessEvent; onScan: () => void
         </Text>
       </View>
       <Button className="mt-4" onPress={onScan}>
-        <Ionicons name="qr-code-outline" size={17} color={colors.onPrimary} />
+        <Icon name="qr-code-outline" size={17} color={colors.onPrimary} />
         <Text>Scan tickets</Text>
       </Button>
-    </View>
+    </Card>
   );
 }
-

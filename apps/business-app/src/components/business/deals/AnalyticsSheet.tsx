@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import type { Deal } from "@sparkr/shared";
 import { Button, Chips, OptionCard, Segmented, Text } from "@sparkr/ui/components/kit";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { cn } from "@sparkr/ui/lib/utils";
 import { LineChart } from "./charts";
 import { D, dailySeries, fmtMetric, metricLabel, METRICS, shortDate, sumSeries, type MetricKey } from "./common";
+import { Icon } from "@sparkr/ui/components/icons";
 
 type Range = "7" | "14" | "30";
 
@@ -151,7 +151,7 @@ export function AnalyticsSheet({
                   <Text className="text-sm font-bold" style={{ fontVariant: ["tabular-nums"] }}>
                     {fmtMetric(metric, value)}
                   </Text>
-                  <Ionicons name={active ? "close" : "chevron-forward"} size={16} color={D.muted} style={{ marginLeft: 8 }} />
+                  <Icon name={active ? "close" : "chevron-forward"} size={16} color={D.muted} style={{ marginLeft: 8 }} />
                 </OptionCard>
               );
             })}

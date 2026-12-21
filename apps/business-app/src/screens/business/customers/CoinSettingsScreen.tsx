@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Note, Screen, Section, Segmented, SwitchRow } from "@sparkr/ui/components/kit";
+import { Note, PresetChoice, Screen, Section, SwitchRow } from "@sparkr/ui/components/kit";
 import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
 import { useCustomers } from "../../../context/CustomersContext";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
@@ -31,7 +31,7 @@ export default function CoinSettingsScreen(_: CustomersScreenProps<"CoinSettings
   return (
     <Screen>
       <Section title="Reward rate">
-        <Segmented options={RATES.map((r) => [String(r), `${r}%`] as const)} value={String(rate)} onChange={(r) => updateCoinSettings({ rewardRatePct: Number(r) })} />
+        <PresetChoice options={RATES.map((r) => [String(r), `${r}%`] as const)} value={String(rate)} onChange={(r) => updateCoinSettings({ rewardRatePct: Number(r) })} />
         <Note>A $100 bill earns {rate} coins, worth ${rate}. Coins can pay part of a bill.</Note>
       </Section>
 
@@ -55,7 +55,6 @@ export default function CoinSettingsScreen(_: CustomersScreenProps<"CoinSettings
         visible={expiryOpen}
         onClose={() => setExpiryOpen(false)}
         title="Coins expire after"
-        subtitle="Counted from the day each coin is earned. Members are reminded by SMS first."
         options={EXPIRY.map((e) => ({ key: e.key, label: e.label }))}
         value={String(expiryMonths)}
         onSelect={(k) => {

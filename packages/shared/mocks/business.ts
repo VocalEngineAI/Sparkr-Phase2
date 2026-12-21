@@ -1,5 +1,8 @@
 import type { Branch, Business, MenuSection, OpeningHours } from "../types";
 
+/** Hosted sample photos (Unsplash), until uploads come with the backend. */
+export const samplePhoto = (id: string, w = 900, h = 600) => `https://images.unsplash.com/photo-${id}?w=${w}&h=${h}&q=70&auto=format&fit=crop`;
+
 export const mockBusiness: Business = {
   id: "biz_tang_sushie",
   name: "Tang Sushie",
@@ -23,6 +26,9 @@ export const mockBusiness: Business = {
   googleReviewCount: 386,
   memberCount: 1248,
   coinsOutstanding: 3920,
+  logo: samplePhoto("1617196034796-73dfa7b1fd56", 400, 400),
+  cover: samplePhoto("1553621042-f6e147245754", 1200, 800),
+  photos: [samplePhoto("1579871494447-9811cf80d66c"), samplePhoto("1617196034796-73dfa7b1fd56"), samplePhoto("1615361200098-9e630ec29b4e"), samplePhoto("1664477407933-dd42ed0c6c62")],
 };
 
 /** The itemized form of Tang Sushie's menu; the business's own editor uploads it as photo

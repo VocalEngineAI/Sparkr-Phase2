@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { Alert, View } from "react-native";
 import { mockDeals, type Deal, type DealKind, type DealStatus } from "@sparkr/shared";
-import { Button, EmptyState, money, Screen, Segmented, StatGrid, Text, useHeaderButton, type IconName } from "@sparkr/ui/components/kit";
+import { Button, EmptyState, money, Screen, StatGrid, Text, useHeaderButton, type IconName } from "@sparkr/ui/components/kit";
+import { SlidingTabs } from "@sparkr/ui/components/SlidingTabs";
 import { PickerSheet } from "@sparkr/ui/components/Picker";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { DealTicket } from "../../../components/business/deals/DealTicket";
@@ -16,9 +17,10 @@ import { useWallet } from "../../../context/WalletContext";
 // post; shown live on the profile, discovery and the map.
 //
 // Laid out like Member Promotions: the numbers on top, Live / Scheduled / Ended tabs with
-// counts, one coloured ticket card per deal with its switch, New in the header → type picker →
-// editor sheet. Tapping a card opens its menu: edit, sponsor a top spot, delete.
-// Screen state on sample data: statuses and countdowns derive from each deal's timing.
+// counts, one photo card per deal (the customer app's deal poster) with its switch, New in
+// the header → type picker → editor sheet. Tapping a card opens its menu: edit, sponsor a
+// top spot, delete. Screen state on sample data: statuses and countdowns derive from each
+// deal's timing.
 
 const SPONSOR_PRICES = [
   { days: 1, price: 5 },
@@ -134,36 +136,38 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
         ]}
       />
 
-      <Segmented
-        options={[
-          ["live", `Live (${counts.live})`],
-          ["scheduled", `Scheduled (${counts.scheduled})`],
-          ["ended", `Ended (${counts.ended})`],
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
-
-      {shown.length === 0 ? (
-        <EmptyState
-          icon={EMPTY[tab].icon}
-          title={EMPTY[tab].title}
-          detail={EMPTY[tab].detail}
-          action={
-            tab === "ended" ? undefined : (
-              <Button className="px-5" onPress={() => setTypeOpen(true)}>
-                <Text>New deal</Text>
-              </Button>
-            )
-          }
+      <View className="gap-4">
+        <SlidingTabs
+          options={[
+            ["live", `Live (${counts.live})`],
+            ["scheduled", `Scheduled (${counts.scheduled})`],
+            ["ended", `Ended (${counts.ended})`],
+          ]}
+          value={tab}
+          onChange={setTab}
         />
-      ) : (
-        <View className="gap-4">
-          {shown.map((d) => (
-            <DealTicket key={d.id} deal={d} onPress={() => setMenuFor(d)} onToggle={(on) => toggle(d, on)} />
-          ))}
-        </View>
-      )}
+
+        {shown.length === 0 ? (
+          <EmptyState
+            icon={EMPTY[tab].icon}
+            title={EMPTY[tab].title}
+            detail={EMPTY[tab].detail}
+            action={
+              tab === "ended" ? undefined : (
+                <Button className="px-5" onPress={() => setTypeOpen(true)}>
+                  <Text>New deal</Text>
+                </Button>
+              )
+            }
+          />
+        ) : (
+          <View className="gap-3">
+            {shown.map((d) => (
+              <DealTicket key={d.id} deal={d} onPress={() => setMenuFor(d)} onToggle={(on) => toggle(d, on)} />
+            ))}
+          </View>
+        )}
+      </View>
 
       {/* One deal's menu */}
       <PickerSheet
@@ -203,7 +207,6 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
         visible={!!sponsoring}
         onClose={() => setSponsoring(null)}
         title="Sponsor a top spot"
-        subtitle="Rotate into the top spots of discovery. Paid from your wallet."
         options={SPONSOR_PRICES.map((p) => ({ key: String(p.days), label: `${p.days} ${p.days === 1 ? "day" : "days"} · ${money(p.price)}`, icon: "rocket-outline" as const, tone: "accent" as const }))}
         onSelect={(k) => sponsor(Number(k))}
       />

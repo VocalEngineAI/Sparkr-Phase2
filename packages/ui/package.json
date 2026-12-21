@@ -6,11 +6,13 @@
   "types": "./theme.d.ts",
   "peerDependencies": {
     "@expo/vector-icons": "*",
+    "@react-navigation/bottom-tabs": "*",
     "@rn-primitives/slot": "*",
     "@sparkr/shared": "*",
     "class-variance-authority": "*",
     "clsx": "*",
     "expo-camera": "*",
+    "expo-image-picker": "*",
     "expo-linear-gradient": "*",
     "expo-status-bar": "*",
     "lucide-react-native": "*",
@@ -25,9 +27,23 @@
     "tailwind-merge": "*"
   },
   "peerDependenciesMeta": {
-    "expo-camera": { "optional": true },
-    "react-native-calendars": { "optional": true },
-    "react-native-qrcode-svg": { "optional": true },
-    "react-native-webview": { "optional": true }
+    "expo-camera": {
+      "optional": true
+    },
+    "react-native-calendars": {
+      "optional": true
+    },
+    "react-native-qrcode-svg": {
+      "optional": true
+    },
+    "react-native-webview": {
+      "optional": true
+    },
+    "@react-navigation/bottom-tabs": {
+      "optional": true
+    },
+    "expo-image-picker": {
+      "optional": true
+    }
   }
 }

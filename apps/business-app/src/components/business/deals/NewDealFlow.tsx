@@ -1,19 +1,21 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { Deal, DealDaily, DealKind, DealTiming } from "@sparkr/shared";
-import { Button, DayPicker, FieldGroup, OptionCard, Preset, PresetRow, Text } from "@sparkr/ui/components/kit";
+import { Button, DayPicker, FieldGroup, OptionCard, Preset, PresetChoice, PresetRow, Text } from "@sparkr/ui/components/kit";
 import Field from "@sparkr/ui/components/Field";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import { PhotoField } from "@sparkr/ui/components/PhotoPicker";
 import { cn } from "@sparkr/ui/lib/utils";
 import { DAY, dealStatus, describeTiming, HOUR, isValidHM, parseDateTime, toDateInput, toTimeInput } from "../../../lib/dealTime";
 import { DealCard } from "./DealCard";
-import { D, KIND } from "./common";
+import { KIND } from "./common";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // New / edit deal flow: a type picker sheet, then a four-step editor (details → schedule →
-// rules → review). Everything is local state; `onSave` hands back a complete `Deal`.
-// Image upload isn't supported by the data model yet, so the details step has no image field.
+// rules → review). Everything is local state; `onSave` hands back a complete `Deal`. The
+// details step opens on the deal's photo (`Deal.image`), the one the customer app shows on
+// its deal cards; the review step previews the card with it.
 
 /** Common recurring windows, as [label, from, to] in the form's 24-hour "HH:MM". */
 const HOUR_PRESETS = [
@@ -33,24 +35,13 @@ export function DealTypeSheet({ visible, onClose, onPick }: { visible: boolean; 
     <BottomSheet visible={visible} onClose={onClose} title="New deal">
       <View className="gap-2.5 pb-2">
         {KINDS.map((k) => (
-          <Button
-            key={k}
-            variant="ghost"
-            className="h-auto flex-row items-center justify-start gap-0 rounded-2xl p-4 active:opacity-80"
-            style={{ backgroundColor: D.blueTint }}
-            onPress={() => onPick(k)}
-            accessibilityLabel={`${KIND[k].label}: ${KIND[k].description}`}
-          >
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: D.card, alignItems: "center", justifyContent: "center", marginRight: 12 }}>
-              <Ionicons name={KIND[k].icon} size={20} color={D.blue} />
+          <OptionCard key={k} flat className="bg-muted" onPress={() => onPick(k)} accessibilityLabel={`${KIND[k].label}: ${KIND[k].description}`}>
+            <View className="mr-3 w-7 items-center">
+              <Icon name={KIND[k].icon} size={24} color={colors.text} />
             </View>
-            <View className="flex-1">
-              <Text className="font-bold text-base" style={{ color: D.ink }}>
-                {KIND[k].label}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={D.blue} style={{ marginLeft: 8 }} />
-          </Button>
+            <Text className="flex-1 font-bold text-base">{KIND[k].label}</Text>
+            <Icon name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: 8 }} />
+          </OptionCard>
         ))}
       </View>
     </BottomSheet>
@@ -64,6 +55,7 @@ export function DealTypeSheet({ visible, onClose, onPick }: { visible: boolean; 
 type Mode = DealTiming["type"];
 
 type Form = {
+  image: string | null;
   title: string;
   highlight: string;
   offer: string;
@@ -85,6 +77,7 @@ const STEPS = ["Details", "Schedule", "Rules", "Review"] as const;
 
 function defaults(kind: DealKind, now: number): Form {
   const base: Form = {
+    image: null,
     title: "",
     highlight: "",
     offer: "",
@@ -112,6 +105,7 @@ function fromDeal(d: Deal): Form {
   const t = d.timing;
   return {
     ...f,
+    image: d.image ?? null,
     title: d.title,
     highlight: d.highlight ?? "",
     offer: d.offer ?? "",
@@ -170,6 +164,7 @@ function buildDeal(f: Form, kind: DealKind, timing: DealTiming, active: boolean,
     ...base,
     kind,
     title: f.title.trim(),
+    image: f.image ?? undefined,
     highlight: f.highlight.trim().toUpperCase() || undefined,
     offer: f.offer.trim() || undefined,
     description: f.description.trim() || undefined,
@@ -241,7 +236,7 @@ export function DealEditorSheet({
     <View className="pl-2 pr-2.5 pt-2 pb-1">
       <View className="flex-row items-center">
         <Button variant="ghost" size="icon" className="rounded-full" onPress={step === 0 ? onClose : back} accessibilityLabel={step === 0 ? "Close" : "Back"}>
-          <Ionicons name={step === 0 ? "close" : "chevron-back"} size={22} color={colors.text} />
+          <Icon name={step === 0 ? "close" : "chevron-back"} size={22} color={colors.text} />
         </Button>
         <View className="flex-1 ml-1">
           <Text className="text-xl font-bold" numberOfLines={1}>
@@ -251,15 +246,10 @@ export function DealEditorSheet({
             Step {step + 1} of {STEPS.length} · {STEPS[step]}
           </Text>
         </View>
-        <View className="rounded-full px-3 py-1" style={{ backgroundColor: D.blueTint }}>
-          <Text className="text-xs font-bold" style={{ color: D.blue }}>
-            {KIND[kind].label}
-          </Text>
-        </View>
       </View>
       <View className="flex-row gap-1.5 mt-3 px-3">
         {STEPS.map((s, i) => (
-          <View key={s} className="flex-1 h-1 rounded-full" style={{ backgroundColor: i <= step ? D.blue : colors.border }} />
+          <View key={s} className={cn("flex-1 h-1 rounded-full", i <= step ? "bg-primaryDeep" : "bg-border")} />
         ))}
       </View>
     </View>
@@ -271,7 +261,7 @@ export function DealEditorSheet({
         <Button variant="ghost" onPress={step === 0 ? onClose : back}>
           <Text>{step === 0 ? "Cancel" : "Back"}</Text>
         </Button>
-        <Button className="rounded-full px-6" style={{ backgroundColor: D.blue }} onPress={next} disabled={touched && !stepValid}>
+        <Button className="px-6" onPress={next} disabled={touched && !stepValid}>
           <Text>Next</Text>
         </Button>
       </>
@@ -280,16 +270,16 @@ export function DealEditorSheet({
         <Button variant="ghost" onPress={back}>
           <Text>Back</Text>
         </Button>
-        <Button className="rounded-full px-6" style={{ backgroundColor: D.blue }} onPress={() => save(initial.active)} disabled={!preview}>
+        <Button className="px-6" onPress={() => save(initial.active)} disabled={!preview}>
           <Text>Save changes</Text>
         </Button>
       </>
     ) : (
       <>
-        <Button variant="secondary" className="rounded-full" onPress={() => save(false)} disabled={!preview}>
+        <Button variant="secondary" onPress={() => save(false)} disabled={!preview}>
           <Text>Save switched off</Text>
         </Button>
-        <Button className="rounded-full px-6" style={{ backgroundColor: D.blue }} onPress={() => save(true)} disabled={!preview}>
+        <Button className="px-6" onPress={() => save(true)} disabled={!preview}>
           <Text>Publish</Text>
         </Button>
       </>
@@ -299,9 +289,10 @@ export function DealEditorSheet({
     <BottomSheet visible={visible} onClose={onClose} header={header} footer={footer}>
       {step === 0 ? (
         <View className="gap-4 pb-2">
+          <PhotoField uri={form.image} onChange={(uri) => set("image", uri)} />
           <Field label="Title" hint={kind === "happy_hour" ? "e.g. Sushi Happy Hour" : "e.g. Half-price sake flight"} error={titleError} value={form.title} onChangeText={(v) => set("title", v)} returnKeyType="next" />
-          <Field label="Headline" hint="e.g. 20% OFF or $5 ROLLS" helper="Short and bold; shown big on the card." value={form.highlight} onChangeText={(v) => set("highlight", v)} autoCapitalize="characters" maxLength={14} />
-          <Field label="Offer details" hint="e.g. Any hand roll for $5, up to 2 per visit" helper="What the customer gets." value={form.offer} onChangeText={(v) => set("offer", v)} />
+          <Field label="Headline" hint="e.g. 20% OFF or $5 ROLLS" value={form.highlight} onChangeText={(v) => set("highlight", v)} autoCapitalize="characters" maxLength={14} />
+          <Field label="Offer details" hint="e.g. Any hand roll for $5, up to 2 per visit" value={form.offer} onChangeText={(v) => set("offer", v)} />
           <Field label="Description" hint="A sentence or two about the offer" value={form.description} onChangeText={(v) => set("description", v)} multiline />
         </View>
       ) : null}
@@ -321,18 +312,10 @@ export function DealEditorSheet({
           {preview ? <DealCard deal={preview} status={preview.status} expanded readOnly /> : null}
           <View>
             {STEPS.slice(0, 3).map((s, i) => (
-              <OptionCard
-                key={s}
-                pad="px-4 py-3.5"
-                className={cn(i < 2 && "mb-2")}
-                onPress={() => setStep(i)}
-                accessibilityLabel={`Edit ${s.toLowerCase()}`}
-              >
+              <OptionCard key={s} pad="px-4 py-3.5" className={cn(i < 2 && "mb-2")} onPress={() => setStep(i)} accessibilityLabel={`Edit ${s.toLowerCase()}`}>
                 <Text className="flex-1 text-sm font-semibold">{s}</Text>
-                <Text className="text-sm mr-1" style={{ color: D.blue }}>
-                  Edit
-                </Text>
-                <Ionicons name="chevron-forward" size={16} color={D.blue} />
+                <Text className="text-sm mr-1 text-primaryDeep">Edit</Text>
+                <Icon name="chevron-forward" size={16} color={colors.primaryDeep} />
               </OptionCard>
             ))}
           </View>
@@ -346,11 +329,11 @@ export function DealEditorSheet({
 // Schedule step
 // ---------------------------------------------------------------------------
 
-const MODES: { key: Mode; label: string }[] = [
-  { key: "window", label: "Date range" },
-  { key: "recurring", label: "Repeats weekly" },
-  { key: "ongoing", label: "Always on" },
-];
+const MODES = [
+  ["window", "Date range"],
+  ["recurring", "Repeats weekly"],
+  ["ongoing", "Always on"],
+] as const satisfies readonly (readonly [Mode, string])[];
 
 function ScheduleStep({
   form,
@@ -385,25 +368,7 @@ function ScheduleStep({
 
   return (
     <View className="gap-4 pb-2">
-      <View className="flex-row gap-2">
-        {MODES.map((m) => {
-          const on = form.mode === m.key;
-          return (
-            <Button
-              key={m.key}
-              size="sm"
-              variant={on ? "default" : "secondary"}
-              className="flex-1 px-1 rounded-full"
-              onPress={() => set("mode", m.key)}
-              accessibilityState={{ selected: on }}
-            >
-              <Text numberOfLines={1} className="text-xs">
-                {m.label}
-              </Text>
-            </Button>
-          );
-        })}
-      </View>
+      <PresetChoice options={MODES} value={form.mode} onChange={(m) => set("mode", m)} />
 
       {form.mode === "recurring" ? (
         <>
@@ -465,10 +430,9 @@ function ScheduleStep({
         </FieldGroup>
       ) : null}
 
-      <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: error ? D.redTint : D.blueTint }}>
-        <Text className="text-sm" style={{ color: error ? D.red : D.blue, fontWeight: error ? "400" : "600" }}>
-          {error ?? (timing ? describeTiming(timing) : "Set when the deal runs.")}
-        </Text>
+      {/* The live reading of the schedule (or the inline error), like a form's live count. */}
+      <View className={cn("rounded-xl px-3 py-2.5", error ? "bg-coralTint" : "bg-primaryTint")}>
+        <Text className={cn("text-sm", error ? "text-coral" : "text-primaryDeep font-semibold")}>{error ?? (timing ? describeTiming(timing) : "Set when the deal runs.")}</Text>
       </View>
     </View>
   );

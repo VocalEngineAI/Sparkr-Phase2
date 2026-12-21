@@ -1,16 +1,20 @@
 import React, { useLayoutEffect } from "react";
 import { Share, View } from "react-native";
-import { Icon, type IconName } from "@sparkr/ui/components/icons";
+import { Icon } from "@sparkr/ui/components/icons";
 import { colors, shadows } from "@sparkr/ui";
-import { Badge, Button, Card, EmptyState, IconTile, money, ProgressBar, Screen, Section, StatGrid, Text } from "@sparkr/ui/components/kit";
+import { Badge, Button, Card, EmptyState, money, ProgressBar, Screen, Section, StatGrid, Text } from "@sparkr/ui/components/kit";
+import { DateTile } from "@sparkr/ui/components/DateTile";
+import { DetailRows } from "@sparkr/ui/components/DetailRows";
+import { ScrimPhoto } from "@sparkr/ui/components/Photo";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { HelpItem } from "@sparkr/ui/components/Help";
 import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes";
-import { Cover, DateTile, EVENT_STATUS, eventDate } from "./EventsScreen";
+import { EVENT_STATUS, eventWhen } from "./EventsScreen";
 
-// One promotable event: what it pays per ticket, ask to join, and once the business approves,
-// the unique code and link to share plus referral tracking (tickets, clicks, commission).
+// One promotable event: its poster (the business's event photo, as the customer sees it),
+// what it pays per ticket, ask to join, and once the business approves, the unique code and
+// link to share plus referral tracking (tickets, clicks, commission).
 
 /** Behind the ⓘ on Ticket sales: how event promotion works, step by step. */
 const HOW_IT_WORKS: HelpItem[] = [
@@ -19,6 +23,8 @@ const HOW_IT_WORKS: HelpItem[] = [
   { title: "Share it", text: "Post it on your own accounts; Sparkr never posts for you." },
   { title: "Earn per ticket", text: "Commission on every ticket bought with it, paid to your Stripe account." },
 ];
+
+const POSTER_HEIGHT = 200;
 
 export default function EventDetailScreen({ navigation, route }: InfluencerMoreScreenProps<"EventDetail">) {
   const toast = useToast();
@@ -31,74 +37,77 @@ export default function EventDetailScreen({ navigation, route }: InfluencerMoreS
 
   if (!e) return <EmptyState icon="ticket-outline" title="Event not found" />;
 
-  const d = eventDate(e.dateIso);
   const s = EVENT_STATUS[e.status];
   const soldPct = Math.round(((e.capacity - e.ticketsLeft) / e.capacity) * 100);
   const earned = (e.ticketsSold ?? 0) * e.commission;
 
-  const share = () =>
-    Share.share({ message: `Grab tickets for ${e.title} at ${e.business} (${d.weekday} ${d.month} ${d.day}, ${e.time}). Use my code ${e.code}: ${e.link}` }).catch(() => {});
+  const share = () => Share.share({ message: `Grab tickets for ${e.title} at ${e.business} (${eventWhen(e)}). Use my code ${e.code}: ${e.link}` }).catch(() => {});
 
   return (
-    <Screen
-      overlap
-      hero={
-        <View className="rounded-card bg-surface overflow-hidden" style={shadows.card}>
-          <View style={{ height: 160 }}>
-            <Cover uri={e.photoUri} />
-            <View style={{ position: "absolute", top: 12, right: 12 }}>
-              <DateTile d={d} overlay />
-            </View>
-            <View style={{ position: "absolute", top: 12, left: 12 }}>
-              <Badge label={s.label} tone={s.tone} />
-            </View>
+    <Screen>
+      {/* The poster, as the customer app draws an event: the photo under a scrim, the date tile,
+          the status, and the title over the fade. */}
+      <View style={[shadows.card, { borderRadius: 20 }]}>
+        <ScrimPhoto uri={e.photoUri} style={{ height: POSTER_HEIGHT, borderRadius: 20 }} from={0.3}>
+          <View style={{ position: "absolute", top: 12, right: 12 }}>
+            <DateTile date={e.dateIso} />
           </View>
-          <View className="p-4">
-            <Text className="text-xl font-extrabold leading-7">{e.title}</Text>
-            <Text className="text-[13px] text-textMuted mt-1">
-              {e.time} · {e.venue}
+          <View style={{ position: "absolute", top: 12, left: 12 }}>
+            <Badge label={s.label} tone={s.tone} />
+          </View>
+          <View style={{ position: "absolute", left: 16, right: 16, bottom: 16 }}>
+            <Text className="text-xl font-extrabold text-white" numberOfLines={2} style={{ lineHeight: 26 }}>
+              {e.title}
             </Text>
-            <View className="mt-4">
-              <Text className="text-xs text-textMuted">You earn</Text>
-              <Text className="text-[22px] font-extrabold text-primaryDeep">{money(e.commission)} per ticket</Text>
-            </View>
+            <Text className="text-[13px] text-white/80 mt-0.5" numberOfLines={1}>
+              {e.business} · {eventWhen(e)}
+            </Text>
           </View>
+        </ScrimPhoto>
+      </View>
+
+      <View className="flex-row items-end justify-between">
+        <View>
+          <Text className="text-xs text-textMuted">You earn</Text>
+          <Text className="text-[22px] font-extrabold text-primaryDeep">{money(e.commission)} per ticket</Text>
         </View>
-      }
-    >
-      {e.status === "open" ? (
-        <Button
-          size="lg"
-          onPress={() => {
-            requestEvent(e.id);
-            toast.success("Request sent", `${e.business} approves it, then your code appears here.`);
-          }}
-        >
-          <Icon name="hand-right-outline" size={18} color={colors.onPrimary} />
-          <Text>Ask to promote</Text>
-        </Button>
-      ) : e.status === "requested" ? (
+        {e.status === "open" ? (
+          <Button
+            onPress={() => {
+              requestEvent(e.id);
+              toast.success("Request sent", `${e.business} approves it, then your code appears here.`);
+            }}
+          >
+            <Text>Ask to promote</Text>
+          </Button>
+        ) : null}
+      </View>
+
+      {e.status === "requested" ? (
         <Card>
           <View className="flex-row items-center">
-            <IconTile icon="hourglass-outline" tone="accent" size={44} />
+            <View className="w-7 items-center">
+              <Icon name="hourglass-outline" size={24} color={colors.text} />
+            </View>
             <View className="flex-1 ml-3">
               <Text className="font-bold">Waiting for {e.business}</Text>
               <Text className="text-[13px] text-textMuted mt-0.5">Your code and link appear here once they approve.</Text>
             </View>
           </View>
         </Card>
-      ) : (
+      ) : e.status === "approved" ? (
         <>
-          <Card tone="primary" className="mt-3">
-            <Text className="text-xs text-white/80">Your code</Text>
+          {/* The code in brand blue on a white card, as the customer app shows a voucher code. */}
+          <Card>
+            <Text className="text-xs text-textMuted">Your code</Text>
             <View className="flex-row items-center justify-between mt-0.5">
-              <Text className="text-[28px] font-extrabold text-white tracking-widest">{e.code}</Text>
-              <Button variant="secondary" size="sm" className="bg-white" onPress={share}>
+              <Text className="text-[28px] leading-9 font-extrabold text-primaryDeep tracking-widest">{e.code}</Text>
+              <Button variant="secondary" size="sm" onPress={share}>
                 <Icon name="share-outline" size={15} color={colors.primaryDeep} />
                 <Text>Share</Text>
               </Button>
             </View>
-            <Text className="text-xs text-white/80 mt-1" numberOfLines={1}>
+            <Text className="text-xs text-textMuted mt-1" numberOfLines={1}>
               {e.link}
             </Text>
           </Card>
@@ -114,15 +123,20 @@ export default function EventDetailScreen({ navigation, route }: InfluencerMoreS
             />
           </Section>
         </>
-      )}
+      ) : null}
 
       <Section title="Ticket sales" subtitle={`${e.capacity - e.ticketsLeft} of ${e.capacity} sold`} help={HOW_IT_WORKS}>
         <ProgressBar pct={soldPct} tone="accent" />
-        <Text className="text-xs text-textMuted mt-2">
-          {money(e.price)} per ticket · {e.ticketsLeft} left · sales stop automatically when it sells out
-        </Text>
+        <DetailRows
+          className="mt-3"
+          rows={[
+            ["Ticket price", money(e.price)],
+            ["Tickets left", String(e.ticketsLeft)],
+            ["Venue", e.venue],
+            ["When", eventWhen(e)],
+          ]}
+        />
       </Section>
-
     </Screen>
   );
 }

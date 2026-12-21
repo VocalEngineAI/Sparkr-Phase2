@@ -3,18 +3,21 @@ import { View } from "react-native";
 import { Icon } from "@sparkr/ui/components/icons";
 import { colors } from "@sparkr/ui";
 import { PLATFORM_DELIVERABLES, type CreatorCampaign, type CreatorCategory, type CreatorProfile, type CreatorStage, type GeoPoint } from "@sparkr/shared";
-import { Badge, Button, IconTile, money, OptionCard, PlatformRow, Text, type IconName, type Tone } from "@sparkr/ui/components/kit";
+import { Badge, Button, money, OptionCard, PlatformRow, Text, toneColors, type IconName, type Tone } from "@sparkr/ui/components/kit";
 import { formatMinutes } from "@sparkr/ui/components/DateTimeSheets";
+import { Input } from "@sparkr/ui/components/ui/input";
+import { cn } from "@sparkr/ui/lib/utils";
 
-// Building blocks for the influencer screens, on top of the business kit so both roles share
-// one visual language: campaign cards, the pipeline stages, eligibility and date helpers.
+// Building blocks for the influencer screens, on top of the shared kit so both roles and the
+// customer app share one visual language: campaign cards, the pipeline stages, eligibility
+// and date helpers.
 
 export const CATEGORY: Record<CreatorCategory, { icon: IconName; tone: Tone }> = {
-  Restaurant: { icon: "restaurant", tone: "primary" },
-  Cafe: { icon: "cafe", tone: "accent" },
-  Bar: { icon: "wine", tone: "warning" },
-  "Nail salon": { icon: "color-palette", tone: "warning" },
-  Spa: { icon: "leaf", tone: "success" },
+  Restaurant: { icon: "restaurant-outline", tone: "primary" },
+  Cafe: { icon: "cafe-outline", tone: "accent" },
+  Bar: { icon: "wine-outline", tone: "warning" },
+  "Nail salon": { icon: "color-palette-outline", tone: "warning" },
+  Spa: { icon: "leaf-outline", tone: "success" },
 };
 
 /**
@@ -145,12 +148,61 @@ export function eligibility(c: CreatorCampaign, profile: CreatorProfile): { ok: 
 }
 
 // ---------------------------------------------------------------------------
-// Campaign card
+// Search pill
 // ---------------------------------------------------------------------------
 
 /**
- * One campaign as a tappable white card: category tile, business and title, what it pays,
- * platforms and a status line. `showStage` adds the pipeline stage badge.
+ * The customer app's search pill with a live field in it: a soft tinted pill with the search
+ * glyph, the one place the plain ui `Input` is used. The field fills the pill, so it is the
+ * tap target itself (the pill is a plain View, not a card: nothing to press but the field).
+ */
+export function SearchPill({ value, onChangeText, placeholder, className }: { value: string; onChangeText: (v: string) => void; placeholder: string; className?: string }) {
+  return (
+    <View className={cn("flex-row items-center bg-muted rounded-full pl-4 pr-2", className)}>
+      <Icon name="search" size={18} color={colors.text} />
+      <Input
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        className="flex-1 h-11 ml-2.5 px-0 bg-transparent border-0 rounded-none"
+        autoCorrect={false}
+        returnKeyType="search"
+        accessibilityLabel={placeholder}
+      />
+      {value ? (
+        <Button variant="ghost" size="icon" className="w-8 h-8 rounded-full" onPress={() => onChangeText("")} accessibilityLabel="Clear search">
+          <Icon name="close-circle" size={18} color={colors.textMuted} />
+        </Button>
+      ) : null}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Business mark & campaign card
+// ---------------------------------------------------------------------------
+
+/**
+ * The business's round initials badge, tinted by its category: the same mark the customer app
+ * draws for a place with no logo. A campaign carries no business photo yet, so this is how a
+ * business is shown at the head of every campaign card and detail page.
+ */
+export function BusinessMark({ name, category, size = 44 }: { name: string; category: CreatorCategory; size?: number }) {
+  const c = toneColors(CATEGORY[category].tone);
+  const initials = name.replace(/^The /, "").split(" ").filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.bg, alignItems: "center", justifyContent: "center" }} accessibilityLabel={name}>
+      <Text className="font-extrabold" style={{ color: c.fg, fontSize: Math.round(size * 0.36), lineHeight: Math.round(size * 0.5) }}>
+        {initials}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * One campaign as a tappable white card, drawn like the customer app's place and event cards:
+ * the business's mark, the title, business · category (· neighbourhood · distance), then what
+ * it pays beside the platforms. `showStage` adds the pipeline stage badge with its note.
  */
 export function CampaignCard({
   c,
@@ -164,36 +216,30 @@ export function CampaignCard({
   c: CreatorCampaign;
   /** Miles from wherever the creator is searching; shown after the neighbourhood. */
   distanceMi?: number;
-  /** Just the business name on top; the neighbourhood and distance wait for the detail screen. */
+  /** Just the business and category on top; the neighbourhood and distance wait for the detail screen. */
   hideLocation?: boolean;
   onPress: () => void;
   onToggleSave?: () => void;
   showStage?: boolean;
   className?: string;
 }) {
-  const cat = CATEGORY[c.category];
   const stage = c.stage ? stageMeta(c.stage) : null;
+  const where = hideLocation ? "" : ` · ${c.neighborhood}${distanceMi !== undefined ? ` · ${milesLabel(distanceMi)}` : ""}`;
+  const slotsTight = c.slotsLeft <= 2;
   return (
-    <OptionCard column onPress={onPress} className={className}>
+    <OptionCard column onPress={onPress} className={className} accessibilityLabel={`${c.title}, ${c.business}`}>
       <View className="flex-row items-start">
         <View className="mr-3">
-          <IconTile icon={cat.icon} tone={cat.tone} size={46} />
+          <BusinessMark name={c.business} category={c.category} size={44} />
         </View>
         <View className="flex-1">
-          <Text className="text-xs text-textMuted" numberOfLines={1}>
-            {c.business}
-            {hideLocation ? "" : ` · ${c.neighborhood}${distanceMi !== undefined ? ` · ${milesLabel(distanceMi)}` : ""}`}
-          </Text>
           <Text className="text-base font-bold leading-[22px]" numberOfLines={2}>
             {c.title}
           </Text>
-          <View className="mt-1.5">
-            <Badge
-              label={`${c.slotsLeft} ${c.slotsLeft === 1 ? "slot" : "slots"} left`}
-              tone={c.slotsLeft <= 2 ? "warning" : "accent"}
-              icon="flash"
-            />
-          </View>
+          <Text className="text-xs text-textMuted mt-0.5" numberOfLines={1}>
+            {c.business} · {c.category}
+            {where}
+          </Text>
         </View>
         {onToggleSave ? (
           <Button
@@ -203,14 +249,14 @@ export function CampaignCard({
             onPress={onToggleSave}
             accessibilityLabel={c.saved ? "Remove from saved" : "Save for later"}
           >
-            <Icon name={c.saved ? "bookmark" : "bookmark-outline"} size={20} color={c.saved ? colors.primaryDeep : colors.textMuted} />
+            <Icon name={c.saved ? "bookmark" : "bookmark-outline"} size={20} color={c.saved ? colors.primaryDeep : colors.text} />
           </Button>
         ) : null}
       </View>
 
       {showStage && stage ? (
         <View className="flex-row items-center gap-2 mt-3">
-          <Badge label={stage.label} tone={stage.tone} icon={stage.icon} />
+          <Badge label={stage.label} tone={stage.tone} />
           {c.stageNote ? (
             <Text className="flex-1 text-xs text-textMuted text-right" numberOfLines={1}>
               {c.stageNote}
@@ -221,8 +267,11 @@ export function CampaignCard({
 
       <View className="flex-row items-end justify-between mt-3">
         <View>
-          <Text className="text-xs text-textMuted">{c.type === "paid" ? "Paid" : "Barter"}</Text>
-          {/* Credit only on the card; the cash payment (after Sparkr's fee) is on the detail screen. */}
+          {/* Credit only on the card; the cash payment (after Sparkr's fee) is on the detail screen.
+              Slots turn coral once only a couple are left. */}
+          <Text className={cn("text-xs", slotsTight ? "text-coral font-semibold" : "text-textMuted")}>
+            {c.type === "paid" ? "Paid" : "Barter"} · {c.slotsLeft} {c.slotsLeft === 1 ? "slot" : "slots"} left
+          </Text>
           <Text className="text-[15px] font-extrabold text-primaryDeep">{money(c.credit)} credit</Text>
         </View>
         <PlatformRow platforms={c.platforms} size={16} />

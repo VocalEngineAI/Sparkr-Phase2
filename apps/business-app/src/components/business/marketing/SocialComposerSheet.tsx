@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { ScheduledSocialPost, SocialAccount, SocialPlatform } from "@sparkr/shared";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import Field from "@sparkr/ui/components/Field";
+import { PhotoField } from "@sparkr/ui/components/PhotoPicker";
 import { Button, PlatformIcon, platformLabel, Segmented, Text } from "@sparkr/ui/components/kit";
 import { G, GButton, GText } from "../google";
 import { pickMedia } from "../../../lib/media";
@@ -25,24 +26,21 @@ const VIDEO_ONLY: SocialPlatform[] = ["tiktok", "youtube"];
 let nextId = 1;
 
 /**
- * A social profile as a round avatar (Later's profile picker): the platform's mark on white,
- * a blue ring and check when selected, a dashed outline and "+" when not connected yet.
+ * A social profile as a round avatar (Later's profile picker): the platform's mark on a soft
+ * tint, a blue ring and check when selected, a dashed outline and "+" when not connected yet.
  */
 export function ProfileAvatar({
   platform,
   size = 48,
   selected,
   connected = true,
-  onBand,
 }: {
   platform: SocialPlatform;
   size?: number;
   selected?: boolean;
   connected?: boolean;
-  /** Drawn on the blue band: white ring when selected. */
-  onBand?: boolean;
 }) {
-  const ring = selected ? (onBand ? colors.white : G.blueText) : "transparent";
+  const ring = selected ? G.blueText : "transparent";
   return (
     <View style={{ width: size, height: size }}>
       <View
@@ -59,10 +57,11 @@ export function ProfileAvatar({
           style={{
             flex: 1,
             borderRadius: size,
-            backgroundColor: colors.white,
+            // A tinted disc, not white: on the near-white page and the white sheet a white disc has no edge.
+            backgroundColor: G.surface,
             alignItems: "center",
             justifyContent: "center",
-            opacity: connected ? (selected || onBand ? 1 : 0.55) : 0.6,
+            opacity: connected ? (selected ? 1 : 0.6) : 0.6,
             borderWidth: connected ? 0 : 1.5,
             borderStyle: "dashed",
             borderColor: G.textSecondary,
@@ -71,7 +70,7 @@ export function ProfileAvatar({
           <PlatformIcon platform={platform} size={Math.round(size * 0.44)} />
         </View>
       </View>
-      {selected && !onBand ? (
+      {selected ? (
         <View style={{ position: "absolute", right: -2, bottom: -2, width: 20, height: 20, borderRadius: 10, backgroundColor: G.blueText, borderWidth: 2, borderColor: colors.white, alignItems: "center", justifyContent: "center" }}>
           <MaterialIcons name="check" size={12} color={colors.white} />
         </View>
@@ -213,6 +212,14 @@ export function SocialComposerSheet({
   const [drafts, setDrafts] = useState(0); // AI captions written so far
   const [dateOpen, setDateOpen] = useState(false);
   const [timeOpen, setTimeOpen] = useState(false);
+  // `PhotoField` hands back only a URI; the picked clip's kind is kept here until it's placed.
+  const pickedKind = useRef<"photo" | "video">("photo");
+  const pickUpload = async () => {
+    const picked = await pickMedia({ video: true });
+    if (!picked) return null;
+    pickedKind.current = picked.kind;
+    return picked.uri;
+  };
 
   useEffect(() => {
     if (!visible) return;
@@ -294,7 +301,7 @@ export function SocialComposerSheet({
           <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 10 }}>
             <View style={{ flex: 1 }}>
               <GText variant="label">Post to</GText>
-              <GText variant="caption">{count === 0 ? "Tap a profile to include it" : `${count} of ${connected.length} profiles`}</GText>
+              <GText variant="caption">{`${count} of ${connected.length} profiles`}</GText>
             </View>
             {connected.length > 1 ? (
               <GButton label={allOn ? "Clear" : "Select all"} variant="text" compact onPress={() => setPlatforms(allOn ? [] : connected)} />
@@ -346,42 +353,36 @@ export function SocialComposerSheet({
               </View>
             </View>
           ) : (
-            <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
-              <Button
-                variant="ghost"
-                className="h-[88px] w-[70px] flex-col gap-1 rounded-xl p-0 bg-primaryTint active:bg-primaryTint active:opacity-80"
-                style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: G.blueText }}
-                onPress={async () => {
-                  const picked = await pickMedia({ video: true });
-                  if (picked) setMedia({ id: "picked", kind: picked.kind, label: "", uri: picked.uri });
+            <View style={{ gap: 10 }}>
+              {/* The shared add-photo frame (the same one every create sheet uses), picking a photo or clip. */}
+              <PhotoField
+                uri={null}
+                label="Add photo or video"
+                pick={pickUpload}
+                onChange={(uri) => {
+                  if (uri) setMedia({ id: "picked", kind: pickedKind.current, label: "", uri });
                 }}
-                accessibilityLabel="Upload a photo or video"
-              >
-                <MaterialIcons name="add-photo-alternate" size={22} color={G.blueText} />
-                <GText variant="caption" weight="medium" color={G.blueText} style={{ fontSize: 11 }}>
-                  Upload
-                </GText>
-              </Button>
-              {library.map((m) => (
-                <Button
-                  key={m.id}
-                  variant="ghost"
-                  className="h-[88px] w-[70px] p-0 rounded-xl active:bg-transparent active:opacity-80"
-                  style={{ overflow: "hidden" }}
-                  onPress={() => setMedia(m)}
-                  accessibilityLabel={`Use ${m.kind === "video" ? "clip" : "photo"}: ${m.label}`}
-                >
-                  <MediaThumb media={m} still={m.kind === "video"} iconSize={16} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-                </Button>
-              ))}
-            </ScrollView>
+              />
+              <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+                {library.map((m) => (
+                  <Button
+                    key={m.id}
+                    variant="ghost"
+                    className="h-[88px] w-[70px] p-0 rounded-xl active:bg-transparent active:opacity-80"
+                    style={{ overflow: "hidden" }}
+                    onPress={() => setMedia(m)}
+                    accessibilityLabel={`Use ${m.kind === "video" ? "clip" : "photo"}: ${m.label}`}
+                  >
+                    <MediaThumb media={m} still={m.kind === "video"} iconSize={16} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+                  </Button>
+                ))}
+              </ScrollView>
+            </View>
           )}
           {needsVideo.length && media?.kind !== "video" ? (
             <Text className={touched ? "text-xs text-coral mt-2" : "text-xs text-textMuted mt-2"}>
               {needsVideo.map(platformLabel).join(" and ")} {needsVideo.length > 1 ? "need" : "needs"} a video.
             </Text>
-          ) : !media ? (
-            <Text className="text-xs text-textMuted mt-2">Optional for Facebook. Required elsewhere.</Text>
           ) : null}
         </View>
 

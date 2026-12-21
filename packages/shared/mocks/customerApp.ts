@@ -60,9 +60,10 @@ export const mockPlaces: Place[] = [
     hours: mockOpeningHours,
     specialHours: mockBranches.find((b) => b.isMain)?.special,
     socials: { instagram: "@tangsushie", tiktok: "@tangsushie", facebook: "tangsushienyc", rednote: "TangSushie" },
-    logo: img("1617196034796-73dfa7b1fd56", 400, 400),
-    cover: img("1553621042-f6e147245754", 1200, 800),
-    photos: [img("1579871494447-9811cf80d66c"), img("1617196034796-73dfa7b1fd56"), img("1615361200098-9e630ec29b4e"), img("1664477407933-dd42ed0c6c62")],
+    // The pictures the business set on its profile (business-app → More → Business Profile).
+    logo: mockBusiness.logo ?? img("1617196034796-73dfa7b1fd56", 400, 400),
+    cover: mockBusiness.cover ?? img("1553621042-f6e147245754", 1200, 800),
+    photos: mockBusiness.photos ?? [],
     followers: 3412,
     checkIns: 9840,
     checkIns30d: 612,
@@ -570,22 +571,14 @@ const clock = (t?: string) => {
   return `${hh}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`;
 };
 
-// Tile photos for Tang Sushie's member promotions, by title (the business side has no
-// promotion photos yet).
-const TANG_PROMO_IMAGES: Record<string, string> = {
-  "Free sake on Tuesdays": img("1664477407933-dd42ed0c6c62", 500, 500),
-  "Double coins at lunch": img("1579871494447-9811cf80d66c", 500, 500),
-  "Miso soup with any lunch set": img("1547592166-23ac45744acd", 500, 500),
-  "Christmas Eve tasting menu": img("1615361200098-9e630ec29b4e", 500, 500),
-};
-
 export const mockPlaceOffers: PlaceOffer[] = [
   ...mockMemberPromotions
     .filter((p) => p.active && (!p.endDate || p.endDate >= "2026-12-12"))
     .map((p) => ({
       id: p.id,
       placeId: TANG,
-      image: TANG_PROMO_IMAGES[p.title] ?? img("1553621042-f6e147245754", 500, 500),
+      // The photo the business put on the offer; its cover photo stands in where there is none.
+      image: p.image ?? mockBusiness.cover ?? img("1553621042-f6e147245754", 500, 500),
       title: p.title,
       detail: offerDetail(p.offer) + (p.minSpend ? ` · min spend $${p.minSpend}` : ""),
       schedule:
@@ -602,12 +595,6 @@ export const mockPlaceOffers: PlaceOffer[] = [
 
 // --- Vouchers ----------------------------------------------------------------
 
-// Coupon photos for Tang Sushie's vouchers (the business side has no voucher photos yet).
-const TANG_VOUCHER_IMAGES: Record<string, string> = {
-  v_1: img("1553621042-f6e147245754", 500, 500),
-  v_2: img("1617196034796-73dfa7b1fd56", 500, 500),
-};
-
 export const mockPlaceVouchers: PlaceVoucher[] = [
   ...mockVouchers
     .filter((v) => v.status === "active")
@@ -622,7 +609,7 @@ export const mockPlaceVouchers: PlaceVoucher[] = [
       validDays: v.validDays,
       validUntil: v.validUntil,
       conditions: v.conditions,
-      image: TANG_VOUCHER_IMAGES[v.id],
+      image: v.image,
     })),
   { id: "pv_bella_1", placeId: "pl_bella_nails", title: "$60 for $50 nail voucher", kind: "paid", price: 50, value: 60, validity: "Valid 60 days from purchase", validDays: 60 },
   { id: "pv_bella_2", placeId: "pl_bella_nails", title: "Free nail art on two nails", kind: "free", value: 10, validity: "Valid 30 days", validDays: 30, conditions: "With any gel manicure" },

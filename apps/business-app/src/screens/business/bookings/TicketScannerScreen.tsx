@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { BusinessEvent, Ticket } from "@sparkr/shared";
 import QrScanner from "@sparkr/ui/components/QrScanner";
@@ -9,6 +8,7 @@ import { isClosed } from "../../../components/business/events/common";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { useBookings } from "../../../context/BookingsContext";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // Event entry (slide 53): staff scan the ticket QR; a valid ticket is marked as used so it
 // can only be used once. Tickets live in BookingsContext, so an admitted guest shows as
@@ -97,7 +97,7 @@ function ResultPanel({
   return (
     <Card className="p-5">
       <View className="flex-row items-center gap-3">
-        <Ionicons
+        <Icon
           name={ok ? "checkmark-circle" : "close-circle"}
           size={40}
           color={ok ? colors.success : colors.warning}

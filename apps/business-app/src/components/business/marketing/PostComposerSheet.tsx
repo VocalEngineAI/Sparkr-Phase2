@@ -1,16 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { BusinessPost, MediaLayout, Voucher } from "@sparkr/shared";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import Field from "@sparkr/ui/components/Field";
-import { Button, Text } from "@sparkr/ui/components/kit";
+import { PhotoField } from "@sparkr/ui/components/PhotoPicker";
+import { Button, money, Text } from "@sparkr/ui/components/kit";
 import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
 import { samplePhoto, sampleReel } from "../../../lib/sampleMedia";
 import { MediaFrame } from "./MediaFrame";
 import { MediaLayoutEditor } from "./MediaLayoutEditor";
 import { pickMedia, type PickedMedia } from "../../../lib/media";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // Feature 8: a post to the business profile and the customer discovery feed. One photo or
 // video, framed in the Adjust step exactly as it will display (square post / 4:5 reel), a
@@ -87,13 +88,15 @@ export function PostComposerSheet({
   const adjustMedia: PickedMedia | null = media ?? (editing?.mediaUri ? { uri: editing.mediaUri, kind: editing.kind, width: 0, height: 0 } : null);
   const valid = hasMedia && !!caption.trim();
 
-  // Pick, then straight into Adjust so the framing is set before anything else.
+  // Pick (a photo or a clip, whole: the framing is this sheet's own Adjust step), then
+  // straight into Adjust so the framing is set before anything else.
   const pick = async () => {
     const picked = await pickMedia({ video: true, edit: false });
-    if (!picked) return;
+    if (!picked) return null;
     setMedia(picked);
     setLayout(undefined);
     setAdjusting(true);
+    return picked.uri;
   };
 
   const draft = () => {
@@ -135,7 +138,7 @@ export function PostComposerSheet({
             <Text>Cancel</Text>
           </Button>
           <Button className="px-6" onPress={post} disabled={touched && !valid}>
-            <Ionicons name={editing ? "checkmark" : "paper-plane-outline"} size={16} color={colors.onPrimary} />
+            <Icon name={editing ? "checkmark" : "paper-plane-outline"} size={16} color={colors.onPrimary} />
             <Text>{editing ? "Save" : "Post"}</Text>
           </Button>
         </>
@@ -146,43 +149,34 @@ export function PostComposerSheet({
           // Preview in the real display frame, with the chosen framing applied. An edited sample
           // post with nothing new picked shows its bundled photo or clip.
           <View className="rounded-card overflow-hidden bg-text">
-            <MediaFrame
-              uri={uri}
-              image={!media && editing ? samplePhoto(editing) : undefined}
-              clip={!media && editing ? sampleReel(editing) : undefined}
-              kind={kind}
-              layout={layout}
-            >
+            <MediaFrame uri={uri} image={!media && editing ? samplePhoto(editing) : undefined} clip={!media && editing ? sampleReel(editing) : undefined} kind={kind} layout={layout}>
               {kind === "video" || (!uri && !(editing && !media && samplePhoto(editing))) ? (
                 <View className="absolute inset-0 items-center justify-center">
-                  <Ionicons name={kind === "video" ? "play-circle" : "image-outline"} size={56} color="rgba(255,255,255,0.9)" />
+                  <Icon name={kind === "video" ? "play-circle" : "image-outline"} size={56} color="rgba(255,255,255,0.9)" />
                 </View>
               ) : null}
-              <View className="absolute top-3 left-3 rounded-full px-2.5 py-1" style={{ backgroundColor: "rgba(31,42,72,0.5)" }}>
+              <View className="absolute top-3 left-3 rounded-full px-2.5 py-1" style={{ backgroundColor: "rgba(22,48,74,0.5)" }}>
                 <Text className="text-white text-[11px] font-bold">{kind === "video" ? "Reel · 4:5" : "Photo"}</Text>
               </View>
               <View className="absolute bottom-3 right-3 flex-row gap-2">
                 {uri ? (
                   <Button variant="ghost" size="sm" className="h-8 px-3 bg-surface active:bg-surface active:opacity-80" onPress={() => setAdjusting(true)}>
-                    <Ionicons name="crop-outline" size={14} color={colors.text} />
+                    <Icon name="crop-outline" size={14} color={colors.text} />
                     <Text className="text-xs font-semibold">Adjust</Text>
                   </Button>
                 ) : null}
                 <Button variant="ghost" size="sm" className="h-8 px-3 bg-surface active:bg-surface active:opacity-80" onPress={pick}>
-                  <Ionicons name={kind === "video" ? "videocam" : "camera"} size={14} color={colors.text} />
+                  <Icon name={kind === "video" ? "videocam-outline" : "camera-outline"} size={14} color={colors.text} />
                   <Text className="text-xs font-semibold">Change</Text>
                 </Button>
               </View>
             </MediaFrame>
           </View>
         ) : (
-          // Nothing picked yet: just a + to add, no card.
-          <View className="items-center py-4">
-            <Button variant="secondary" size="icon" className="w-16 h-16 rounded-full" onPress={pick} accessibilityLabel="Add a photo or video">
-              <Ionicons name="add" size={34} color={colors.primaryDeep} />
-            </Button>
-            <Text className="text-xs text-textMuted mt-3">Add a photo or video</Text>
-          </View>
+          // Nothing picked yet: the shared add-photo frame. `pick` keeps the picked file (and
+          // its kind) itself and opens Adjust, so the field's own onChange has nothing to do;
+          // once something is picked the preview above replaces this frame.
+          <PhotoField uri={null} label="Add a photo or video" pick={pick} onChange={() => {}} />
         )}
         {touched && !hasMedia ? <Text className="text-xs text-coral -mt-2">Pick a photo or video.</Text> : null}
 
@@ -199,7 +193,7 @@ export function PostComposerSheet({
           />
           <View className="flex-row items-center justify-between mt-2">
             <Button variant="secondary" size="sm" className="h-9 px-3.5" onPress={draft} disabled={!kind}>
-              <Ionicons name="sparkles-outline" size={15} color={kind ? colors.primaryDeep : colors.textMuted} />
+              <Icon name="sparkles-outline" size={15} color={kind ? colors.primaryDeep : colors.textMuted} />
               <Text className={kind ? undefined : "text-textMuted"}>{drafts ? "Try another" : "Write with AI"}</Text>
             </Button>
           </View>
@@ -216,9 +210,8 @@ export function PostComposerSheet({
           { key: "none", label: "No voucher", icon: "remove-circle-outline" as const, tone: "neutral" as const },
           ...vouchers.map((v) => ({
             key: v.id,
-            label: v.title,
-            description: v.kind === "paid" ? `Pay $${v.price} · worth $${v.value}` : `Free · worth $${v.value}`,
-            icon: "gift-outline" as const,
+            label: `${v.title} · ${v.kind === "paid" ? money(v.price ?? 0) : "Free"}`,
+            icon: "pricetag-outline" as const,
             tone: "accent" as const,
           })),
         ]}

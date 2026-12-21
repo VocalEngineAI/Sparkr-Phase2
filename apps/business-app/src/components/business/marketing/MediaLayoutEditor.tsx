@@ -3,12 +3,12 @@ import { Image, Modal, PanResponder, StyleSheet, useWindowDimensions, View, type
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useVideoPlayer } from "expo-video";
-import { Ionicons } from "@expo/vector-icons";
 import type { MediaLayout } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import { Button, Text } from "@sparkr/ui/components/kit";
 import { aspectFor, DEFAULT_LAYOUT, MediaFrame } from "./MediaFrame";
 import type { PickedMedia } from "../../../lib/media";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // Instagram's crop step: the picked photo or video sits in the frame it will be displayed in
 // (square for a post, 4:5 for a reel), full width on a dark screen. Drag to position, pinch to
@@ -173,7 +173,7 @@ export function MediaLayoutEditor({
         {/* Hint and reset */}
         <View style={{ paddingBottom: insets.bottom + 16, alignItems: "center", gap: 8 }}>
           <View className="flex-row items-center gap-2">
-            <Ionicons name="move-outline" size={15} color="rgba(255,255,255,0.7)" />
+            <Icon name="move-outline" size={15} color="rgba(255,255,255,0.7)" />
             <Text className="text-white/70 text-xs">Drag to position · pinch to zoom</Text>
           </View>
           <Text className="text-white/50 text-xs">{media.kind === "video" ? "Reels show at 4:5" : "Photos show whole, at their own shape"}</Text>

@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useState } from "react";
-import { Alert, Image, Linking, Share, View } from "react-native";
+import { Alert, Linking, Share, View } from "react-native";
 import { Icon } from "@sparkr/ui/components/icons";
 import { colors } from "@sparkr/ui";
 import { splitPayout, type CreatorCampaign } from "@sparkr/shared";
@@ -8,10 +8,9 @@ import {
   Button,
   Card,
   EmptyState,
-  IconTile,
+  HeaderPillButton,
   InfoBanner,
   LinkButton,
-  ListCard,
   ListRow,
   money,
   Note,
@@ -23,18 +22,21 @@ import {
   Text,
   type IconName,
 } from "@sparkr/ui/components/kit";
+import { DetailRows, type DetailRow } from "@sparkr/ui/components/DetailRows";
+import { Photo } from "@sparkr/ui/components/Photo";
 import { useToast } from "@sparkr/ui/components/Toast";
-import { CATEGORY, compactFollowers, DELIVERABLE_ITEMS, daysUntil, missingProof, dayLabel, eligibility, milesBetween, milesLabel, payLabel, relDays, stageMeta, visitLabel } from "../../components/influencer/common";
+import { BusinessMark, compactFollowers, DELIVERABLE_ITEMS, daysUntil, missingProof, dayLabel, eligibility, milesBetween, milesLabel, payLabel, relDays, stageMeta, visitLabel } from "../../components/influencer/common";
 import { ApplySheet, BookVisitSheet, DisputeSheet, ProofSheet } from "../../components/influencer/sheets";
 import { netPay, useInfluencer } from "../../context/InfluencerContext";
 import { cn } from "@sparkr/ui/lib/utils";
 import type { CampaignsScreenProps, DiscoverScreenProps } from "../../navigation/influencerTypes";
 
-// One campaign (Features 21–23), registered in Discover and Campaigns. The top card is the
-// offer; under it the progress tracker and the one thing to do next for the current stage:
-// apply → (invite: accept) → book a visit → visit → post on your own accounts and submit the
-// live links → caption / hashtag revisions → approved → paid within 72 hours. Your unique code
-// appears once hired. Messaging opens once the business hires you; disputes from then on.
+// One campaign (Features 21–23), registered in Discover and Campaigns. The top block is the
+// offer (the business's mark, the title, what it pays); under it the progress tracker and the
+// one thing to do next for the current stage: apply → (invite: accept) → book a visit → visit
+// → post on your own accounts and submit the live links → caption / hashtag revisions →
+// approved → paid within 72 hours. Your unique code appears once hired. Messaging opens once
+// the business hires you; disputes from then on.
 
 type Props = DiscoverScreenProps<"CampaignDetail"> | CampaignsScreenProps<"CampaignDetail">;
 
@@ -62,17 +64,12 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
     if (!c) return;
     navigation.setOptions({
       title: c.business,
-      headerRight: () => (
-        <Button variant="ghost" size="icon" className="rounded-full active:bg-white/20" onPress={() => ctx.toggleSave(c.id)} accessibilityLabel={c.saved ? "Remove from saved" : "Save for later"}>
-          <Icon name={c.saved ? "bookmark" : "bookmark-outline"} size={22} color={colors.white} />
-        </Button>
-      ),
+      headerRight: () => <HeaderPillButton iconOnly icon={c.saved ? "bookmark" : "bookmark-outline"} label={c.saved ? "Remove from saved" : "Save for later"} onPress={() => ctx.toggleSave(c.id)} />,
     });
   }, [navigation, c?.saved, c?.business]);
 
   if (!c) return <EmptyState icon="megaphone-outline" title="Campaign not found" />;
 
-  const cat = CATEGORY[c.category];
   const elig = eligibility(c, ctx.profile);
   const hasThread = ctx.threads.some((t) => t.campaignId === c.id);
   const visited = c.stage === "scheduled" && !!c.visit && daysUntil(c.visit.iso) < 0;
@@ -84,14 +81,25 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
   const missing = proofSent ? missingProof(c) : [];
   const needsShots = c.platforms.some((p) => DELIVERABLE_ITEMS[p].some((d) => d.proof === "screenshots"));
   const proofAsk = needsShots ? "your live links and Story screenshots" : "your live links";
-  const proofStatus: { label: string; tone: "primary" | "warning" | "success"; icon: IconName } =
+  const proofStatus: { label: string; tone: "primary" | "warning" | "success" } =
     c.stage === "completed" || c.review?.status === "approved"
-      ? { label: "Approved", tone: "success", icon: "checkmark-circle" }
+      ? { label: "Approved", tone: "success" }
       : c.review?.status === "revision"
-        ? { label: "Changes asked", tone: "warning", icon: "create-outline" }
-        : { label: "In review", tone: "primary", icon: "hourglass-outline" };
+        ? { label: "Changes asked", tone: "warning" }
+        : { label: "In review", tone: "primary" };
   const pieces = c.platforms.reduce((n, p) => n + DELIVERABLE_ITEMS[p].reduce((m, d) => m + (Number(d.label.split(" ")[0]) || 1), 0), 0);
   const postSummary = `${pieces} ${pieces === 1 ? "piece" : "pieces"} on ${c.platforms.length} ${c.platforms.length === 1 ? "platform" : "platforms"}`;
+
+  const details: DetailRow[] = [
+    ["Campaign dates", `${c.startDate} – ${c.endDate}`],
+    ["Visit hours", c.visitHours],
+    ...(c.visit ? [["Your visit", `${visitLabel(c)} · ${c.visit.guests} ${c.visit.guests === 1 ? "person" : "people"}`] as const] : []),
+    ...(c.postDueIso && c.stage !== "completed" ? [["Post due", `${dayLabel(c.postDueIso)} (${relDays(c.postDueIso)})`] as const] : []),
+    ["Party size", `Up to ${c.partySize}`],
+    ["Minimum followers", c.minFollowers ? `${compactFollowers(c.minFollowers)} on one platform` : "None"],
+    ...(c.followerOffer ? [["Offer for your followers", c.followerOffer] as const] : []),
+    ["On Sparkr", c.activity],
+  ];
 
   const openChat = () => navigation.navigate("Inbox", { screen: "Chat", params: { campaignId: c.id }, initial: false });
 
@@ -106,42 +114,46 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
       { text: action, style: destructive ? "destructive" : "default", onPress: run },
     ]);
 
+  // The offer, at the top of the page in place of a title (it scrolls with the page, above
+  // the section chips).
+  const offer = (
+    <View className="pt-1">
+      <View className="flex-row items-start">
+        <View className="mr-3">
+          <BusinessMark name={c.business} category={c.category} size={56} />
+        </View>
+        <View className="flex-1">
+          <Text className="text-xl font-extrabold leading-7">{c.title}</Text>
+          <Text className="text-xs text-textMuted mt-1">
+            {c.business} · {c.category} · {c.neighborhood} · {milesLabel(milesBetween(ctx.profile.home.location, c.location))}
+          </Text>
+        </View>
+      </View>
+      <View className="flex-row items-end justify-between mt-4">
+        <View>
+          <Text className="text-xs text-textMuted">{c.type === "paid" ? "Paid" : "Barter"}</Text>
+          <Text className="text-[22px] font-extrabold text-primaryDeep">{payLabel(c)}</Text>
+        </View>
+        <PlatformRow platforms={c.platforms} size={18} />
+      </View>
+      <View className="flex-row flex-wrap gap-2 mt-3">
+        {c.stage ? <Badge label={stageMeta(c.stage).label} tone={stageMeta(c.stage).tone} /> : null}
+        {c.featured ? <Badge label="Featured" tone="accent" icon="star" /> : null}
+        <Badge label={`${c.slotsLeft} of ${c.slotsTotal} slots left`} tone={c.slotsLeft <= 2 ? "warning" : "neutral"} />
+      </View>
+    </View>
+  );
+
   return (
     <Screen
+      bandContent={offer}
       jumpLinks={[
-        { key: "about", label: "About", icon: "document-text-outline" },
-        { key: "details", label: "Details", icon: "calendar-outline" },
-        { key: "post", label: "What you'll post", icon: "film-outline" },
-        ...(showProof ? [{ key: "proof", label: "Proof", icon: "link-outline" as IconName }] : []),
-        ...(split ? [{ key: "payment", label: "Payment", icon: "wallet-outline" as IconName }] : []),
+        { key: "about", label: "About" },
+        { key: "details", label: "Details" },
+        { key: "post", label: "What you'll post" },
+        ...(showProof ? [{ key: "proof", label: "Proof" }] : []),
+        ...(split ? [{ key: "payment", label: "Payment" }] : []),
       ]}
-      hero={
-        <Card>
-          <View className="flex-row items-start">
-            <View className="mr-3">
-              <IconTile icon={cat.icon} tone={cat.tone} size={52} />
-            </View>
-            <View className="flex-1">
-              <Text className="text-xs text-textMuted">
-                {c.category} · {c.neighborhood} · {milesLabel(milesBetween(ctx.profile.home.location, c.location))}
-              </Text>
-              <Text className="text-xl font-extrabold leading-7">{c.title}</Text>
-            </View>
-          </View>
-          <View className="flex-row items-end justify-between mt-4">
-            <View>
-              <Text className="text-xs text-textMuted">{c.type === "paid" ? "Paid" : "Barter"}</Text>
-              <Text className="text-[22px] font-extrabold text-primaryDeep">{payLabel(c)}</Text>
-            </View>
-            <PlatformRow platforms={c.platforms} size={16} />
-          </View>
-          <View className="flex-row flex-wrap gap-2 mt-3">
-            {c.stage ? <Badge label={stageMeta(c.stage).label} tone={stageMeta(c.stage).tone} icon={stageMeta(c.stage).icon} /> : null}
-            {c.featured ? <Badge label="Featured" tone="accent" icon="star" /> : null}
-            <Badge label={`${c.slotsLeft} of ${c.slotsTotal} slots left`} tone={c.slotsLeft <= 2 ? "warning" : "accent"} icon="flash" />
-          </View>
-        </Card>
-      }
     >
       {/* Progress */}
       {step >= 0 ? <Tracker step={step} /> : null}
@@ -175,24 +187,24 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
         onChat={openChat}
       />
 
-      {/* Code, once hired */}
+      {/* Code, once hired: a white card with the code in brand blue, as the customer app shows a voucher code. */}
       {c.code ? (
-        <Card tone="primary">
+        <Card>
           <View className="flex-row items-center">
             <View className="flex-1">
-              <Text className="text-xs text-white/80">Your code for this campaign</Text>
-              <Text className="text-[28px] font-extrabold text-white tracking-widest mt-0.5">{c.code}</Text>
-              <Text className="text-xs text-white/80 mt-1" numberOfLines={2}>
+              <Text className="text-xs text-textMuted">Your code for this campaign</Text>
+              <Text className="text-[28px] leading-9 font-extrabold text-primaryDeep tracking-widest mt-0.5">{c.code}</Text>
+              <Text className="text-xs text-textMuted mt-1" numberOfLines={2}>
                 {c.followerOffer ? `Followers get: ${c.followerOffer}` : "Followers use it to join and redeem offers"}
               </Text>
             </View>
-            <Button variant="secondary" size="sm" className="bg-white" onPress={shareCode}>
+            <Button variant="secondary" size="sm" onPress={shareCode}>
               <Icon name="share-outline" size={15} color={colors.primaryDeep} />
               <Text>Share</Text>
             </Button>
           </View>
           {c.referrals ? (
-            <View className="flex-row flex-wrap items-center gap-y-1 mt-3 pt-3 border-t border-white/25">
+            <View className="flex-row flex-wrap items-center gap-y-1 mt-3 pt-3 border-t border-border">
               {[
                 [c.referrals.joined, "joined"],
                 [c.referrals.visits, "visits"],
@@ -200,20 +212,13 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
                 [money(c.referrals.revenue, true), "revenue"],
               ].map(([n, label]) => (
                 <View key={label} className="flex-row items-baseline mr-4">
-                  <Text className="text-[15px] font-bold text-white">{n}</Text>
-                  <Text className="text-xs text-white/80 ml-1">{label}</Text>
+                  <Text className="text-[15px] font-bold">{n}</Text>
+                  <Text className="text-xs text-textMuted ml-1">{label}</Text>
                 </View>
               ))}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="ml-auto h-8 px-2 -mr-2 gap-1"
-                onPress={() => navigation.navigate("More", { screen: "Events", params: { tab: c.stage === "completed" ? "completed" : "active" }, initial: false })}
-                accessibilityLabel="See all referrals"
-              >
-                <Text className="text-white">All referrals</Text>
-                <Icon name="chevron-forward" size={14} color={colors.white} />
-              </Button>
+              <View className="ml-auto">
+                <LinkButton label="All referrals" onPress={() => navigation.navigate("More", { screen: "Events", params: { tab: c.stage === "completed" ? "completed" : "active" }, initial: false })} />
+              </View>
             </View>
           ) : null}
         </Card>
@@ -221,11 +226,7 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
 
       {/* Proof of posting: what the business reviews before approving (and paying). */}
       {showProof ? (
-        <Section
-          id="proof"
-          title="Proof of posting"
-          action={proofSent ? <Badge label={proofStatus.label} tone={proofStatus.tone} icon={proofStatus.icon} /> : undefined}
-        >
+        <Section id="proof" title="Proof of posting" action={proofSent ? <Badge label={proofStatus.label} tone={proofStatus.tone} /> : undefined}>
           {!proofSent ? (
             <EmptyState
               icon="link-outline"
@@ -240,29 +241,30 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
             />
           ) : (
             <View className="gap-4">
-              <ListCard>
+              <View>
                 {c.liveLinks!.map((l, i) => (
                   <ListRow
                     key={l.url}
                     tile={
-                      <View className="w-[42px] h-[42px] items-center justify-center">
+                      <View className="w-7 items-center">
                         <PlatformIcon platform={l.platform} size={22} />
                       </View>
                     }
                     title={`${platformLabel(l.platform)} · ${DELIVERABLE_ITEMS[l.platform].find((d) => d.proof === "link")?.label ?? "post"}`}
                     subtitle={`${l.url.replace(/^https?:\/\/(www\.)?/, "")} · sent ${l.submitted}`}
                     right={<Icon name="open-outline" size={18} color={colors.textMuted} />}
+                    chevron={false}
                     onPress={() => Linking.openURL(l.url).catch(() => toast.error("Couldn't open that link"))}
                     last={i === c.liveLinks!.length - 1}
                   />
                 ))}
-              </ListCard>
+              </View>
               {c.screenshots?.length ? (
                 <View>
                   <Text className="text-xs font-semibold text-textMuted mb-2">STORY SCREENSHOTS</Text>
                   <View className="flex-row flex-wrap gap-2.5">
                     {c.screenshots.map((x) => (
-                      <Image key={x.uri} source={{ uri: x.uri }} style={{ width: 72, height: 128, borderRadius: 12, backgroundColor: colors.muted }} />
+                      <Photo key={x.uri} uri={x.uri} style={{ width: 72, height: 128, borderRadius: 12 }} />
                     ))}
                   </View>
                 </View>
@@ -270,7 +272,6 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
               {missing.length ? <Note>{`Still missing: ${missing.join(", ")}.`}</Note> : null}
               {c.stage === "posted" && c.review?.status !== "approved" ? (
                 <Button variant="outline" onPress={() => setSheet("links")}>
-                  <Icon name="create-outline" size={18} color={colors.primaryDeep} />
                   <Text>Edit proof</Text>
                 </Button>
               ) : null}
@@ -284,39 +285,18 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
       </Section>
 
       <Section id="details" title="Details">
-        <ListCard>
-          <Detail icon="calendar-outline" label="Campaign dates" value={`${c.startDate} – ${c.endDate}`} />
-          <Detail icon="time-outline" label="Visit hours" value={c.visitHours} />
-          {c.visit ? <Detail icon="location-outline" label="Your visit" value={`${visitLabel(c)} · ${c.visit.guests} ${c.visit.guests === 1 ? "person" : "people"}`} /> : null}
-          {c.postDueIso && c.stage !== "completed" ? <Detail icon="alarm-outline" label="Post due" value={`${dayLabel(c.postDueIso)} (${relDays(c.postDueIso)})`} /> : null}
-          <Detail icon="people-outline" label="Party size" value={`Up to ${c.partySize}`} />
-          <Detail icon="trending-up-outline" label="Minimum followers" value={c.minFollowers ? `${compactFollowers(c.minFollowers)} on one platform` : "None"} />
-          {c.followerOffer ? <Detail icon="gift-outline" label="Offer for your followers" value={c.followerOffer} /> : null}
-          <Detail icon="pulse-outline" label="On Sparkr" value={c.activity} last />
-        </ListCard>
+        <DetailRows rows={details} />
       </Section>
 
       <Section id="post" title="What you'll post" subtitle={postSummary}>
         <View>
           {c.platforms.map((p, i) => (
-            <View key={p} className={cn("flex-row items-center py-2", i < c.platforms.length - 1 && "border-b border-border")}>
-              <View className="w-[42px] h-[42px] items-center justify-center">
+            <View key={p} className={cn("flex-row items-center py-3", i < c.platforms.length - 1 && "border-b border-border")}>
+              <View className="w-7 items-center">
                 <PlatformIcon platform={p} size={22} />
               </View>
-              <View className="flex-1 ml-3 flex-row items-center justify-between">
-                <Text className="text-[15px] font-bold">{platformLabel(p)}</Text>
-                <View className="flex-row flex-wrap items-center">
-                  {DELIVERABLE_ITEMS[p].map((d, j) => (
-                    <View key={d.label} className="flex-row items-center">
-                      {j > 0 ? <Text className="text-[13px] text-primaryDeep mx-1.5">·</Text> : null}
-                      <View className="flex-row items-center gap-1">
-                        <Icon name={d.icon} size={14} color={colors.primaryDeep} />
-                        <Text className="text-[13px] text-primaryDeep font-semibold">{d.label}</Text>
-                      </View>
-                    </View>
-                  ))}
-                </View>
-              </View>
+              <Text className="text-[15px] font-semibold ml-3 flex-1">{platformLabel(p)}</Text>
+              <Text className="text-[13px] font-semibold text-primaryDeep">{DELIVERABLE_ITEMS[p].map((d) => d.label).join(" · ")}</Text>
             </View>
           ))}
         </View>
@@ -325,13 +305,14 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
 
       {split ? (
         <Section id="payment" title="Payment">
-          <View className="rounded-2xl bg-muted p-4 gap-2">
-            <Line label="Business pays" value={money(c.payment!, true)} />
-            <Line label={`Sparkr fee (${split.pct}%)`} value={`−${money(split.fee, true)}`} />
-            <View className="h-px bg-border my-1" />
-            <Line label="You receive" value={money(netPay(c), true)} bold />
-            <Line label="Plus visit credit" value={money(c.credit)} />
-          </View>
+          <DetailRows
+            rows={[
+              ["Business pays", money(c.payment!, true)],
+              [`Sparkr fee (${split.pct}%)`, `−${money(split.fee, true)}`],
+              ["You receive", money(netPay(c), true)],
+              ["Plus visit credit", money(c.credit)],
+            ]}
+          />
         </Section>
       ) : null}
 
@@ -431,7 +412,7 @@ function Tracker({ step }: { step: number }) {
   );
 }
 
-/** The one thing to do next, as a highlighted card with its action. */
+/** The one thing to do next, as a card with a plain glyph and its action. */
 function NextStep({
   c,
   visited,
@@ -459,11 +440,12 @@ function NextStep({
   onAccounts: () => void;
   onChat: () => void;
 }) {
-  const box = (icon: IconName, tone: "primary" | "accent" | "warning" | "success", title: string, detail: string, actions: React.ReactNode) => (
+  // The glyph is ink unless the step is urgent (coral) or done (green): colour only where it means something.
+  const box = (icon: IconName, tone: "neutral" | "warning" | "success", title: string, detail: string, actions: React.ReactNode) => (
     <Card>
       <View className="flex-row">
-        <View className="mr-3">
-          <IconTile icon={icon} tone={tone} size={44} />
+        <View className="mr-3 w-7 items-center pt-0.5">
+          <Icon name={icon} size={24} color={tone === "warning" ? colors.coral : tone === "success" ? colors.green : colors.text} />
         </View>
         <View className="flex-1">
           <Text className="font-bold text-base">{title}</Text>
@@ -475,6 +457,7 @@ function NextStep({
   );
 
   if (!c.stage) {
+    // A live state, not policy: why this creator can't apply yet.
     if (eligibleReason)
       return (
         <View>
@@ -482,13 +465,11 @@ function NextStep({
           {/verified|Link/.test(eligibleReason) ? <LinkButton label="Linked accounts" onPress={onAccounts} /> : null}
         </View>
       );
-    // A card like every other step, so it floats over the band edge instead of a bare button
-    // sitting half on the band.
     return (
       <Card>
         <View className="flex-row">
-          <View className="mr-3">
-            <IconTile icon="paper-plane-outline" tone="primary" size={44} />
+          <View className="mr-3 w-7 items-center pt-0.5">
+            <Icon name="paper-plane-outline" size={24} color={colors.text} />
           </View>
           <View className="flex-1">
             <Text className="font-bold text-base">You qualify for this campaign</Text>
@@ -502,7 +483,6 @@ function NextStep({
           </View>
         </View>
         <Button className="mt-4" onPress={onApply}>
-          <Icon name="paper-plane-outline" size={18} color={colors.onPrimary} />
           <Text>Apply now</Text>
         </Button>
       </Card>
@@ -511,7 +491,7 @@ function NextStep({
 
   switch (c.stage) {
     case "invited":
-      return box("mail-unread-outline", "accent", `${c.business} invited you`, "Accept to be hired straight away; you'll book a visit next.", (
+      return box("mail-unread-outline", "neutral", `${c.business} invited you`, "Accept to be hired straight away; you'll book a visit next.", (
         <>
           <Button variant="outline" size="sm" onPress={onDecline}>
             <Text>Decline</Text>
@@ -522,13 +502,13 @@ function NextStep({
         </>
       ));
     case "applied":
-      return box("hourglass-outline", "primary", "Application sent", `${c.business} is reviewing applications. Messaging opens if they hire you.`, (
+      return box("hourglass-outline", "neutral", "Application sent", `${c.business} is reviewing applications. Messaging opens if they hire you.`, (
         <Button variant="outline" size="sm" onPress={onWithdraw}>
           <Text>Withdraw</Text>
         </Button>
       ));
     case "hired":
-      return box("calendar-outline", "primary", "Book your visit", `Pick a time during ${c.visitHours}. Your post is due 10 days after.`, (
+      return box("calendar-outline", "neutral", "Book your visit", `Pick a time during ${c.visitHours}. Your post is due 10 days after.`, (
         <>
           <Button variant="outline" size="sm" onPress={onChat}>
             <Text>Message</Text>
@@ -545,7 +525,7 @@ function NextStep({
               <Text>Add proof</Text>
             </Button>
           ))
-        : box("location-outline", "primary", `Visit ${relDays(c.visit!.iso)}`, `${visitLabel(c)} · party of ${c.visit!.guests}. Show your code at the counter.`, (
+        : box("location-outline", "neutral", `Visit ${relDays(c.visit!.iso)}`, `${visitLabel(c)} · party of ${c.visit!.guests}. Show your code at the counter.`, (
             <>
               <Button variant="outline" size="sm" onPress={onBook}>
                 <Text>Change time</Text>
@@ -567,27 +547,8 @@ function NextStep({
             </Button>
           </>
         ));
-      return box("hourglass-outline", "primary", "Waiting for approval", `The business is reviewing your post. Approved automatically ${c.review?.autoApprovesIn ? `in ${c.review.autoApprovesIn}` : "after 7 days"} if they don't reply.`, null);
+      return box("hourglass-outline", "neutral", "Waiting for approval", `The business is reviewing your post. Approved automatically ${c.review?.autoApprovesIn ? `in ${c.review.autoApprovesIn}` : "after 7 days"} if they don't reply.`, null);
     case "completed":
       return box("trophy-outline", "success", c.payout?.status === "paid" ? `Paid ${c.payout.date}` : "Approved", c.type === "paid" ? `${money(netPay(c), true)} went to your wallet.` : "Barter complete. Thanks for the great content!", null);
   }
-}
-
-function Detail({ icon, label, value, last }: { icon: IconName; label: string; value: string; last?: boolean }) {
-  return (
-    <View className={cn("flex-row items-start py-3", !last && "border-b border-border")}>
-      <Icon name={icon} size={18} color={colors.textMuted} style={{ marginTop: 1 }} />
-      <Text className="text-sm text-textMuted ml-3 w-[130px]">{label}</Text>
-      <Text className="text-sm font-semibold flex-1 text-right">{value}</Text>
-    </View>
-  );
-}
-
-function Line({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
-  return (
-    <View className="flex-row justify-between">
-      <Text className={cn("text-sm", bold ? "font-bold" : "text-textMuted")}>{label}</Text>
-      <Text className={cn("text-sm", bold ? "font-extrabold text-primaryDeep" : "font-semibold")}>{value}</Text>
-    </View>
-  );
 }

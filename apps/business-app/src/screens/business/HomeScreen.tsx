@@ -1,6 +1,5 @@
 import React, { useState } from "react";
-import { ScrollView, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { View } from "react-native";
 import { colors } from "@sparkr/ui";
 import {
   mockActionRequired,
@@ -16,30 +15,27 @@ import {
   type Reservation,
 } from "@sparkr/shared";
 import {
-  ActionCircle,
   Avatar,
   Badge,
   Button,
   Card,
-  GUTTER,
-  IconCircle,
-  IconTile,
+  HubStats,
+  Icon,
   LinkButton,
   ListCard,
+  ListRow,
   money,
   notYet,
   ProgressBar,
   Screen,
   Section,
-  Segmented,
   StatStrip,
   Text,
-  tileTone,
   type IconName,
-  type Tone,
-  type JumpLink,
-  HubStats,
 } from "@sparkr/ui/components/kit";
+import { ActionTile } from "@sparkr/ui/components/ProfileTabs";
+import { DateTile } from "@sparkr/ui/components/DateTile";
+import { SlidingTabs } from "@sparkr/ui/components/SlidingTabs";
 import { useWallet } from "../../context/WalletContext";
 import { cn } from "@sparkr/ui/lib/utils";
 import { useToast } from "@sparkr/ui/components/Toast";
@@ -47,10 +43,10 @@ import type { HomeScreenProps } from "../../navigation/businessTypes";
 
 type Nav = HomeScreenProps["navigation"];
 
-// Business home, laid out like the sample dashboard: blue band with the owner's avatar and
-// greeting, a white balance card floating over its edge, an overview card of coloured
-// circles, then what needs attention, shortcuts, performance, what's coming up and what
-// just happened. Everything is mock data from @sparkr/shared.
+// Business home, laid out like the customer app's Me page: the owner's row pinned at the
+// top (avatar, greeting, the bell), then the wallet balance, today in three figures, what
+// needs attention, shortcuts, performance, what's coming up and what just happened. Everything
+// is mock data from @sparkr/shared.
 
 function greeting() {
   const h = new Date().getHours();
@@ -71,15 +67,6 @@ const go = {
   wallet: (n: Nav) => n.navigate("More", { screen: "Wallet", initial: false }),
 };
 
-// Jump links above the page; "attention" only shows while there is something to act on.
-const HOME_LINKS: JumpLink[] = [
-  { key: "attention", label: "Attention", icon: "alert-circle-outline" },
-  { key: "quick", label: "Quick actions", icon: "flash-outline" },
-  { key: "performance", label: "Performance", icon: "stats-chart-outline" },
-  { key: "upcoming", label: "Coming up", icon: "calendar-outline" },
-  { key: "activity", label: "Activity", icon: "time-outline" },
-];
-
 export default function HomeScreen({ navigation }: HomeScreenProps) {
   const toast = useToast();
   const [dismissed, setDismissed] = useState(mockActionRequired);
@@ -96,18 +83,13 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   };
 
   return (
-    <Screen
-      jumpLinks={HOME_LINKS.filter((l) => l.key !== "attention" || actions.length > 0)}
-      hub
-      eyebrow={`${greeting()},`}
-      title={mockBusiness.ownerFirstName}
-      headerRight={<HeaderRight alertCount={actions.length} />}
-      hero={<BalanceCard onTopUp={() => go.wallet(navigation)} />}
-    >
+    <Screen hub sticky overlap={false} bandContent={<OwnerRow alertCount={actions.length} />}>
+      <BalanceCard onTopUp={() => go.wallet(navigation)} />
+
       <OverviewCard />
 
       {actions.length > 0 ? (
-        <Section id="attention" title="Needs your attention">
+        <Section title="Needs your attention">
           <View className="gap-3">
             {actions.map((item) => (
               <ActionCard
@@ -126,17 +108,17 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         </Section>
       ) : null}
 
-      <Section id="quick" title="Quick actions">
+      <Section title="Quick actions">
         <QuickActions navigation={navigation} />
       </Section>
 
-      <Section id="performance" title="Performance" subtitle="Last 7 days">
+      <Section title="Performance" subtitle="Last 7 days">
         <StatStrip items={mockPerformanceHighlights} />
       </Section>
 
       <Upcoming navigation={navigation} />
 
-      <Section id="activity" title="Recent activity">
+      <Section title="Recent activity">
         <RecentActivity />
       </Section>
     </Screen>
@@ -144,32 +126,38 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 }
 
 // ---------------------------------------------------------------------------
-// Band & overview
+// Pinned row & overview
 // ---------------------------------------------------------------------------
 
-function HeaderRight({ alertCount }: { alertCount: number }) {
+/** The page's pinned top, in place of a title: who's signed in, the greeting, and the bell. */
+function OwnerRow({ alertCount }: { alertCount: number }) {
   return (
-    <View className="flex-row items-center gap-3 mb-1">
+    <View className="flex-row items-center gap-3 py-1">
+      <Avatar name={mockBusiness.ownerName} size={48} solid />
+      <View className="flex-1">
+        <Text className="text-[13px] text-textMuted">{greeting()},</Text>
+        <Text className="text-xl font-bold" numberOfLines={1}>
+          {mockBusiness.ownerFirstName}
+        </Text>
+      </View>
       <View>
         <Button
           variant="ghost"
           size="icon"
-          className="w-11 h-11 bg-white/15 active:bg-white/25"
+          className="w-11 h-11 rounded-full active:bg-muted"
           accessibilityLabel={`Notifications, ${alertCount} need attention`}
           onPress={() => notYet("Notifications")}
         >
-          <Ionicons name="notifications-outline" size={22} color={colors.white} />
+          <Icon name="notifications-outline" size={24} color={colors.text} />
         </Button>
         {alertCount > 0 ? (
-          <View
-            pointerEvents="none"
-            className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-coral items-center justify-center border-2 border-primaryDeep"
-          >
-            <Text className="text-[10px] font-bold text-white">{alertCount}</Text>
+          <View pointerEvents="none" className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-coral items-center justify-center border-2 border-background">
+            <Text className="text-[10px] font-bold text-white" style={{ lineHeight: 14 }}>
+              {alertCount}
+            </Text>
           </View>
         ) : null}
       </View>
-      <Avatar name={mockBusiness.ownerName} size={48} tone="accent" ring />
     </View>
   );
 }
@@ -187,7 +175,7 @@ function BalanceCard({ onTopUp }: { onTopUp: () => void }) {
         </Text>
       </View>
       <Button size="sm" onPress={onTopUp}>
-        <Ionicons name="add" size={16} color={colors.white} />
+        <Icon name="add" size={16} color={colors.white} />
         <Text>Top up</Text>
       </Button>
     </Card>
@@ -223,8 +211,9 @@ function ActionCard({ item, onDone, onAnswer, onOpen }: { item: ActionRequiredIt
   return (
     <Card>
       <View className="flex-row">
-        <View className="mr-3">
-          <IconTile icon={ACTION_ICONS[item.kind]} tone={item.urgent ? "warning" : "primary"} size={44} />
+        {/* A plain glyph; coral only while it's urgent, where the colour means something. */}
+        <View className="mr-3 w-7 items-center pt-0.5">
+          <Icon name={ACTION_ICONS[item.kind]} size={22} color={item.urgent ? colors.coral : colors.text} />
         </View>
         <View className="flex-1">
           <View className="flex-row items-center justify-between gap-2">
@@ -264,24 +253,28 @@ function ActionCard({ item, onDone, onAnswer, onOpen }: { item: ActionRequiredIt
 // Quick actions
 // ---------------------------------------------------------------------------
 
+/** Six shortcuts as the customer profile's action tiles, three to a row. */
 function QuickActions({ navigation }: { navigation: Nav }) {
   const items: { label: string; icon: IconName; open: (n: Nav) => void }[] = [
-    { label: "Campaign", icon: "megaphone", open: go.campaigns },
-    { label: "Deal", icon: "pricetag", open: go.deals },
-    { label: "Promo", icon: "chatbubble-ellipses", open: go.sms },
-    { label: "Scan QR", icon: "qr-code", open: go.scan },
-    { label: "Bookings", icon: "restaurant", open: go.reservations },
-    { label: "Events", icon: "ticket", open: go.events },
+    { label: "Campaign", icon: "megaphone-outline", open: go.campaigns },
+    { label: "Deal", icon: "pricetag-outline", open: go.deals },
+    { label: "Promo", icon: "chatbubble-ellipses-outline", open: go.sms },
+    { label: "Scan QR", icon: "qr-code-outline", open: go.scan },
+    { label: "Bookings", icon: "restaurant-outline", open: go.reservations },
+    { label: "Events", icon: "ticket-outline", open: go.events },
   ];
+  const rows = [items.slice(0, 3), items.slice(3)];
 
   return (
-    <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: GUTTER - 4, gap: 6 }}>
-      {items.map((a, i) => (
-        <View key={a.label} style={{ width: 72 }}>
-          <ActionCircle icon={a.icon} label={a.label} tone={tileTone(i)} onPress={() => a.open(navigation)} />
+    <View className="gap-3">
+      {rows.map((row, i) => (
+        <View key={i} className="flex-row gap-3">
+          {row.map((a) => (
+            <ActionTile key={a.label} icon={a.icon} label={a.label} onPress={() => a.open(navigation)} />
+          ))}
         </View>
       ))}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -293,22 +286,17 @@ function Upcoming({ navigation }: { navigation: Nav }) {
   const [tab, setTab] = useState<"reservations" | "events">("reservations");
 
   return (
-    <Section
-      id="upcoming"
-      title="Coming up"
-      action={<LinkButton label="See all" onPress={() => (tab === "reservations" ? go.reservations(navigation) : go.events(navigation))} />}
-    >
-      <Segmented
+    <Section title="Coming up" action={<LinkButton label="See all" onPress={() => (tab === "reservations" ? go.reservations(navigation) : go.events(navigation))} />}>
+      <SlidingTabs
         options={[
           ["reservations", `Reservations (${mockUpcomingReservations.length})`],
           ["events", `Events (${mockUpcomingEvents.length})`],
         ]}
         value={tab}
         onChange={setTab}
-        className="mb-4"
       />
 
-      <ListCard>
+      <ListCard className="mt-1">
         {tab === "reservations"
           ? mockUpcomingReservations.map((r, i) => <ReservationRow key={r.id} r={r} last={i === mockUpcomingReservations.length - 1} />)
           : mockUpcomingEvents.map((e, i) => <EventRow key={e.id} e={e} last={i === mockUpcomingEvents.length - 1} />)}
@@ -317,12 +305,26 @@ function Upcoming({ navigation }: { navigation: Nav }) {
   );
 }
 
+/** The booking's time as a small block, the way an event leads with its date tile. */
+function TimeTile({ time }: { time: string }) {
+  const [clock, meridiem] = [time.replace(/ (AM|PM)$/, ""), time.match(/(AM|PM)$/)?.[0] ?? ""];
+  return (
+    <View className="items-center justify-center rounded-xl bg-muted" style={{ minWidth: 52, height: 44, paddingHorizontal: 6 }}>
+      <Text className="text-[13px] font-extrabold" style={{ lineHeight: 18 }}>
+        {clock}
+      </Text>
+      <Text className="text-[10px] font-bold tracking-[1px] text-textMuted" style={{ lineHeight: 12 }}>
+        {meridiem}
+      </Text>
+    </View>
+  );
+}
+
 function ReservationRow({ r, last }: { r: Reservation; last: boolean }) {
   return (
     <View className={cn("flex-row items-center py-3.5", !last && "border-b border-border")}>
-      <View className="w-14 h-14 rounded-2xl bg-primaryTint items-center justify-center mr-3">
-        <Text className="font-bold text-primaryDeep">{r.time.replace(/ (AM|PM)$/, "")}</Text>
-        <Text className="text-[10px] text-primaryDeep">{r.time.match(/(AM|PM)$/)?.[0]}</Text>
+      <View className="mr-3">
+        <TimeTile time={r.time} />
       </View>
       <View className="flex-1">
         <View className="flex-row items-center gap-1.5 flex-wrap">
@@ -345,15 +347,17 @@ function EventRow({ e, last }: { e: BusinessEvent; last: boolean }) {
     <View className={cn("py-3.5", !last && "border-b border-border")}>
       <View className="flex-row items-center">
         <View className="mr-3">
-          <IconTile icon="ticket" tone="accent" size={44} />
+          <DateTile date={e.date} tint />
         </View>
         <View className="flex-1">
-          <Text className="font-semibold">{e.title}</Text>
+          <Text className="font-semibold" numberOfLines={1}>
+            {e.title}
+          </Text>
           <Text className="text-[13px] text-textMuted mt-0.5">{e.when}</Text>
         </View>
         <Text className="font-bold">{money(e.ticketsSold * e.ticketPrice)}</Text>
       </View>
-      <ProgressBar pct={pct} tone="accent" className="mt-3" />
+      <ProgressBar pct={pct} className="mt-3" />
       <Text className="text-xs text-textMuted mt-1.5">
         {e.ticketsSold} of {e.ticketsTotal} tickets sold · {money(e.ticketPrice)} each
       </Text>
@@ -365,38 +369,30 @@ function EventRow({ e, last }: { e: BusinessEvent; last: boolean }) {
 // Recent activity
 // ---------------------------------------------------------------------------
 
-const ACTIVITY: Record<ActivityKind, { icon: IconName; tone: Tone }> = {
-  check_in: { icon: "location", tone: "primary" },
-  voucher_sold: { icon: "gift", tone: "accent" },
-  review: { icon: "star", tone: "accent" },
-  member_joined: { icon: "person-add", tone: "success" },
-  coins_redeemed: { icon: "cash", tone: "warning" },
-  influencer_post: { icon: "camera", tone: "primary" },
-  reservation: { icon: "calendar", tone: "success" },
+// Plain outline glyphs: the title says what happened, the icon only helps the eye scan.
+const ACTIVITY_ICON: Record<ActivityKind, IconName> = {
+  check_in: "location-outline",
+  voucher_sold: "gift-outline",
+  review: "star-outline",
+  member_joined: "person-add-outline",
+  coins_redeemed: "cash-outline",
+  influencer_post: "camera-outline",
+  reservation: "calendar-outline",
 };
 
 function RecentActivity() {
   return (
     <ListCard>
-      {mockRecentActivity.map((a, i) => {
-        const k = ACTIVITY[a.kind];
-        return (
-          <View key={a.id} className={cn("flex-row items-center py-3.5", i < mockRecentActivity.length - 1 && "border-b border-border")}>
-            <View className="mr-3">
-              <IconTile icon={k.icon} tone={k.tone} size={44} />
-            </View>
-            <View className="flex-1">
-              <Text className="font-semibold" numberOfLines={1}>
-                {a.title}
-              </Text>
-              <Text className="text-[13px] text-textMuted mt-0.5" numberOfLines={1}>
-                {a.detail}
-              </Text>
-            </View>
-            <Text className="text-xs text-textMuted ml-2">{a.time}</Text>
-          </View>
-        );
-      })}
+      {mockRecentActivity.map((a, i) => (
+        <ListRow
+          key={a.id}
+          icon={ACTIVITY_ICON[a.kind]}
+          title={a.title}
+          subtitle={a.detail}
+          right={<Text className="text-xs text-textMuted">{a.time}</Text>}
+          last={i === mockRecentActivity.length - 1}
+        />
+      ))}
     </ListCard>
   );
 }

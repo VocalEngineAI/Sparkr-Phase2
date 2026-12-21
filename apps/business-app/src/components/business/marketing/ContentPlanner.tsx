@@ -5,7 +5,8 @@ import { colors, shadows, radii } from "@sparkr/ui";
 import type { ScheduledSocialPost } from "@sparkr/shared";
 import { socialPostMedia, type LibraryMedia } from "../../../lib/sampleMedia";
 import { G, GButton, GChip, GText, Reveal } from "../google";
-import { Button, compact, platformLabel, PlatformRow, Segmented } from "@sparkr/ui/components/kit";
+import { Button, compact, platformLabel, PlatformRow } from "@sparkr/ui/components/kit";
+import { SlidingTabs } from "@sparkr/ui/components/SlidingTabs";
 import { MediaThumb } from "./MediaThumb";
 import {
   byTime,
@@ -129,7 +130,7 @@ export function ContentPlanner({
 
       {/* View switch */}
       <View style={{ marginTop: picking ? 12 : 0 }}>
-        <Segmented
+        <SlidingTabs
           options={[
             ["week", "Week"],
             ["month", "Month"],
@@ -404,12 +405,9 @@ function FeedPreview({ posts, onPostPress }: { posts: ScheduledSocialPost[]; onP
 
   return (
     <View style={{ marginTop: 14 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10 }}>
-        <MaterialIcons name="grid-on" size={18} color={G.blueText} />
-        <GText variant="caption" style={{ flex: 1 }}>
-          Your Instagram grid as it will look. {planned ? `${planned} planned post${planned === 1 ? "" : "s"} shown with a clock.` : "Nothing planned yet."}
-        </GText>
-      </View>
+      <GText variant="caption" style={{ marginBottom: 10 }}>
+        Your Instagram grid as it will look · {planned ? `${planned} planned` : "nothing planned yet"}
+      </GText>
       <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {tile > 0 ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: GRID_GAP, borderRadius: 16, overflow: "hidden" }}>

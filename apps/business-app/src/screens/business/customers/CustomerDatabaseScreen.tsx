@@ -1,20 +1,20 @@
 import React, { useMemo, useState } from "react";
 import { View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons } from "@expo/vector-icons";
-import { colors, shadows } from "@sparkr/ui";
-import { Avatar, EmptyState, ListCard, ListRow, money, Screen, Text, tileTone } from "@sparkr/ui/components/kit";
-import { CoinPill, CoinStack } from "@sparkr/ui/components/Coin";
+import type { Customer } from "@sparkr/shared";
+import { colors } from "@sparkr/ui";
+import { Avatar, Button, EmptyState, money, Screen, StatGrid, Text } from "@sparkr/ui/components/kit";
+import { CoinPill } from "@sparkr/ui/components/Coin";
 import { Input } from "@sparkr/ui/components/ui/input";
+import { cn } from "@sparkr/ui/lib/utils";
 import { useCustomers } from "../../../context/CustomersContext";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
-import { mockBusiness } from "@sparkr/shared";
+import { Icon } from "@sparkr/ui/components/icons";
 
-// Feature 10: every member in one list — joiners appear automatically, no manual entry. A
-// coin summary card floats over the band edge (coins members hold, what they're worth, the
-// biggest holder), then a search and the members, each with their coin balance. A member's
-// own visits and coin history are on their page. Messaging members is done by segment
-// (Marketing → SMS), not from here.
+// Feature 10: every member in one list — joiners appear automatically, no manual entry. The
+// search pill leads (the customer Discover pill's shape, typed into here), then the coins the
+// members hold as two stat tiles, then the members as flat rows with a hairline between them,
+// each with their coin balance; tap one for their page (visits and coin history live there).
+// Messaging members is done by segment (Marketing → SMS), not from here.
 
 export default function CustomerDatabaseScreen({ navigation }: CustomersScreenProps<"CustomerDatabase">) {
   const { customers, memberCount, coinsOutstanding } = useCustomers();
@@ -26,80 +26,62 @@ export default function CustomerDatabaseScreen({ navigation }: CustomersScreenPr
   }, [customers, query]);
 
   const topHolder = customers.reduce((best, c) => (c.coins > best.coins ? c : best), customers[0]);
-  const average = Math.round(coinsOutstanding / Math.max(1, memberCount));
+  const searching = !!query.trim();
 
   return (
-    // The coin card floats over the band edge, like the Wallet's balance card.
-    <Screen overlap>
-      <CoinSummary total={coinsOutstanding} average={average} topName={topHolder?.name ?? "–"} topCoins={topHolder?.coins ?? 0} />
-
-      <View className="gap-3">
-        <View>
-          <Input value={query} onChangeText={setQuery} placeholder="Search name, email or phone" className="pl-11" autoCorrect={false} returnKeyType="search" />
-          <View className="absolute left-4 top-0 bottom-0 justify-center" pointerEvents="none">
-            <Ionicons name="search" size={18} color={colors.textMuted} />
-          </View>
+    <Screen>
+      <View>
+        {/* The search pill: the one place the plain ui Input is used. */}
+        <Input value={query} onChangeText={setQuery} placeholder="Search name, email or phone" className="rounded-full bg-muted border-0 pl-11" autoCorrect={false} returnKeyType="search" />
+        <View className="absolute left-4 top-0 bottom-0 justify-center" pointerEvents="none">
+          <Icon name="search" size={18} color={colors.text} />
         </View>
-        {query.trim() ? (
-          <Text className="text-xs text-textMuted">
-            {results.length} of {memberCount.toLocaleString("en-US")} members
-          </Text>
-        ) : null}
       </View>
 
-      {results.length === 0 ? (
-        <EmptyState icon="search-outline" title="No members found" />
-      ) : (
-        <ListCard>
-          {results.map((c, i) => (
-            <ListRow
-              key={c.id}
-              tile={<Avatar name={c.name} size={42} tone={tileTone(i)} />}
-              title={c.name}
-              right={<CoinPill coins={c.coins} />}
-              onPress={() => navigation.navigate("CustomerDetail", { customerId: c.id })}
-              last={i === results.length - 1}
-            />
-          ))}
-        </ListCard>
+      {searching ? null : (
+        <StatGrid
+          items={[
+            { label: "Coins held by members", value: coinsOutstanding.toLocaleString("en-US"), hint: `Worth ${money(coinsOutstanding)}` },
+            { label: "Top holder", value: topHolder ? String(topHolder.coins) : "–", hint: topHolder?.name },
+          ]}
+        />
       )}
+
+      <View>
+        <Text className="text-xs text-textMuted mb-1">
+          {searching ? `${results.length} of ${memberCount.toLocaleString("en-US")} members` : `${memberCount.toLocaleString("en-US")} members`}
+        </Text>
+        {results.length === 0 ? (
+          <EmptyState icon="search-outline" title="No members found" />
+        ) : (
+          results.map((c, i) => <MemberRow key={c.id} c={c} last={i === results.length - 1} onPress={() => navigation.navigate("CustomerDetail", { customerId: c.id })} />)
+        )}
+      </View>
     </Screen>
   );
 }
 
-/** Peach-to-coral gradient card (the Wallet's money-card style) with a pile of coins. */
-function CoinSummary({ total, average, topName, topCoins }: { total: number; average: number; topName: string; topCoins: number }) {
+/** One member as a flat tappable row: avatar, name, when they joined, their coins. */
+function MemberRow({ c, last, onPress }: { c: Customer; last?: boolean; onPress: () => void }) {
   return (
-    <LinearGradient
-      colors={[colors.peach, colors.coral]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={[{ borderRadius: 24, padding: 20, overflow: "hidden" }, shadows.raised]}
+    <Button
+      variant="ghost"
+      className={cn("h-auto w-full flex-row items-center justify-start gap-0 px-0 py-3 rounded-none active:bg-muted", !last && "border-b border-border")}
+      onPress={onPress}
+      accessibilityLabel={`${c.name}, ${c.coins} coins`}
     >
-      <View style={{ position: "absolute", right: -36, top: -46, width: 160, height: 160, borderRadius: 80, backgroundColor: "rgba(255,255,255,0.18)" }} />
-      <View style={{ position: "absolute", left: -30, bottom: -60, width: 120, height: 120, borderRadius: 60, backgroundColor: "rgba(255,255,255,0.1)" }} />
-
-      <View className="flex-row items-center justify-between">
-        <View className="flex-1">
-          <Text className="text-xs text-white/85">Coins held by members</Text>
-          <Text className="text-[32px] leading-10 font-extrabold text-white mt-0.5">{total.toLocaleString("en-US")}</Text>
-          <Text className="text-xs text-white/85">Worth {money(total)} at {mockBusiness.name}</Text>
-        </View>
-        <CoinStack size={36} />
+      <Avatar name={c.name} size={42} />
+      <View className="flex-1 ml-3">
+        <Text className="text-[15px] font-semibold leading-[21px]" numberOfLines={1}>
+          {c.name}
+        </Text>
+        <Text className="text-[13px] text-textMuted mt-0.5" numberOfLines={1}>
+          Member since {c.joined}
+          {c.lastVisit && c.lastVisit !== "—" ? ` · last visit ${c.lastVisit}` : ""}
+        </Text>
       </View>
-
-      <View className="flex-row mt-4 rounded-2xl bg-white/20 py-2.5">
-        <View className="flex-1 items-center">
-          <Text className="text-base font-bold text-white">{average}</Text>
-          <Text className="text-[11px] text-white/85">Avg. per member</Text>
-        </View>
-        <View className="flex-1 items-center border-l border-white/25 px-2">
-          <Text className="text-base font-bold text-white" numberOfLines={1}>
-            {topCoins} · {topName.split(" ")[0]}
-          </Text>
-          <Text className="text-[11px] text-white/85">Top holder</Text>
-        </View>
-      </View>
-    </LinearGradient>
+      <CoinPill coins={c.coins} />
+      <Icon name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: 8 }} />
+    </Button>
   );
 }

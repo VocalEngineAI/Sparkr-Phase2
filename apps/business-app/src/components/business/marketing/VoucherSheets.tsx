@@ -1,17 +1,18 @@
 import React, { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { Voucher } from "@sparkr/shared";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import Field from "@sparkr/ui/components/Field";
-import { Button, Card, money, Preset, PresetRow, Segmented, Text } from "@sparkr/ui/components/kit";
-import { cn } from "@sparkr/ui/lib/utils";
+import { PhotoField } from "@sparkr/ui/components/PhotoPicker";
+import { Button, Card, FieldGroup, money, PresetChoice, Segmented, Text } from "@sparkr/ui/components/kit";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // Feature 6 editors. A voucher is paid (customers buy it upfront, e.g. $125 of food for
-// $100) or free (claimed, redeemed in store); the business sets the value, validity and
-// conditions. Gift cards are fixed amounts customers buy for friends. Both pay out through
-// Stripe Connect with Sparkr's 5% default commission.
+// $100) or free (claimed, redeemed in store); the business sets the photo the customer app
+// shows on its coupon, the value, validity and conditions. Gift cards are fixed amounts
+// customers buy for friends. Both pay out through Stripe Connect with Sparkr's 5% default
+// commission.
 
 export const VOUCHER_FEE = 0.05;
 
@@ -39,6 +40,20 @@ function validityOf(v: Voucher | undefined): Validity {
   return VALIDITY.find(([, label]) => v?.validity.includes(label))?.[0] ?? "90";
 }
 
+/** Asks before a voucher is removed; bought or claimed ones stay valid in store. */
+export function confirmDeleteVoucher(v: Voucher, onDelete: (voucher: Voucher) => void) {
+  Alert.alert(
+    "Delete this voucher?",
+    v.sold > v.redeemed
+      ? `${v.sold - v.redeemed} already bought or claimed and not yet redeemed stay valid in store. It just stops being offered in the app.`
+      : "It stops being offered in the app. This can't be undone.",
+    [
+      { text: "Keep", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: () => onDelete(v) },
+    ]
+  );
+}
+
 export function VoucherEditorSheet({
   visible,
   initial,
@@ -55,6 +70,7 @@ export function VoucherEditorSheet({
   onDelete?: (voucher: Voucher) => void;
 }) {
   const [kind, setKind] = useState<Voucher["kind"]>("paid");
+  const [image, setImage] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
   const [value, setValue] = useState("");
@@ -67,6 +83,7 @@ export function VoucherEditorSheet({
     if (!visible) return;
     setTouched(false);
     setKind(initial?.kind ?? "paid");
+    setImage(initial?.image ?? null);
     setTitle(initial?.title ?? "");
     setPrice(initial?.price ? String(initial.price) : "");
     setValue(initial ? String(initial.value) : "");
@@ -103,6 +120,7 @@ export function VoucherEditorSheet({
       id: initial?.id ?? `v_new_${nextId++}`,
       title: title.trim(),
       kind,
+      image: image ?? undefined,
       price: kind === "paid" ? priceNum : undefined,
       value: valueNum,
       sold: initial?.sold ?? 0,
@@ -115,25 +133,11 @@ export function VoucherEditorSheet({
     });
   };
 
-  const confirmDelete = () => {
-    if (!initial || !onDelete) return;
-    Alert.alert(
-      "Delete this voucher?",
-      initial.sold > initial.redeemed
-        ? `${initial.sold - initial.redeemed} already bought or claimed and not yet redeemed stay valid in store. It just stops being offered in the app.`
-        : "It stops being offered in the app. This can't be undone.",
-      [
-        { text: "Keep", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: () => onDelete(initial) },
-      ]
-    );
-  };
-
   const footer = (
     <>
       {initial && onDelete ? (
-        <Button variant="ghost" className="mr-auto px-3" onPress={confirmDelete} accessibilityLabel="Delete voucher">
-          <Ionicons name="trash-outline" size={18} color={colors.coral} />
+        <Button variant="ghost" className="mr-auto px-3" onPress={() => confirmDeleteVoucher(initial, onDelete)} accessibilityLabel="Delete voucher">
+          <Icon name="trash-outline" size={18} color={colors.coral} />
           <Text className="text-coral">Delete</Text>
         </Button>
       ) : null}
@@ -147,13 +151,9 @@ export function VoucherEditorSheet({
   );
 
   return (
-    <BottomSheet
-      visible={visible}
-      onClose={onClose}
-      title={initial ? "Edit voucher" : "New voucher"}
-      footer={footer}
-    >
+    <BottomSheet visible={visible} onClose={onClose} title={initial ? "Edit voucher" : "New voucher"} footer={footer}>
       <View className="gap-4 pb-2">
+        <PhotoField uri={image} onChange={setImage} />
         <Segmented
           options={[
             ["paid", "Paid"],
@@ -188,25 +188,15 @@ export function VoucherEditorSheet({
           />
         </View>
 
-        <View>
-          <Text className="text-xs font-semibold text-textMuted mb-2">VALID FOR</Text>
-          <PresetRow>
-            {VALIDITY.map(([k, label]) => (
-              <Preset key={k} label={label} selected={validity === k} onPress={() => setValidity(k)} />
-            ))}
-          </PresetRow>
-        </View>
+        <FieldGroup label="Valid for">
+          <PresetChoice options={VALIDITY} value={validity} onChange={setValidity} />
+        </FieldGroup>
 
-        <View>
-          <Text className="text-xs font-semibold text-textMuted mb-2">WHEN IT CAN BE USED</Text>
-          <PresetRow>
-            {WHEN.map(([k, label]) => (
-              <Preset key={k} label={label} selected={when === k} onPress={() => setWhen(k)} />
-            ))}
-          </PresetRow>
-        </View>
+        <FieldGroup label="When it can be used">
+          <PresetChoice options={WHEN} value={when} onChange={setWhen} />
+        </FieldGroup>
 
-        <Field label="Other conditions" hint="e.g. not on Omakase Night, one per table" value={conditions} onChangeText={setConditions} helper="Optional. Shown to the customer before they buy." />
+        <Field label="Other conditions" hint="e.g. not on Omakase Night, one per table" value={conditions} onChangeText={setConditions} />
 
         {kind === "paid" && priceNum > 0 ? (
           <Card tone="tint" className="p-3">
@@ -230,4 +220,3 @@ export function VoucherEditorSheet({
     </BottomSheet>
   );
 }
-

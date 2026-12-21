@@ -1,12 +1,12 @@
 import React, { useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { mockBusiness, type GiftCardProduct } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import { GiftCardArt } from "@sparkr/ui/components/GiftCardArt";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { Dots, GUTTER, money, Text } from "@sparkr/ui/components/kit";
 import type { HelpItem } from "@sparkr/ui/components/Help";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // The business's gift cards, drawn by the shared `GiftCardArt` (the wrapped present, also on
 // the customer app). `GiftCardCarousel` pages through every amount on sale; holding a card
@@ -87,7 +87,7 @@ function HoldToPull({
         pointerEvents="none"
         style={{ position: "absolute", left: 0, right: 0, top: 0, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: lift }}
       >
-        <Ionicons name="trash-outline" size={16} color={colors.coral} />
+        <Icon name="trash-outline" size={16} color={colors.coral} />
         <Text className="text-sm font-semibold text-coral">{past ? "Release to remove" : "Pull down to remove"}</Text>
       </Animated.View>
       <Animated.View

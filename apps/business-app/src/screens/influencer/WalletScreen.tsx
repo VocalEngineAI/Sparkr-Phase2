@@ -1,34 +1,21 @@
 import React, { useState } from "react";
-import { Pressable, View } from "react-native";
-import { Icon, type IconName } from "@sparkr/ui/components/icons";
-import { colors } from "@sparkr/ui";
+import { View } from "react-native";
+import { Icon } from "@sparkr/ui/components/icons";
 import { mockCreatorWallet, type CreatorPayout } from "@sparkr/shared";
 import { BankCard } from "../../components/business/BankCard";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
+import { DetailRows } from "@sparkr/ui/components/DetailRows";
 import Field from "@sparkr/ui/components/Field";
+import type { HelpItem } from "@sparkr/ui/components/Help";
 import { useToast } from "@sparkr/ui/components/Toast";
-import {
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  IconTile,
-  LinkButton,
-  money,
-  notYet,
-  Screen,
-  Section,
-  Text,
-  useHeaderButton,
-  type JumpLink,
-  type Tone,
-} from "@sparkr/ui/components/kit";
+import { Badge, Button, Card, EmptyState, LinkButton, ListRow, money, notYet, Screen, Section, Text, toneColors, useHeaderButton, type JumpLink, type Tone } from "@sparkr/ui/components/kit";
+import { cn } from "@sparkr/ui/lib/utils";
 import { useInfluencer } from "../../context/InfluencerContext";
 import { downloadReportPdf } from "../../lib/report";
 import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes";
 
 // Wallet (Feature 22), laid out like the business Wallet so both roles' money reads the same:
-// the gradient bank card in the band, then what's on the way (approved posts are paid from
+// the bank card at the top of the page, then what's on the way (approved posts are paid from
 // the business's Sparkr wallet within 72 hours, minus Sparkr's fee), cash-out to the
 // connected Stripe account (the business side's Top up, in reverse), the payout account,
 // and a flat day-by-day ledger whose rows open their breakdown. Event commissions land here too.
@@ -38,10 +25,10 @@ const MIN_CASH_OUT = 10;
 const PRESETS = [50, 100, 200] as const;
 
 const SECTIONS: JumpLink[] = [
-  { key: "pending", icon: "time-outline", label: "On the way" },
-  { key: "cashout", icon: "arrow-up-circle-outline", label: "Cash out" },
-  { key: "account", icon: "business-outline", label: "Payout account" },
-  { key: "activity", icon: "swap-vertical-outline", label: "Transactions" },
+  { key: "pending", label: "On the way" },
+  { key: "cashout", label: "Cash out" },
+  { key: "account", label: "Payout account" },
+  { key: "activity", label: "Transactions" },
 ];
 
 const STATUS: Record<CreatorPayout["status"], { label: string; tone: Tone }> = {
@@ -49,6 +36,13 @@ const STATUS: Record<CreatorPayout["status"], { label: string; tone: Tone }> = {
   processing: { label: "Processing", tone: "accent" },
   pending: { label: "Awaiting approval", tone: "neutral" },
 };
+
+// What the ⓘ next to "On the way" explains (docs/05, docs/08).
+const PAYOUT_HELP: HelpItem[] = [
+  { title: "Paid within 72 hours", text: "When the business approves your post, they pay from their Sparkr wallet within 72 hours and it lands here as available." },
+  { title: "Sparkr's fee comes off first", text: "10% on campaigns under $100, 15% from $100 to $300, and 20% above that. Event commissions and barter campaigns have no fee." },
+  { title: "Cash out any time", text: "Send any amount from $10 to your bank through Stripe. It's free and arrives in 1–2 business days." },
+];
 
 /** Money coming in that hasn't landed yet: campaign and event earnings not paid out. */
 const isIncoming = (p: CreatorPayout) => p.kind !== "withdrawal" && p.status !== "paid";
@@ -62,7 +56,6 @@ export default function InfluencerWalletScreen({ navigation }: InfluencerMoreScr
   const [custom, setCustom] = useState("");
   const [review, setReview] = useState(false);
   const [detail, setDetail] = useState<CreatorPayout | null>(null);
-  const [help, setHelp] = useState(false);
   const [printing, setPrinting] = useState(false);
 
   const typed = Number(custom);
@@ -124,29 +117,11 @@ export default function InfluencerWalletScreen({ navigation }: InfluencerMoreScr
   useHeaderButton(navigation, { label: printing ? "Preparing…" : "Statement", icon: "document-text-outline", onPress: statement });
 
   return (
-    // As on the business Wallet: the bank card sits inside the full band, and the page starts
-    // below the band edge rather than lifting over it.
-    <Screen
-      hero={
-        <BankCard
-          balance={balance}
-          holder={profile.handle}
-          holderDetail={profile.name}
-        />
-      }
-      overlap={false}
-      jumpLinks={SECTIONS.filter((x) => x.key !== "pending" || incoming.length > 0)}
-    >
+    // The bank card tops the page (it scrolls with it, above the section chips); the sections
+    // follow flat, as on the business Wallet.
+    <Screen bandContent={<BankCard balance={balance} holder={profile.handle} holderDetail={profile.name} />} jumpLinks={SECTIONS.filter((x) => x.key !== "pending" || incoming.length > 0)}>
       {incoming.length > 0 ? (
-        <Section
-          id="pending"
-          title="On the way"
-          action={
-            <Button variant="ghost" size="icon" className="w-8 h-8 -mr-1" onPress={() => setHelp(true)} accessibilityLabel="How payouts work">
-              <Icon name="information-circle-outline" size={22} color={colors.textMuted} />
-            </Button>
-          }
-        >
+        <Section id="pending" title="On the way" help={PAYOUT_HELP}>
           <View className="gap-3">
             {incoming.map((p) => (
               <IncomingCard key={p.id} payout={p} onOpen={() => setDetail(p)} />
@@ -200,22 +175,12 @@ export default function InfluencerWalletScreen({ navigation }: InfluencerMoreScr
           className="mt-2"
         />
         <Button className="mt-4" onPress={() => setReview(true)} disabled={!canCashOut}>
-          <Icon name="arrow-up-circle-outline" size={17} color={colors.onPrimary} />
           <Text>{canCashOut ? `Cash out ${money(amount, true)}` : "Cash out"}</Text>
         </Button>
       </Section>
 
       <Section id="account" title="Payout account" action={<LinkButton label="Manage" onPress={() => notYet("Payout account", "Changing the bank account needs Stripe Connect on the backend.")} />}>
-        <View className="flex-row items-center">
-          <View className="mr-3">
-            <IconTile icon="business" tone="primary" size={40} />
-          </View>
-          <View className="flex-1">
-            <Text className="text-[15px] font-semibold leading-[21px]">{mockCreatorWallet.payoutMethod}</Text>
-            <Text className="text-xs text-textMuted leading-4">Connected through Stripe · verified</Text>
-          </View>
-          <Badge tone="success" label="Active" icon="checkmark" />
-        </View>
+        <ListRow icon="business-outline" title={mockCreatorWallet.payoutMethod} subtitle="Connected through Stripe · verified" right={<Badge tone="success" label="Active" />} last />
       </Section>
 
       <Section id="activity" title="Transactions">
@@ -227,36 +192,9 @@ export default function InfluencerWalletScreen({ navigation }: InfluencerMoreScr
             {days.map((day) => (
               <View key={day.date}>
                 <Text className="text-xs text-textMuted">{day.date}</Text>
-                {day.items.map((p) => {
-                  const out = p.kind === "withdrawal";
-                  return (
-                    // The ledger is deliberately flat (no cards, no rules), so the row itself is
-                    // the hit target for its breakdown rather than a ListRow card.
-                    <Pressable
-                      key={p.id}
-                      onPress={() => setDetail(p)}
-                      className="flex-row items-center py-3 active:opacity-60"
-                      accessibilityRole="button"
-                      accessibilityLabel={`${p.title}, ${money(p.net, true)}`}
-                    >
-                      {/* Direction is the only thing the icon says: money in (green) or out (coral). */}
-                      <View className="mr-3">
-                        <IconTile icon={out ? "arrow-up" : "arrow-down"} tone={out ? "warning" : "success"} size={40} rotate={45} />
-                      </View>
-                      <View className="flex-1">
-                        <Text className="text-[15px] font-semibold leading-[21px]" numberOfLines={1}>
-                          {out ? p.title : p.business}
-                        </Text>
-                        <Text className="text-xs text-textMuted leading-4">{p.time}</Text>
-                      </View>
-                      {/* Cash-outs read as plain ink with no sign; the coral arrow already says it went out. */}
-                      <Text className={`ml-3 text-[15px] font-bold ${out ? "text-text" : "text-green"}`}>
-                        {out ? "" : "+"}
-                        {money(p.net, true)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+                {day.items.map((p) => (
+                  <LedgerRow key={p.id} payout={p} onPress={() => setDetail(p)} />
+                ))}
               </View>
             ))}
           </View>
@@ -277,8 +215,37 @@ export default function InfluencerWalletScreen({ navigation }: InfluencerMoreScr
         }}
       />
       <PayoutSheet payout={detail} onClose={() => setDetail(null)} />
-      <PayoutHelpSheet visible={help} onClose={() => setHelp(false)} />
     </Screen>
+  );
+}
+
+/** One movement in the flat ledger: the row itself is the hit target for its breakdown. Direction
+ *  is the only thing the glyph says: money in (green) or out (coral). */
+function LedgerRow({ payout: p, onPress }: { payout: CreatorPayout; onPress: () => void }) {
+  const out = p.kind === "withdrawal";
+  return (
+    <Button
+      variant="ghost"
+      className="h-auto flex-row items-center justify-start gap-0 px-0 py-3 rounded-none active:bg-muted"
+      android_ripple={{ color: "transparent" }}
+      onPress={onPress}
+      accessibilityLabel={`${p.title}, ${money(p.net, true)}`}
+    >
+      <View className="mr-3 w-7 items-center">
+        <Icon name={out ? "arrow-up-outline" : "arrow-down-outline"} size={22} color={toneColors(out ? "warning" : "success").fg} />
+      </View>
+      <View className="flex-1">
+        <Text className="text-[15px] font-semibold leading-[21px]" numberOfLines={1}>
+          {out ? p.title : p.business}
+        </Text>
+        <Text className="text-xs text-textMuted leading-4">{p.time}</Text>
+      </View>
+      {/* Cash-outs read as plain ink with no sign; the coral arrow already says it went out. */}
+      <Text className={cn("ml-3 text-[15px] font-bold", out ? "text-text" : "text-green")}>
+        {out ? "" : "+"}
+        {money(p.net, true)}
+      </Text>
+    </Button>
   );
 }
 
@@ -297,9 +264,7 @@ function IncomingCard({ payout, onOpen }: { payout: CreatorPayout; onOpen: () =>
         <Badge tone={s.tone} label={s.label} />
       </View>
       <View className="flex-row items-center justify-between mt-4">
-        <View>
-          <Text className="text-xl font-extrabold">{money(payout.net, true)}</Text>
-        </View>
+        <Text className="text-xl font-extrabold">{money(payout.net, true)}</Text>
         <LinkButton label="Details" onPress={onOpen} />
       </View>
     </Card>
@@ -307,19 +272,7 @@ function IncomingCard({ payout, onOpen }: { payout: CreatorPayout; onOpen: () =>
 }
 
 /** Checkout for a cash-out: the amount, where it goes, when it lands, then Send. */
-function ReviewCashOutSheet({
-  visible,
-  amount,
-  balance,
-  onClose,
-  onSent,
-}: {
-  visible: boolean;
-  amount: number;
-  balance: number;
-  onClose: () => void;
-  onSent: () => void;
-}) {
+function ReviewCashOutSheet({ visible, amount, balance, onClose, onSent }: { visible: boolean; amount: number; balance: number; onClose: () => void; onSent: () => void }) {
   const [sending, setSending] = useState(false);
   const send = () => {
     setSending(true);
@@ -335,18 +288,22 @@ function ReviewCashOutSheet({
       visible={visible}
       onClose={onClose}
       title="Review cash-out"
-      subtitle="Sent to your connected bank account"
       footer={
         <Button onPress={send} disabled={sending}>
           <Text>{sending ? "Sending…" : `Cash out ${money(amount, true)}`}</Text>
         </Button>
       }
     >
-      <Row label="Cashing out" value={money(amount, true)} bold />
-      <Row label="Send to" value={mockCreatorWallet.payoutMethod} />
-      <Row label="Fee" value="Free" />
-      <Row label="Arrives" value="In 1–2 business days" />
-      <Row label="Balance after" value={money(Math.max(0, balance - amount), true)} />
+      <DetailRows
+        className="pb-2"
+        rows={[
+          ["Cashing out", money(amount, true)],
+          ["Send to", mockCreatorWallet.payoutMethod],
+          ["Fee", "Free"],
+          ["Arrives", "In 1–2 business days"],
+          ["Balance after", money(Math.max(0, balance - amount), true)],
+        ]}
+      />
     </BottomSheet>
   );
 }
@@ -359,13 +316,7 @@ function PayoutSheet({ payout, onClose }: { payout: CreatorPayout | null; onClos
       visible={!!payout}
       onClose={onClose}
       title={payout?.title ?? ""}
-      subtitle={
-        payout
-          ? out
-            ? `Cash-out · ${payout.time}`
-            : `${payout.business} · ${payout.kind === "event" ? "Event commission" : "Campaign"} · ${payout.time}`
-          : undefined
-      }
+      subtitle={payout ? (out ? `Cash-out · ${payout.time}` : `${payout.business} · ${payout.kind === "event" ? "Event commission" : "Campaign"} · ${payout.time}`) : undefined}
       footer={
         <Button variant="secondary" onPress={onClose}>
           <Text>Done</Text>
@@ -373,55 +324,24 @@ function PayoutSheet({ payout, onClose }: { payout: CreatorPayout | null; onClos
       }
     >
       {payout ? (
-        <>
-          {out ? (
-            <>
-              <Row label="Sent to" value={mockCreatorWallet.payoutMethod} />
-              <Row label="Fee" value="Free" />
-              <Row label="Cashed out" value={money(payout.net, true)} bold />
-            </>
-          ) : (
-            <>
-              <Row label={payout.kind === "event" ? "Ticket commission" : "Business paid"} value={money(payout.gross, true)} />
-              <Row label="Sparkr fee" value={payout.fee ? `−${money(payout.fee, true)}` : "None"} />
-              <Row label="You receive" value={money(payout.net, true)} bold />
-            </>
-          )}
-          {!out ? <Row label="Timing" value={payout.status === "processing" ? `Lands ${payout.date}` : "Within 72h of approval"} /> : null}
-        </>
+        <DetailRows
+          className="pb-2"
+          rows={
+            out
+              ? [
+                  ["Sent to", mockCreatorWallet.payoutMethod],
+                  ["Fee", "Free"],
+                  ["Cashed out", money(payout.net, true)],
+                ]
+              : [
+                  [payout.kind === "event" ? "Ticket commission" : "Business paid", money(payout.gross, true)],
+                  ["Sparkr fee", payout.fee ? `−${money(payout.fee, true)}` : "None"],
+                  ["You receive", money(payout.net, true)],
+                  ["Timing", payout.status === "processing" ? `Lands ${payout.date}` : "Within 72h of approval"],
+                ]
+          }
+        />
       ) : null}
     </BottomSheet>
-  );
-}
-
-// What the ⓘ next to "On the way" explains (docs/05, docs/08).
-const PAYOUT_HELP: { title: string; text: string }[] = [
-  { title: "Paid within 72 hours", text: "When the business approves your post, they pay from their Sparkr wallet within 72 hours and it lands here as available." },
-  { title: "Sparkr's fee comes off first", text: "10% on campaigns under $100, 15% from $100 to $300, and 20% above that. Event commissions and barter campaigns have no fee." },
-  { title: "Cash out any time", text: "Send any amount from $10 to your bank through Stripe. It's free and arrives in 1–2 business days." },
-];
-
-function PayoutHelpSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  return (
-    <BottomSheet visible={visible} onClose={onClose} title="How payouts work" subtitle="From approved post to your bank">
-      <View className="pb-3">
-        {PAYOUT_HELP.map((h, i) => (
-          <View key={h.title} className={`py-3.5${i > 0 ? " border-t border-border" : ""}`}>
-            <Text className="font-bold">{h.title}</Text>
-            <Text className="text-sm text-textMuted mt-0.5 leading-5">{h.text}</Text>
-          </View>
-        ))}
-      </View>
-    </BottomSheet>
-  );
-}
-
-/** Flat label · value line, the shape every sheet here lists its numbers in. */
-function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
-  return (
-    <View className="flex-row items-center justify-between py-3 border-b border-border">
-      <Text className="text-sm text-textMuted">{label}</Text>
-      <Text className={`text-[15px] ${bold ? "font-bold" : "font-semibold"}`}>{value}</Text>
-    </View>
   );
 }

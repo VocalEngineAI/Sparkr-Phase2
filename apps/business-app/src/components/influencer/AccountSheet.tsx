@@ -3,7 +3,8 @@ import { View } from "react-native";
 import type { CreatorAccount, InfluencerPlatform } from "@sparkr/shared";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import Field from "@sparkr/ui/components/Field";
-import { Button, PlatformIcon, platformLabel, Text } from "@sparkr/ui/components/kit";
+import { SocialLogo } from "@sparkr/ui/components/SocialLogo";
+import { Button, platformLabel, Text } from "@sparkr/ui/components/kit";
 
 // Link or edit one social account (Feature 20): handle and the follower count the influencer
 // reports themselves. Used by Linked Accounts and the influencer sign-up step. Linking
@@ -44,14 +45,10 @@ export function AccountSheet({
       onClose={onClose}
       header={
         platform ? (
-          <View className="flex-row items-center gap-3">
-            <View className="w-16 h-11 items-center justify-center pl-5">
-              <PlatformIcon platform={platform} size={22} />
-            </View>
-            <View className="flex-1">
-              <Text className="text-lg font-bold">{linked ? `Edit ${name}` : `Link ${name}`}</Text>
-              <Text className="text-[13px] text-textMuted">Shown to businesses on your applications</Text>
-            </View>
+          // The platform's real app tile beside the title, as on the Linked Accounts rows.
+          <View className="flex-row items-center gap-3 px-5">
+            <SocialLogo platform={platform} size={40} />
+            <Text className="text-lg font-bold flex-1">{linked ? `Edit ${name}` : `Link ${name}`}</Text>
           </View>
         ) : undefined
       }

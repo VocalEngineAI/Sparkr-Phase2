@@ -28,6 +28,12 @@ export type Business = {
   memberCount: number;
   /** Sparkr Coins currently outstanding across all members (Feature 14). */
   coinsOutstanding: number;
+  /** The profile's pictures as the customer app shows them (hosted samples until uploads come
+   *  with the backend; local URIs once picked in Business Profile): the square logo, the cover
+   *  photo, then the gallery. */
+  logo?: string;
+  cover?: string;
+  photos?: string[];
 };
 
 export type Branch = {

@@ -1,3 +1,4 @@
+import { samplePhoto } from "./business";
 import type {
   BusinessPost,
   Campaign,
@@ -655,6 +656,7 @@ export const mockSmsAutomations: SmsAutomation[] = [
 export const mockVouchers: Voucher[] = [
   {
     id: "v_1",
+    image: samplePhoto("1553621042-f6e147245754", 500, 500),
     title: "$125 for $100 dinner voucher",
     kind: "paid",
     price: 100,
@@ -669,6 +671,7 @@ export const mockVouchers: Voucher[] = [
   },
   {
     id: "v_2",
+    image: samplePhoto("1617196034796-73dfa7b1fd56", 500, 500),
     title: "Omakase for two",
     kind: "paid",
     price: 210,

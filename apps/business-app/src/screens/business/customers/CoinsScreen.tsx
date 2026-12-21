@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockBusiness, mockCoinSettings, type CoinLedgerEntry } from "@sparkr/shared";
-import { Button, Card, EmptyState, IconTile, money, Screen, Section, StatGrid, Text, useHeaderButton } from "@sparkr/ui/components/kit";
+import { Button, Card, EmptyState, ListCard, ListRow, money, Screen, Section, StatGrid, Text, useHeaderButton, type IconName, type Tone } from "@sparkr/ui/components/kit";
 import { Coin } from "@sparkr/ui/components/Coin";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { DatePickerSheet, formatDate, isoDate } from "@sparkr/ui/components/DateTimeSheets";
@@ -13,6 +12,7 @@ import { downloadReportPdf, type Report } from "../../../lib/report";
 import { cn } from "@sparkr/ui/lib/utils";
 import { useCustomers } from "../../../context/CustomersContext";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // Feature 14, the day-to-day view: coins outstanding with the statement one tap away (the
 // cashier scanner is on the hub header and the member card),
@@ -30,10 +30,11 @@ function dayLabel(iso: string) {
   const [, m, d] = iso.split("-").map(Number);
   return `${MONTH[m - 1]} ${d}`;
 }
-const LEDGER_KIND: Record<CoinLedgerEntry["kind"], { icon: "add" | "remove" | "hourglass-outline"; tone: "success" | "neutral" | "warning"; label: string }> = {
-  earn: { icon: "add", tone: "success", label: "Earned" },
-  redeem: { icon: "remove", tone: "neutral", label: "Redeemed" },
-  expire: { icon: "hourglass-outline", tone: "warning", label: "Expired" },
+// Plain glyphs; only coins coming in are coloured (green), as income is in the Wallet.
+const LEDGER_KIND: Record<CoinLedgerEntry["kind"], { icon: IconName; tone?: Tone; label: string }> = {
+  earn: { icon: "add-circle-outline", tone: "success", label: "Earned" },
+  redeem: { icon: "remove-circle-outline", label: "Redeemed" },
+  expire: { icon: "hourglass-outline", label: "Expired" },
 };
 
 export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins">) {
@@ -56,8 +57,7 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
   }, []);
 
   return (
-    // The balance card floats over the band edge (white, so it reads against the blue).
-    <Screen overlap>
+    <Screen>
       <View className="gap-7">
         <Card>
           <Text className="text-sm text-textMuted">Coins outstanding</Text>
@@ -66,7 +66,7 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
             Worth {money(coinsOutstanding)} at {mockBusiness.name} only · {coinSettings.rewardRatePct}% reward rate
           </Text>
           <Button className="mt-4" onPress={() => setStatementOpen(true)}>
-            <Ionicons name="document-text-outline" size={18} color={colors.onPrimary} />
+            <Icon name="document-text-outline" size={18} color={colors.onPrimary} />
             <Text>Download statement</Text>
           </Button>
         </Card>
@@ -81,48 +81,42 @@ export default function CoinsScreen({ navigation }: CustomersScreenProps<"Coins"
 
       <Section title="Coin ledger">
         {/* Plain ledger like the Wallet's transactions: a small grey day label, then that day's
-            movements. The tile says what happened (earned, redeemed, expired) and the amount
-            carries the coin instead of a dollar sign. */}
+            movements as flat rows. The glyph says what happened (earned, redeemed, expired) and
+            the amount carries the coin instead of a dollar sign. */}
         {ledger.length === 0 ? (
-          <EmptyState icon="star-outline" title="No coin movements yet" detail="Scans at the counter show up here." />
+          <EmptyState icon="star-outline" title="No coin movements yet" />
         ) : (
           <View className="gap-5">
             {days.map((d) => (
               <View key={d.day}>
-                <Text className="text-xs text-textMuted">{d.day}</Text>
-                {d.items.map((l) => {
-                  const k = LEDGER_KIND[l.kind];
-                  const inward = l.kind === "earn";
-                  return (
-                    <View key={l.id} className="flex-row items-center py-3">
-                      <View className="mr-3">
-                        <IconTile icon={k.icon} tone={k.tone} size={40} />
-                      </View>
-                      <View className="flex-1">
-                        <Text className="text-[15px] font-semibold leading-[21px]" numberOfLines={1}>
-                          {l.customer}
-                        </Text>
-                        {/* Where the coins came from (or went) and when. */}
-                        <Text className="text-xs text-textMuted leading-4" numberOfLines={1}>
-                          {l.time}
-                          {" · "}
-                          {l.kind === "earn"
-                            ? `Earned on a ${money(l.bill ?? 0)} bill`
-                            : l.kind === "redeem"
-                              ? `Redeemed on a ${money(l.bill ?? l.coins)} bill`
-                              : "Expired unused"}
-                        </Text>
-                      </View>
-                      <View className="ml-3 flex-row items-center gap-1">
-                        <Text className={cn("text-[15px] font-bold", inward ? "text-green" : "text-text")}>
-                          {inward ? "+" : "−"}
-                          {l.coins}
-                        </Text>
-                        <Coin size={14} />
-                      </View>
-                    </View>
-                  );
-                })}
+                <Text className="text-xs font-bold text-textMuted uppercase tracking-[1px]">{d.day}</Text>
+                <ListCard>
+                  {d.items.map((l, i) => {
+                    const k = LEDGER_KIND[l.kind];
+                    const inward = l.kind === "earn";
+                    const detail = l.kind === "earn" ? `Earned on a ${money(l.bill ?? 0)} bill` : l.kind === "redeem" ? `Redeemed on a ${money(l.bill ?? l.coins)} bill` : "Expired unused";
+                    return (
+                      <ListRow
+                        key={l.id}
+                        icon={k.icon}
+                        iconTone={k.tone}
+                        title={l.customer}
+                        subtitle={`${l.time} · ${detail}`}
+                        chevron={false}
+                        last={i === d.items.length - 1}
+                        right={
+                          <View className="flex-row items-center gap-1">
+                            <Text className={cn("text-[15px] font-bold", inward ? "text-green" : "text-text")}>
+                              {inward ? "+" : "−"}
+                              {l.coins}
+                            </Text>
+                            <Coin size={14} />
+                          </View>
+                        }
+                      />
+                    );
+                  })}
+                </ListCard>
               </View>
             ))}
           </View>
@@ -201,7 +195,6 @@ function CoinStatementSheet({ visible, onClose }: { visible: boolean; onClose: (
       visible={visible}
       onClose={onClose}
       title="Coin statement"
-      subtitle="Choose the dates to include"
       footer={
         <Button onPress={print} disabled={invalid || printing}>
           <Text>{printing ? "Preparing PDF…" : "Download PDF"}</Text>

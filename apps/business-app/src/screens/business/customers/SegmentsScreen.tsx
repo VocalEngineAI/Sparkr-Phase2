@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Badge, Button, EmptyState, IconCircle, ListCard, ListRow, Note, Screen, Section, Text, useHeaderButton } from "@sparkr/ui/components/kit";
+import { Badge, Button, EmptyState, ListCard, ListRow, Note, Screen, Section, Text, useHeaderButton } from "@sparkr/ui/components/kit";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { SegmentSheet } from "../../../components/business/customers/SegmentSheet";
 import { useCustomers } from "../../../context/CustomersContext";
@@ -22,7 +22,7 @@ export default function SegmentsScreen({ navigation }: CustomersScreenProps<"Seg
         <EmptyState
           icon="people-outline"
           title="No segments yet"
-          detail="Group members to message or reward them together, like birthdays this month or regulars."
+          detail="Birthdays this month, regulars, big spenders…"
           action={
             <Button className="px-5" onPress={() => setSheetOpen(true)}>
               <Text>New segment</Text>
@@ -36,7 +36,7 @@ export default function SegmentsScreen({ navigation }: CustomersScreenProps<"Seg
             return (
               <ListRow
                 key={s.id}
-                tile={<IconCircle icon="people-outline" tone="primary" size={44} />}
+                icon="people-outline"
                 title={s.name}
                 subtitle={s.description}
                 right={<Badge label={count.toLocaleString("en-US")} tone="neutral" />}

@@ -1,33 +1,24 @@
 import React, { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { type Reservation, type WaitlistEntry } from "@sparkr/shared";
 import { BookingSheet, type BookingDraft } from "../../../components/business/bookings/BookingSheet";
 import { WaitlistSheet, type WaitlistDraft } from "../../../components/business/bookings/WaitlistSheet";
 import { DatePickerSheet, formatDate, formatMinutes, isoDate } from "@sparkr/ui/components/DateTimeSheets";
-import {
-  Actions,
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  InfoBanner,
-  LinkButton,
-  money,
-  Screen,
-  Segmented,
-  Text,
-  useHeaderButton,
-} from "@sparkr/ui/components/kit";
+import { Actions, Badge, Button, EmptyState, LinkButton, money, Screen, Text, useHeaderButton } from "@sparkr/ui/components/kit";
+import { SlidingTabs } from "@sparkr/ui/components/SlidingTabs";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { useBookings } from "../../../context/BookingsContext";
 import { cn } from "@sparkr/ui/lib/utils";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // Feature 16: schedule view by day, bookings with party size / table / deposit / notes,
 // arrival check & no-shows, manual phone bookings, business-initiated chat, and the
-// digital waitlist in the same view.
+// digital waitlist in the same view. The day's bookings are one flat list with a hairline
+// between rows, each led by its time the way the customer's booking timeline leads with the
+// date; Reservations / Waitlist is a sliding tab switch (the waitlist is for walk-ins waiting
+// right now, so it only shows on today).
 
 const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const STATUS = {
@@ -39,6 +30,11 @@ const STATUS = {
 
 /** Minutes a confirmed, un-actioned booking can run past its time before the arrival-check prompt shows. */
 const ARRIVAL_GRACE_MINUTES = 10;
+
+const TABS = [
+  ["bookings", "Reservations"],
+  ["waitlist", "Waitlist"],
+] as const;
 
 export default function ReservationsScreen({ navigation }: BookingsScreenProps<"Reservations">) {
   const [selectedDate, setSelectedDate] = useState(() => isoDate(new Date()));
@@ -53,8 +49,7 @@ export default function ReservationsScreen({ navigation }: BookingsScreenProps<"
   const dayOffset = diffDays(selectedDate);
   const isToday = dayOffset === 0;
 
-  // The waitlist is for walk-ins waiting right now, so it only makes sense for today —
-  // on other days the tab stays visible (for consistency) but disabled.
+  // The waitlist only makes sense for today; moving to another day drops back to bookings.
   useEffect(() => {
     if (!isToday && tab === "waitlist") setTab("bookings");
   }, [isToday, tab]);
@@ -167,98 +162,81 @@ export default function ReservationsScreen({ navigation }: BookingsScreenProps<"
     });
   const waitlistEnabled = settings.waitlistEnabled;
   const showWaitlistPanel = waitlistEnabled && isToday && tab === "waitlist";
+  const sortedWaitlist = [...waitlist].sort((a, b) => waitMinutes(b.joined) - waitMinutes(a.joined));
 
   return (
     <Screen>
-      <View className="flex-row items-center justify-between">
-        <Button variant="secondary" size="icon" className="rounded-full" onPress={() => shiftDate(-1)} accessibilityLabel="Previous day">
-          <Ionicons name="chevron-back" size={18} color={colors.text} />
-        </Button>
-        <Button variant="ghost" className="flex-row gap-1.5" onPress={() => setCalendarVisible(true)}>
-          <Ionicons name="calendar-outline" size={16} color={colors.text} />
-          <Text className="font-bold">{dayLabel}</Text>
-        </Button>
-        <Button variant="secondary" size="icon" className="rounded-full" onPress={() => shiftDate(1)} accessibilityLabel="Next day">
-          <Ionicons name="chevron-forward" size={18} color={colors.text} />
-        </Button>
-      </View>
+      {/* Which day: arrows, the date (tap for the calendar), then the week strip. */}
+      <View>
+        <View className="flex-row items-center justify-between">
+          <Button variant="secondary" size="icon" className="rounded-full" onPress={() => shiftDate(-1)} accessibilityLabel="Previous day">
+            <Icon name="chevron-back" size={18} color={colors.primaryDeep} />
+          </Button>
+          <Button variant="ghost" className="flex-row gap-1.5" onPress={() => setCalendarVisible(true)}>
+            <Icon name="calendar-outline" size={16} color={colors.text} />
+            <Text className="font-bold">{dayLabel}</Text>
+          </Button>
+          <Button variant="secondary" size="icon" className="rounded-full" onPress={() => shiftDate(1)} accessibilityLabel="Next day">
+            <Icon name="chevron-forward" size={18} color={colors.primaryDeep} />
+          </Button>
+        </View>
 
-      <View className="flex-row justify-between">
-        {weekDates.map((d) => {
-          const selected = d.iso === selectedDate;
-          return (
-            <Button
-              key={d.iso}
-              variant={selected ? "default" : "secondary"}
-              className="w-[13%] h-14 flex-col gap-0 px-0 rounded-xl"
-              onPress={() => setSelectedDate(d.iso)}
-              accessibilityState={{ selected }}
-            >
-              <Text className="text-[10px]">{d.label}</Text>
-              <Text className="text-base font-bold">{d.date}</Text>
-            </Button>
-          );
-        })}
+        <View className="flex-row justify-between mt-4">
+          {weekDates.map((d) => {
+            const selected = d.iso === selectedDate;
+            return (
+              <Button
+                key={d.iso}
+                variant={selected ? "default" : "ghost"}
+                className={cn("w-[13%] h-14 flex-col gap-0 px-0 py-0 rounded-2xl", !selected && "active:bg-muted")}
+                onPress={() => setSelectedDate(d.iso)}
+                accessibilityState={{ selected }}
+                accessibilityLabel={`${d.label} ${d.date}`}
+              >
+                <Text className={cn("text-[10px]", !selected && "text-textMuted")}>{d.label}</Text>
+                <Text className={cn("text-base font-bold", !selected && "text-text")}>{d.date}</Text>
+              </Button>
+            );
+          })}
+        </View>
       </View>
 
       <DatePickerSheet visible={calendarVisible} onClose={() => setCalendarVisible(false)} title="Jump to a date" value={selectedDate} onSelect={setSelectedDate} />
 
-      {waitlistEnabled ? (
-        <Segmented
-          options={[
-            ["bookings", `Reservations (${shown.length})`],
-            ["waitlist", `Waitlist (${isToday ? waitlist.length : 0})`],
-          ]}
-          value={tab}
-          onChange={setTab}
-          disabledKeys={isToday ? [] : ["waitlist"]}
-        />
-      ) : null}
+      <View>
+        {waitlistEnabled && isToday ? (
+          <View className="mb-2">
+            <SlidingTabs
+              options={[
+                ["bookings", `${TABS[0][1]} (${shown.length})`],
+                ["waitlist", `${TABS[1][1]} (${waitlist.length})`],
+              ]}
+              value={tab}
+              onChange={setTab}
+            />
+          </View>
+        ) : null}
 
-      {showWaitlistPanel ? (
-        <View className="gap-3">
-          {waitlist.length === 0 ? (
+        {showWaitlistPanel ? (
+          sortedWaitlist.length === 0 ? (
             <EmptyState icon="people-outline" title="Waitlist is empty" />
           ) : (
-            [...waitlist].sort((a, b) => waitMinutes(b.joined) - waitMinutes(a.joined)).map((w) => {
-              const overWait = waitMinutes(w.joined) > 30;
-              return (
-              <Card key={w.id}>
-                <View className="flex-row gap-3">
-                  <View className="w-16 items-center justify-center">
-                    <Text className={cn("text-5xl leading-[1.4] font-extrabold", overWait && "text-coral")}>{w.partySize}</Text>
-                    <Text className="text-[10px] text-textMuted">{w.partySize === 1 ? "person" : "persons"}</Text>
-                  </View>
-                  <View className="flex-1 border-l border-border pl-3">
-                    <Text className="font-bold">{w.name}</Text>
-                    <Text className={cn("text-sm", overWait ? "text-coral font-semibold" : "text-textMuted")}>
-                      Joined {w.joined}
-                    </Text>
-                    <Actions>
-                      <Button variant="ghost" size="sm" onPress={() => confirmRemoveFromWaitlist(w)}>
-                        <Text>Remove</Text>
-                      </Button>
-                      <Button size="sm" onPress={() => seatFromWaitlist(w)}>
-                        <Text>Seat</Text>
-                      </Button>
-                    </Actions>
-                  </View>
-                </View>
-              </Card>
-              );
-            })
-          )}
-        </View>
-      ) : (
-        <View className="gap-3">
-          {shown.length === 0 ? (
-            <EmptyState icon="calendar-outline" title="No bookings this day" />
-          ) : (
-            shown.map((r) => (
-              <ReservationCard
+            <View>
+              {sortedWaitlist.map((w, i) => (
+                <WaitlistRow key={w.id} w={w} last={i === sortedWaitlist.length - 1} onSeat={() => seatFromWaitlist(w)} onRemove={() => confirmRemoveFromWaitlist(w)} />
+              ))}
+            </View>
+          )
+        ) : shown.length === 0 ? (
+          <EmptyState icon="calendar-outline" title="No bookings this day" />
+        ) : (
+          <View>
+            {shown.map((r, i) => (
+              <ReservationRow
                 key={r.id}
                 r={r}
                 isToday={isToday}
+                last={i === shown.length - 1}
                 onSeat={() => {
                   setStatus(r.id, "seated");
                   toast.success("Seated", `${r.guestName}, party of ${r.partySize}.`);
@@ -275,17 +253,13 @@ export default function ReservationsScreen({ navigation }: BookingsScreenProps<"
                 onMessage={() => navigation.navigate("ReservationChat", { reservationId: r.id })}
                 onModify={() => setEditTarget(r)}
               />
-            ))
-          )}
-        </View>
-      )}
+            ))}
+          </View>
+        )}
+      </View>
 
-      <Button
-        variant="outline"
-        size="lg"
-        onPress={() => (showWaitlistPanel ? setWaitlistAddVisible(true) : setAddVisible(true))}
-      >
-        <Ionicons name="add-circle-outline" size={16} color={colors.text} />
+      <Button variant="outline" size="lg" onPress={() => (showWaitlistPanel ? setWaitlistAddVisible(true) : setAddVisible(true))}>
+        <Icon name="add-circle-outline" size={16} color={colors.text} />
         <Text>{showWaitlistPanel ? "Add to waitlist" : "Add booking"}</Text>
       </Button>
 
@@ -303,9 +277,28 @@ export default function ReservationsScreen({ navigation }: BookingsScreenProps<"
   );
 }
 
-function ReservationCard({
+const TIME_W = 56;
+
+/** The time, the way the customer's booking timeline writes the date: big figure, small period under it. */
+function TimeBlock({ time, muted }: { time: string; muted?: boolean }) {
+  const [clock, period] = time.split(" ");
+  return (
+    <View className="items-center pt-0.5" style={{ width: TIME_W }}>
+      <Text className={cn("text-[20px] leading-[26px] font-extrabold", muted ? "text-textMuted" : "text-primaryDeep")} maxFontSizeMultiplier={1.2}>
+        {clock}
+      </Text>
+      <Text className="text-[11px] leading-[14px] font-bold tracking-[0.88px] text-textMuted" maxFontSizeMultiplier={1.2}>
+        {period}
+      </Text>
+    </View>
+  );
+}
+
+/** One booking as a flat row: the time block, then guest, party, table, note, badges and the actions. */
+function ReservationRow({
   r,
   isToday,
+  last,
   onSeat,
   onNoShow,
   onCancel,
@@ -315,6 +308,7 @@ function ReservationCard({
 }: {
   r: Reservation;
   isToday: boolean;
+  last?: boolean;
   onSeat: () => void;
   onNoShow: () => void;
   onCancel: () => void;
@@ -326,84 +320,106 @@ function ReservationCard({
   const open = r.status === "confirmed";
   const canUndo = r.status === "seated" || r.status === "no_show";
   const overdue = isToday && open && minutesSinceNow() - toMinutes(r.time) >= ARRIVAL_GRACE_MINUTES;
+  const guests = `${r.partySize} ${r.partySize === 1 ? "guest" : "guests"}`;
   return (
-    <View className="gap-1.5">
-      <View className="flex-row items-center gap-1 ml-1">
-        <Ionicons name="time-outline" size={14} color={colors.primaryDeep} />
-        <Text className="text-base font-extrabold text-primaryDeep">{r.time}</Text>
-      </View>
-      <Card className={cn(!open && "opacity-70")}>
-      <View className="flex-row gap-3">
-        <View className="w-16 items-center justify-center">
-          <Text className="text-5xl leading-[1.4] font-extrabold">{r.partySize}</Text>
-          <Text className="text-[10px] text-textMuted">{r.partySize === 1 ? "person" : "persons"}</Text>
-        </View>
-        <View className="flex-1 border-l border-border pl-3">
-          <View className="flex-row items-start justify-between">
+    <View className={cn("flex-row py-4", !last && "border-b border-border")}>
+      <TimeBlock time={r.time} muted={!open} />
+      <View className="flex-1 ml-3">
+        <View className="flex-row items-start">
+          <View className="flex-1">
             <View className="flex-row flex-wrap items-center gap-1.5">
-              <Text className="font-bold">{r.guestName}</Text>
+              <Text className={cn("text-[17px] leading-[22px] font-bold", !open && "text-textMuted")} numberOfLines={1}>
+                {r.guestName}
+              </Text>
               {r.vip ? (
                 <View className="flex-row items-center gap-0.5">
-                  <Ionicons name="star" size={13} color={colors.gold} style={{ marginTop: -2 }} />
+                  <Icon name="star" size={13} color={colors.gold} />
                   <Text className="text-xs font-bold text-gold">VIP</Text>
                 </View>
               ) : null}
             </View>
-            {open ? (
-              <Button variant="ghost" size="icon" className="w-8 h-8 -mt-1 -mr-1" onPress={onMessage} accessibilityLabel={`Message ${r.guestName}`}>
-                <Ionicons name="chatbubble-outline" size={18} color={colors.text} />
-              </Button>
-            ) : (
-              <Badge label={s.label} tone={s.tone} />
-            )}
+            <Text className="text-[14px] leading-[20px] text-textMuted mt-0.5" numberOfLines={1}>
+              {[guests, r.table].filter(Boolean).join(" · ")}
+            </Text>
           </View>
-          {r.table ? <Text className="text-sm text-textMuted mt-0.5">{r.table}</Text> : null}
-          {r.note ? <Text className="text-sm mt-1">“{r.note}”</Text> : null}
+          {open ? (
+            <Button variant="ghost" size="icon" className="w-9 h-9 -mt-1.5 -mr-1 rounded-full active:bg-muted" onPress={onMessage} accessibilityLabel={`Message ${r.guestName}`}>
+              <Icon name="chatbubble-outline" size={20} color={colors.text} />
+            </Button>
+          ) : (
+            <Badge label={s.label} tone={s.tone} />
+          )}
         </View>
+        {r.note ? (
+          <Text className="text-sm mt-1.5" numberOfLines={2}>
+            “{r.note}”
+          </Text>
+        ) : null}
+
+        {r.deposit || overdue ? (
+          <View className="flex-row flex-wrap items-center gap-2 mt-2">
+            {r.deposit ? <Badge label={`${money(r.deposit)} deposit paid`} tone="accent" icon="cash-outline" /> : null}
+            {overdue ? <Badge label={`${r.time} has passed`} tone="warning" icon="time-outline" /> : null}
+          </View>
+        ) : null}
+
+        {open ? (
+          <Actions className="mt-3">
+            <Button variant="ghost" size="sm" onPress={onCancel}>
+              <Text>Cancel</Text>
+            </Button>
+            <Button variant="outline" size="sm" onPress={onModify}>
+              <Text>Modify</Text>
+            </Button>
+            {isToday ? (
+              <>
+                <Button variant={overdue ? "destructive" : "outline"} size="sm" onPress={onNoShow}>
+                  <Text>No-show</Text>
+                </Button>
+                <Button size="sm" onPress={onSeat}>
+                  <Text>Arrived</Text>
+                </Button>
+              </>
+            ) : null}
+          </Actions>
+        ) : canUndo ? (
+          // A seated or no-show row can be put back, in plain sight rather than a hidden gesture.
+          <Actions className="mt-1">
+            <LinkButton label="Undo" onPress={onUndo} />
+          </Actions>
+        ) : null}
       </View>
+    </View>
+  );
+}
 
-      {r.deposit ? (
-        <View className="mt-3">
-          <InfoBanner
-            tone="warning"
-            icon="cash-outline"
-            text={`${money(r.deposit)} deposit paid in the app. Settle it against the final bill.`}
-          />
-        </View>
-      ) : null}
-
-      {overdue ? (
-        <View className="mt-3">
-          <InfoBanner tone="warning" icon="time-outline" text={`${r.time} has passed. Did ${r.guestName} arrive? If not, seat the slot back as a no-show.`} />
-        </View>
-      ) : null}
-
-      {open ? (
-        <Actions>
-          <Button variant="ghost" size="sm" onPress={onCancel}>
-            <Text>Cancel</Text>
+/** A walk-in waiting now: the party size where a booking has its time, then name, wait and Seat / Remove. */
+function WaitlistRow({ w, last, onSeat, onRemove }: { w: WaitlistEntry; last?: boolean; onSeat: () => void; onRemove: () => void }) {
+  const overWait = waitMinutes(w.joined) > 30;
+  return (
+    <View className={cn("flex-row py-4", !last && "border-b border-border")}>
+      <View className="items-center pt-0.5" style={{ width: TIME_W }}>
+        <Text className={cn("text-[20px] leading-[26px] font-extrabold", overWait ? "text-coral" : "text-primaryDeep")} maxFontSizeMultiplier={1.2}>
+          {w.partySize}
+        </Text>
+        <Text className="text-[11px] leading-[14px] font-bold tracking-[0.88px] text-textMuted" maxFontSizeMultiplier={1.2}>
+          {w.partySize === 1 ? "GUEST" : "GUESTS"}
+        </Text>
+      </View>
+      <View className="flex-1 ml-3">
+        <Text className="text-[17px] leading-[22px] font-bold" numberOfLines={1}>
+          {w.name}
+        </Text>
+        <Text className={cn("text-[14px] leading-[20px] mt-0.5", overWait ? "text-coral font-semibold" : "text-textMuted")}>Joined {w.joined}</Text>
+        <Actions className="mt-3">
+          <Button variant="ghost" size="sm" onPress={onRemove}>
+            <Text>Remove</Text>
           </Button>
-          <Button variant="outline" size="sm" onPress={onModify}>
-            <Text>Modify</Text>
+          <Button size="sm" onPress={onSeat}>
+            <Text>Seat</Text>
           </Button>
-          {isToday ? (
-            <>
-              <Button variant={overdue ? "destructive" : "outline"} size="sm" onPress={onNoShow}>
-                <Text>No-show</Text>
-              </Button>
-              <Button size="sm" onPress={onSeat}>
-                <Text>Arrived</Text>
-              </Button>
-            </>
-          ) : null}
         </Actions>
-      ) : canUndo ? (
-        // A seated or no-show card can be put back, in plain sight rather than a hidden gesture.
-        <Actions>
-          <LinkButton label="Undo" onPress={onUndo} />
-        </Actions>
-      ) : null}
-      </Card>
+      </View>
     </View>
   );
 }

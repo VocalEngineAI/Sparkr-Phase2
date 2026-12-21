@@ -1,6 +1,5 @@
 import React, { useState } from "react";
-import { Alert, Image, ScrollView, Share, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Alert, ScrollView, Share, View } from "react-native";
 import { colors } from "@sparkr/ui";
 import { mockBusiness, type PromoCode } from "@sparkr/shared";
 import {
@@ -9,9 +8,11 @@ import {
   Badge,
   Button,
   EmptyState,
-  IconCircle,
+  GUTTER,
   InfoBanner,
   LinkButton,
+  ListCard,
+  ListRow,
   money,
   OptionCard,
   ProgressBar,
@@ -24,6 +25,7 @@ import {
   type JumpLink,
   Note,
 } from "@sparkr/ui/components/kit";
+import { Photo } from "@sparkr/ui/components/Photo";
 import { PickerSheet } from "@sparkr/ui/components/Picker";
 import { formatDate } from "@sparkr/ui/components/DateTimeSheets";
 import { eventPhase, isClosed, moneyOf, SPARKR_TICKET_FEE, timeRange } from "../../../components/business/events/common";
@@ -36,10 +38,12 @@ import { downloadReportPdf } from "../../../lib/report";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 import { useBookings } from "../../../context/BookingsContext";
 import MapPreview from "@sparkr/ui/components/map/MapPreview";
+import { Icon } from "@sparkr/ui/components/icons";
 
-// One event (slides 48–50): the photo on top, the title and when, pill links to the sections,
-// the description and the action for where the event is (publish a draft; scan tickets and
-// share the link while it's on sale). Then the sales dashboard (sold, collected, promo code
+// One event (slides 48–50): the photo on top with the title over it (as the customer's event
+// page), when and where as plain rows, pill links to the sections, the description and the
+// action for where the event is (publish a draft; scan tickets and share the link while it's
+// on sale). Then the sales dashboard (sold, collected, promo code
 // use, referrals), the first few guests (View all opens the full list), location, promo
 // codes (add, edit, pause, delete) and influencer promotion (open with a commission per
 // ticket, approve or decline requests, see each code's referrals). The header's Manage menu
@@ -219,7 +223,6 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
 
   return (
     <Screen
-      overlap
       jumpLinks={(
         [
           { key: "about", label: "About", icon: "information-circle-outline" },
@@ -231,56 +234,32 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
         ] as JumpLink[]
       ).filter((l) => (!draft || ["about", "sales", "location", "promos"].includes(l.key)) && (l.key !== "location" || !!e.address))}
     >
-      {/* Photo, title and when: the block the pills sit under. */}
+      {/* The photo with the title over it, then when and where as plain rows. */}
       <View>
         <HeroPoster e={e} />
-        <Text className="text-2xl font-extrabold mt-5" style={{ lineHeight: 32 }}>
-          {e.title}
-        </Text>
-        {/* When and where, as two highlighted rows: tinted circle, bold line, muted detail. */}
-        <View className="flex-row items-center mt-4">
-          <IconCircle icon="calendar-outline" size={36} />
-          <View className="flex-1 ml-3">
-            <Text className="text-[15px] font-bold">{dateLabel(e)}</Text>
-            <Text className="text-xs text-textMuted">{timeRange(e)}</Text>
-          </View>
-        </View>
-        <View className="flex-row items-center mt-3">
-          <IconCircle icon="location-outline" size={36} tone="accent" />
-          <View className="flex-1 ml-3">
-            <Text className="text-[15px] font-bold" numberOfLines={1}>
-              {e.venue}
-            </Text>
-            {e.address ? (
-              <Text className="text-xs text-textMuted" numberOfLines={1}>
-                {e.address}
-              </Text>
-            ) : null}
-          </View>
-        </View>
+        <ListCard className="mt-3">
+          <ListRow icon="calendar-outline" title={dateLabel(e)} subtitle={timeRange(e)} chevron={false} />
+          <ListRow icon="location-outline" title={e.venue} subtitle={e.address} chevron={false} />
+          <ListRow icon="ticket-outline" title={`${money(e.ticketPrice)} per ticket`} subtitle={`${e.ticketsTotal} on sale`} chevron={false} last />
+        </ListCard>
       </View>
 
       <Section id="about" title="About">
         {e.description ? <Text className="text-sm leading-5">{e.description}</Text> : <Text className="text-sm text-textMuted">No description yet.</Text>}
         {e.photos && e.photos.length > 1 ? (
-          <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5 mt-4" contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
+          <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5 mt-4" contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 10 }}>
             {e.photos.slice(1).map((uri, i) => (
-              <Image key={`${uri}-${i}`} source={{ uri }} style={{ width: 150, height: 112, borderRadius: 16, backgroundColor: colors.muted }} />
+              <Photo key={`${uri}-${i}`} uri={uri} style={{ width: 150, height: 112, borderRadius: 16 }} />
             ))}
           </ScrollView>
         ) : null}
 
         <View className="mt-5">
           {draft ? (
-            <View className="gap-2">
-              <Button size="lg" onPress={publish}>
-                <Ionicons name="paper-plane-outline" size={18} color={colors.onPrimary} />
-                <Text>Publish and start selling</Text>
-              </Button>
-              <Text className="text-xs text-textMuted text-center">
-                Drafts are private. You keep {money(keepPerTicket, true)} of every ticket after Sparkr's 10%.
-              </Text>
-            </View>
+            <Button size="lg" onPress={publish}>
+              <Icon name="paper-plane-outline" size={18} color={colors.onPrimary} />
+              <Text>Publish and start selling</Text>
+            </Button>
           ) : cancelled ? (
             <InfoBanner
               tone="warning"
@@ -292,15 +271,15 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
               }
             />
           ) : closed ? (
-            <InfoBanner icon="lock-closed-outline" text="This event has ended. It's kept as a record of sales and check-ins and can't be edited." />
+            <InfoBanner icon="lock-closed-outline" text="This event has ended and is kept as a record." />
           ) : (
             <View className="flex-row gap-2">
               <Button size="lg" className="flex-1" onPress={() => navigation.navigate("TicketScanner", { eventId: e.id })}>
-                <Ionicons name="qr-code-outline" size={18} color={colors.onPrimary} />
+                <Icon name="qr-code-outline" size={18} color={colors.onPrimary} />
                 <Text>Scan tickets</Text>
               </Button>
               <Button size="lg" variant="secondary" className="px-5" onPress={share} accessibilityLabel="Share the event link">
-                <Ionicons name="share-outline" size={18} color={colors.primaryDeep} />
+                <Icon name="share-outline" size={18} color={colors.primaryDeep} />
                 <Text>Share</Text>
               </Button>
             </View>
@@ -359,7 +338,7 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
           action={guests.length ? <LinkButton label="View all" onPress={() => navigation.navigate("EventGuests", { eventId: e.id })} /> : undefined}
         >
           {guests.length === 0 ? (
-            <EmptyState icon="people-outline" title="No tickets sold yet" detail="Buyers show up here with their ticket." />
+            <EmptyState icon="people-outline" title="No tickets sold yet" />
           ) : (
             <View>
               {guests.slice(0, GUESTS_SHOWN).map((t, i, list) => (
@@ -371,7 +350,7 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
                       {[t.code, t.promoCode ? `code ${t.promoCode}` : null, t.referredBy ? `via ${t.referredBy}` : null].filter(Boolean).join(" · ")}
                     </Text>
                   </View>
-                  {t.status === "used" ? <Ionicons name="checkmark-circle" size={24} color={colors.green} accessibilityLabel="Checked in" /> : <Badge label={closed ? "Didn't come" : "Not in yet"} />}
+                  {t.status === "used" ? <Icon name="checkmark-circle" size={24} color={colors.green} accessibilityLabel="Checked in" /> : <Badge label={closed ? "Didn't come" : "Not in yet"} />}
                 </View>
               ))}
             </View>
@@ -390,7 +369,6 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
           <EmptyState
             icon="pricetag-outline"
             title={closed ? "No promo codes were used" : "No promo codes yet"}
-            detail={closed ? undefined : "A percentage or amount off, with a use limit and an expiry date."}
             action={
               closed ? undefined : (
                 <Button className="px-5" onPress={() => setPromoOpen(true)}>
@@ -503,7 +481,6 @@ export default function EventDetailScreen({ route, navigation }: BookingsScreenP
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
         title="Manage event"
-        subtitle={e.title}
         options={[
           { key: "edit", label: "Edit event", icon: "create-outline" as const },
           { key: "report", label: "Export sales report", icon: "document-text-outline" as const },

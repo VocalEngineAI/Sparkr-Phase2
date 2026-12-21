@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { type Customer } from "@sparkr/shared";
 import QrScanner from "@sparkr/ui/components/QrScanner";
@@ -10,6 +9,7 @@ import { useToast } from "@sparkr/ui/components/Toast";
 import { parseMemberCode } from "../../../lib/memberQr";
 import { useCustomers } from "../../../context/CustomersContext";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // Cashier flow (Feature 14): scan the member's card QR → enter the bill → add coins at the
 // reward rate, or redeem coins toward the bill. Every action is confirmed, then recorded:
@@ -48,7 +48,7 @@ export default function CoinScannerScreen({ navigation }: CustomersScreenProps<"
         ) : unknown ? (
           <Card className="p-5">
             <View className="flex-row items-center gap-2">
-              <Ionicons name="alert-circle" size={22} color={colors.warning} />
+              <Icon name="alert-circle" size={22} color={colors.warning} />
               <Text className="font-bold text-lg">Not a Tang Sushie member</Text>
             </View>
             <Text className="text-sm text-textMuted mt-1">

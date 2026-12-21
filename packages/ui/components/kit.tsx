@@ -1,6 +1,9 @@
-// Building blocks shared by the business-side screens, in the app's visual language
-// (see sample.jpeg): cream page, a brand-teal header band with a few playful shapes,
-// white cards floating on a soft shadow, pill buttons and pastel status colours.
+// Building blocks shared by every screen of both mobile apps, in the one visual language
+// (the customer app's, now the theme everywhere): a near-white page with a flat top (the title
+// or a pinned row, no gradient band), white cards floating on a soft shadow, soft sky-blue
+// hairlines, pill buttons, plain ink outline icons on rows, and the brand blue only where it
+// is a control or an accent. The gradient band (`flat={false}`, `bandGradient`, `Doodles`)
+// survives for the signed-out `AuthShell` and the splash.
 // Everything tappable is the ui `Button` (or a native RN control like `Switch`) so press
 // states, accessibility roles and text colours stay consistent.
 
@@ -198,7 +201,7 @@ export function HeaderBand({
   compact,
   lifted,
   style,
-  flat,
+  flat = true,
 }: {
   hub?: boolean;
   title?: string;
@@ -212,8 +215,8 @@ export function HeaderBand({
   /** The page's first block is pulled up over the band edge (`Screen`'s LIFT): leave room for it. */
   lifted?: boolean;
   style?: ViewStyle;
-  /** Plain cream top instead of the gradient band + doodles: dark text, no shapes, no rounded
-   * tail. Used by apps that want a neat, uncluttered top (the customer app). */
+  /** The default: a plain page top with dark text, no shapes, no rounded tail. `false` paints
+   * the old gradient band + doodles (signed-out screens only). */
   flat?: boolean;
 }) {
   const insets = useSafeAreaInsets();
@@ -290,7 +293,7 @@ export const Screen = React.forwardRef<ScrollViewInstance, ScreenProps>(function
     contentClassName,
     onContentLayout,
     jumpLinks,
-    flat,
+    flat = true,
     sticky,
     ...props
   },
@@ -362,7 +365,7 @@ export const Screen = React.forwardRef<ScrollViewInstance, ScreenProps>(function
           overScrollMode="never"
           ref={setScrollRef}
           className="flex-1"
-          style={{ backgroundColor: band && !flat ? bandGradient(hub)[0] : flat ? colors.paper : colors.background }}
+          style={{ backgroundColor: band && !flat ? bandGradient(hub)[0] : colors.background }}
           contentContainerStyle={{ flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -402,7 +405,7 @@ export const Screen = React.forwardRef<ScrollViewInstance, ScreenProps>(function
       {band && sticky ? (
         <View
           pointerEvents="box-none"
-          style={{ position: "absolute", top: 0, left: 0, right: 0, backgroundColor: flat ? colors.paper : colors.background }}
+          style={{ position: "absolute", top: 0, left: 0, right: 0, backgroundColor: colors.background }}
           onLayout={(e) => setBandH(e.nativeEvent.layout.height)}
         >
           {headerBand}
@@ -493,7 +496,7 @@ type ScreenProps = ScrollViewProps & {
   onContentLayout?: (e: LayoutChangeEvent) => void;
   /** Chips above the content that scroll to the `Section` whose `id` matches each key. */
   jumpLinks?: JumpLink[];
-  /** Plain cream top instead of the gradient band: see `HeaderBand`'s `flat`. */
+  /** The default plain top; `false` for the gradient band: see `HeaderBand`'s `flat`. */
   flat?: boolean;
   /** Pin the band above the scroll instead of letting it scroll away with the content (no
    * `hero`/`jumpLinks` support yet — just a title/eyebrow/headerRight/bandContent band). */
@@ -1030,7 +1033,9 @@ export function ListRow({
   destructive,
   titleLines = 1,
 }: {
+  /** A plain ink outline glyph leading the row (coral when `destructive`); never a tinted tile. */
   icon?: IconName;
+  /** Colour the glyph with a tone where the colour carries meaning (income green, spend coral). */
   iconTone?: Tone;
   /** Custom leading element (an Avatar, a PlatformIcon tile, …) instead of `icon`. */
   tile?: React.ReactNode;
@@ -1049,8 +1054,8 @@ export function ListRow({
       {tile ? (
         <View className="mr-3">{tile}</View>
       ) : icon ? (
-        <View className="mr-3">
-          <IconTile icon={icon} tone={iconTone ?? (destructive ? "warning" : "primary")} size={42} />
+        <View className="mr-3 w-7 items-center">
+          <Icon name={icon} size={22} color={destructive ? colors.coral : iconTone ? toneColors(iconTone).fg : colors.text} />
         </View>
       ) : null}
       <View className="flex-1">
@@ -1103,8 +1108,8 @@ export function SwitchRow({
   return (
     <View className={cn("flex-row items-center py-3.5", !last && "border-b border-border")}>
       {icon ? (
-        <View className="mr-3">
-          <IconTile icon={icon} tone={iconTone ?? "primary"} size={42} />
+        <View className="mr-3 w-7 items-center">
+          <Icon name={icon} size={22} color={iconTone ? toneColors(iconTone).fg : colors.text} />
         </View>
       ) : null}
       <View className="flex-1 mr-3">
@@ -1296,8 +1301,9 @@ export function CheckCircle({ on, variant = "ring", className }: { on?: boolean;
 }
 
 /**
- * Hub entry for one feature area: coloured icon tile, title, one-line description, live
- * metric. Tappable, so it's a card; pass `last` on the final one to drop the gap below it.
+ * Hub entry for one feature area: a plain ink outline glyph, title, one-line description and
+ * an optional live metric (`meta`, a badge in `tone`). Tappable, so it's a card; pass `last` on
+ * the final one to drop the gap below it.
  */
 export function FeatureCard({
   icon,
@@ -1309,6 +1315,7 @@ export function FeatureCard({
   last,
 }: {
   icon: IconName;
+  /** Tone of the `meta` badge only; the glyph stays ink. */
   tone?: Tone;
   title: string;
   description: string;
@@ -1318,8 +1325,8 @@ export function FeatureCard({
 }) {
   return (
     <OptionCard className={cn(!last && "mb-3")} onPress={onPress}>
-      <View className="mr-4">
-        <IconTile icon={icon} tone={tone} size={48} />
+      <View className="mr-4 w-7 items-center">
+        <Icon name={icon} size={24} color={colors.text} />
       </View>
       <View className="flex-1">
         <Text className="font-bold text-base">{title}</Text>
@@ -1445,27 +1452,28 @@ export function PlatformRow({ platforms, size = 15 }: { platforms: SocialPlatfor
 }
 
 /**
- * The compact white pill that sits on the blue native header's right side. `useHeaderButton`
- * renders it; use it directly only when a header needs it beside another control.
+ * The compact pill on the white native header's right side: the same soft brand tint as the
+ * search pill, with brand-blue type, so it reads as the page's one header action.
+ * `useHeaderButton` renders it; use it directly only when a header needs it beside another control.
  */
 export function HeaderPillButton({ label, icon, onPress, iconOnly }: { label: string; icon?: IconName; onPress: () => void; iconOnly?: boolean }) {
-  // `iconOnly` (with an `icon`): a white circle with just the glyph; `label` is still read out.
+  // `iconOnly` (with an `icon`): a tinted circle with just the glyph; `label` is still read out.
   if (iconOnly && icon) {
     return (
-      <Button size="sm" variant="ghost" className="h-9 w-9 px-0 rounded-full bg-white active:bg-white/90" onPress={onPress} accessibilityLabel={label}>
+      <Button size="sm" variant="secondary" className="h-9 w-9 px-0 rounded-full" onPress={onPress} accessibilityLabel={label}>
         <Icon name={icon} size={18} color={colors.primaryDeep} />
       </Button>
     );
   }
   return (
-    <Button size="sm" variant="ghost" className="h-9 px-3.5 bg-white active:bg-white/90" onPress={onPress} accessibilityLabel={label}>
+    <Button size="sm" variant="secondary" className="h-9 px-3.5" onPress={onPress} accessibilityLabel={label}>
       {icon ? <Icon name={icon} size={16} color={colors.primaryDeep} /> : null}
-      <Text className="text-primaryDeep">{label}</Text>
+      <Text>{label}</Text>
     </Button>
   );
 }
 
-/** Adds a compact white pill to the blue native header's right side. */
+/** Adds the compact tinted pill to the native header's right side. */
 export function useHeaderButton(
   navigation: { setOptions: (options: { headerRight?: () => React.ReactNode }) => void },
   /** Pass `null` to show no button (e.g. on a tab that has its own inline action). */

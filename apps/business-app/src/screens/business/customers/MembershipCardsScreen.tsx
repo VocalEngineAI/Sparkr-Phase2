@@ -1,11 +1,12 @@
 import React from "react";
-import { Alert, Image, View } from "react-native";
+import { Alert, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors } from "@sparkr/ui";
 import { mockBusiness } from "@sparkr/shared";
-import { Button, LinkButton, ListCard, Screen, Section, SwitchRow, Text } from "@sparkr/ui/components/kit";
+import { Button, LinkButton, ListCard, Note, Screen, Section, SwitchRow, Text } from "@sparkr/ui/components/kit";
 import MembershipCard, { CARD_COLORS, type CardColor, type CardFields } from "@sparkr/ui/components/MembershipCard";
-import { pickMedia } from "../../../lib/media";
+import { Photo } from "@sparkr/ui/components/Photo";
+import { pickPhoto } from "../../../lib/media";
 import { memberQrValue } from "../../../lib/memberQr";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { useCustomers } from "../../../context/CustomersContext";
@@ -28,9 +29,10 @@ export default function MembershipCardsScreen() {
   const setAsk = (patch: Partial<typeof ask>) => updateCard({ ask: { ...ask, ...patch } });
 
   const changeLogo = async () => {
-    const picked = await pickMedia({ edit: true });
-    if (!picked) return;
-    updateCard({ logoUri: picked.uri });
+    // A square crop: the logo sits in the card's corner as a tile.
+    const uri = await pickPhoto({ square: true });
+    if (!uri) return;
+    updateCard({ logoUri: uri });
     toast.success("Logo updated", "Every member's card shows it now.");
   };
   const removeLogo = () =>
@@ -70,16 +72,16 @@ export default function MembershipCardsScreen() {
 
       <Section id="branding" title="Branding">
         <View className="flex-row items-center">
-          <View className="w-12 h-12 rounded-full bg-muted items-center justify-center overflow-hidden">
-            {card.logoUri ? (
-              <Image source={{ uri: card.logoUri }} style={{ width: 48, height: 48 }} />
-            ) : (
+          {card.logoUri ? (
+            <Photo uri={card.logoUri} style={{ width: 48, height: 48, borderRadius: 14 }} />
+          ) : (
+            <View className="w-12 h-12 rounded-[14px] bg-muted items-center justify-center">
               <Text className="text-sm font-bold text-textMuted">{mockBusiness.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}</Text>
-            )}
-          </View>
+            </View>
+          )}
           <View className="flex-1 ml-3">
             <Text className="text-[15px] font-semibold">Logo</Text>
-            <Text className="text-xs text-textMuted">{card.logoUri ? "Shown in the card's corner." : "No logo yet. Square works best."}</Text>
+            <Text className="text-xs text-textMuted">{card.logoUri ? "In the card's corner" : "No logo yet"}</Text>
           </View>
           <View className="flex-row items-center gap-1">
             {card.logoUri ? <LinkButton label="Remove" onPress={removeLogo} /> : null}
@@ -118,7 +120,7 @@ export default function MembershipCardsScreen() {
           <SwitchRow title="Coin balance" value={fields.coins} onValueChange={set("coins")} />
           <SwitchRow title="QR code" description="Scanned at checkout to earn and redeem coins" value={fields.qr} onValueChange={set("qr")} last />
         </ListCard>
-        <Text className="text-xs text-textMuted mt-2">Phone numbers are never shown on the card.</Text>
+        <Note>Phone numbers are never shown on the card.</Note>
       </Section>
 
       <Section id="join" title="Join details" subtitle="asked when someone joins">
@@ -129,7 +131,6 @@ export default function MembershipCardsScreen() {
           <SwitchRow title="Date of birth" value={ask.dob} onValueChange={(v) => setAsk({ dob: v })} last />
         </ListCard>
       </Section>
-
     </Screen>
   );
 }

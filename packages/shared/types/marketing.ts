@@ -204,6 +204,8 @@ export type Voucher = {
   validUntil?: string;
   conditions?: string;
   status: "active" | "paused";
+  /** Photo for the customer app's coupon card (hosted sample or a local URI once picked). */
+  image?: string;
 };
 
 export type GiftCardProduct = {

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Alert, View } from "react-native";
-import { Avatar, Button, EmptyState, LinkButton, ListCard, ListRow, Screen, Section, Text, tileTone, useHeaderButton } from "@sparkr/ui/components/kit";
+import { Avatar, Button, EmptyState, LinkButton, ListCard, ListRow, Screen, Section, Text, useHeaderButton } from "@sparkr/ui/components/kit";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { PickerSheet } from "@sparkr/ui/components/Picker";
 import { SegmentSheet } from "../../../components/business/customers/SegmentSheet";
@@ -73,7 +73,7 @@ export default function SegmentDetailScreen({ route, navigation }: CustomersScre
             {members.map((c, i) => (
               <ListRow
                 key={c.id}
-                tile={<Avatar name={c.name} size={42} tone={tileTone(i)} />}
+                tile={<Avatar name={c.name} size={42} />}
                 title={c.name}
                 subtitle={c.smsOptIn ? "Gets SMS" : "No SMS consent"}
                 onPress={() => navigation.navigate("CustomerDetail", { customerId: c.id })}
@@ -88,7 +88,6 @@ export default function SegmentDetailScreen({ route, navigation }: CustomersScre
         visible={pickerOpen}
         onClose={() => setPickerOpen(false)}
         title="Add members"
-        subtitle={segment.name}
         options={options}
         values={memberIds}
         onToggle={toggleMember}
@@ -108,7 +107,6 @@ export default function SegmentDetailScreen({ route, navigation }: CustomersScre
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
         title="Manage segment"
-        subtitle={segment.name}
         options={[
           { key: "edit", label: "Edit", icon: "create-outline" as const },
           { key: "delete", label: "Delete", icon: "trash-outline" as const, destructive: true },

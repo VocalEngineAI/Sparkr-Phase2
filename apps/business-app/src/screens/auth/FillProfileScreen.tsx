@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Image, Pressable, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { AuthStackParamList } from "../../navigation/AuthNavigator";
 import { useAuth } from "../../context/AuthContext";
@@ -11,6 +10,7 @@ import IconField from "../../components/auth/IconField";
 import PrimaryButton from "../../components/auth/PrimaryButton";
 import { Text } from "@sparkr/ui/components/ui/text";
 import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
+import { Icon } from "@sparkr/ui/components/icons";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "FillProfile">;
 
@@ -85,11 +85,11 @@ export default function FillProfileScreen({ navigation, route }: Props) {
                 resizeMode="cover"
               />
             ) : (
-              <Ionicons name="person" size={56} color={colors.primaryDeep} />
+              <Icon name="person" size={56} color={colors.primaryDeep} />
             )}
           </View>
           <View className="absolute right-0 bottom-1 w-9 h-9 rounded-full bg-peach border-2 border-surface items-center justify-center">
-            <Ionicons name="camera" size={16} color={colors.white} />
+            <Icon name="camera" size={16} color={colors.white} />
           </View>
         </Pressable>
 
@@ -115,7 +115,7 @@ export default function FillProfileScreen({ navigation, route }: Props) {
           hint="MM/DD/YYYY"
           keyboardType="numbers-and-punctuation"
           trailing={
-            <Ionicons
+            <Icon
               name="calendar-outline"
               size={18}
               color={colors.textMuted}
@@ -131,7 +131,7 @@ export default function FillProfileScreen({ navigation, route }: Props) {
           keyboardType="email-address"
           textContentType="emailAddress"
           trailing={
-            <Ionicons name="mail-outline" size={18} color={colors.textMuted} />
+            <Icon name="mail-outline" size={18} color={colors.textMuted} />
           }
         />
         <IconField
@@ -149,7 +149,7 @@ export default function FillProfileScreen({ navigation, route }: Props) {
               accessibilityLabel={`Country code ${dialCode.code}`}
             >
               <Text className="text-base">{dialCode.flag}</Text>
-              <Ionicons
+              <Icon
                 name="chevron-down"
                 size={14}
                 color={colors.textMuted}

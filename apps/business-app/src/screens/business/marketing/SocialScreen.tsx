@@ -1,11 +1,10 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, RefreshControl, ScrollView, View, type ScrollViewInstance } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
-import { colors } from "@sparkr/ui";
 import { mockBusiness, mockSocialAccounts, mockSocialPosts, type ScheduledSocialPost, type SocialAccount, type SocialPlatform } from "@sparkr/shared";
-import { bandGradient, Button, HeaderBand, HeaderPillButton, OVERSCROLL, Page, platformIconName, platformLabel, Segmented, Text, EmptyState } from "@sparkr/ui/components/kit";
-import { G, GButton, GIconButton, GNotice, GText, Reveal } from "../../../components/business/google";
+import { Button, EmptyState, GUTTER, HeaderPillButton, platformIconName, platformLabel, Screen, Text } from "@sparkr/ui/components/kit";
+import { SlidingTabs } from "@sparkr/ui/components/SlidingTabs";
+import { G, GIconButton, GText, Reveal } from "../../../components/business/google";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { ContentPlanner, SocialPostCard, type ComposePrefill } from "../../../components/business/marketing/ContentPlanner";
 import { byTime, dayLabel, timeOf } from "../../../components/business/marketing/plannerDates";
@@ -15,10 +14,10 @@ import { useToast } from "@sparkr/ui/components/Toast";
 import type { LibraryMedia } from "../../../lib/sampleMedia";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 
-// Social media management, laid out like Later's app:
-//  · a profile switcher across the top (All, then each connected profile; tap the selected
+// Social media management, laid out like Later's app on the flat page:
+//  · a profile switcher pinned at the top (All, then each connected profile; tap the selected
 //    one again for its options), which filters everything below;
-//  · two tabs — Calendar (the visual planner) and Posts (the queue, by day);
+//  · two pinned tabs — Calendar (the visual planner) and Posts (the queue, by day);
 //  · "New" in the header (top right, as on every feature screen) opening the post editor
 //    (profiles as avatars, media, caption with the AI writer, post now or schedule).
 // Business posting only — influencers can't post through this. Accounts and posts
@@ -28,8 +27,9 @@ type Tab = "calendar" | "posts";
 type Profile = SocialPlatform | "all";
 type Composer = { open: boolean; caption?: string; platforms?: SocialPlatform[]; media?: LibraryMedia; schedule?: { offset: number; time?: string } };
 
+const AVATAR = 52;
+
 export default function SocialScreen({ navigation }: MarketingScreenProps<"Social">) {
-  const insets = useSafeAreaInsets();
   const toast = useToast();
   const scrollRef = useRef<ScrollViewInstance>(null);
 
@@ -184,125 +184,109 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
       headerRight: () => (
         <View className="flex-row items-center gap-1">
           <HeaderPillButton label="New" icon="add" onPress={() => openComposerRef.current()} />
-          <GIconButton icon="more-vert" label="More options" color={colors.white} onPress={() => setMenuOpen(true)} />
+          <GIconButton icon="more-vert" label="More options" onPress={() => setMenuOpen(true)} />
         </View>
       ),
     });
   }, [navigation]);
 
-  const bottomSpace = insets.bottom + 24;
+  // The pinned top: the profile switcher, then the Calendar / Posts tabs running edge to edge.
+  const header = (
+    <View>
+      <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -GUTTER }} contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 14, paddingTop: 4 }}>
+        <ProfileChip label="All" selected={profile === "all"} onPress={() => tapProfile("all")}>
+          <View style={{ width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, borderWidth: 2.5, borderColor: profile === "all" ? G.blueText : "transparent", padding: 2 }}>
+            <View style={{ flex: 1, borderRadius: AVATAR / 2, backgroundColor: G.surface, alignItems: "center", justifyContent: "center" }}>
+              <MaterialIcons name="apps" size={22} color={G.text} />
+            </View>
+          </View>
+        </ProfileChip>
+        {connected.map((a) => (
+          <ProfileChip key={a.platform} label={platformLabel(a.platform)} selected={profile === a.platform} onPress={() => tapProfile(a.platform)}>
+            <ProfileAvatar platform={a.platform} size={AVATAR} selected={profile === a.platform} />
+          </ProfileChip>
+        ))}
+        <ProfileChip label="Add" selected={false} onPress={() => setProfilesOpen(true)}>
+          <View style={{ width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, borderWidth: 1.5, borderStyle: "dashed", borderColor: G.textSecondary, alignItems: "center", justifyContent: "center" }}>
+            <MaterialIcons name="add" size={24} color={G.blueText} />
+          </View>
+        </ProfileChip>
+      </ScrollView>
+
+      <View style={{ marginTop: 12 }}>
+        <SlidingTabs
+          bleed
+          options={[
+            ["calendar", "Calendar"],
+            ["posts", "Posts"],
+          ]}
+          value={tab}
+          onChange={showTab}
+        />
+      </View>
+    </View>
+  );
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView
-        overScrollMode="never"
+    <>
+      <Screen
         ref={scrollRef}
-        style={{ flex: 1, backgroundColor: bandGradient()[0] }}
-        contentContainerStyle={{ flexGrow: 1 }}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.white} colors={[G.blueText]} />}
+        sticky
+        bandContent={header}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={G.blueText} colors={[G.blueText]} />}
       >
-        <Page style={{ paddingBottom: bottomSpace + OVERSCROLL }}>
-          {/* Band: profile switcher + tabs */}
-          <HeaderBand>
-            <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingTop: 4 }}>
-              <ProfileChip label="All" selected={profile === "all"} onPress={() => tapProfile("all")}>
-                <View
-                  style={{
-                    width: 52,
-                    height: 52,
-                    borderRadius: 26,
-                    borderWidth: 2.5,
-                    borderColor: profile === "all" ? colors.white : "transparent",
-                    padding: 2,
-                  }}
-                >
-                  <View style={{ flex: 1, borderRadius: 26, backgroundColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center" }}>
-                    <MaterialIcons name="apps" size={22} color={colors.white} />
-                  </View>
-                </View>
-              </ProfileChip>
-              {connected.map((a) => (
-                <ProfileChip key={a.platform} label={platformLabel(a.platform)} selected={profile === a.platform} onPress={() => tapProfile(a.platform)}>
-                  <ProfileAvatar platform={a.platform} size={52} selected={profile === a.platform} onBand />
-                </ProfileChip>
-              ))}
-              <ProfileChip label="Add" selected={false} onPress={() => setProfilesOpen(true)}>
-                <View style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(255,255,255,0.7)", alignItems: "center", justifyContent: "center" }}>
-                  <MaterialIcons name="add" size={24} color={colors.white} />
-                </View>
-              </ProfileChip>
-            </ScrollView>
-
-            <Segmented
-              onBand
-              className="mt-4"
+        {tab === "calendar" ? (
+          <ContentPlanner
+            posts={shown}
+            placing={null}
+            onPlacingChange={() => {}}
+            moving={moving}
+            focus={focus}
+            onCancelMove={() => setMoving(null)}
+            onMove={move}
+            onCompose={compose}
+            onPostPress={setActionFor}
+          />
+        ) : (
+          <View style={{ gap: 14 }}>
+            <SlidingTabs
               options={[
-                ["calendar", "Calendar"],
-                ["posts", "Posts"],
+                ["scheduled", "Scheduled"],
+                ["posted", "Published"],
               ]}
-              value={tab}
-              onChange={showTab}
+              value={queue}
+              onChange={setQueue}
             />
-          </HeaderBand>
-
-          <View style={{ paddingHorizontal: 20, paddingTop: 18 }}>
-            {tab === "calendar" ? (
-              <ContentPlanner
-                posts={shown}
-                placing={null}
-                onPlacingChange={() => {}}
-                moving={moving}
-                focus={focus}
-                onCancelMove={() => setMoving(null)}
-                onMove={move}
-                onCompose={compose}
-                onPostPress={setActionFor}
+            {groups.length === 0 ? (
+              <EmptyState
+                icon={queue === "scheduled" ? "calendar-outline" : "stats-chart-outline"}
+                title={queue === "scheduled" ? "Nothing scheduled" : "Nothing published yet"}
+                detail={profile === "all" ? (queue === "scheduled" ? "Plan a post and it waits here until it goes out." : "Published posts and their performance show here.") : `Nothing ${queue === "scheduled" ? "planned for" : "published to"} ${platformLabel(profile)} yet.`}
+                action={
+                  queue === "scheduled" ? (
+                    <Button className="px-5" onPress={() => openComposer()}>
+                      <Text>New post</Text>
+                    </Button>
+                  ) : undefined
+                }
               />
             ) : (
-              <View style={{ gap: 14 }}>
-                <Segmented
-                  options={[
-                    ["scheduled", "Scheduled"],
-                    ["posted", "Published"],
-                  ]}
-                  value={queue}
-                  onChange={setQueue}
-                />
-                {groups.length === 0 ? (
-                  <EmptyState
-                    icon={queue === "scheduled" ? "calendar-outline" : "stats-chart-outline"}
-                    title={queue === "scheduled" ? "Nothing scheduled" : "Nothing published yet"}
-                    detail={profile === "all" ? (queue === "scheduled" ? "Plan a post and it waits here until it goes out." : "Published posts and their performance show here.") : `Nothing ${queue === "scheduled" ? "planned for" : "published to"} ${platformLabel(profile)} yet.`}
-                    action={
-                      queue === "scheduled" ? (
-                        <Button className="px-5" onPress={() => openComposer()}>
-                          <Text>New post</Text>
-                        </Button>
-                      ) : undefined
-                    }
-                  />
-                ) : (
-                  groups.map((g) => (
-                    <View key={g.offset} style={{ gap: 10 }}>
-                      <GText variant="label" color={G.textSecondary} style={{ marginTop: 4 }}>
-                        {dayLabel(g.offset)}
-                      </GText>
-                      {g.items.map((p) => (
-                        <Reveal key={p.id}>
-                          <SocialPostCard post={p} onPress={() => setActionFor(p)} />
-                        </Reveal>
-                      ))}
-                    </View>
-                  ))
-                )}
-                <GNotice text="What's possible on each platform depends on its API. Only your business can post here, not influencers." />
-              </View>
+              groups.map((g) => (
+                <View key={g.offset} style={{ gap: 10 }}>
+                  <GText variant="label" color={G.textSecondary} style={{ marginTop: 4 }}>
+                    {dayLabel(g.offset)}
+                  </GText>
+                  {g.items.map((p) => (
+                    <Reveal key={p.id}>
+                      <SocialPostCard post={p} onPress={() => setActionFor(p)} />
+                    </Reveal>
+                  ))}
+                </View>
+              ))
             )}
           </View>
-        </Page>
-      </ScrollView>
+        )}
+      </Screen>
 
       <SocialComposerSheet
         visible={composer.open}
@@ -349,7 +333,6 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
         visible={profilesOpen}
         onClose={() => setProfilesOpen(false)}
         title="Social profiles"
-        subtitle="Connect a profile to post and schedule to it."
         options={accounts.map((a) => ({
           key: a.platform,
           label: a.connected ? `${platformLabel(a.platform)} · ${a.handle ?? "connected"}${defaults.includes(a.platform) ? " · default" : ""}` : `${platformLabel(a.platform)} · not connected`,
@@ -392,7 +375,6 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
         visible={defaultsOpen}
         onClose={() => setDefaultsOpen(false)}
         title="Default profiles"
-        subtitle="New posts start with these picked. You can still change them on each post."
         footer={
           <>
             <Button variant="ghost" onPress={() => setDefaultsOpen(false)}>
@@ -448,11 +430,11 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
           }
         }}
       />
-    </View>
+    </>
   );
 }
 
-/** One avatar in the band's profile switcher, with its name underneath. */
+/** One avatar in the pinned profile switcher, with its name underneath. */
 function ProfileChip({ label, selected, onPress, children }: { label: string; selected: boolean; onPress: () => void; children: React.ReactNode }) {
   return (
     <Button
@@ -463,7 +445,7 @@ function ProfileChip({ label, selected, onPress, children }: { label: string; se
       accessibilityLabel={label === "Add" ? "Add or manage profiles" : `${label}${selected ? ", selected" : ""}`}
     >
       {children}
-      <GText variant="caption" numberOfLines={1} color={selected ? colors.white : "rgba(255,255,255,0.75)"} weight={selected ? "medium" : undefined} style={{ fontSize: 11 }}>
+      <GText variant="caption" numberOfLines={1} color={selected ? G.text : G.textSecondary} weight={selected ? "medium" : undefined} style={{ fontSize: 11 }}>
         {label}
       </GText>
     </Button>

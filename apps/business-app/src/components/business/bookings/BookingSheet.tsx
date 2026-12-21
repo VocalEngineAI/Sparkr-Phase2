@@ -4,7 +4,8 @@ import type { Reservation, ReservationSettings } from "@sparkr/shared";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { formatMinutes, TimePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
 import Field from "@sparkr/ui/components/Field";
-import { Button, InfoBanner, money, SwitchRow, Text } from "@sparkr/ui/components/kit";
+import { Button, money, SwitchRow, Text } from "@sparkr/ui/components/kit";
+import { DetailRows } from "@sparkr/ui/components/DetailRows";
 import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
 
 // Feature 16's one booking form, used both for a manual phone booking (`mode="add"`) and
@@ -105,15 +106,10 @@ export function BookingSheet({
 
           <Field label="Notes (optional)" hint="Special requests, allergies…" value={draft.note} onChangeText={set("note")} multiline />
 
-          <SwitchRow title="VIP guest" description="Flags the booking for staff" value={draft.vip} onValueChange={set("vip")} last />
+          <SwitchRow title="VIP guest" value={draft.vip} onValueChange={set("vip")} last />
 
-          {deposit > 0 ? (
-            <InfoBanner
-              tone="warning"
-              icon="cash-outline"
-              text={`Parties of ${settings.depositThreshold}+ pay a ${money(deposit)} deposit. Collect it from the guest yourself; Sparkr only takes deposits for bookings made in the app.`}
-            />
-          ) : null}
+          {/* The deposit this party size calls for, so staff can quote it on the call. */}
+          {deposit > 0 ? <DetailRows rows={[[`Deposit (parties of ${settings.depositThreshold}+)`, money(deposit)]]} /> : null}
         </View>
       </BottomSheet>
 

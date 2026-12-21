@@ -27,11 +27,10 @@ import {
   ProgressBar,
   Screen,
   Section,
-  Segmented,
   Text,
-  tileTone,
   useHeaderButton,
 } from "@sparkr/ui/components/kit";
+import { SlidingTabs } from "@sparkr/ui/components/SlidingTabs";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { InfluencerSheet, type InfluencerSummary } from "../../../components/business/marketing/InfluencerSheet";
 import { MessageSheet } from "../../../components/business/marketing/MessageSheet";
@@ -146,7 +145,8 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
   return (
     <Screen jumpLinks={[{ key: "reviews", label: "Posts to review", icon: "checkmark-done-outline" }, { key: "applicants", label: "Applicants", icon: "people-outline" }, { key: "find", label: "Find influencers", icon: "search-outline" }]}>
       <View>
-        <Segmented
+        {/* The status switch only changes this list, so it sits inline rather than pinned. */}
+        <SlidingTabs
           options={[
             ["active", `Active (${count("active")})`],
             ["draft", `Drafts (${count("draft")})`],
@@ -154,9 +154,8 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
           ]}
           value={status}
           onChange={setStatus}
-          className="mb-3"
         />
-        <View className="gap-3">
+        <View className="gap-3 mt-4">
           {shown.length === 0 ? (
             <EmptyState
               icon="megaphone-outline"
@@ -403,7 +402,7 @@ function FindInfluencers({ onOpen }: { onOpen: (i: InfluencerProfile) => void })
           {results.map((i, idx) => (
             <ListRow
               key={i.id}
-              tile={<Avatar name={i.name} size={40} tone={tileTone(idx)} />}
+              tile={<Avatar name={i.name} size={40} />}
               title={i.name}
               subtitle={`${compact(i.accounts.reduce((n, a) => n + a.followers, 0))} followers`}
               right={<PlatformRow platforms={i.accounts.map((a) => a.platform)} />}

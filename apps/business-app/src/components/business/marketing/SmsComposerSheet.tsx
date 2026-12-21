@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Image, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Alert, View } from "react-native";
 import { colors } from "@sparkr/ui";
 import { mockSegments, type SmsCampaign } from "@sparkr/shared";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
 import Field from "@sparkr/ui/components/Field";
-import { Button, Chips, Segmented, Text } from "@sparkr/ui/components/kit";
+import { PhotoField } from "@sparkr/ui/components/PhotoPicker";
+import { Photo } from "@sparkr/ui/components/Photo";
+import { Button, FieldGroup, PresetChoice, Segmented, Text } from "@sparkr/ui/components/kit";
 import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
-import { pickMedia } from "../../../lib/media";
+import { pickPhoto } from "../../../lib/media";
 import { cn } from "@sparkr/ui/lib/utils";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // Features 4–5: one new message to opted-in customers, as a plain text or a picture message
 // (the team photo with each customer's first name written on the sign by AI). Send it to
@@ -118,7 +120,6 @@ export function SmsComposerSheet({
 
   const chosen = AUDIENCES.filter((s) => audienceIds.includes(s.id));
   const audience = chosen.length ? chosen : null;
-  const several = chosen.length > 1;
   const audienceName = chosen.length <= 2 ? chosen.map(audienceLabel).join(" + ") : `${audienceLabel(chosen[0])} + ${chosen.length - 1} more`;
   const picture = kind === "mms";
   const available = picture ? credits.mms : credits.sms;
@@ -146,9 +147,9 @@ export function SmsComposerSheet({
     setDrafts((n) => n + 1);
   };
 
-  const choosePhoto = async () => {
-    const picked = await pickMedia();
-    if (picked) setPhoto(picked.uri);
+  const changePhoto = async () => {
+    const picked = await pickPhoto({ wide: true });
+    if (picked) setPhoto(picked);
   };
 
   const when =
@@ -201,7 +202,7 @@ export function SmsComposerSheet({
             <Text>Cancel</Text>
           </Button>
           <Button className="px-6" onPress={submit} disabled={touched && !valid}>
-            <Ionicons name={timing === "later" ? "calendar-outline" : "paper-plane-outline"} size={16} color={colors.onPrimary} />
+            <Icon name={timing === "later" ? "calendar-outline" : "paper-plane-outline"} size={16} color={colors.onPrimary} />
             <Text>{timing === "later" ? "Schedule" : audience ? `Send to ${needed.toLocaleString("en-US")}` : "Send"}</Text>
           </Button>
         </>
@@ -222,13 +223,14 @@ export function SmsComposerSheet({
 
         <View>
           <SelectField label="Send to" value={audience ? `${audienceName} · ${needed.toLocaleString("en-US")}` : undefined} onPress={() => setAudienceOpen(true)} />
-          {several ? <Text className="text-xs text-textMuted mt-1.5">Members in more than one segment get it once.</Text> : null}
           {touched && !audience ? <Text className="text-xs text-coral mt-1.5">Choose who gets it.</Text> : null}
         </View>
 
         {picture ? (
           <View>
-            <PhotoSign uri={photo} name={SAMPLE_NAME} onPick={choosePhoto} />
+            {/* The shared add-photo frame until a photo is picked; then the picture as it goes
+                out, with the sign the first name is written on. */}
+            {photo ? <PhotoSign uri={photo} name={SAMPLE_NAME} onPick={changePhoto} onRemove={() => setPhoto(null)} /> : <PhotoField uri={null} label="Add team photo" onChange={setPhoto} />}
             {touched && !photo ? <Text className="text-xs text-coral mt-1.5">Add the team photo.</Text> : null}
           </View>
         ) : null}
@@ -241,23 +243,17 @@ export function SmsComposerSheet({
             onChangeText={setMessage}
             multiline
             error={touched && !message.trim() ? "Write the message." : null}
-            helper={
-              picture
-                ? `${message.length} characters`
-                : `${message.length}/160${parts > 1 ? ` · sends as ${parts} texts each` : ""}`
-            }
+            helper={picture ? `${message.length} characters` : `${message.length}/160${parts > 1 ? ` · sends as ${parts} texts each` : ""}`}
           />
           <View className="flex-row items-center justify-between mt-2">
             <Button variant="secondary" size="sm" className="h-9 px-3.5" onPress={draft}>
-              <Ionicons name="sparkles-outline" size={15} color={colors.primaryDeep} />
+              <Icon name="sparkles-outline" size={15} color={colors.primaryDeep} />
               <Text>{drafts ? "Try another" : "Write with AI"}</Text>
             </Button>
-            {picture && message ? <Text className="text-xs text-textMuted">Shown under the photo.</Text> : null}
           </View>
         </View>
 
-        <View>
-          <Text className="text-xs font-semibold text-textMuted mb-2">WHEN</Text>
+        <FieldGroup label="When">
           <Segmented
             options={[
               ["now", "Send now"],
@@ -272,14 +268,14 @@ export function SmsComposerSheet({
                 <SelectField className="flex-1" label="Date" value={formatDate(date)} onPress={() => setSheet("date")} />
                 <SelectField className="flex-1" label="Time" value={formatMinutes(time)} onPress={() => setSheet("time")} />
               </View>
-              <View>
-                <Text className="text-xs font-semibold text-textMuted mb-2">REPEAT</Text>
-                <Chips options={REPEATS} value={repeat} onChange={setRepeat} />
-              </View>
+              <FieldGroup label="Repeat">
+                <PresetChoice options={REPEATS} value={repeat} onChange={setRepeat} />
+              </FieldGroup>
             </View>
           ) : null}
-        </View>
+        </FieldGroup>
 
+        {/* The live credit count, or the shortfall. */}
         {audience ? (
           <Text className={cn("text-xs leading-[18px]", short ? "text-coral" : "text-textMuted")}>
             {short
@@ -298,7 +294,6 @@ export function SmsComposerSheet({
         options={AUDIENCES.map((s) => ({
           key: s.id,
           label: `${audienceLabel(s)} · ${s.count.toLocaleString("en-US")}`,
-          description: s.id === EVERYONE ? "Deals, promotions and news for all SMS subscribers" : s.description,
           tone: s.count > available ? ("warning" as const) : ("primary" as const),
         }))}
         values={audienceIds}
@@ -312,42 +307,42 @@ export function SmsComposerSheet({
 }
 
 /**
- * The picture message: the team photo (or a blue stand-in until one is picked) with the
- * blank sign AI writes each customer's first name on. Also used, smaller, in the chat.
+ * The picture message: the team photo (the brand gradient until one is picked) with the
+ * blank sign AI writes each customer's first name on. In the composer it carries the Change
+ * pill and a ✕ like the shared photo field; also used, smaller, in the chat.
  */
 export function PhotoSign({
   uri,
   name,
   onPick,
+  onRemove,
   compact,
 }: {
   uri?: string | null;
   name: string;
-  /** Shows the add / change control. */
+  /** Shows the change control. */
   onPick?: () => void;
+  /** Shows the ✕ that takes the photo off. */
+  onRemove?: () => void;
   /** Small, for chat bubbles. */
   compact?: boolean;
 }) {
   return (
-    <View className={cn("rounded-2xl bg-primary items-center justify-end overflow-hidden", compact ? "aspect-[4/3] pb-3" : "aspect-[16/10] pb-7")}>
-      {uri ? (
-        <Image source={{ uri }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} resizeMode="cover" />
-      ) : (
-        <Ionicons name="people" size={compact ? 54 : 84} color={colors.primaryLight} style={{ position: "absolute", top: compact ? 12 : 22 }} />
-      )}
+    <View className={cn("items-center justify-end overflow-hidden", compact ? "rounded-2xl aspect-[4/3] pb-3" : "rounded-[20px] aspect-[16/10] pb-7")}>
+      <Photo uri={uri ?? undefined} fill icon="people-outline" />
       <View className={cn("bg-surface rounded-lg border-2 border-border", compact ? "px-3 py-1" : "px-5 py-2")} style={{ transform: [{ rotate: "-3deg" }] }}>
         <Text className={cn("font-extrabold", compact ? "text-sm" : "text-xl")}>Hi {name}!</Text>
       </View>
       {onPick ? (
-        <View className="absolute top-3 right-3">
-          <Button variant="ghost" size="sm" className="h-8 px-3 bg-surface active:bg-surface active:opacity-80" onPress={onPick}>
-            <Ionicons name="camera-outline" size={14} color={colors.text} />
-            <Text className="text-xs font-semibold">{uri ? "Change" : "Add team photo"}</Text>
-          </Button>
-        </View>
+        <Button variant="ghost" size="sm" className="absolute bottom-2.5 right-2.5 h-8 px-3 bg-surface active:bg-surface active:opacity-80" onPress={onPick} accessibilityLabel="Change photo">
+          <Icon name="camera-outline" size={14} color={colors.text} />
+          <Text className="text-xs">Change</Text>
+        </Button>
       ) : null}
-      {!uri && onPick ? (
-        <Text className="absolute bottom-1.5 text-[11px] text-primaryLight">One real photo of your team holding a blank sign</Text>
+      {onRemove ? (
+        <Button variant="ghost" size="icon" className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-surface active:bg-surface active:opacity-80" onPress={onRemove} accessibilityLabel="Remove photo">
+          <Icon name="close" size={16} color={colors.text} />
+        </Button>
       ) : null}
     </View>
   );

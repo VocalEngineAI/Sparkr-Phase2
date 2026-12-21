@@ -1,10 +1,9 @@
 import React from "react";
-import { View } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
-import { Ionicons } from "@expo/vector-icons";
-import { Icon } from "@sparkr/ui/components/icons";
-import { colors, shadows } from "@sparkr/ui";
+import { colors } from "@sparkr/ui";
+import { BottomSpaceContext } from "@sparkr/ui/components/kit";
+import { TabBar, useTabBarSpace, type TabSpec } from "@sparkr/ui/components/TabBar";
 import type {
   BookingsStackParamList,
   BusinessTabParamList,
@@ -64,15 +63,15 @@ import TermsScreen from "../screens/business/more/TermsScreen";
 
 export type { BusinessTabParamList } from "./businessTypes";
 
-// Feature screens sit under a blue native header with white type; the kit's `Screen` draws
-// the band's rounded tail beneath it so header and page read as one shape. Hub screens hide
-// the header and draw their own big-title band.
+// The shell both apps share (see the customer app's CustomerTabNavigator): feature screens sit
+// under a plain white native header with an ink title and a bare back arrow; hub screens hide
+// the header and open on their own flat top (the kit's `Screen hub`).
 export const stackOptions: NativeStackNavigationOptions = {
   headerShadowVisible: false,
-  headerTintColor: colors.onPrimary,
-  headerTitleStyle: { fontFamily: "DMSans_700Bold", fontSize: 17, color: colors.onPrimary },
+  headerTintColor: colors.text,
+  headerTitleStyle: { fontFamily: "DMSans_700Bold", fontSize: 17, color: colors.text },
   headerBackButtonDisplayMode: "minimal",
-  headerStyle: { backgroundColor: colors.primaryDeep },
+  headerStyle: { backgroundColor: colors.background },
   contentStyle: { backgroundColor: colors.background },
   ...pushTransition,
 };
@@ -152,51 +151,18 @@ function MoreStack() {
   );
 }
 
-type IconName = React.ComponentProps<typeof Ionicons>["name"];
-
-// Filled glyph for the active tab, outline for the rest.
-const TAB_ICONS: Record<keyof BusinessTabParamList, [IconName, IconName]> = {
-  Home: ["home", "home-outline"],
-  Marketing: ["megaphone", "megaphone-outline"],
-  Customers: ["people", "people-outline"],
-  Bookings: ["calendar", "calendar-outline"],
-  More: ["grid", "grid-outline"],
+// Filled glyph for the active tab, outline for the rest, and the label under it.
+export const TAB_ICONS: Record<keyof BusinessTabParamList, TabSpec> = {
+  Home: ["home", "home-outline", "Home"],
+  Marketing: ["megaphone", "megaphone-outline", "Marketing"],
+  Customers: ["people", "people-outline", "Customers"],
+  Bookings: ["calendar", "calendar-outline", "Bookings"],
+  More: ["grid", "grid-outline", "More"],
 };
 
-/** Icon-only tab item: the active one sits in a light-blue pill, like the sample's bottom bar. */
-export function TabIcon({ icon, focused }: { icon: IconName; focused: boolean }) {
-  return (
-    <View
-      style={{
-        width: 48,
-        height: 36,
-        borderRadius: 18,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: focused ? colors.primaryTint : "transparent",
-      }}
-    >
-      <Icon name={icon} size={22} color={focused ? colors.primaryDeep : colors.textMuted} />
-    </View>
-  );
-}
-
-/** Shared bottom-bar styling for both role navigators: white, rounded top, floating on a shadow. */
-export const tabBarOptions = {
+/** Shared screen options for both role navigators: the bar overlays the page, so no native header and a plain page behind. */
+export const tabScreenOptions = {
   headerShown: false,
-  tabBarShowLabel: false,
-  tabBarActiveTintColor: colors.primaryDeep,
-  tabBarInactiveTintColor: colors.textMuted,
-  // No explicit height: the navigator adds the home-indicator inset to its default height,
-  // and a fixed height would replace that.
-  tabBarStyle: {
-    backgroundColor: colors.surface,
-    borderTopWidth: 0,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    ...shadows.bar,
-  },
-  tabBarItemStyle: { paddingVertical: 4 },
   sceneStyle: { backgroundColor: colors.background },
   ...tabTransition,
 } as const;
@@ -204,29 +170,26 @@ export const tabBarOptions = {
 const Tab = createBottomTabNavigator<BusinessTabParamList>();
 
 export default function BusinessTabNavigator() {
+  const space = useTabBarSpace();
   return (
     // Stores that more than one tab reads wrap the whole navigator: the wallet (Home shows the
     // balance, Marketing spends from it), the customers (Member Promotions shows how many
     // members see an offer) and the member offers (the Marketing hub counts what's live).
     <WalletProvider>
       <CustomersProvider>
-      <MemberPromotionsProvider>
-      <Tab.Navigator
-        screenOptions={({ route }) => ({
-          ...tabBarOptions,
-          tabBarIcon: ({ focused }) => {
-            const [active, inactive] = TAB_ICONS[route.name];
-            return <TabIcon icon={focused ? active : inactive} focused={focused} />;
-          },
-        })}
-      >
-        <Tab.Screen name="Home" component={HomeScreen} />
-        <Tab.Screen name="Marketing" component={MarketingStack} />
-        <Tab.Screen name="Customers" component={CustomersStack} />
-        <Tab.Screen name="Bookings" component={BookingsStack} />
-        <Tab.Screen name="More" component={MoreStack} />
-      </Tab.Navigator>
-      </MemberPromotionsProvider>
+        <MemberPromotionsProvider>
+          {/* The bar overlays the screens, so every page is told how much to leave at its end. */}
+          <BottomSpaceContext.Provider value={space}>
+            <Tab.Navigator initialRouteName="Home" tabBar={(props) => <TabBar {...props} tabs={TAB_ICONS} center="Home" />} screenOptions={tabScreenOptions}>
+              {/* Bar order: Marketing · Customers · Home (the centre button) · Bookings · More. */}
+              <Tab.Screen name="Marketing" component={MarketingStack} />
+              <Tab.Screen name="Customers" component={CustomersStack} />
+              <Tab.Screen name="Home" component={HomeScreen} />
+              <Tab.Screen name="Bookings" component={BookingsStack} />
+              <Tab.Screen name="More" component={MoreStack} />
+            </Tab.Navigator>
+          </BottomSpaceContext.Provider>
+        </MemberPromotionsProvider>
       </CustomersProvider>
     </WalletProvider>
   );

@@ -1,24 +1,23 @@
 import React, { useState } from "react";
-import { Image, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@sparkr/ui";
+import { View } from "react-native";
 import { mockCampaigns, mockHiredInfluencers, type GuideArticle } from "@sparkr/shared";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import Field from "@sparkr/ui/components/Field";
-import { Button, LinkButton, Text } from "@sparkr/ui/components/kit";
+import { Button, Text } from "@sparkr/ui/components/kit";
+import { PhotoStrip } from "@sparkr/ui/components/PhotoPicker";
 import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
 import { useToast } from "@sparkr/ui/components/Toast";
-import { pickMedia } from "../../../lib/media";
 
 // Help & Support's sheets: a reader for the user-guide articles, and the two forms that go
 // to the Sparkr team — a dispute about a campaign (slide 43: either side can raise one when
 // the terms weren't met) and a general problem report. Sending is mocked until the backend
-// lands; the forms validate and clear exactly as they will then.
+// lands; the forms validate and clear exactly as they will then. Like every sheet, they carry
+// labels, hints, live counts and inline errors only.
 
 /** One guide article, read in place. */
 export function GuideArticleSheet({ article, onClose }: { article: GuideArticle | null; onClose: () => void }) {
   return (
-    <BottomSheet visible={!!article} onClose={onClose} title={article?.title ?? ""} subtitle="Business user guide">
+    <BottomSheet visible={!!article} onClose={onClose} title={article?.title ?? ""}>
       {article ? (
         <View className="pb-3">
           <Text className="text-sm text-textMuted leading-5">{article.intro}</Text>
@@ -43,25 +42,18 @@ const DISPUTE_REASONS = [
 type DisputeReason = (typeof DISPUTE_REASONS)[number]["key"];
 
 const MIN_DETAIL = 20;
+const MAX_DETAIL = 500;
+const MAX_SHOTS = 3;
 
-/** Picture evidence row shared by both forms: an "Add screenshot" link or the thumbnail. */
-function Attachment({ uri, onPick, onClear }: { uri: string | null; onPick: () => void; onClear: () => void }) {
-  if (!uri) {
-    return (
-      <View className="flex-row">
-        <LinkButton label="Add a screenshot" onPress={onPick} />
-      </View>
-    );
-  }
-  return (
-    <View className="flex-row items-center gap-3">
-      <Image source={{ uri }} className="w-14 h-14 rounded-xl bg-muted" resizeMode="cover" />
-      <Text className="flex-1 text-sm text-textMuted">Screenshot attached</Text>
-      <Button variant="ghost" size="icon" className="w-8 h-8" onPress={onClear} accessibilityLabel="Remove screenshot">
-        <Ionicons name="close" size={18} color={colors.textMuted} />
-      </Button>
-    </View>
-  );
+/** The live count under a details field, or how far it is from the minimum. */
+const detailCount = (text: string) => {
+  const n = text.trim().length;
+  return n < MIN_DETAIL ? `${n}/${MAX_DETAIL} · at least ${MIN_DETAIL} characters` : `${n}/${MAX_DETAIL}`;
+};
+
+/** Screenshots as evidence: the shared strip, tall tiles since a screenshot is a phone screen. */
+function Screenshots({ shots, onChange }: { shots: string[]; onChange: (shots: string[]) => void }) {
+  return <PhotoStrip photos={shots} onChange={onChange} max={MAX_SHOTS} size={72} portrait coverLabel={null} addLabel="Add screenshot" inset />;
 }
 
 /** Raise a dispute about a campaign: which one, what went wrong, the details, optional proof. */
@@ -73,7 +65,7 @@ export function DisputeSheet({ visible, onClose }: { visible: boolean; onClose: 
   const [influencerId, setInfluencerId] = useState<string | null>(null);
   const [reason, setReason] = useState<DisputeReason | null>(null);
   const [details, setDetails] = useState("");
-  const [shot, setShot] = useState<string | null>(null);
+  const [shots, setShots] = useState<string[]>([]);
   const [picking, setPicking] = useState<"campaign" | "influencer" | "reason" | null>(null);
   const [sending, setSending] = useState(false);
 
@@ -90,7 +82,7 @@ export function DisputeSheet({ visible, onClose }: { visible: boolean; onClose: 
     setInfluencerId(null);
     setReason(null);
     setDetails("");
-    setShot(null);
+    setShots([]);
   };
   const close = () => {
     reset();
@@ -111,7 +103,6 @@ export function DisputeSheet({ visible, onClose }: { visible: boolean; onClose: 
       visible={visible}
       onClose={close}
       title="Raise a dispute"
-      subtitle="When an influencer didn't meet the campaign terms"
       footer={
         <Button onPress={send} disabled={!ready || sending}>
           <Text>{sending ? "Sending…" : "Send to Sparkr"}</Text>
@@ -134,25 +125,15 @@ export function DisputeSheet({ visible, onClose }: { visible: boolean; onClose: 
         />
         <Field
           label="What happened"
-          hint="Dates, what was agreed and what you got instead."
+          hint="e.g. Agreed on a Reel by Dec 10; nothing was posted"
           value={details}
-          onChangeText={setDetails}
+          onChangeText={(v) => setDetails(v.slice(0, MAX_DETAIL))}
           multiline
-          helper={details.trim().length < MIN_DETAIL ? `At least ${MIN_DETAIL} characters.` : `${details.trim().length} characters`}
+          helper={detailCount(details)}
         />
-        <View className="mt-1">
-          <Attachment
-            uri={shot}
-            onPick={async () => {
-              const m = await pickMedia();
-              if (m) setShot(m.uri);
-            }}
-            onClear={() => setShot(null)}
-          />
+        <View className="mt-2">
+          <Screenshots shots={shots} onChange={setShots} />
         </View>
-        <Text className="text-xs text-textMuted leading-4 mt-1">
-          The influencer is told a dispute was raised and can reply. Payment for a disputed paid campaign is held until it's resolved.
-        </Text>
       </View>
 
       {/* Pickers stack inside this sheet (iOS shows one modal tree at a time) */}
@@ -198,12 +179,12 @@ const PROBLEM_AREAS = [
 ] as const;
 type ProblemArea = (typeof PROBLEM_AREAS)[number][0];
 
-/** Report a problem: where it happened, what happened, optional screenshot. */
+/** Report a problem: where it happened, what happened, optional screenshots. */
 export function ReportProblemSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const toast = useToast();
   const [area, setArea] = useState<ProblemArea | null>(null);
   const [details, setDetails] = useState("");
-  const [shot, setShot] = useState<string | null>(null);
+  const [shots, setShots] = useState<string[]>([]);
   const [areaOpen, setAreaOpen] = useState(false);
   const [sending, setSending] = useState(false);
 
@@ -212,7 +193,7 @@ export function ReportProblemSheet({ visible, onClose }: { visible: boolean; onC
   const close = () => {
     setArea(null);
     setDetails("");
-    setShot(null);
+    setShots([]);
     onClose();
   };
   const send = () => {
@@ -230,7 +211,6 @@ export function ReportProblemSheet({ visible, onClose }: { visible: boolean; onC
       visible={visible}
       onClose={close}
       title="Report a problem"
-      subtitle="Something broken or not behaving"
       footer={
         <Button onPress={send} disabled={!ready || sending}>
           <Text>{sending ? "Sending…" : "Send report"}</Text>
@@ -241,21 +221,14 @@ export function ReportProblemSheet({ visible, onClose }: { visible: boolean; onC
         <SelectField label="Where" value={area ? PROBLEM_AREAS.find(([k]) => k === area)?.[1] : undefined} placeholder="Where" onPress={() => setAreaOpen(true)} />
         <Field
           label="What happened"
-          hint="What you did, what you expected, what you saw."
+          hint="e.g. The QR scanner wouldn't open at the counter"
           value={details}
-          onChangeText={setDetails}
+          onChangeText={(v) => setDetails(v.slice(0, MAX_DETAIL))}
           multiline
-          helper={details.trim().length < MIN_DETAIL ? `At least ${MIN_DETAIL} characters.` : `${details.trim().length} characters`}
+          helper={detailCount(details)}
         />
-        <View className="mt-1">
-          <Attachment
-            uri={shot}
-            onPick={async () => {
-              const m = await pickMedia();
-              if (m) setShot(m.uri);
-            }}
-            onClear={() => setShot(null)}
-          />
+        <View className="mt-2">
+          <Screenshots shots={shots} onChange={setShots} />
         </View>
       </View>
 

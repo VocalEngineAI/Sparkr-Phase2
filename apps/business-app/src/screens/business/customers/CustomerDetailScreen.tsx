@@ -1,56 +1,41 @@
 import React from "react";
 import { View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { colors, shadows } from "@sparkr/ui";
-import { type Customer, type CustomerActivity, type CustomerCoinEntry } from "@sparkr/shared";
-import {
-  Avatar,
-  Badge,
-  Card,
-  EmptyState,
-  IconTile,
-  ListCard,
-  ListRow,
-  money,
-  Screen,
-  Section,
-  Text,
-  type IconName,
-  type Tone,
-} from "@sparkr/ui/components/kit";
+import { colors } from "@sparkr/ui";
+import { type CustomerActivity, type CustomerCoinEntry } from "@sparkr/shared";
+import { Avatar, Badge, Card, EmptyState, ListCard, ListRow, money, Screen, Section, Text, type IconName, type Tone } from "@sparkr/ui/components/kit";
+import { DetailRows } from "@sparkr/ui/components/DetailRows";
 import { Coin } from "@sparkr/ui/components/Coin";
 import { useCustomers } from "../../../context/CustomersContext";
 import { cn } from "@sparkr/ui/lib/utils";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
 
-// One member's record: contact details, birthday, SMS consent, then their coins: a
-// gradient balance card (in the style of the Wallet's balance card) with lifetime earned /
-// redeemed / expired, and the coin history as a month-by-month timeline with a running
-// balance on every entry. Visits and other activity are listed separately below. SMS / MMS
-// isn't sent per member: messages go to a whole segment (Customer Segments); the consent
-// badge here just shows whether this member will receive them.
+// One member's record: the avatar and name, their facts as a details table (contact,
+// birthday, how and when they joined, SMS consent), then their coins: a white balance card
+// with lifetime earned / redeemed / expired, and the coin history as flat rows by month with
+// a plain glyph each (green only where coins came in). Visits and other activity are listed
+// separately below. SMS / MMS isn't sent per member: messages go to a whole segment
+// (Customer Segments); the consent line here just shows whether this member receives them.
 
 const SOURCE = {
-  app: "Joined in the Sparkr app",
-  nfc: "Joined by NFC tap",
-  import: "Imported from CSV",
-  influencer: "Joined via an influencer link",
+  app: "Sparkr app",
+  nfc: "NFC tap",
+  import: "CSV import",
+  influencer: "Influencer link",
 } as const;
 
-const COIN_KIND: Record<CustomerCoinEntry["kind"], { icon: IconName; tone: Tone; sign: 1 | -1 }> = {
-  earn: { icon: "add", tone: "success", sign: 1 },
-  bonus: { icon: "gift", tone: "accent", sign: 1 },
-  redeem: { icon: "receipt", tone: "primary", sign: -1 },
-  expire: { icon: "hourglass", tone: "warning", sign: -1 },
+const COIN_KIND: Record<CustomerCoinEntry["kind"], { icon: IconName; tone?: Tone; sign: 1 | -1 }> = {
+  earn: { icon: "add-circle-outline", tone: "success", sign: 1 },
+  bonus: { icon: "gift-outline", tone: "success", sign: 1 },
+  redeem: { icon: "receipt-outline", sign: -1 },
+  expire: { icon: "hourglass-outline", sign: -1 },
 };
 
-/** The activity kinds shown on a member's page (coin movements live in Coin history), with their icons. */
-const ACTIVITY_ICON: Partial<Record<CustomerActivity["kind"], { icon: IconName; tone: Tone }>> = {
-  visit: { icon: "location", tone: "primary" },
-  joined: { icon: "person-add", tone: "success" },
-  voucher: { icon: "ticket", tone: "accent" },
+/** The activity kinds shown on a member's page (coin movements live in Coin history), with their glyphs. */
+const ACTIVITY_ICON: Partial<Record<CustomerActivity["kind"], IconName>> = {
+  visit: "location-outline",
+  joined: "person-add-outline",
+  voucher: "ticket-outline",
 };
-
 
 export default function CustomerDetailScreen({ route }: CustomersScreenProps<"CustomerDetail">) {
   const { customers, coinHistory, activity: allActivity } = useCustomers();
@@ -68,82 +53,66 @@ export default function CustomerDetailScreen({ route }: CustomersScreenProps<"Cu
   };
   const months = groupByMonth(coins);
 
-  const initials = c.name
-    .split(" ")
-    .map((w) => w[0])
-    .join("");
-
   return (
-    // A bare band tail with the initials circle overlapping its edge; name, consent and join
-    // date centred under it on the cream, then the coin card, then the jump links.
-    <Screen
-      overlap
-      jumpLinks={[{ key: "contact", label: "Contact", icon: "call-outline" }, { key: "coins", label: "Coins", icon: "star-outline" }, { key: "activity", label: "Activity", icon: "time-outline" }]}
-    >
-      {/* First block (the chips follow it). */}
-      <View>
-        <View className="items-center">
-          <View style={shadows.card}>
-            <Avatar name={c.name} size={80} tone="neutral" ring />
-          </View>
-          <Text className="text-2xl font-extrabold mt-3">{c.name}</Text>
-          <View className="mt-2">
-            <Badge label={c.smsOptIn ? "SMS opted in" : "No SMS consent"} tone={c.smsOptIn ? "success" : "neutral"} />
-          </View>
-          <Text className="text-xs text-textMuted mt-2">
-            {SOURCE[c.source]} · member since {c.joined}
-          </Text>
-        </View>
-        <View className="mt-5">
-          <CoinCard balance={c.coins} {...totals} />
+    <Screen jumpLinks={[{ key: "details", label: "Details", icon: "person-outline" }, { key: "coins", label: "Coins", icon: "star-outline" }, { key: "activity", label: "Activity", icon: "time-outline" }]}>
+      <View className="items-center">
+        <Avatar name={c.name} size={80} />
+        <Text className="text-2xl font-extrabold mt-3">{c.name}</Text>
+        <View className="mt-2">
+          <Badge label={c.smsOptIn ? "SMS opted in" : "No SMS consent"} tone={c.smsOptIn ? "success" : "neutral"} />
         </View>
       </View>
 
-      <Section id="contact" title="Contact">
-        <ListCard>
-          <ListRow icon="call-outline" title={c.phone || "No phone"} subtitle="Used for SMS only, never shown on the card" chevron={false} />
-          <ListRow icon="mail-outline" title={c.email || "No email"} chevron={false} />
-          <ListRow icon="gift-outline" title={c.birthday && c.birthday !== "—" ? c.birthday : "No birthday"} subtitle="Birthday" chevron={false} last />
-        </ListCard>
+      <Section id="details" title="Details">
+        <DetailRows
+          rows={[
+            ["Phone", c.phone || "–"],
+            ["Email", c.email || "–"],
+            ["Birthday", c.birthday && c.birthday !== "—" ? c.birthday : "–"],
+            ["Member since", c.joined],
+            ["Joined via", SOURCE[c.source]],
+            ["Visits", String(c.visits)],
+            ["Last visit", c.lastVisit && c.lastVisit !== "—" ? c.lastVisit : "–"],
+          ]}
+        />
       </Section>
 
-      <Section id="coins" title="Coin history">
-        {/* Simple ledger: a month label, then that month's movements grouped in one white
-            card, each with its kind's tinted tile (earned, bonus, paid, expired). */}
+      <Section id="coins" title="Coins">
+        <CoinCard balance={c.coins} {...totals} />
         {coins.length === 0 ? (
-          <EmptyState icon="star-outline" title="No coins yet" detail="Coins they earn and spend at the counter show here." />
+          <EmptyState icon="star-outline" title="No coins yet" />
         ) : (
-          <View className="gap-5">
+          <View className="gap-5 mt-5">
             {months.map(([month, entries]) => (
               <View key={month}>
-                <Text className="text-xs font-bold text-textMuted uppercase tracking-[1px] mb-2 px-1">{month}</Text>
-                <Card className="py-1">
-                {entries.map((e) => {
-                  const k = COIN_KIND[e.kind];
-                  const inward = k.sign > 0;
-                  return (
-                    <View key={e.id} className="flex-row items-center py-2.5">
-                      <View className="mr-3">
-                        <IconTile icon={k.icon} tone={k.tone} size={40} />
-                      </View>
-                      <View className="flex-1">
-                        <Text className="text-[15px] font-semibold leading-[21px]" numberOfLines={1}>
-                          {entryTitle(e)}
-                        </Text>
-                        <Text className="text-xs text-textMuted leading-4">{e.date}</Text>
-                      </View>
-                      {/* Coins in green with a plus; coins out in plain ink, like spend in the Wallet. */}
-                      <View className="ml-3 flex-row items-center gap-1">
-                        <Text className={cn("text-[15px] font-bold", inward ? "text-green" : "text-text")}>
-                          {inward ? "+" : "−"}
-                          {e.coins}
-                        </Text>
-                        <Coin size={14} />
-                      </View>
-                    </View>
-                  );
-                })}
-                </Card>
+                <Text className="text-xs font-bold text-textMuted uppercase tracking-[1px]">{month}</Text>
+                <ListCard>
+                  {entries.map((e, i) => {
+                    const k = COIN_KIND[e.kind];
+                    const inward = k.sign > 0;
+                    return (
+                      <ListRow
+                        key={e.id}
+                        icon={k.icon}
+                        iconTone={k.tone}
+                        title={entryTitle(e)}
+                        subtitle={e.date}
+                        chevron={false}
+                        last={i === entries.length - 1}
+                        right={
+                          // Coins in green with a plus; coins out in plain ink, like spend in the Wallet.
+                          <View className="flex-row items-center gap-1">
+                            <Text className={cn("text-[15px] font-bold", inward ? "text-green" : "text-text")}>
+                              {inward ? "+" : "−"}
+                              {e.coins}
+                            </Text>
+                            <Coin size={14} />
+                          </View>
+                        }
+                      />
+                    );
+                  })}
+                </ListCard>
               </View>
             ))}
           </View>
@@ -152,13 +121,12 @@ export default function CustomerDetailScreen({ route }: CustomersScreenProps<"Cu
 
       <Section id="activity" title="Visits & activity">
         {activity.length === 0 ? (
-          <EmptyState icon="time-outline" title="No visits yet" detail="Visits, joins and vouchers they use show here." />
+          <EmptyState icon="time-outline" title="No visits yet" />
         ) : (
           <ListCard>
-            {activity.map((a, i) => {
-              const k = ACTIVITY_ICON[a.kind]!;
-              return <ListRow key={a.id} icon={k.icon} iconTone={k.tone} title={a.detail} right={<Text className="text-xs text-textMuted">{a.time}</Text>} chevron={false} last={i === activity.length - 1} />;
-            })}
+            {activity.map((a, i) => (
+              <ListRow key={a.id} icon={ACTIVITY_ICON[a.kind]!} title={a.detail} right={<Text className="text-xs text-textMuted">{a.time}</Text>} chevron={false} last={i === activity.length - 1} />
+            ))}
           </ListCard>
         )}
       </Section>
@@ -189,41 +157,34 @@ function entryTitle(e: CustomerCoinEntry) {
   }
 }
 
-/** Balance card: the same gradient-card language as the Wallet, in the coin colours. */
+/** The member's balance as the one highlight card, with lifetime totals in a row beneath. */
 function CoinCard({ balance, earned, redeemed, expired }: { balance: number; earned: number; redeemed: number; expired: number }) {
   return (
-    <LinearGradient
-      colors={[colors.peach, colors.coral]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={[{ borderRadius: 24, padding: 20, overflow: "hidden" }, shadows.raised]}
-    >
-      <View style={{ position: "absolute", right: -40, top: -50, width: 170, height: 170, borderRadius: 85, backgroundColor: "rgba(255,255,255,0.18)" }} />
-      <View style={{ position: "absolute", right: 70, bottom: -70, width: 130, height: 130, borderRadius: 65, backgroundColor: "rgba(255,255,255,0.1)" }} />
-
-      <View className="flex-row items-start justify-between">
+    <Card>
+      <View className="flex-row items-center justify-between">
         <View>
-          <Text className="text-xs text-white/80">Coin balance</Text>
-          <View className="flex-row items-baseline mt-1">
-            <Text className="text-[38px] leading-[44px] font-extrabold text-white">{balance}</Text>
-            <Text className="text-base font-semibold text-white/80 ml-1.5">coins</Text>
+          <Text className="text-xs text-textMuted">Coin balance</Text>
+          <View className="flex-row items-baseline mt-0.5">
+            <Text className="text-[34px] leading-[42px] font-extrabold">{balance}</Text>
+            <Text className="text-base font-semibold text-textMuted ml-1.5">coins</Text>
           </View>
         </View>
         <Coin size={44} />
       </View>
-
-      <View className="flex-row mt-5 rounded-2xl bg-white/15 py-3">
+      <View className="flex-row mt-4 pt-3 border-t border-border">
         {[
-          { label: "Earned", value: `+${earned}` },
-          { label: "Redeemed", value: `−${redeemed}` },
-          { label: "Expired", value: expired ? `−${expired}` : "0" },
-        ].map((s, i) => (
-          <View key={s.label} className={cn("flex-1 items-center", i > 0 && "border-l border-white/20")}>
-            <Text className="text-base font-bold text-white">{s.value}</Text>
-            <Text className="text-[11px] text-white/75 mt-0.5">{s.label}</Text>
+          { label: "Earned", value: `+${earned}`, color: colors.green },
+          { label: "Redeemed", value: `−${redeemed}`, color: colors.text },
+          { label: "Expired", value: expired ? `−${expired}` : "0", color: colors.text },
+        ].map((s) => (
+          <View key={s.label} className="flex-1 items-center">
+            <Text className="text-base font-bold" style={{ color: s.color }}>
+              {s.value}
+            </Text>
+            <Text className="text-[11px] text-textMuted mt-0.5">{s.label}</Text>
           </View>
         ))}
       </View>
-    </LinearGradient>
+    </Card>
   );
 }

@@ -1,21 +1,21 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import { colors } from "@sparkr/ui";
-import { Avatar, Badge, Button, Card, Icon, LinkButton, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { Avatar, Badge, Button, Icon, LinkButton, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import Field from "@sparkr/ui/components/Field";
 import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { compactFollowers } from "../../components/influencer/common";
 import { useInfluencer } from "../../context/InfluencerContext";
-import { pickMedia } from "../../lib/media";
+import { pickPhoto } from "../../lib/media";
 import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes";
 
 // Creator profile (Features 20–21): the influencer edits the details businesses see on an
 // application — photo, name, creator title, bio and location (US state or Canadian province,
 // which businesses filter by). The only figure shown is the total follower count across
-// verified accounts. Sparkr admin approves each profile. Laid out like the business profile
-// (slide 38): the profile card floats over the band edge, then the editable sections; Save
-// sits at the bottom and only lights up once something changed.
+// verified accounts. Sparkr admin approves each profile. Laid out like the customer app's
+// Account page: the photo with its Change photo button on the page, then the fields; Save sits
+// at the bottom and only lights up once something changed.
 
 const REGIONS = [
   ["NY", "New York"],
@@ -33,12 +33,12 @@ const REGIONS = [
 const BIO_MAX = 200;
 
 const APPROVAL = {
-  approved: { label: "Approved by Sparkr", tone: "success", icon: "shield-checkmark" },
-  pending: { label: "Waiting for approval", tone: "accent", icon: "hourglass-outline" },
-  rejected: { label: "Changes needed", tone: "warning", icon: "alert-circle-outline" },
+  approved: { label: "Approved by Sparkr", tone: "success" },
+  pending: { label: "Waiting for approval", tone: "accent" },
+  rejected: { label: "Changes needed", tone: "warning" },
 } as const;
 
-export default function CreatorProfileScreen({ navigation }: InfluencerMoreScreenProps<"CreatorProfile">) {
+export default function CreatorProfileScreen(_: InfluencerMoreScreenProps<"CreatorProfile">) {
   const toast = useToast();
   const { profile, updateProfile } = useInfluencer();
   const [photoUri, setPhotoUri] = useState(profile.photoUri);
@@ -70,44 +70,33 @@ export default function CreatorProfileScreen({ navigation }: InfluencerMoreScree
   };
 
   const changePhoto = async () => {
-    const m = await pickMedia();
-    if (m) setPhotoUri(m.uri);
+    const uri = await pickPhoto({ square: true });
+    if (uri) setPhotoUri(uri);
   };
   const followers = profile.accounts.filter((a) => a.status === "verified").reduce((n, a) => n + (a.followers ?? 0), 0);
   const approval = APPROVAL[profile.approval];
 
   return (
-    <Screen overlap>
-      <Card>
-        <View className="items-center pt-1">
-          <View>
-            <Avatar name={name || profile.name} uri={photoUri} size={96} tone="accent" />
-            <Button
-              size="icon"
-              className="absolute bottom-0 right-0 w-9 h-9 rounded-full border-[3px] border-white"
-              onPress={changePhoto}
-              accessibilityLabel={photoUri ? "Change photo" : "Add photo"}
-            >
-              <Icon name="camera" size={16} color={colors.white} />
-            </Button>
-          </View>
-          <Text className="text-xl font-bold mt-3 text-center" numberOfLines={1}>
-            {name.trim() || profile.name}
-          </Text>
-          <Text className="text-[13px] text-textMuted text-center" numberOfLines={1}>
-            {[profile.handle, title.trim()].filter(Boolean).join(" · ")}
-          </Text>
-          <Text className="text-base font-bold text-primaryDeep text-center mt-2">{compactFollowers(followers)} followers</Text>
-          <View className="flex-row flex-wrap justify-center gap-2 mt-3">
-            <Badge label={approval.label} tone={approval.tone} icon={approval.icon} />
-          </View>
-          {photoUri ? (
-            <View className="mt-1">
-              <LinkButton label="Remove photo" onPress={() => setPhotoUri(undefined)} />
-            </View>
-          ) : null}
+    <Screen>
+      <View className="flex-row items-center">
+        <Avatar name={name.trim() || profile.name} uri={photoUri} size={72} solid />
+        <View className="ml-4 flex-1 items-start gap-1">
+          <Button variant="secondary" size="sm" onPress={changePhoto}>
+            <Icon name="camera-outline" size={16} color={colors.primaryDeep} />
+            <Text>{photoUri ? "Change photo" : "Add photo"}</Text>
+          </Button>
+          {photoUri ? <LinkButton label="Remove photo" onPress={() => setPhotoUri(undefined)} /> : null}
         </View>
-      </Card>
+      </View>
+
+      {/* The creator as businesses see them: handle, verified reach and Sparkr's approval. */}
+      <View className="flex-row items-center justify-between">
+        <View>
+          <Text className="text-[15px] font-semibold">{profile.handle}</Text>
+          <Text className="text-[13px] text-textMuted mt-0.5">{compactFollowers(followers)} verified followers</Text>
+        </View>
+        <Badge label={approval.label} tone={approval.tone} />
+      </View>
 
       <Section title="About you">
         <View className="gap-2">
@@ -119,9 +108,8 @@ export default function CreatorProfileScreen({ navigation }: InfluencerMoreScree
         </View>
       </Section>
 
-      <Button size="lg" onPress={save} disabled={!dirty}>
-        <Icon name={dirty ? "checkmark" : "checkmark-done"} size={18} color={colors.onPrimary} />
-        <Text>{dirty ? "Save changes" : "All changes saved"}</Text>
+      <Button onPress={save} disabled={!dirty}>
+        <Text className="font-bold">{dirty ? "Save changes" : "All changes saved"}</Text>
       </Button>
 
       <PickerSheet

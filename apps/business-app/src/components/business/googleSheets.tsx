@@ -49,9 +49,6 @@ export function ConnectCard({ connecting, onConnect, businessName }: { connectin
       <View style={{ marginTop: 20 }}>
         <GButton label={connecting ? "Connecting…" : "Connect Google account"} icon={connecting ? undefined : "link"} loading={connecting} onPress={onConnect} />
       </View>
-      <GText variant="caption" style={{ marginTop: 10, textAlign: "center" }}>
-        You'll be asked to pick the verified locations to link. You can disconnect at any time.
-      </GText>
     </GCard>
   );
 }
@@ -85,7 +82,6 @@ export function LocationsSheet({
       visible={visible}
       onClose={onClose}
       title="Manage locations"
-      subtitle="Verified locations on your Google account"
       footer={
         <>
           <GButton label="Cancel" variant="text" onPress={onClose} />
@@ -103,9 +99,6 @@ export function LocationsSheet({
           onPress={() => toggle(l.id)}
         />
       ))}
-      <GText variant="caption" style={{ marginTop: 8 }}>
-        Reviews, posts and performance are combined across linked locations. At least one must stay linked.
-      </GText>
     </GSheet>
   );
 }
@@ -177,7 +170,6 @@ export function PostComposerSheet({
       visible={visible}
       onClose={onClose}
       title={initial ? "Edit post" : "New post on Google"}
-      subtitle={initial ? undefined : "Shows on your Business Profile in Search and Maps"}
       footer={
         <>
           <GButton label="Cancel" variant="text" onPress={onClose} disabled={busy} />
@@ -195,9 +187,6 @@ export function PostComposerSheet({
       <GTextField label="Details" value={body} onChangeText={setBody} multiline minHeight={110} placeholder="What should customers know?" editable={!busy} />
       <View style={{ flexDirection: "row", alignItems: "center", marginTop: 10 }}>
         <GButton label={body ? "Redraft with AI" : "Draft with AI"} icon="auto-awesome" variant="tonal" compact loading={drafting} disabled={saving} onPress={draft} />
-        <GText variant="caption" style={{ flex: 1, marginLeft: 10 }}>
-          Uses the title and post type.
-        </GText>
       </View>
     </GSheet>
   );
@@ -231,7 +220,6 @@ export function ToneSheet({
       visible={visible}
       onClose={onClose}
       title="AI reply tone"
-      subtitle="How AI replies sound when posted as the owner"
       footer={
         <>
           <GButton label="Cancel" variant="text" onPress={onClose} />

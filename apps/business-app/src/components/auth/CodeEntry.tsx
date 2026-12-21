@@ -1,9 +1,9 @@
 import React from "react";
 import { Pressable, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { colors, shadows } from "@sparkr/ui";
 import { Text } from "@sparkr/ui/components/ui/text";
 import { cn } from "@sparkr/ui/lib/utils";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // Digit entry for the email-code screen (and any future PIN entry): a row of white boxes showing what's
 // been typed (as dots or digits) and a custom number pad underneath.
@@ -48,7 +48,7 @@ export function NumberPad({ onKey }: { onKey: (key: string) => void }) {
           className="w-1/3 h-16 items-center justify-center rounded-full active:bg-primaryTint"
         >
           {key === "⌫" ? (
-            <Ionicons name="backspace-outline" size={24} color={colors.text} />
+            <Icon name="backspace-outline" size={24} color={colors.text} />
           ) : (
             <Text className="text-2xl font-semibold">{key}</Text>
           )}

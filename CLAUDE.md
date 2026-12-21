@@ -78,38 +78,45 @@ first run — only do that if asked.
 - **Nothing is a placeholder screen any more**; the only unbuilt actions are `notYet()` calls
   that name the flow (social sign-in, Stripe dashboard, notifications, card entry, support
   channels), all of which need the backend.
-- **Styling** is NativeWind `className` using the token names from `packages/ui/theme.js`
-  (`bg-primary`, `text-textMuted`, `bg-surface`, …). The layout language is the reference in
-  `sample.jpeg` (repo root); the colours come from the Sparkr brand — the app tile's cyan →
-  blue gradient and the star mascot (`apps/business-app/assets/brand/`). Cream page
-  (`background` `#FBF5EC`), white floating cards (`surface` + `shadows.card`), soft fills
-  inside cards (`muted`), and the mascot's gold / cheek coral / green (`gold`, `coral`,
-  `green`, each with a `*Tint`) as accents and status colours. Text is ink (`text`),
-  secondary text `textMuted`.
+- **One theme for both mobile apps: the customer app's** (signed off by the client, Dec 2026;
+  the business & influencer app was rebuilt on it). Styling is NativeWind `className` using the
+  token names from `packages/ui/theme.js` (`bg-background`, `text-textMuted`, `bg-surface`, …);
+  neither app overrides a token. Near-white page (`background` = `paper` `#FDFCFA`; `cream`
+  is a legacy token, no longer the page), white floating cards (`surface` + `shadows.card`),
+  soft sky-blue fills inside cards and for the search pill (`muted`), hairlines in that same
+  soft blue (`border`), controls (field underlines, outline buttons) in the clearer `control`
+  blue, and the mascot's gold / cheek coral / green (`gold`, `coral`, `green`, each with a
+  `*Tint`) as accents and status colours. Text is ink (`text`), secondary text `textMuted`.
+  The colours come from the Sparkr brand — the app tile's cyan → blue gradient and the star
+  mascot (`apps/business-app/assets/brand/`); `sample.jpeg` (repo root) was the first,
+  cream-and-bands reference and now only describes the signed-out screens.
   **The brand colour is a three-stop ramp off the logo**, not one swatch: `primary` / `teal`
   `#06C3D6` (bright cyan) → `primaryDeep` / `tealDeep` `#0B86D8` → `deepBlue` `#0A6BF5`.
   Which one you reach for is decided by what sits on it, so pick deliberately:
-  `primary` only where the colour is a **fill** with nothing small on top (band tops,
-  progress fills, switch tracks, dots, illustration panels, chart bars, the splash);
-  `primaryDeep` wherever it carries **white text** (the default `Button`, native headers,
-  badges, selected pills, chat bubbles, avatars) or **is** text / a small icon / a 1–2px
-  rule on a light surface (`text-primaryDeep`, `border-primaryDeep`, `toneColors("primary")`,
-  tab-bar active tint); `deepBlue` as the bottom of every band gradient and for cool accents.
-  `cyan` `#1DE8E0` is the brightest corner of the tile, for highlights and sparkles.
-  `blue*` and `peach*` are aliases for `teal*` and `gold*` kept from the old palette;
-  `linen` / `navy` / `amber` are legacy aliases only.
+  `primary` only where the colour is a **fill** with nothing small on top (progress fills,
+  switch tracks, dots, chart bars, the `Photo` fallback gradient, the splash, the auth band);
+  `primaryDeep` wherever it carries **white text** (the default `Button`, the tab bar's centre
+  button, badges, selected pills, our chat bubbles, solid avatars) or **is** text / a small
+  icon / a 1–2px rule on a light surface (`text-primaryDeep`, `border-primaryDeep`,
+  `toneColors("primary")`, the `SlidingTabs` underline); `deepBlue` as the bottom of the auth
+  band gradient and for cool accents. `cyan` `#1DE8E0` is the brightest corner of the tile,
+  for highlights and sparkles. `blue*` and `peach*` are aliases for `teal*` and `gold*` kept
+  from the old palette; `linen` / `navy` / `amber` are legacy aliases only.
   For non-className props (tab tints, SVG, shadows) import `colors`, `shadows`, `radii` from
   `@sparkr/ui`. `theme.js` is plain JS on purpose so `tailwind.config.js` can `require()` it —
   keep it JS and update `theme.d.ts` alongside.
-- **Page anatomy:** every signed-in screen opens on a `HeaderBand` with rounded bottom
-  corners and `Doodles` (little shapes). The band is painted with the logo's gradient
-  (`bandGradient()` in `kit.tsx` + `expo-linear-gradient`), fading into `deepBlue` at the
-  bottom edge where the title sits. Hub screens have no native header so their band runs the
-  whole ramp from the bright `primary`; stack screens sit under the solid `primaryDeep`
-  native header and their band picks the ramp up from there, so the seam is invisible — a
-  bare tail (`compact`) is flat `primaryDeep`. A `hero` card floats over the band edge (the
-  sample's balance card). Signed-out screens use `AuthShell`, which runs the same gradient:
-  white card with underlined `IconField`s, social pills and footer link on the cream page.
+- **Page anatomy (signed in): flat tops, no bands.** The kit `Screen` is `flat` by default:
+  a hub screen has no native header and opens on its own pinned top (`Screen hub sticky`
+  with a 22px ink `title`, or a `bandContent` row such as Home's avatar + greeting + bell, the
+  way the customer Me screen pins its profile row); its `HubStats` card is the first child,
+  not a `hero`. A stack screen sits under the plain white native header (ink title, bare back
+  arrow; `stackOptions` in both tab navigators) and is a plain `Screen`, with `jumpLinks`
+  where it has many sections. Page-level toggles are `SlidingTabs` (one sliding underline),
+  pinned with `bandContent` + `bleed` when they switch the whole page; longer filter rows are
+  `JumpChips muted`. The header's one action is `useHeaderButton` (a soft-tinted pill).
+  `HeaderBand flat={false}`, `bandGradient()` and `Doodles` survive only for the signed-out
+  screens: `AuthShell` (in `@sparkr/ui/components/auth/`, shared by both apps) runs the logo
+  gradient band with a white card of underlined fields, social pills and a footer link.
 - **Cards = tappable or expandable; everything else flat.** Anything you can tap or expand is
   its own white card (a `ListRow` with `onPress`, `FeatureCard`, FAQ items, review and deal
   cards, hub entries), stacked with a 12px gap. Static rows, switch rows, forms, charts and
@@ -121,17 +128,27 @@ first run — only do that if asked.
 - **Mock data:** lives in `packages/shared`, split by area — types in `types/*.ts`, data in
   `mocks/*.ts` (business, home, marketing, customers, bookings, account), re-exported by the
   `types.ts` / `mocks.ts` barrels. The demo business is **Tang Sushie** (NYC sushi
-  restaurant, owner Kenny Moy) — keep new business-side mocks consistent with it.
+  restaurant, owner Kenny Moy) — keep new business-side mocks consistent with it. Sample
+  photos are hosted Unsplash URLs made with `samplePhoto(id, w, h)` from `mocks/business.ts`;
+  `mockBusiness.logo / cover / photos`, `Deal.image`, `Voucher.image`,
+  `MemberPromotion.image` and `BusinessEvent.photos` are what the customer app's
+  `mocks/customerApp.ts` derives Tang Sushie's pictures from, so a photo set on the business
+  side is the one customers see.
 - **Tiers are for businesses, not customers.** Customers have no Bronze/Silver/Gold or any
   other tier: every member of a business gets the same card and the same offers. Tiers will be
   business plans that unlock different features; they are not designed yet, so don't build
   them or add customer tiers back. Member Promotions holds the member offers; it lives in the Marketing
   stack only (not Customers), with its offers in `context/MemberPromotionsContext.tsx`.
   Customer segments live with SMS on Marketing → SMS & Segments, not under Customers.
-- **Business tabs** are Home · Marketing · Customers · Bookings · More. Every tab except
-  Home is a native stack: a hub screen (`*HubScreen`, no header, large title, list of
-  `FeatureCard`s) → feature screens under the native header. Param lists and screen-prop
-  types live in `src/navigation/businessTypes.ts`; screens are in
+- **Business tabs** are Marketing · Customers · **Home** (the raised centre button) ·
+  Bookings · More, on the shared floating tab bar (`@sparkr/ui/components/TabBar`: one white
+  bar with a cradle scooped out for the brand-blue centre button, labels under the icons; the
+  customer app uses the same bar with Discover in the middle). Both role navigators wrap their
+  tabs in `BottomSpaceContext.Provider value={useTabBarSpace()}` so every `Screen` leaves room
+  under the overlaying bar. Every tab except Home is a native stack: a hub screen
+  (`*HubScreen`, pinned title, `HubStats`, list of `FeatureCard`s) → feature screens under the
+  white native header. Param lists and screen-prop types live in
+  `src/navigation/businessTypes.ts`; screens are in
   `src/screens/business/{marketing,customers,bookings,more}/`. Cross-tab links use
   `navigate("<Tab>", { screen, initial: false })` so the hub stays underneath.
 - **Shared UI kit (`packages/ui`).** The generic components live in the `@sparkr/ui` package so
@@ -151,13 +168,19 @@ first run — only do that if asked.
   card: pickers, FAQ rows, platform toggles, post cards; `selected` draws the brand ring,
   `column` stacks, `pad` retunes padding) with `CheckCircle` for its trailing tick,
   `ListCard` (flat row group),
-  `Badge`, `IconCircle`, `IconTile`, `Avatar`, `InfoBanner`, `ProgressBar`, `Dots`,
-  `Doodles`; stats `StatGrid`, `StatStrip`, `ColorTile`, `BarChart`, `Trend`, `Metric` (a
-  figure + unit for a card's numbers row), `HubStats` (the three-figure hero every hub and
-  Home open with); `EmptyState` takes an `action` (the one "New …" button) — never hand-roll
-  an empty block;
-  rows & controls `ListRow`, `SwitchRow`, `Toggle`, `Segmented` (`onBand` for the teal band),
-  `Chips`, `FeatureCard`, `ActionCircle`, `EmptyState`, `LinkButton`, `Actions`,
+  `Badge`, `Avatar`, `InfoBanner` (only for a live state, never an explanation),
+  `ProgressBar`, `Dots`, `Doodles` (auth only); `IconCircle` / `IconTile` exist but **rows,
+  feeds and action cards lead with a plain ink outline `Icon`**, never a tinted tile (the
+  customer rule): `ListRow` / `SwitchRow` `icon=` and `FeatureCard` draw that glyph themselves,
+  `iconTone` colours it only where colour means something (green in, coral out / urgent);
+  stats `StatGrid`, `StatStrip`, `ColorTile`, `BarChart`, `Trend`, `Metric` (a
+  figure + unit for a card's numbers row), `HubStats` (the three-figure card every hub and
+  Home open with; the one place tinted circles remain); `EmptyState` takes an `action` (the
+  one "New …" button) — never hand-roll an empty block;
+  rows & controls `ListRow`, `SwitchRow`, `Toggle`, `Segmented` (sheets and forms only, 2–3
+  short options; page toggles are `SlidingTabs`), `Chips`, `JumpChips` (`muted` filter
+  pills), `FeatureCard`, `ActionCircle` (legacy; use `ActionTile`), `EmptyState`,
+  `LinkButton`, `Actions`,
   `useHeaderButton`, and for sheet forms `FieldGroup` (small-caps label + controls + error/hint
   line), `Preset` (the small pill that fills a form or picks one of a few short options: light
   brand tint, solid brand blue while `selected`, i.e. while the form holds its value) laid out
@@ -179,10 +202,14 @@ first run — only do that if asked.
   in `<IconSet value="lucide">` (outline, 1.75px stroke, sizes snapped to 16 / 20 / 24, ink
   glyphs in tinted tiles) via the `LUCIDE` map there, but nothing turns it on; don't without
   being asked. Brand logos (`logo-*`, `PlatformIcon`) are always the real marks.
-  Happy Hours & Deals is laid out like Member Promotions: `StatGrid`, status `Segmented`,
-  one `deals/DealTicket` per deal (the PromoCard slip + perforation + body shape, coloured by
-  kind), tap → action menu (edit, sponsor, delete); `DealCard` remains only as
-  the editor's review preview.
+  Happy Hours & Deals is laid out like Member Promotions: `StatGrid`, Live / Scheduled /
+  Ended `SlidingTabs` with counts, one `deals/DealTicket` per deal (the customer `DealPoster`
+  shape: the deal's photo under a scrim with the kind and status chips and the headline, a
+  white body with the switch, countdown and metrics), tap → action menu (edit, sponsor,
+  delete); `DealCard` remains only as the editor's review preview. The deal editor opens on a
+  `PhotoField` (`Deal.image`), as the promotion editor (`MemberPromotion.image`, square) and
+  the voucher editor (`Voucher.image`) do; `PromoCard` and the business `VoucherTicket` show
+  that photo the way the customer tiles and coupons do.
   The Deals (`deals/common.ts` `D`) and Google (`google.tsx` `G`) sub-kits are palettes
   derived from the same theme tokens; don't put raw hex values in screens. Google-styled
   screens use the G kit's own surfaces — `GCard`, and `GTapCard` for a tappable one — rather
@@ -217,6 +244,16 @@ first run — only do that if asked.
   sheet `subtitle` saying what the thing does, no `helper` / `Note` lines explaining a field,
   no descriptions on type choices. Keep only labels, `e.g.` hints, inline errors, live counts
   ("12/160", "3 sold so far") and money breakdowns (fee, you receive).
+- **More tab.** `MoreHubScreen` pins the business row (logo `Photo`, name, owner; tap → Business
+  Profile) and lists Wallet, Business Profile, One-Tab, Settings, Help as plain `ListRow`s.
+  `BusinessProfileScreen` opens the way customers see the business (the customer `CoverTop`):
+  the cover photo full-bleed under a transparent header that turns white on scroll, the
+  near-white sheet riding up over it with the round logo straddling the edge; tapping the cover
+  or logo picks a new one (`pickPhoto({ wide })` / `pickPhoto({ square })`); then `ProfileTabs`
+  (Photos as a `PhotoStrip` with a Lead photo + menu pages as a portrait `PhotoStrip`, About,
+  Contact, Hours, Locations) and Save. It seeds from `mockBusiness.cover / logo / photos`, so
+  the customer app's Tang Sushie shows the same pictures. The Wallet is the `BankCard` first,
+  then Transactions / Top up / Cards `SlidingTabs`.
 - **Marketing create/edit flows are built**: the campaign builder (`CampaignSheet`, pass
   `campaignId` to edit), vouchers / gift cards, posts, social posts, SMS scheduling,
   influencer profiles and change requests are all sheets in `components/business/marketing/`.
@@ -228,20 +265,23 @@ first run — only do that if asked.
   (sponsored posts and deals, SMS bundles): check `price > balance` first and send them to top
   up with `toast.error`, confirm with an `Alert` whose action reads `Pay $X`, then `spend` and
   `toast.success`. The Wallet ledger shows the row by direction, so no per-kind icon is needed.
-  Media picking goes through `lib/media.ts` (expo-image-picker); the Analytics report PDF
-  and text share through `lib/report.ts` (expo-print + expo-sharing). Wizards elsewhere
+  Media picking goes through `lib/media.ts` (a re-export of `@sparkr/ui/lib/media`, on
+  expo-image-picker); the Analytics report PDF and text share through `lib/report.ts`
+  (expo-print + expo-sharing). Wizards elsewhere
   (phone bookings, member promotions, profile photos, settings) still call
   `notYet()` with a description of the flow.
   **Events & Tickets** (`components/business/events/`) are business-facing and follow proposal
   slides 48–51; the layout follows a dark "Explore events" reference the client gave, redrawn
-  on the cream page: `EventsScreen` opens on `NextUpCard` (the next event floating over the
-  band on its own photo, with countdown, sales bar and the door scanner), then jump links and
-  `Section`s like every other page: Popular, a horizontal carousel of the top three other
-  events on sale as `PosterCard`s (cover photo, white `DateTile`, status and title over a
-  scrim); the venues as selectable tiles that narrow the page; and Upcoming / Drafts / Past
-  pill tabs of `EventTile`s (photo on top, details below, 16px corners, no border rim). No
-  search bar, date line, filter sheet or "for you" banner: this is the business's own list,
-  not a discovery feed.
+  on the near-white page with the same pieces the customer app draws events with (`Photo`,
+  `ScrimPhoto`, the shared `DateTile`): `EventsScreen` opens on `NextUpCard` (the next event
+  as a white card on its own photo, with countdown, sales bar and the door scanner), then jump
+  links and `Section`s like every other page: Popular, a horizontal carousel of the top three
+  other events on sale as `PosterCard`s (cover photo, white `DateTile`, status and title over a
+  scrim); the venues as selectable `OptionCard`s that narrow the page; and Upcoming / Drafts /
+  Past `SlidingTabs` of `EventTile`s (the customer `EventRow` shape: photo on top, details
+  below, 20px corners). `NewEventSheet`'s photos are a `PhotoStrip` (first = cover). No search
+  bar, date line, filter sheet or "for you" banner: this is the business's own list, not a
+  discovery feed.
   `EventDetailScreen` opens on `HeroPoster` + title and pill jump links, with Scan tickets /
   Share (or Publish for a draft), then Sales, the first guests (View all → `EventGuestsScreen`:
   search, filter, check in by name), Location, promo codes (each a tappable card with an
@@ -284,8 +324,23 @@ first run — only do that if asked.
   `Coin` (loyalty visuals; every member gets one standard brand-teal card), `GiftCardArt` (the
   wrapped-present gift card, used by the business app's Vouchers & Gift Cards and the customer
   app's business page), `SocialLogo` (a platform's real app tile: Instagram gradient, TikTok,
-  Facebook, YouTube, RedNote's 小红书 tile; the customer app's Follow row),
-  `map/MapPreview` (keyless Google Maps embed + "Open in Maps").
+  Facebook, YouTube, RedNote's 小红书 tile), `map/MapPreview` (keyless Google Maps embed +
+  "Open in Maps"), and the pieces that moved out of the customer app so both apps draw them
+  the same way: `Photo` (`Photo`, `ScrimPhoto`: a photo that falls back to the brand
+  gradient, never a broken image), `DateTile` (month over day; `tint`, `muted`),
+  `SlidingTabs`, `ProfileTabs` + `ActionTile` (white or tinted icon-over-label tiles),
+  `DetailRows` (the one label / bold-value facts table), `TabBar`, `auth/` (`AuthShell`,
+  `Checkbox`, `Social`, `GoogleLogo`), and `PhotoPicker`: **`PhotoField`** (one photo in a
+  rounded frame: empty = tinted dashed frame with a camera and "Add photo", filled = the
+  photo with a Change pill and ✕; `square` for logos and tiles) and **`PhotoStrip`** (several
+  photos behind an add tile, the first is the cover, tap another to make it the cover;
+  `portrait`, `max`, `inset` inside sheets). They pick through `@sparkr/ui/lib/media`
+  (`pickPhoto({ square | wide })`, `pickPhotos`, `takePhoto`, `pickMedia({ video, edit })`),
+  which each app's `lib/media.ts` re-exports. **Rule: anything the customer app shows a
+  business photo for has a `PhotoField` / `PhotoStrip` in its business-side editor and an
+  `image` / `photos` field on the shared type** — deals, member promotions, vouchers, events,
+  posts, the profile's cover / logo / gallery / menu pages. Each app's old copies of these
+  files are two-line re-exports.
 - **Scrollers never glow.** Every `ScrollView` / `FlatList` sets `overScrollMode="never"` (the
   Android edge glow is painted in the system accent colour and reads as a stray blue wash over
   the band or a carousel), and horizontal ones add `alwaysBounceHorizontal={false}` so a strip
@@ -293,8 +348,12 @@ first run — only do that if asked.
 - **Platform splits** use the `.web.tsx` suffix (e.g. `map/MapFrame.tsx` uses WebView,
   `MapFrame.web.tsx` an iframe). Keep the web build working — `npm run web` is a supported target.
 - **Influencer side** (`screens/influencer/`, `components/influencer/`) is built from the same
-  business kit and rules. Tabs: Home · Discover · Campaigns · Inbox · More (types in
-  `navigation/influencerTypes.ts`); every tab but Home is a native stack with a hub.
+  kit and rules. Tabs: Discover · Campaigns · **Home** (the centre button) · Inbox · More on
+  the shared `TabBar` (types in `navigation/influencerTypes.ts`); every tab but Home is a
+  native stack with a hub. Home and More pin the creator's row (`bandContent`) the way the
+  customer Me screen does; Discover pins a search pill; a campaign is a `CampaignCard` led by
+  `BusinessMark` (round initials tinted by category: `CreatorCampaign` has no business photo
+  yet).
   `CampaignDetail` is registered in Discover and Campaigns; chats live in the Inbox stack and
   are opened cross-tab. All state (pipeline stages invited → applied → hired → scheduled →
   posted → completed, chats, wallet, event codes, disputes) is in
@@ -302,7 +361,8 @@ first run — only do that if asked.
   `packages/shared` (demo creator Sam Nakamura, @sushiwithsam, hired by Tang Sushie with code
   SAM10). `components/influencer/common.tsx` has `CampaignCard`, `STAGES`, `eligibility`
   (verified platforms + follower minimum) and the "YYYY-MM-DD" date helpers;
-  `sheets.tsx` the apply / book visit / proof of posting (`ProofSheet`: live links + Story screenshots, re-sendable) / dispute / filters / cash-out
+  `sheets.tsx` the apply / book visit / proof of posting (`ProofSheet`: live links + Story
+  screenshots through the shared `PhotoStrip`, re-sendable) / dispute / filters / cash-out
   sheets; `AccountSheet` links a social account (also used by the influencer-only
   `auth/LinkSocialsScreen` step after Fill Profile).
   More → **Referrals & Events** (`EventsScreen`, route `Events`, param `tab: active | completed`)
@@ -328,15 +388,16 @@ rules as above.
   `AuthContext`: log in = demo customer **Maya Rodriguez** (`mockCustomers` c_1); sign up passes
   the form's name / email / phone / birthday as `account`, and the store then starts empty.
 - **Tabs:** Reels · Events · Discover (the centre button) · Activity (route name `Wallet`) · Me,
-  on a floating white bar with a cradle for the centre button. Each is a native stack whose hub
-  has no native header and opens on a flat cream top (`Screen flat hub sticky`); every detail
+  on the shared floating bar (`@sparkr/ui/components/TabBar`, `center="Discover"`). Each is a
+  native stack whose hub has no native header and opens on a flat top (`Screen hub sticky`); every detail
   screen (`DetailParamList` in `navigation/types.ts`: Place, Event, Ticket, Membership, Voucher,
   GiftCard, Booking, Search, Deals, Leaderboard, …) is registered in **every** tab's stack, so a
   place opened from a tab stays in it. Use `useAppNavigation()` and `useParams<"Route">()` from
   there; cross-tab hubs are `navigate("Me", { screen: "MeHub" })`. Page-level two-to-four-way
-  toggles are `components/SlidingTabs` (underlined, sliding) pinned in the band with `bleed`;
+  toggles are the shared `SlidingTabs` (underlined, sliding) pinned in the band with `bleed`;
   longer filter rows are `ProfileTabs scroll`; rows lead with a plain ink outline `Icon`, never
-  an `IconTile`.
+  an `IconTile`. `Photo`, `SlidingTabs`, `ProfileTabs`, `DetailRows`, `GoogleLogo`, the auth
+  shell and `lib/media` moved to `@sparkr/ui`; the files here only re-export them.
 - **Activity** (`screens/wallet/WalletScreen.tsx`) is laid out like Discover: one `Section` per
   thing the customer holds (bookings + waitlist, tickets, vouchers, gift cards, saved deals,
   their own Memories photos), each showing up to three current items with a "View all"

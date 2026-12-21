@@ -5,7 +5,8 @@ import { colors, shadows } from "@sparkr/ui";
 import { Button, Icon, OptionCard, Text, money } from "@sparkr/ui/components/kit";
 import { cn } from "@sparkr/ui/lib/utils";
 import { Photo, ScrimPhoto } from "./Photo";
-import { clock, dateParts, daysUntil, relDay } from "../lib/format";
+import { DateTile } from "@sparkr/ui/components/DateTile";
+import { clock, daysUntil, relDay } from "../lib/format";
 import { EVENT_KIND } from "../lib/places";
 import { useCustomer } from "../context/CustomerContext";
 
@@ -29,19 +30,7 @@ function tileWhen(e: PlaceEvent) {
   return n === 0 || n === 1 ? `${relDay(e.date)} · ${timeLabel(e)}` : timeLabel(e);
 }
 
-export function DateTile({ date, size = 44, tint }: { date: string; size?: number; tint?: boolean }) {
-  const { month, day } = dateParts(date);
-  return (
-    <View className={cn("items-center justify-center rounded-xl", tint ? "bg-primaryTint" : "bg-surface")} style={[{ minWidth: size, height: size, paddingHorizontal: 6 }, tint ? null : shadows.card]}>
-      <Text className={cn("text-[10px] font-bold tracking-[1px]", tint ? "text-primaryDeep" : "text-textMuted")} style={{ lineHeight: 12 }}>
-        {month}
-      </Text>
-      <Text className={cn("text-base font-extrabold", tint && "text-primaryDeep")} style={{ lineHeight: 20 }}>
-        {day}
-      </Text>
-    </View>
-  );
-}
+export { DateTile };
 
 /** Carousel card: the photo, its date tile, and over the scrim the event's name with the
  * business behind it underneath, nothing more. */

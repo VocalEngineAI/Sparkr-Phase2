@@ -1,14 +1,16 @@
 import React from "react";
 import { Alert, View } from "react-native";
-import { Avatar, Badge, Card, FeatureCard, ListCard, ListRow, notYet, PlatformRow, Screen, Text, tileTone, type IconName } from "@sparkr/ui/components/kit";
+import { colors } from "@sparkr/ui";
+import { Avatar, Badge, Button, FeatureCard, Icon, ListRow, notYet, PlatformRow, Screen, Section, Text, type IconName } from "@sparkr/ui/components/kit";
 import { compactFollowers } from "../../components/influencer/common";
 import { useAuth } from "../../context/AuthContext";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { InfluencerMoreScreenProps, InfluencerMoreStackParamList } from "../../navigation/influencerTypes";
 
-// More: the creator's profile card over the band, then everything about the account —
-// wallet and payouts, linked accounts and verification (Feature 20), the creator profile the
-// AI ranks with, event promotion, disputes and help.
+// More, laid out like the customer app's Me: the creator's profile row pinned at the top (the
+// way into Creator Profile), a small row of figures, then everything about the account —
+// wallet and payouts, linked accounts and verification (Feature 20), event promotion,
+// disputes, terms and help.
 
 export default function InfluencerMoreScreen({ navigation }: InfluencerMoreScreenProps<"MoreHub">) {
   const { signOut } = useAuth();
@@ -16,18 +18,12 @@ export default function InfluencerMoreScreen({ navigation }: InfluencerMoreScree
   const verified = profile.accounts.filter((a) => a.status === "verified");
   const reach = verified.reduce((n, a) => n + (a.followers ?? 0), 0);
 
-  const items: { route: Exclude<keyof InfluencerMoreStackParamList, "MoreHub" | "EventDetail">; icon: IconName; title: string; description: string }[] = [
-    { route: "Wallet", icon: "wallet", title: "Wallet & Payouts", description: "Paid and pending earnings, payouts to your bank." },
-    {
-      route: "LinkedAccounts",
-      icon: "share-social",
-      title: "Linked Accounts",
-      description: "Instagram, TikTok, YouTube and RedNote, with your follower counts.",
-    },
-    { route: "CreatorProfile", icon: "person", title: "Creator Profile", description: "Your photo, name, title, bio and location." },
-    { route: "Events", icon: "ticket", title: "Referrals & Events", description: "Your active and completed codes, and what they brought in." },
-    { route: "Disputes", icon: "shield-checkmark", title: "Disputes", description: "When a business doesn't keep to the agreed terms." },
-    { route: "Terms", icon: "document-text", title: "Terms & Conditions", description: "How campaigns, payments, reviews and disputes work." },
+  const items: { route: Exclude<keyof InfluencerMoreStackParamList, "MoreHub" | "EventDetail" | "CreatorProfile">; icon: IconName; title: string; description: string }[] = [
+    { route: "Wallet", icon: "wallet-outline", title: "Wallet & Payouts", description: "Paid and pending earnings, payouts to your bank." },
+    { route: "LinkedAccounts", icon: "share-social-outline", title: "Linked Accounts", description: "Instagram, TikTok, YouTube and RedNote, with your follower counts." },
+    { route: "Events", icon: "ticket-outline", title: "Referrals & Events", description: "Your active and completed codes, and what they brought in." },
+    { route: "Disputes", icon: "shield-checkmark-outline", title: "Disputes", description: "When a business doesn't keep to the agreed terms." },
+    { route: "Terms", icon: "document-text-outline", title: "Terms & Conditions", description: "How campaigns, payments, reviews and disputes work." },
   ];
 
   const logout = () =>
@@ -36,49 +32,61 @@ export default function InfluencerMoreScreen({ navigation }: InfluencerMoreScree
       { text: "Log out", style: "destructive", onPress: signOut },
     ]);
 
-  return (
-    <Screen
-      hub
-      title="More"
-      subtitle="Your account, payouts and settings"
-      hero={
-        <Card>
-          <View className="flex-row items-center">
-            <Avatar name={profile.name} uri={profile.photoUri} size={56} tone="accent" />
-            <View className="flex-1 ml-3">
-              <Text className="text-lg font-bold">{profile.name}</Text>
-              <Text className="text-[13px] text-textMuted">{profile.title}</Text>
-            </View>
-            <Badge
-              label={profile.approval === "approved" ? "Approved" : profile.approval === "pending" ? "In review" : "Not approved"}
-              tone={profile.approval === "approved" ? "success" : "warning"}
-              icon={profile.approval === "approved" ? "shield-checkmark" : "time"}
-            />
-          </View>
-          <View className="flex-row items-center justify-between mt-4 rounded-2xl bg-muted px-4 py-3">
-            <View>
-              <Text className="text-lg font-extrabold">{compactFollowers(reach)}</Text>
-              <Text className="text-[11px] text-textMuted">Verified reach</Text>
-            </View>
-            <View>
-              <Text className="text-lg font-extrabold">{profile.pastCollabs}</Text>
-              <Text className="text-[11px] text-textMuted">Collabs</Text>
-            </View>
-            <PlatformRow platforms={verified.map((a) => a.platform)} size={16} />
-          </View>
-        </Card>
-      }
+  // The profile as the page's pinned header, in place of a "More" title; the whole row opens
+  // the creator profile.
+  const header = (
+    <Button
+      variant="ghost"
+      className="h-auto px-0 py-1 flex-row items-center justify-start gap-3 active:bg-transparent active:opacity-80"
+      onPress={() => navigation.navigate("CreatorProfile")}
+      accessibilityLabel={`${profile.name}, creator profile`}
     >
-      <View>
-        {items.map((it, i) => (
-          <FeatureCard key={it.route} icon={it.icon} tone={tileTone(i)} title={it.title} description={it.description} onPress={() => navigation.navigate(it.route)} />
+      <Avatar name={profile.name} uri={profile.photoUri} size={48} solid />
+      <View className="flex-1">
+        <Text className="text-xl font-bold" numberOfLines={1}>
+          {profile.name}
+        </Text>
+        <Text className="text-[13px] text-textMuted" numberOfLines={1}>
+          {profile.handle} · {profile.title}
+        </Text>
+      </View>
+      <Icon name="chevron-forward" size={20} color={colors.textMuted} />
+    </Button>
+  );
+
+  return (
+    <Screen hub sticky overlap={false} bandContent={header}>
+      {/* The creator's figures, flat: verified reach, collabs, on-time rate, and the platforms that count. */}
+      <View className="flex-row items-center">
+        {[
+          { value: compactFollowers(reach), label: "Verified reach" },
+          { value: String(profile.pastCollabs), label: "Collabs" },
+          { value: `${profile.onTimePct}%`, label: "On time" },
+        ].map((s) => (
+          <View key={s.label} className="flex-1">
+            <Text className="text-[22px] leading-7 font-extrabold">{s.value}</Text>
+            <Text className="text-[11px] text-textMuted" numberOfLines={1}>
+              {s.label}
+            </Text>
+          </View>
         ))}
-        <FeatureCard icon="help-buoy" tone={tileTone(items.length)} title="Help & Support" description="FAQs, contact Sparkr and community guidelines." onPress={() => notYet("Help & Support")} last />
+        <View className="items-end gap-2">
+          <Badge
+            label={profile.approval === "approved" ? "Approved" : profile.approval === "pending" ? "In review" : "Not approved"}
+            tone={profile.approval === "approved" ? "success" : "warning"}
+          />
+          <PlatformRow platforms={verified.map((a) => a.platform)} size={16} />
+        </View>
       </View>
 
-      <ListCard>
-        <ListRow icon="log-out" title="Switch role / Log out" destructive chevron={false} onPress={logout} last />
-      </ListCard>
+      <Section title="Account">
+        {items.map((it) => (
+          <FeatureCard key={it.route} icon={it.icon} title={it.title} description={it.description} onPress={() => navigation.navigate(it.route)} />
+        ))}
+        <FeatureCard icon="help-buoy-outline" title="Help & Support" description="FAQs, contact Sparkr and community guidelines." onPress={() => notYet("Help & Support")} last />
+      </Section>
+
+      <ListRow icon="log-out-outline" title="Switch role / Log out" destructive chevron={false} onPress={logout} last />
     </Screen>
   );
 }

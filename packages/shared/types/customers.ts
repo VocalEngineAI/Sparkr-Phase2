@@ -77,6 +77,8 @@ export type MemberPromotion = {
   /** Last 30 days: times used, and sales on the bills it was used on. */
   redemptions: number;
   revenue: number;
+  /** Photo for the customer app's promotion tile (hosted sample or a local URI once picked). */
+  image?: string;
 };
 
 export type CoinLedgerEntry = {

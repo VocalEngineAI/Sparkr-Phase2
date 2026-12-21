@@ -5,10 +5,9 @@ import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
 import Field from "@sparkr/ui/components/Field";
 import { SelectField } from "@sparkr/ui/components/Picker";
-import { Button, Card, compact, DayPicker, FieldGroup, money, OptionCard, PlatformIcon, platformLabel, Preset, PresetRow, Segmented, Text } from "@sparkr/ui/components/kit";
+import { Button, Card, compact, DayPicker, FieldGroup, money, OptionCard, PlatformIcon, platformLabel, Preset, PresetChoice, PresetRow, Segmented, Text } from "@sparkr/ui/components/kit";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { useMarketing } from "../../../context/MarketingContext";
-import { cn } from "@sparkr/ui/lib/utils";
 import { ANY_HOURS, formatTimeRange, formatVisitHours, parseVisitHours, type VisitWindow } from "./visitHours";
 
 // Feature 1: the campaign builder (slides 36–40), as a sheet like the rest of the app's
@@ -252,44 +251,22 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
           </View>
           {mockBranches.length > 1 ? (
             <View className="mt-4">
-              <Text className="text-xs font-semibold text-textMuted mb-2">BRANCH</Text>
-              <View className="flex-row gap-2">
-                {mockBranches.map((b) => {
-                  const short = b.name.replace("Tang Sushie · ", "");
-                  const on = branch === short;
-                  return (
-                    <Button key={b.id} size="sm" variant={on ? "default" : "secondary"} className="flex-1" onPress={() => setBranch(short)} accessibilityState={{ selected: on }}>
-                      <Text numberOfLines={1}>{short}</Text>
-                    </Button>
-                  );
-                })}
-              </View>
+              <FieldGroup label="Branch">
+                <PresetChoice options={mockBranches.map((b) => [b.name.replace("Tang Sushie · ", ""), b.name.replace("Tang Sushie · ", "")] as const)} value={branch} onChange={setBranch} />
+              </FieldGroup>
             </View>
           ) : null}
         </Block>
 
         <Block title="Paid or barter">
-          <View className="flex-row gap-3">
-            {(
-              [
-                ["barter", "Barter"],
-                ["paid", "Paid"],
-              ] as const
-            ).map(([k, label]) => {
-              const on = type === k;
-              return (
-                <Button
-                  key={k}
-                  variant="ghost"
-                  className={cn("flex-1 flex-col h-auto items-center rounded-card p-4 border-2 active:opacity-80", on ? "bg-primaryTint border-primaryDeep active:bg-primaryTint" : "bg-muted border-transparent active:bg-muted")}
-                  onPress={() => setType(k)}
-                  accessibilityState={{ selected: on }}
-                >
-                  <Text className="font-bold text-text">{label}</Text>
-                </Button>
-              );
-            })}
-          </View>
+          <Segmented
+            options={[
+              ["barter", "Barter"],
+              ["paid", "Paid"],
+            ]}
+            value={type}
+            onChange={setType}
+          />
           <View className="gap-4 mt-4">
             <Field
               label="Dining or promo credit"
@@ -332,7 +309,6 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
             <Text className="text-xs text-textMuted mt-2.5">{platforms.map((p) => DELIVERABLES[p]).join(" · ")}</Text>
           ) : null}
           {errors.platforms ? <Text className="text-xs text-coral mt-2">{errors.platforms}</Text> : null}
-          <Text className="text-xs text-textMuted mt-2">All platforms share one slot pool. For separate per-platform limits, create separate campaigns.</Text>
         </Block>
 
         <Block title="Slots">
@@ -341,7 +317,6 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
               <Preset key={n} label={`${n} slots`} selected={slots === n} onPress={() => setSlots(n)} />
             ))}
           </PresetRow>
-          <Text className="text-xs text-textMuted mt-3">Applications close automatically once every slot is filled.</Text>
         </Block>
 
         <Block title="Dates" subtitle={days === 1 ? "1 day" : `${days} days`}>

@@ -1,36 +1,25 @@
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@sparkr/ui";
 import { mockBusiness } from "@sparkr/shared";
-import {
-  Badge,
-  Button,
-  LinkButton,
-  ListCard,
-  ListRow,
-  notYet,
-  Screen,
-  Section,
-  SwitchRow,
-  Text,
-  Chips,
-} from "@sparkr/ui/components/kit";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import Field from "@sparkr/ui/components/Field";
-import { PickerSheet } from "@sparkr/ui/components/Picker";
+import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
 import { useToast } from "@sparkr/ui/components/Toast";
+import { Badge, Button, LinkButton, ListRow, notYet, Screen, Section, SwitchRow, Text } from "@sparkr/ui/components/kit";
+import type { MoreScreenProps } from "../../../navigation/businessTypes";
 
 // Account info, notifications, language (multi-language like One-Tab), and integrations:
 // Google Business Profile, Stripe Connect. Social accounts live on the Business Profile,
-// since they show on the customer-facing page.
+// since they show on the customer-facing page. A flat stack screen like the customer app's
+// Settings: sections of rows, switches and select fields, with jump links above.
 
 const LANGUAGES = [
-  ["en", "English"],
-  ["zh", "中文"],
-  ["es", "Español"],
-  ["ko", "한국어"],
+  { key: "en", label: "English" },
+  { key: "zh", label: "中文" },
+  { key: "es", label: "Español" },
+  { key: "ko", label: "한국어" },
 ] as const;
+type Language = (typeof LANGUAGES)[number]["key"];
 
 // The three editable account details; each opens the same one-field sheet.
 type AccountKey = "name" | "email" | "phone";
@@ -39,8 +28,6 @@ const ACCOUNT_FIELD: Record<AccountKey, { title: string; label: string; hint: st
   email: { title: "Login email", label: "Email", hint: "name@example.com", keyboard: "email-address" },
   phone: { title: "Your phone", label: "Mobile number", hint: "(917) 555-0132", keyboard: "phone-pad" },
 };
-
-import type { MoreScreenProps } from "../../../navigation/businessTypes";
 
 export default function SettingsScreen({ navigation }: MoreScreenProps<"Settings">) {
   const toast = useToast();
@@ -109,14 +96,17 @@ export default function SettingsScreen({ navigation }: MoreScreenProps<"Settings
     wallet: true,
     marketing: false,
   });
-  const [lang, setLang] = useState<(typeof LANGUAGES)[number][0]>("en");
+  const [lang, setLang] = useState<Language>("en");
+  const [langOpen, setLangOpen] = useState(false);
   const [google, setGoogle] = useState(true);
   const [stripe, setStripe] = useState(true);
   const [integration, setIntegration] = useState<"google" | "stripe" | null>(null);
   const disconnect = (which: "google" | "stripe") =>
     Alert.alert(
       which === "google" ? "Disconnect Google?" : "Disconnect Stripe?",
-      which === "google" ? "Reviews, posts and performance stop syncing until you connect again. Nothing is deleted on Google." : "Voucher, gift card and ticket sales can't pay out until you connect again.",
+      which === "google"
+        ? "Reviews, posts and performance stop syncing until you connect again. Nothing is deleted on Google."
+        : "Voucher, gift card and ticket sales can't pay out until you connect again.",
       [
         { text: "Keep", style: "cancel" },
         {
@@ -132,60 +122,57 @@ export default function SettingsScreen({ navigation }: MoreScreenProps<"Settings
   const toggle = (k: keyof typeof notif) => (v: boolean) => setNotif((n) => ({ ...n, [k]: v }));
 
   return (
-    <Screen jumpLinks={[{ key: "account", label: "Account", icon: "person-outline" }, { key: "notifications", label: "Notifications", icon: "notifications-outline" }, { key: "language", label: "Language", icon: "language-outline" }, { key: "integrations", label: "Integrations", icon: "extension-puzzle-outline" }, { key: "legal", label: "Legal", icon: "document-text-outline" }]}>
+    <Screen
+      jumpLinks={[
+        { key: "account", label: "Account" },
+        { key: "notifications", label: "Notifications" },
+        { key: "language", label: "Language" },
+        { key: "integrations", label: "Integrations" },
+        { key: "legal", label: "Legal" },
+      ]}
+    >
       <Section id="account" title="Account">
-        <ListCard>
-          <ListRow icon="person-outline" title={account.name} subtitle="Owner" onPress={() => openEdit("name")} />
-          <ListRow icon="mail-outline" title={account.email} subtitle="Login email" onPress={() => openEdit("email")} />
-          <ListRow icon="call-outline" title={account.phone} subtitle="Your phone" onPress={() => openEdit("phone")} />
-          <ListRow icon="lock-closed-outline" title="Change password" onPress={() => setPasswordOpen(true)} last />
-        </ListCard>
+        <ListRow icon="person-outline" title={account.name} subtitle="Owner" onPress={() => openEdit("name")} />
+        <ListRow icon="mail-outline" title={account.email} subtitle="Login email" onPress={() => openEdit("email")} />
+        <ListRow icon="call-outline" title={account.phone} subtitle="Your phone" onPress={() => openEdit("phone")} />
+        <ListRow icon="lock-closed-outline" title="Change password" onPress={() => setPasswordOpen(true)} last />
       </Section>
 
       <Section id="notifications" title="Notifications">
-        <ListCard>
+        <View>
           <SwitchRow title="New bookings & waitlist" value={notif.bookings} onValueChange={toggle("bookings")} />
           <SwitchRow title="Google reviews" value={notif.reviews} onValueChange={toggle("reviews")} />
           <SwitchRow title="Campaign applicants & posts" value={notif.applicants} onValueChange={toggle("applicants")} />
-          <SwitchRow title="Payments due" description="Paid campaigns within 72 hours" value={notif.payments} onValueChange={toggle("payments")} />
+          <SwitchRow title="Payments due" value={notif.payments} onValueChange={toggle("payments")} />
           <SwitchRow title="Low wallet balance" value={notif.wallet} onValueChange={toggle("wallet")} />
           <SwitchRow title="Sparkr news & tips" value={notif.marketing} onValueChange={toggle("marketing")} last />
-        </ListCard>
-      </Section>
-
-      <Section id="language" title="Language">
-        <Chips options={LANGUAGES} value={lang} onChange={setLang} />
-        <Text className="text-xs text-textMuted mt-2">The app and your One-Tab page follow this language.</Text>
-      </Section>
-
-      <Section id="integrations" title="Integrations">
-        <ListCard>
-          <ListRow
-            icon="logo-google"
-            title="Google Business Profile"
-            subtitle="1 location · AI replies on"
-            right={<Badge label={google ? "Connected" : "Not connected"} tone={google ? "success" : "neutral"} />}
-            onPress={() => setIntegration("google")}
-          />
-          <ListRow
-            icon="card-outline"
-            title="Stripe Connect"
-            subtitle="Payouts for vouchers, gift cards and tickets"
-            right={<Badge label={stripe ? "Connected" : "Not connected"} tone={stripe ? "success" : "neutral"} />}
-            onPress={() => setIntegration("stripe")}
-            last
-          />
-        </ListCard>
-        <View className="flex-row items-center gap-2 mt-2">
-          <Ionicons name="shield-checkmark-outline" size={14} color={colors.textMuted} />
-          <Text className="text-xs text-textMuted">Google connects securely by OAuth. Sparkr never sees your passwords.</Text>
         </View>
       </Section>
 
+      <Section id="language" title="Language">
+        <SelectField label="App language" value={LANGUAGES.find((l) => l.key === lang)?.label} onPress={() => setLangOpen(true)} />
+      </Section>
+
+      <Section id="integrations" title="Integrations">
+        <ListRow
+          icon="logo-google"
+          title="Google Business Profile"
+          subtitle="1 location · AI replies on"
+          right={<Badge label={google ? "Connected" : "Not connected"} tone={google ? "success" : "neutral"} />}
+          onPress={() => setIntegration("google")}
+        />
+        <ListRow
+          icon="card-outline"
+          title="Stripe Connect"
+          subtitle="Payouts for vouchers, gift cards and tickets"
+          right={<Badge label={stripe ? "Connected" : "Not connected"} tone={stripe ? "success" : "neutral"} />}
+          onPress={() => setIntegration("stripe")}
+          last
+        />
+      </Section>
+
       <Section id="legal" title="Legal">
-        <ListCard>
-          <ListRow icon="document-text-outline" title="Terms & Conditions" subtitle="Fees, payments and how each feature works" onPress={() => navigation.navigate("Terms")} last />
-        </ListCard>
+        <ListRow icon="document-text-outline" title="Terms & Conditions" onPress={() => navigation.navigate("Terms")} last />
       </Section>
 
       {/* One-field edit for name / email / phone; a new email adds a code-check step */}
@@ -216,11 +203,9 @@ export default function SettingsScreen({ navigation }: MoreScreenProps<"Settings
               keyboardType="number-pad"
               autoFocus
             />
-            <View className="flex-row items-center justify-between mt-3">
-              <Text className="text-xs text-textMuted">Didn't get it? Check spam, or</Text>
+            <View className="flex-row justify-end mt-2">
               <LinkButton label="Resend code" onPress={() => sendCode(verify.sentTo)} />
             </View>
-            <Text className="text-xs text-textMuted mt-1">Your login stays {account.email} until the code is confirmed.</Text>
           </View>
         ) : editing ? (
           <Field
@@ -231,7 +216,6 @@ export default function SettingsScreen({ navigation }: MoreScreenProps<"Settings
             keyboardType={ACCOUNT_FIELD[editing].keyboard}
             autoCapitalize={editing === "name" ? "words" : "none"}
             error={draft.trim() !== account[editing] ? draftError : null}
-            helper={editing === "email" ? "We'll send a code to the new address to confirm it's yours." : undefined}
             autoFocus
           />
         ) : null}
@@ -241,7 +225,6 @@ export default function SettingsScreen({ navigation }: MoreScreenProps<"Settings
         visible={passwordOpen}
         onClose={() => setPasswordOpen(false)}
         title="Change password"
-        subtitle="At least 8 characters"
         footer={
           <Button onPress={savePassword} disabled={!pwReady}>
             <Text>Change password</Text>
@@ -250,10 +233,24 @@ export default function SettingsScreen({ navigation }: MoreScreenProps<"Settings
       >
         <View className="gap-2">
           <Field label="Current password" secure value={pw.current} onChangeText={(v) => setPw((p) => ({ ...p, current: v }))} autoFocus />
-          <Field label="New password" secure value={pw.next} onChangeText={(v) => setPw((p) => ({ ...p, next: v }))} />
+          <Field label="New password" hint="At least 8 characters" secure value={pw.next} onChangeText={(v) => setPw((p) => ({ ...p, next: v }))} />
           <Field label="Confirm new password" secure value={pw.confirm} onChangeText={(v) => setPw((p) => ({ ...p, confirm: v }))} error={pwError} />
         </View>
       </BottomSheet>
+
+      <PickerSheet
+        visible={langOpen}
+        onClose={() => setLangOpen(false)}
+        title="App language"
+        options={LANGUAGES.map((l) => ({ key: l.key, label: l.label }))}
+        value={lang}
+        onSelect={(k) => {
+          setLang(k);
+          setLangOpen(false);
+          toast.success(`Language set to ${LANGUAGES.find((l) => l.key === k)?.label}`);
+        }}
+      />
+
       {/* One integration's menu */}
       <PickerSheet
         visible={!!integration}

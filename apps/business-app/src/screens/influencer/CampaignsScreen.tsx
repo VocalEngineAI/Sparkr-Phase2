@@ -4,10 +4,9 @@ import { Calendar } from "react-native-calendars";
 import { Icon } from "@sparkr/ui/components/icons";
 import { colors } from "@sparkr/ui";
 import type { CreatorCampaign, CreatorStage } from "@sparkr/shared";
-import { Button, Card, Chips, EmptyState, IconTile, ListCard, ListRow, Screen, Section, Text, type IconName, type Tone } from "@sparkr/ui/components/kit";
-import { Input } from "@sparkr/ui/components/ui/input";
+import { Button, Card, EmptyState, JumpChips, ListRow, Screen, Section, Text, type IconName, type JumpLink, type Tone } from "@sparkr/ui/components/kit";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
-import { CampaignCard, CATEGORY, dayLabel, STAGES, todayIso } from "../../components/influencer/common";
+import { CampaignCard, dayLabel, SearchPill, STAGES, todayIso } from "../../components/influencer/common";
 import { formatMinutes } from "@sparkr/ui/components/DateTimeSheets";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { CampaignsScreenProps, MyCampaignsView } from "../../navigation/influencerTypes";
@@ -18,15 +17,16 @@ import type { CampaignsScreenProps, MyCampaignsView } from "../../navigation/inf
 // campaign opens its detail with the next step.
 
 type Entry = { iso: string; kind: "visit" | "due"; c: CreatorCampaign };
+type StageFilter = "all" | CreatorStage | "saved";
 
-const ENTRY: Record<Entry["kind"], { label: string; icon: IconName; tone: Tone }> = {
-  visit: { label: "Visit", icon: "location", tone: "primary" },
-  due: { label: "Post due", icon: "alarm", tone: "warning" },
+const ENTRY: Record<Entry["kind"], { label: string; icon: IconName; tone?: Tone }> = {
+  visit: { label: "Visit", icon: "location-outline" },
+  due: { label: "Post due", icon: "alarm-outline", tone: "warning" },
 };
 
 export default function InfluencerCampaignsScreen({ navigation, route }: CampaignsScreenProps<"CampaignsHub">) {
   const { campaigns, toggleSave } = useInfluencer();
-  const [stage, setStage] = useState<"all" | CreatorStage | "saved">(route.params?.view === "saved" ? "saved" : "all");
+  const [stage, setStage] = useState<StageFilter>(route.params?.view === "saved" ? "saved" : "all");
   const [day, setDay] = useState(todayIso());
   const [calendarOpen, setCalendarOpen] = useState(route.params?.view === "calendar");
   const [query, setQuery] = useState("");
@@ -76,44 +76,36 @@ export default function InfluencerCampaignsScreen({ navigation, route }: Campaig
   marked[day] = { ...marked[day], selected: true, selectedColor: colors.primaryDeep };
 
   const count = (s: CreatorStage) => mine.filter((c) => c.stage === s).length;
+  const withCount = (label: string, n: number) => (n ? `${label} (${n})` : label);
+  // More than four stages, so the filter is the pill row rather than sliding tabs.
+  const stageLinks: JumpLink[] = [
+    { key: "all", label: withCount("All", mine.length) },
+    { key: STAGES[0].key, label: withCount(STAGES[0].label, count(STAGES[0].key)) },
+    { key: "saved", label: withCount("Saved", saved.length) },
+    ...STAGES.slice(1)
+      .filter((s) => s.key !== "scheduled")
+      .map((s) => ({ key: s.key, label: withCount(s.label, count(s.key)) })),
+  ];
 
   const stageLabel = stage === "all" ? "campaigns" : stage === "saved" ? "saved campaigns" : STAGES.find((s) => s.key === stage)!.label.toLowerCase();
 
   return (
-    // The page starts under the band: its first block is the filter chips, not a card that
-    // should float over the band edge.
     <Screen
       hub
+      sticky
       overlap={false}
       title="My Campaigns"
-      subtitle={`${mine.filter((c) => c.stage !== "completed").length} in progress · ${saved.length} saved`}
       headerRight={
-        <Button variant="ghost" size="icon" className="rounded-full w-11 h-11 bg-white active:bg-white/90" onPress={() => setCalendarOpen(true)} accessibilityLabel="Calendar">
-          <Icon name="calendar-outline" size={20} color={colors.primaryDeep} />
+        <Button variant="ghost" size="icon" className="rounded-full w-11 h-11 active:bg-muted" onPress={() => setCalendarOpen(true)} accessibilityLabel="Calendar">
+          <Icon name="calendar-outline" size={26} color={colors.text} />
         </Button>
       }
     >
-      <Card className="flex-row items-center gap-3 p-3">
-        <View className="flex-1">
-          <Input value={query} onChangeText={setQuery} placeholder="Search campaigns" className="pl-11 bg-muted border-transparent rounded-full" autoCorrect={false} returnKeyType="search" />
-          <View className="absolute left-4 top-0 bottom-0 justify-center" pointerEvents="none">
-            <Icon name="search" size={18} color={colors.textMuted} />
-          </View>
-        </View>
-      </Card>
+      <View className="gap-3">
+        <SearchPill value={query} onChangeText={setQuery} placeholder="Search campaigns" />
+        <JumpChips muted links={stageLinks} active={stage} onPress={(k) => setStage(k as StageFilter)} />
+      </View>
 
-      <Chips
-        options={[
-          ["all", "All", mine.length] as const,
-          [STAGES[0].key, STAGES[0].label, count(STAGES[0].key)] as const,
-          ["saved", "Saved", saved.length] as const,
-          ...STAGES.slice(1)
-            .filter((s) => s.key !== "scheduled")
-            .map((s) => [s.key, s.label, count(s.key)] as const),
-        ]}
-        value={stage}
-        onChange={setStage}
-      />
       {shown.length ? (
         <View className="gap-3">
           {shown.map((c) => (
@@ -121,7 +113,10 @@ export default function InfluencerCampaignsScreen({ navigation, route }: Campaig
           ))}
         </View>
       ) : stage === "saved" ? (
-        <EmptyState icon="bookmark-outline" title="Nothing saved" detail="Tap the bookmark on any campaign to keep it here for later."
+        <EmptyState
+          icon="bookmark-outline"
+          title="Nothing saved"
+          detail="Tap the bookmark on any campaign to keep it here for later."
           action={
             <Button onPress={() => navigation.navigate("Discover", { screen: "DiscoverHub" })}>
               <Text>Find campaigns</Text>
@@ -131,7 +126,10 @@ export default function InfluencerCampaignsScreen({ navigation, route }: Campaig
       ) : q ? (
         <EmptyState icon="search-outline" title="No campaigns match" detail="Try a different search." />
       ) : (
-        <EmptyState icon="megaphone-outline" title={stage === "all" ? "No campaigns yet" : `Nothing ${stageLabel}`} detail="Find campaigns to apply to in Discover."
+        <EmptyState
+          icon="megaphone-outline"
+          title={stage === "all" ? "No campaigns yet" : `Nothing ${stageLabel}`}
+          detail="Find campaigns to apply to in Discover."
           action={
             <Button onPress={() => navigation.navigate("Discover", { screen: "DiscoverHub" })}>
               <Text>Find campaigns</Text>
@@ -190,14 +188,15 @@ export default function InfluencerCampaignsScreen({ navigation, route }: Campaig
 
 function EntryList({ entries, onOpen, withDate }: { entries: Entry[]; onOpen: (c: CreatorCampaign) => void; withDate?: boolean }) {
   return (
-    <ListCard>
+    <View>
       {entries.map((e, i) => {
         const k = ENTRY[e.kind];
         const when = e.kind === "visit" ? formatMinutes(e.c.visit!.minutes) : k.label;
         return (
           <ListRow
             key={`${e.kind}-${e.c.id}`}
-            tile={<IconTile icon={e.kind === "visit" ? CATEGORY[e.c.category].icon : k.icon} tone={k.tone} size={42} />}
+            icon={k.icon}
+            iconTone={k.tone}
             title={`${e.kind === "visit" ? "Visit " : ""}${e.c.business}`}
             subtitle={`${withDate ? `${dayLabel(e.iso)} · ` : ""}${e.kind === "visit" ? `${when} · ` : `${k.label} · `}${e.c.title}`}
             onPress={() => onOpen(e.c)}
@@ -205,6 +204,6 @@ function EntryList({ entries, onOpen, withDate }: { entries: Entry[]; onOpen: (c
           />
         );
       })}
-    </ListCard>
+    </View>
   );
 }

@@ -1,22 +1,7 @@
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import { mockSmsCampaigns, mockSmsCredits, type SmsCampaign } from "@sparkr/shared";
-import {
-  Avatar,
-  Badge,
-  Button,
-  Card,
-  compact,
-  EmptyState,
-  LinkButton,
-  ListCard,
-  ListRow,
-  money,
-  Screen,
-  Section,
-  Text,
-  useHeaderButton,
-} from "@sparkr/ui/components/kit";
+import { Avatar, Badge, Button, Card, compact, EmptyState, LinkButton, ListCard, ListRow, money, Screen, Section, Text, useHeaderButton } from "@sparkr/ui/components/kit";
 import { SmsComposerSheet } from "../../../components/business/marketing/SmsComposerSheet";
 import { contactsOf, SmsThreadViewer } from "../../../components/business/marketing/SmsThreadViewer";
 import { useToast } from "@sparkr/ui/components/Toast";
@@ -25,9 +10,9 @@ import { useWallet } from "../../../context/WalletContext";
 
 // Feature 4–5: the conversations. Broadcasts (deals, promotions, news) go to everyone opted
 // in; a message can also target a saved segment (birthdays, not seen in 3 / 6 months, …),
-// picked in the composer. Credits sit on top, pulled up over the band. Bundles of 500 /
-// 1,000 or pay per message. Credits, sends and schedules are screen state on sample data;
-// Twilio sub-accounts, billing and the real segment filters come with the backend.
+// picked in the composer. Credits sit on top in one card. Bundles of 500 / 1,000 or pay per
+// message. Credits, sends and schedules are screen state on sample data; Twilio
+// sub-accounts, billing and the real segment filters come with the backend.
 
 /** Message bundles (slide 44): final pricing to be confirmed with the client. */
 const BUNDLES = [
@@ -83,19 +68,12 @@ export default function MessagingScreen({ navigation }: MarketingScreenProps<"Me
   // The sheet lives inside the chat modal while that is open (iOS shows one modal tree at a
   // time) and on the screen otherwise.
   const composerSheet = (
-    <SmsComposerSheet
-      visible={composer.open}
-      credits={credits}
-      initialAudienceId={composer.audienceId}
-      onClose={() => setComposer({ open: false })}
-      onSend={sent}
-      onSchedule={scheduled}
-    />
+    <SmsComposerSheet visible={composer.open} credits={credits} initialAudienceId={composer.audienceId} onClose={() => setComposer({ open: false })} onSend={sent} onSchedule={scheduled} />
   );
 
   return (
-    <Screen overlap>
-      {/* Credits, pulled up over the blue band's tail like the Posts profile card. */}
+    <Screen>
+      {/* Credits: the one highlight card, with the bundles under the figures. */}
       <Card>
         <View className="flex-row justify-around">
           <Counter value={credits.sms.toLocaleString("en-US")} label="SMS left" />
@@ -121,7 +99,7 @@ export default function MessagingScreen({ navigation }: MarketingScreenProps<"Me
               return (
                 <ListRow
                   key={contact.key}
-                  tile={<Avatar name={contact.name} size={46} tone={contact.tone} />}
+                  tile={<Avatar name={contact.name} size={46} />}
                   title={contact.name}
                   subtitle={last.message}
                   right={

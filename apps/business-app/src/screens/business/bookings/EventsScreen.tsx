@@ -1,20 +1,22 @@
 import React, { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { type BusinessEvent } from "@sparkr/shared";
-import { Button, EmptyState, IconTile, LinkButton, OptionCard, Screen, Section, Segmented, Text, useHeaderButton, type JumpLink } from "@sparkr/ui/components/kit";
+import { colors } from "@sparkr/ui";
+import { Button, EmptyState, GUTTER, Icon, LinkButton, OptionCard, Screen, Section, Text, useHeaderButton, type JumpLink } from "@sparkr/ui/components/kit";
+import { SlidingTabs } from "@sparkr/ui/components/SlidingTabs";
 import { eventPhase } from "../../../components/business/events/common";
 import { EventTile, NextUpCard, PosterCard, venueShort } from "../../../components/business/events/EventPoster";
 import { NewEventSheet } from "../../../components/business/events/NewEventSheet";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
 import { useBookings } from "../../../context/BookingsContext";
 
-// Events & tickets (slides 48–51), business side, laid out after the reference's "Explore
-// events" screen: the next event floats over the band on its own photo with the door scanner
-// one tap away; then a carousel of poster cards for the rest of what's on sale; the venues as
-// category tiles (tap one to narrow the page to it); then Upcoming / Drafts / Past tabs of
-// photo cards. Where an event sits comes from its date, so a published event moves to Past on
-// its own once it's over. Create, publish, promo codes, influencer promotion and the sales dashboard live on
-// each event's page. Sparkr takes 10% of every ticket sale.
+// Events & tickets (slides 48–51), business side, on the same flat page as the customer's
+// Events: the next event as a white card at the top with the door scanner one tap away; then
+// a carousel of poster cards for the rest of what's on sale; the venues as tiles (tap one to
+// narrow the page to it); then Upcoming / Drafts / Past tabs of photo cards. Where an event
+// sits comes from its date, so a published event moves to Past on its own once it's over.
+// Create, publish, promo codes, influencer promotion and the sales dashboard live on each
+// event's page. Sparkr takes 10% of every ticket sale.
 
 type Tab = "upcoming" | "draft" | "past";
 const tabOf = (e: BusinessEvent): Tab => {
@@ -47,10 +49,10 @@ export default function EventsScreen({ navigation }: BookingsScreenProps<"Events
   const past = byTab("past").sort((a, b) => b.date.localeCompare(a.date));
   const listed = tab === "upcoming" ? upcoming : tab === "draft" ? drafts : past;
 
-  // Venues as the reference's category tiles; tapping one filters the page to it.
+  // Venues as tiles; tapping one filters the page to it.
   const venues = Array.from(new Set(events.map((e) => e.venue))).map((v) => ({ venue: v, count: events.filter((e) => e.venue === v).length }));
 
-  // The next event is the hero; Popular is the top three on sale, by sell-through.
+  // The next event leads the page; Popular is the top three on sale, by sell-through.
   const next = events.filter((e) => ["upcoming", "today", "live"].includes(eventPhase(e))).sort(byDate)[0];
   const carousel = [...onSale].sort((a, b) => b.ticketsSold / b.ticketsTotal - a.ticketsSold / a.ticketsTotal).slice(0, 3);
 
@@ -61,20 +63,12 @@ export default function EventsScreen({ navigation }: BookingsScreenProps<"Events
   ];
 
   return (
-    // Like the Wallet: the hero sits inside the band and the page starts below the band edge,
-    // so the jump links lead the content instead of crowding the card.
-    <Screen
-      jumpLinks={jumpLinks}
-      overlap={false}
-      hero={
-        next ? (
-          <NextUpCard e={next} onScan={() => navigation.navigate("TicketScanner", { eventId: next.id })} />
-        ) : undefined
-      }
-    >
+    <Screen jumpLinks={jumpLinks}>
+      {next ? <NextUpCard e={next} onScan={() => navigation.navigate("TicketScanner", { eventId: next.id })} /> : null}
+
       {carousel.length ? (
         <Section id="popular" title="Popular">
-          <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
+          <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={{ paddingHorizontal: GUTTER, paddingVertical: 6, gap: 12 }}>
             {carousel.map((e) => (
               <PosterCard key={e.id} e={e} onPress={() => open(e)} />
             ))}
@@ -85,20 +79,20 @@ export default function EventsScreen({ navigation }: BookingsScreenProps<"Events
       {venues.length > 1 ? (
         <Section id="venues" title="Venues">
           <View className="flex-row flex-wrap justify-between">
-            {venues.map(({ venue: v, count }, i) => {
+            {venues.map(({ venue: v, count }) => {
               const on = venue === v;
               return (
                 <OptionCard
                   key={v}
                   selected={on}
-                  pad="p-3"
+                  pad="p-3.5"
                   className="mb-2.5"
                   style={{ width: "48.5%" }}
                   onPress={() => setVenue(on ? null : v)}
                   accessibilityLabel={`${venueShort(v)}, ${count} events${on ? ", selected" : ""}`}
                 >
-                  <IconTile icon="storefront-outline" tone={i % 2 ? "accent" : "primary"} size={40} />
-                  <View className="flex-1 ml-2.5">
+                  <Icon name="storefront-outline" size={22} color={on ? colors.primaryDeep : colors.text} />
+                  <View className="flex-1 ml-3">
                     <Text className="text-sm font-bold" numberOfLines={1}>
                       {venueShort(v)}
                     </Text>
@@ -119,7 +113,7 @@ export default function EventsScreen({ navigation }: BookingsScreenProps<"Events
         action={venue ? <LinkButton label="All venues" onPress={() => setVenue(null)} /> : undefined}
       >
         <View className="mb-4">
-          <Segmented
+          <SlidingTabs
             options={[
               ["upcoming", `Upcoming (${upcoming.length})`],
               ["draft", `Drafts (${drafts.length})`],
@@ -143,9 +137,9 @@ export default function EventsScreen({ navigation }: BookingsScreenProps<"Events
             }
           />
         ) : (
-          <View className="gap-5">
-            {listed.map((e) => (
-              <EventTile key={e.id} e={e} onPress={() => open(e)} />
+          <View>
+            {listed.map((e, i) => (
+              <EventTile key={e.id} e={e} onPress={() => open(e)} last={i === listed.length - 1} />
             ))}
           </View>
         )}

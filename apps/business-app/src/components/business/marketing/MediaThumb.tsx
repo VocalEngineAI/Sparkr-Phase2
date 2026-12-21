@@ -1,9 +1,9 @@
 import React from "react";
 import { Image, StyleSheet, View, type ViewStyle } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { LibraryMedia } from "../../../lib/sampleMedia";
 import { ClipStill } from "./MediaFrame";
+import { Icon } from "@sparkr/ui/components/icons";
 
 /**
  * A photo or clip cropped to fill its box. Clips show their first frame; pass `still` in
@@ -22,12 +22,12 @@ export function MediaThumb({ media, still, style, iconSize = 18 }: { media?: Lib
         <ClipStill source={clipSource} />
       ) : (
         <View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}>
-          <Ionicons name={video ? "play" : "image-outline"} size={iconSize} color={video ? colors.white : colors.textMuted} />
+          <Icon name={video ? "play" : "image-outline"} size={iconSize} color={video ? colors.white : colors.textMuted} />
         </View>
       )}
       {video && clipSource ? (
         <View pointerEvents="none" style={{ position: "absolute", top: 4, right: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: "rgba(31,42,72,0.55)", alignItems: "center", justifyContent: "center" }}>
-          <Ionicons name="play" size={10} color={colors.white} />
+          <Icon name="play" size={10} color={colors.white} />
         </View>
       ) : null}
     </View>

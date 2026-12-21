@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import { colors } from "@sparkr/ui";
-import { Avatar, Card, EmptyState, Icon, ListCard, ListRow, Screen, StatGrid, Text, tileTone } from "@sparkr/ui/components/kit";
+import { Avatar, EmptyState, Icon, ListCard, ListRow, Screen, StatGrid, Text } from "@sparkr/ui/components/kit";
 import { Input } from "@sparkr/ui/components/ui/input";
 import { useMarketing } from "../../../context/MarketingContext";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
@@ -20,7 +20,7 @@ export default function InfluencerInboxScreen({ navigation }: MarketingScreenPro
     .sort((a, b) => Number(b.unread > 0) - Number(a.unread > 0));
 
   return (
-    <Screen overlap>
+    <Screen>
       <StatGrid
         items={[
           { label: "Unread", value: String(unread), tone: unread ? "warning" : "neutral" },
@@ -28,21 +28,20 @@ export default function InfluencerInboxScreen({ navigation }: MarketingScreenPro
         ]}
       />
 
-      <Card className="flex-row items-center gap-3 p-3">
-        <View className="flex-1">
-          <Input
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search influencers"
-            className="pl-11 bg-muted border-transparent rounded-full"
-            autoCorrect={false}
-            returnKeyType="search"
-          />
-          <View className="absolute left-4 top-0 bottom-0 justify-center" pointerEvents="none">
-            <Icon name="search" size={18} color={colors.textMuted} />
-          </View>
+      {/* The search pill sits flat on the page, as the customer app's Discover search does. */}
+      <View>
+        <Input
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search influencers"
+          className="pl-11 bg-muted border-transparent rounded-full"
+          autoCorrect={false}
+          returnKeyType="search"
+        />
+        <View className="absolute left-4 top-0 bottom-0 justify-center" pointerEvents="none">
+          <Icon name="search" size={18} color={colors.textMuted} />
         </View>
-      </Card>
+      </View>
 
       {sorted.length ? (
         <ListCard>
@@ -51,7 +50,7 @@ export default function InfluencerInboxScreen({ navigation }: MarketingScreenPro
             return (
               <ListRow
                 key={t.id}
-                tile={<Avatar name={t.name} size={46} tone={tileTone(i)} />}
+                tile={<Avatar name={t.name} size={46} />}
                 title={t.name}
                 subtitle={`${last?.from === "me" ? "You: " : ""}${last?.text ?? ""}`}
                 right={

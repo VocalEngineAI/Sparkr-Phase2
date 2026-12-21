@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import Field from "@sparkr/ui/components/Field";
-import { Button, Text } from "@sparkr/ui/components/kit";
+import { Button, Preset, PresetRow, Text } from "@sparkr/ui/components/kit";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // A short message to one person with a few ready-made openers: used to request caption or
 // hashtag changes on an influencer's post (in-app messaging). `quote` shows what the message
@@ -46,7 +46,7 @@ export function MessageSheet({
             <Text>Cancel</Text>
           </Button>
           <Button className="px-6" disabled={!message.trim()} onPress={() => onSend(message.trim())}>
-            <Ionicons name="paper-plane-outline" size={16} color={colors.onPrimary} />
+            <Icon name="paper-plane-outline" size={16} color={colors.onPrimary} />
             <Text>{sendLabel}</Text>
           </Button>
         </>
@@ -62,13 +62,11 @@ export function MessageSheet({
         ) : null}
         <Field label="Message" hint="What should change, and why" value={message} onChangeText={setMessage} multiline autoFocus />
         {presets?.length ? (
-          <View className="flex-row flex-wrap gap-2 mt-3">
+          <PresetRow className="mt-3">
             {presets.map((p) => (
-              <Button key={p} size="sm" variant="secondary" className="h-8 rounded-full px-3" onPress={() => setMessage(p)}>
-                <Text className="text-xs">{p.length > 34 ? `${p.slice(0, 32)}…` : p}</Text>
-              </Button>
+              <Preset key={p} label={p.length > 34 ? `${p.slice(0, 32)}…` : p} selected={message === p} onPress={() => setMessage(p)} />
             ))}
-          </View>
+          </PresetRow>
         ) : null}
       </View>
     </BottomSheet>

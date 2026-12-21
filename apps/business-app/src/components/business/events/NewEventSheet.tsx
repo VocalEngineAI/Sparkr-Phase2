@@ -1,22 +1,22 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Image, View } from "react-native";
-import { colors } from "@sparkr/ui";
+import { Alert, View } from "react-native";
 import { mockBranches, mockBusiness, type Branch, type BusinessEvent } from "@sparkr/shared";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import Field from "@sparkr/ui/components/Field";
 import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
-import { Button, Card, LinkButton, money, Text } from "@sparkr/ui/components/kit";
+import { Button, Card, FieldGroup, money, Preset, PresetRow, Text } from "@sparkr/ui/components/kit";
 import MapPreview from "@sparkr/ui/components/map/MapPreview";
+import { PhotoStrip } from "@sparkr/ui/components/PhotoPicker";
 import { SelectField } from "@sparkr/ui/components/Picker";
 import { useToast } from "@sparkr/ui/components/Toast";
-import { pickMedia } from "../../../lib/media";
 import { useBookings } from "../../../context/BookingsContext";
 import { SPARKR_TICKET_FEE } from "./common";
 
 // Create or edit an event with tickets (slides 48–49), as a sheet like the rest of the app's
-// create/edit flows: title, description, photos, date, start and end time, venue name (or one
-// of the business's branches) and optional street address, ticket price and how many tickets
-// are on sale. Date opens a calendar and times open a time picker (DateTimeSheets). An
+// create/edit flows: title, description, photos (the shared `PhotoStrip`; the first is the
+// cover the customer app shows), date, start and end time, venue name (or one of the
+// business's branches) and optional street address, ticket price and how many tickets are on
+// sale. Date opens a calendar and times open a time picker (DateTimeSheets). An
 // address shows a live map preview. A new event is saved as a private draft or published
 // straight to the customer app; pass `event` to edit one instead (a published event can't
 // drop its quantity below what's already sold). Publishing needs Stripe Connect linked, since
@@ -105,11 +105,6 @@ export function NewEventSheet({
     const t = setTimeout(() => setMapAddress(address.trim().length >= 6 ? address.trim() : ""), 700);
     return () => clearTimeout(t);
   }, [address]);
-
-  const addPhoto = async () => {
-    const picked = await pickMedia();
-    if (picked) setPhotos((list) => [...list, picked.uri]);
-  };
 
   const fillFromBranch = (b: Branch) => {
     setVenue(b.name);
@@ -211,7 +206,7 @@ export function NewEventSheet({
             ) : (
               <>
                 <Button variant="outline" onPress={saveDraft}>
-                  <Text>{editing ? "Save draft" : "Save draft"}</Text>
+                  <Text>Save draft</Text>
                 </Button>
                 <Button className="px-5" onPress={publish}>
                   <Text>Publish</Text>
@@ -225,26 +220,9 @@ export function NewEventSheet({
           <Field label="Event name" hint="e.g. Omakase Night" value={title} onChangeText={setTitle} error={errors.title} />
           <Field label="Description" hint="What guests get, menu, dress code…" value={description} onChangeText={setDescription} multiline />
 
-          {/* Photos: the first one is the cover customers see in the Events & Tickets section. */}
-          <View>
-            <View className="flex-row items-center justify-between">
-              <Text className="text-sm font-semibold">Photos</Text>
-              <LinkButton label={photos.length ? "Add another" : "Add photo"} onPress={addPhoto} />
-            </View>
-            {photos.length ? (
-              <View className="flex-row flex-wrap gap-2 mt-1">
-                {photos.map((uri, i) => (
-                  <View key={`${uri}-${i}`} style={{ width: 84 }}>
-                    <Image source={{ uri }} style={{ width: 84, height: 63, borderRadius: 12, backgroundColor: colors.muted }} />
-                    <View className="flex-row items-center justify-between mt-0.5">
-                      <Text className="text-[11px] text-textMuted">{i === 0 ? "Cover" : ""}</Text>
-                      <LinkButton label="Remove" onPress={() => setPhotos((list) => list.filter((_, j) => j !== i))} />
-                    </View>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-          </View>
+          <FieldGroup label="Photos">
+            <PhotoStrip inset photos={photos} onChange={setPhotos} max={6} coverLabel="Cover" />
+          </FieldGroup>
 
           <SelectField label="Date" value={formatDate(date)} onPress={() => setSheet("date")} />
           <View className="flex-row gap-5">
@@ -254,13 +232,11 @@ export function NewEventSheet({
           {errors.end ? <Text className="text-xs text-coral -mt-2">{errors.end}</Text> : null}
 
           <Field label="Venue name" hint="e.g. Tang Sushie, or a rooftop bar" value={venue} onChangeText={setVenue} error={errors.venue} />
-          <View className="flex-row flex-wrap gap-2 -mt-1">
+          <PresetRow className="-mt-1">
             {mockBranches.map((b) => (
-              <Button key={b.id} size="sm" variant={branchId === b.id && venue === b.name ? "default" : "secondary"} onPress={() => fillFromBranch(b)}>
-                <Text numberOfLines={1}>{b.name.replace("Tang Sushie · ", "")}</Text>
-              </Button>
+              <Preset key={b.id} label={b.name.replace("Tang Sushie · ", "")} selected={branchId === b.id && venue === b.name} onPress={() => fillFromBranch(b)} />
             ))}
-          </View>
+          </PresetRow>
           <Field
             label="Address (optional)"
             hint="Street, city"

@@ -1,31 +1,11 @@
 import React, { useMemo, useState } from "react";
 import { Alert, Platform, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import { colors } from "@sparkr/ui";
 import { mockBusiness, mockImports, mockImportSampleCsv, type CustomerImport } from "@sparkr/shared";
-import {
-  Avatar,
-  Button,
-  EmptyState,
-  Card,
-  IconCircle,
-  IconTile,
-  InfoBanner,
-  LinkButton,
-  ListCard,
-  ListRow,
-  Screen,
-  Section,
-  Segmented,
-  shadows,
-  SwitchRow,
-  Text,
-  tileTone,
-  type IconName,
-  type Tone,
-} from "@sparkr/ui/components/kit";
+import { Avatar, Button, EmptyState, Card, LinkButton, ListCard, ListRow, Note, PresetChoice, Screen, Section, SwitchRow, Text, type IconName, type Tone } from "@sparkr/ui/components/kit";
+import { SlidingTabs } from "@sparkr/ui/components/SlidingTabs";
 import { CoinPill } from "@sparkr/ui/components/Coin";
 import Field from "@sparkr/ui/components/Field";
 import { PickerSheet, SelectField } from "@sparkr/ui/components/Picker";
@@ -49,15 +29,16 @@ import { cn } from "@sparkr/ui/lib/utils";
 import { useCustomers } from "../../../context/CustomersContext";
 import type { CustomersScreenProps } from "../../../navigation/businessTypes";
 import type { HelpItem } from "@sparkr/ui/components/Help";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // Feature 11: CSV from any rewards tool → match its columns → check every row → optional free
 // welcome message (SMS or email, one channel per customer, first send free up to the cap).
 // Imported customers are matched by email or phone; anyone already a member is skipped so their
 // coins aren't touched. Every imported customer gets the same membership card. No manual entry.
 //
-// Laid out as four steps with a tracker floating over the band (File · Columns · Review ·
-// Welcome): an upload panel until a file is chosen, then each step below the last as it
-// becomes possible, so the page reads top to bottom like a checklist.
+// Laid out as four steps with a flat tracker at the top (File · Columns · Review · Welcome):
+// an upload block until a file is chosen, then each step below the last as it becomes
+// possible, so the page reads top to bottom like a checklist.
 
 const FREE_WELCOME_CAP = 500;
 const SMS_FOOTER = " Reply STOP to opt out.";
@@ -66,9 +47,10 @@ const PREVIEW_ROWS = 8;
 type LoadedFile = { name: string; headers: string[]; rows: string[][] };
 type PastImport = CustomerImport & { justNow?: boolean };
 
-const SKIP_STYLE: Record<Exclude<CheckedRow["status"], "ready">, { icon: IconName; tone: Tone }> = {
-  member: { icon: "person-circle-outline", tone: "primary" },
-  duplicate: { icon: "copy-outline", tone: "neutral" },
+// Plain glyphs; only a row that can't be imported is coloured (coral).
+const SKIP_STYLE: Record<Exclude<CheckedRow["status"], "ready">, { icon: IconName; tone?: Tone }> = {
+  member: { icon: "person-circle-outline" },
+  duplicate: { icon: "copy-outline" },
   error: { icon: "alert-circle-outline", tone: "warning" },
 };
 
@@ -190,42 +172,41 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
   const matchedCount = fields.filter((f) => map?.[f] !== null && map?.[f] !== undefined).length;
 
   return (
-    <Screen hero={<StepTracker step={step} />}>
+    <Screen>
+      <StepTracker step={step} />
+
       {!file ? (
         <>
-          {/* Upload panel */}
-          <Card className="p-5">
-            <View className="rounded-2xl border-2 border-dashed border-primaryLight bg-primaryTint items-center px-5 py-7">
-              <View className="w-[72px] h-[72px] rounded-full bg-surface items-center justify-center" style={shadows.card}>
-                <Ionicons name="cloud-upload" size={34} color={colors.primaryDeep} />
-              </View>
-              <Text className="text-lg font-bold mt-4 text-center">Bring your customers to Sparkr</Text>
-              <Text className="text-sm text-textMuted text-center mt-1.5 leading-5">
-                Upload a CSV from your rewards app, POS or spreadsheet. Column names don't need to match.
-              </Text>
-              <Button className="mt-5 self-stretch" size="lg" onPress={chooseFile} disabled={loading}>
-                <Ionicons name={loading ? "hourglass-outline" : "document-attach-outline"} size={18} color={colors.onPrimary} />
-                <Text>{loading ? "Reading file…" : "Choose CSV file"}</Text>
-              </Button>
-              <Text className="text-xs text-textMuted mt-3">.csv · Excel, Google Sheets, Square, Toast and more</Text>
-            </View>
-            <View className="flex-row gap-2 mt-4">
+          {/* Upload: the one empty state, with the file picker as its action. */}
+          <View>
+            <EmptyState
+              icon="cloud-upload-outline"
+              title="Bring your customers to Sparkr"
+              detail="A CSV from your rewards app, POS or spreadsheet."
+              action={
+                <Button size="lg" className="px-6" onPress={chooseFile} disabled={loading}>
+                  <Icon name={loading ? "hourglass-outline" : "document-attach-outline"} size={18} color={colors.onPrimary} />
+                  <Text>{loading ? "Reading file…" : "Choose CSV file"}</Text>
+                </Button>
+              }
+            />
+            <View className="flex-row gap-2">
               <Button variant="secondary" size="sm" className="flex-1" onPress={() => load(mockImportSampleCsv.fileName, mockImportSampleCsv.text)}>
-                <Ionicons name="flask-outline" size={15} color={colors.primaryDeep} />
+                <Icon name="flask-outline" size={15} color={colors.primaryDeep} />
                 <Text>Try a sample</Text>
               </Button>
               <Button variant="outline" size="sm" className="flex-1" onPress={getTemplate}>
-                <Ionicons name="download-outline" size={15} color={colors.primaryDeep} />
+                <Icon name="download-outline" size={15} color={colors.text} />
                 <Text>Get template</Text>
               </Button>
             </View>
-          </Card>
+          </View>
 
           <Section title="What comes across" help={CARRY_HELP}>
             <View className="flex-row justify-between">
-              {CARRIED.map((c, i) => (
+              {CARRIED.map((c) => (
                 <View key={c.label} className="items-center w-[19%]">
-                  <IconTile icon={c.icon} tone={tileTone(i)} size={46} />
+                  <Icon name={c.icon} size={24} color={colors.text} />
                   <Text className="text-[11px] text-textMuted mt-1.5 text-center" numberOfLines={1}>
                     {c.label}
                   </Text>
@@ -239,13 +220,13 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
           {/* The chosen file */}
           <Card>
             <View className="flex-row items-center">
-              <IconTile icon="document-text" tone="primary" size={48} />
+              <Icon name="document-text-outline" size={26} color={colors.text} />
               <View className="flex-1 mx-3">
                 <Text className="font-bold" numberOfLines={1}>
                   {file.name}
                 </Text>
                 <View className="flex-row items-center gap-1 mt-0.5">
-                  <Ionicons name="checkmark-circle" size={13} color={colors.green} />
+                  <Icon name="checkmark-circle" size={13} color={colors.green} />
                   <Text className="text-xs text-textMuted">
                     {file.rows.length} {file.rows.length === 1 ? "row" : "rows"} · {file.headers.length} columns
                   </Text>
@@ -259,13 +240,12 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
             title="Match columns"
             subtitle={`${matchedCount} of ${fields.length} found`}
           >
-            <Text className="text-sm text-textMuted leading-5 -mt-1 mb-1">We matched what we could. Tap a field to pick a different column.</Text>
             {fields.map((f) => {
               const col = map?.[f] ?? null;
               return (
                 <View key={f} className="flex-row items-end gap-3">
                   <View className="pb-3">
-                    <IconCircle icon={col !== null ? "checkmark" : "remove"} tone={col !== null ? "success" : "neutral"} filled={col !== null} size={26} />
+                    <Icon name={col !== null ? "checkmark-circle" : "ellipse-outline"} size={22} color={col !== null ? colors.green : colors.textMuted} />
                   </View>
                   <SelectField
                     className="flex-1"
@@ -277,33 +257,25 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
               );
             })}
             {!columnsOk ? (
-              <View className="mt-4">
-                <InfoBanner
-                  tone="warning"
-                  text={
-                    map && !hasNameColumn(map)
-                      ? "Choose the column with customers' names to continue."
-                      : "Choose a phone or email column to continue. Customers are matched and contacted by one of them."
-                  }
-                />
-              </View>
+              <Note className="text-coral">{map && !hasNameColumn(map) ? "Choose the column with customers' names to continue." : "Choose a phone or email column to continue."}</Note>
             ) : null}
           </Section>
 
           {columnsOk ? (
             <Section title="Review customers">
-              <Segmented
-                options={[
-                  ["ready", `Ready (${ready.length})`],
-                  ["skipped", `Skipped (${skipped.length})`],
-                ]}
-                value={view}
-                onChange={(v) => {
-                  setView(v);
-                  setShowAll(false);
-                }}
-                className="mb-4"
-              />
+              <View className="mb-4">
+                <SlidingTabs
+                  options={[
+                    ["ready", `Ready (${ready.length})`],
+                    ["skipped", `Skipped (${skipped.length})`],
+                  ]}
+                  value={view}
+                  onChange={(v) => {
+                    setView(v);
+                    setShowAll(false);
+                  }}
+                />
+              </View>
               {list.length === 0 ? (
                 <EmptyState
                   icon={view === "ready" ? "cloud-upload-outline" : "checkmark-done-outline"}
@@ -317,7 +289,7 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
                     r.status === "ready" ? (
                       <ListRow
                         key={r.line}
-                        tile={<Avatar name={r.name} size={38} tone={tileTone(i)} />}
+                        tile={<Avatar name={r.name} size={38} />}
                         title={r.name}
                         subtitle={[r.phone ?? r.email, r.birthday, edits[r.line] ? "edited" : r.issues[0]].filter(Boolean).join(" · ")}
                         right={r.coins ? <CoinPill coins={r.coins} /> : undefined}
@@ -378,7 +350,7 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
 
               {welcome ? (
                 <>
-                  <Segmented
+                  <PresetChoice
                     options={[
                       ["sms", `Text · ${smsReach}`],
                       ["email", `Email · ${emailReach}`],
@@ -427,7 +399,7 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
               ) : null}
 
               <Button className="mt-5" size="lg" onPress={importNow} disabled={!canImport}>
-                <Ionicons name="people" size={18} color={colors.onPrimary} />
+                <Icon name="people" size={18} color={colors.onPrimary} />
                 <Text>
                   Import {ready.length} {ready.length === 1 ? "customer" : "customers"}
                 </Text>
@@ -444,7 +416,8 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
             return (
               <ListRow
                 key={imp.id}
-                tile={<IconTile icon={imp.justNow ? "checkmark-done" : "document-text-outline"} tone={imp.justNow ? "success" : "neutral"} size={40} />}
+                icon={imp.justNow ? "checkmark-done-outline" : "document-text-outline"}
+                iconTone={imp.justNow ? "success" : undefined}
                 title={imp.fileName}
                 subtitle={
                   imp.justNow
@@ -488,16 +461,21 @@ export default function ImportCustomersScreen({ navigation }: CustomersScreenPro
   );
 }
 
-/** The fields a file can carry, shown on the upload panel. */
+/** The fields a file can carry, shown under the upload block. */
 const CARRIED: { label: string; icon: IconName }[] = [
-  { label: "Name", icon: "person" },
-  { label: "Phone", icon: "call" },
-  { label: "Email", icon: "mail" },
-  { label: "Birthday", icon: "gift" },
-  { label: "Coins", icon: "cash" },
+  { label: "Name", icon: "person-outline" },
+  { label: "Phone", icon: "call-outline" },
+  { label: "Email", icon: "mail-outline" },
+  { label: "Birthday", icon: "gift-outline" },
+  { label: "Coins", icon: "cash-outline" },
 ];
 
-const STEPS = ["File", "Columns", "Review", "Welcome"];
+const STEPS: { label: string; icon: IconName }[] = [
+  { label: "File", icon: "document-attach-outline" },
+  { label: "Columns", icon: "git-compare-outline" },
+  { label: "Review", icon: "people-outline" },
+  { label: "Welcome", icon: "chatbubble-outline" },
+];
 
 const CARRY_HELP: HelpItem[] = [
   { title: "Comes across", text: "Name, phone, email, birthday and coin balance, matched from your file's columns." },
@@ -505,37 +483,24 @@ const CARRY_HELP: HelpItem[] = [
   { title: "Already a member", text: "Anyone already in Sparkr is skipped, so their coins don't change." },
 ];
 
-/** The four steps, floating over the band: done ones ticked, the current one filled. */
+/** The four steps as a flat row of plain glyphs: done ones ticked, the current one in ink and bold, the rest muted. */
 function StepTracker({ step }: { step: number }) {
   return (
-    <Card>
-      <View className="flex-row items-start">
-        {STEPS.map((label, i) => {
-          const done = i < step;
-          const current = i === step;
-          return (
-            <React.Fragment key={label}>
-              <View className="items-center w-[60px]">
-                <View
-                  className={cn(
-                    "w-8 h-8 rounded-full items-center justify-center",
-                    done ? "bg-green" : current ? "bg-primaryDeep" : "bg-muted"
-                  )}
-                >
-                  {done ? (
-                    <Ionicons name="checkmark" size={17} color={colors.white} />
-                  ) : (
-                    <Text className={cn("text-sm font-bold", current ? "text-white" : "text-textMuted")}>{i + 1}</Text>
-                  )}
-                </View>
-                <Text className={cn("text-[11px] mt-1.5", current ? "font-bold" : "text-textMuted")}>{label}</Text>
-              </View>
-              {i < STEPS.length - 1 ? <View className={cn("flex-1 h-[2px] mt-4 rounded-full", i < step ? "bg-green" : "bg-muted")} /> : null}
-            </React.Fragment>
-          );
-        })}
-      </View>
-    </Card>
+    <View className="flex-row items-start">
+      {STEPS.map(({ label, icon }, i) => {
+        const done = i < step;
+        const current = i === step;
+        return (
+          <React.Fragment key={label}>
+            <View className="items-center w-[60px]">
+              <Icon name={done ? "checkmark-circle" : icon} size={24} color={done ? colors.green : current ? colors.text : colors.textMuted} />
+              <Text className={cn("text-[11px] mt-1.5", current ? "font-bold text-text" : "text-textMuted")}>{label}</Text>
+            </View>
+            {i < STEPS.length - 1 ? <View className={cn("flex-1 h-px mt-3 rounded-full", i < step ? "bg-green" : "bg-border")} /> : null}
+          </React.Fragment>
+        );
+      })}
+    </View>
   );
 }
 
@@ -586,7 +551,6 @@ function RowEditSheet({
       visible={!!row}
       onClose={onClose}
       title={row ? `Line ${row.line}` : ""}
-      subtitle={row && row.status !== "ready" ? row.issues[0] : "Edit the details before importing."}
       footer={
         <>
           <Button variant="ghost" onPress={onClose}>
@@ -599,10 +563,12 @@ function RowEditSheet({
       }
     >
       <View className="gap-4 pb-2">
+        {/* The issue that kept the row out, as the inline error it is. */}
+        {row && row.status !== "ready" && !error ? <Text className="text-xs text-coral">{row.issues[0]}</Text> : null}
         <Field label="Name" value={values.name ?? ""} onChangeText={set("name")} autoCapitalize="words" />
         <Field label="Phone" hint="(212) 555-0100" value={values.phone ?? ""} onChangeText={set("phone")} keyboardType="phone-pad" />
         <Field label="Email" hint="name@example.com" value={values.email ?? ""} onChangeText={set("email")} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
-        <Field label="Birthday" hint="Mar 14" value={values.birthday ?? ""} onChangeText={set("birthday")} helper="Month and day; the year isn't kept." />
+        <Field label="Birthday" hint="e.g. Mar 14" value={values.birthday ?? ""} onChangeText={set("birthday")} />
         <Field label="Coin balance" hint="0" value={values.coins ?? ""} onChangeText={set("coins")} keyboardType="number-pad" />
         {error ? <Text className="text-xs text-coral">{error}</Text> : null}
       </View>

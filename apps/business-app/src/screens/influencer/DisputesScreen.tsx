@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { View } from "react-native";
-import { Badge, EmptyState, OptionCard, Screen, Segmented, Text, type Tone } from "@sparkr/ui/components/kit";
+import { Badge, EmptyState, OptionCard, Screen, Text, type Tone } from "@sparkr/ui/components/kit";
+import { SlidingTabs } from "@sparkr/ui/components/SlidingTabs";
 import { useInfluencer } from "../../context/InfluencerContext";
 import type { InfluencerMoreScreenProps } from "../../navigation/influencerTypes";
 
@@ -23,54 +24,49 @@ export default function DisputesScreen({ navigation }: InfluencerMoreScreenProps
 
   const openCampaign = (campaignId: string) => navigation.navigate("Campaigns", { screen: "CampaignDetail", params: { campaignId }, initial: false });
 
-  const list = (items: typeof disputes) => (
-    <View className="gap-3">
-      {items.map((d) => {
-        const s = STATUS[d.status];
-        return (
-          <OptionCard key={d.id} column pad="p-4" onPress={() => openCampaign(d.campaignId)}>
-            <Text className="text-xs font-bold text-primaryDeep">Opened {d.opened}</Text>
-            <View className="mt-2">
-              <View className="flex-row items-center justify-between gap-2">
-                <Text className="font-semibold flex-1" numberOfLines={1}>
-                  {d.reason}
-                </Text>
-                <Badge label={s.label} tone={s.tone} />
-              </View>
-              <Text className="text-xs text-textMuted mt-0.5">
-                {d.campaignTitle} · {d.business}
-              </Text>
-              <Text className="text-[13px] mt-2 leading-[18px]">{d.detail}</Text>
-              {d.resolution ? (
-                <View className="mt-3 rounded-2xl bg-greenTint p-3">
-                  <Text className="text-[13px] leading-[18px]">{d.resolution}</Text>
-                </View>
-              ) : null}
-            </View>
-          </OptionCard>
-        );
-      })}
-    </View>
-  );
-
   return (
-    <Screen>
-      <Segmented
-        options={[
-          ["open", `Open (${open.length})`],
-          ["resolved", `Resolved (${closed.length})`],
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
-
-      {shown.length ? (
-        list(shown)
-      ) : (
-        <EmptyState
-          icon={tab === "open" ? "checkmark-done-outline" : "shield-checkmark-outline"}
-          title={tab === "open" ? "No open disputes" : "No resolved disputes"}
+    // Open / Resolved switches the whole page, so the tabs are pinned above the scroll.
+    <Screen
+      sticky
+      bandContent={
+        <SlidingTabs
+          bleed
+          options={[
+            ["open", `Open (${open.length})`],
+            ["resolved", `Resolved (${closed.length})`],
+          ]}
+          value={tab}
+          onChange={setTab}
         />
+      }
+    >
+      {shown.length ? (
+        <View className="gap-3">
+          {shown.map((d) => {
+            const s = STATUS[d.status];
+            return (
+              <OptionCard key={d.id} column pad="p-4" onPress={() => openCampaign(d.campaignId)}>
+                <View className="flex-row items-center justify-between gap-2">
+                  <Text className="font-semibold flex-1" numberOfLines={1}>
+                    {d.reason}
+                  </Text>
+                  <Badge label={s.label} tone={s.tone} />
+                </View>
+                <Text className="text-xs text-textMuted mt-0.5">
+                  {d.campaignTitle} · {d.business} · opened {d.opened}
+                </Text>
+                <Text className="text-[13px] mt-2 leading-[18px]">{d.detail}</Text>
+                {d.resolution ? (
+                  <View className="mt-3 rounded-2xl bg-greenTint p-3">
+                    <Text className="text-[13px] leading-[18px]">{d.resolution}</Text>
+                  </View>
+                ) : null}
+              </OptionCard>
+            );
+          })}
+        </View>
+      ) : (
+        <EmptyState icon={tab === "open" ? "checkmark-done-outline" : "shield-checkmark-outline"} title={tab === "open" ? "No open disputes" : "No resolved disputes"} />
       )}
     </Screen>
   );

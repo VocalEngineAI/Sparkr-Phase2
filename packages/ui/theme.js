@@ -3,17 +3,17 @@
 // without a TS loader. Imported into each app's tailwind.config.js `theme.extend` so both
 // apps render the same palette. admin-web (Next.js) keeps its own Tailwind config.
 //
-// Visual language: the layout language of sample.jpeg (warm cream page, rounded header
-// bands, white cards floating on a soft shadow) wearing the Sparkr brand colours taken
-// from the app tile and the star mascot:
+// Visual language (the customer app's, now the theme of both apps): a near-white page with
+// flat tops, white cards floating on a soft shadow, soft sky-blue hairlines, and the Sparkr
+// brand colours taken from the app tile and the star mascot:
 //   - the tile's cyan → blue gradient gives the primary teal and the bright cyan highlight
 //   - the mascot's teal cap gives the same teal a second home
 //   - the mascot's star body and sparkles give the gold accent
 //   - the mascot's cheeks give the coral used for warnings and destructive actions
 
 const palette = {
-  cream: "#FBF5EC", // page background
-  paper: "#FDFCFA", // near-white page (the customer app's background)
+  cream: "#FBF5EC", // the first palette's warm page; kept as a token, no longer the page
+  paper: "#FDFCFA", // near-white page (both apps' background)
   white: "#FFFFFF", // cards, inputs, sheets
   tint: "#EAF8FB", // soft fills inside cards (chips, tracks, inner boxes)
 
@@ -59,13 +59,17 @@ const colors = {
   successTint: palette.greenTint,
   warning: palette.coral,
   warningTint: palette.coralTint,
-  background: palette.cream, // the page
+  background: palette.paper, // the page
   surface: palette.white, // cards, inputs and sheets on the page
-  muted: palette.tint, // soft fills inside cards
+  muted: palette.tint, // soft fills inside cards (the search pill, chips, tracks)
   text: palette.ink,
   textMuted: palette.slate,
-  border: palette.line,
-  control: palette.line, // outline of interactive controls: field underlines, outline buttons
+  // Hairlines and dividers are the same soft blue as the search pill: the cream `line` reads
+  // as white on the near-white page.
+  border: palette.tint,
+  // Outline of interactive controls (field underlines, outline buttons): a clearer sky blue so
+  // they stand apart from dividers.
+  control: palette.tealMuted,
   // Colour-name aliases kept so existing classNames keep resolving. `blue*` was the old
   // periwinkle primary and now points at the brand teal; `peach*` at the mascot gold.
   blue: palette.teal,

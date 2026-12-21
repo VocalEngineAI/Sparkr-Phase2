@@ -2,7 +2,8 @@ import React, { useMemo, useState } from "react";
 import { Alert, View } from "react-native";
 import { type MemberPromotion, type MemberPromotionKind } from "@sparkr/shared";
 import { useCustomers } from "../../../context/CustomersContext";
-import { Button, EmptyState, money, Screen, Segmented, StatGrid, Text, useHeaderButton, type IconName } from "@sparkr/ui/components/kit";
+import { Button, EmptyState, money, Screen, StatGrid, Text, useHeaderButton, type IconName } from "@sparkr/ui/components/kit";
+import { SlidingTabs } from "@sparkr/ui/components/SlidingTabs";
 import { PickerSheet } from "@sparkr/ui/components/Picker";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { KIND, KINDS, promoStatus, type PromoStatus } from "../../../components/business/promotions/common";
@@ -13,11 +14,11 @@ import type { MarketingScreenProps } from "../../../navigation/businessTypes";
 
 // Feature 13: member offers — daily, weekly, time-specific, holiday and birthday. Every member
 // sees the same offers on their card in the app (no customer tiers) and uses them in store by
-// showing the card. Laid out like Vouchers (numbers on top, coloured ticket cards, New in the
-// header → editor sheet) and Happy Hours (Live / Upcoming / Off tabs with counts, an on/off
-// switch per card, a type picker before the editor). Tapping a card opens its Edit / Delete
-// menu, as on Deals. The offers live in MemberPromotionsContext so the Marketing hub can count
-// what's live; the member count comes from the Customers store.
+// showing the card. Laid out like Happy Hours & Deals: the numbers on top, Live / Upcoming /
+// Off tabs with counts, one photo card per offer (the customer app's promotion tile) with an
+// on/off switch, New in the header → type picker → editor sheet. Tapping a card opens its
+// Edit / Delete menu. The offers live in MemberPromotionsContext so the Marketing hub can
+// count what's live; the member count comes from the Customers store.
 
 type Tab = "live" | "upcoming" | "off";
 const TAB_OF: Record<PromoStatus, Tab> = { live: "live", upcoming: "upcoming", paused: "off", ended: "off" };
@@ -29,9 +30,7 @@ const EMPTY: Record<Tab, { icon: IconName; title: string; detail: string }> = {
 };
 
 // A Marketing stack screen; the offers come from MemberPromotionsContext (the hub counts them).
-export default function MemberPromotionsScreen({
-  navigation,
-}: MarketingScreenProps<"MemberPromotions">) {
+export default function MemberPromotionsScreen({ navigation }: MarketingScreenProps<"MemberPromotions">) {
   const toast = useToast();
   const { promos, setPromos } = useMemberPromotions();
   const [tab, setTab] = useState<Tab>("live");
@@ -105,36 +104,38 @@ export default function MemberPromotionsScreen({
         ]}
       />
 
-      <Segmented
-        options={[
-          ["live", `Live (${counts.live})`],
-          ["upcoming", `Upcoming (${counts.upcoming})`],
-          ["off", `Off (${counts.off})`],
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
-
-      {shown.length === 0 ? (
-        <EmptyState
-          icon={EMPTY[tab].icon}
-          title={EMPTY[tab].title}
-          detail={EMPTY[tab].detail}
-          action={
-            tab === "off" ? undefined : (
-              <Button className="px-5" onPress={() => setTypeOpen(true)}>
-                <Text>New offer</Text>
-              </Button>
-            )
-          }
+      <View className="gap-4">
+        <SlidingTabs
+          options={[
+            ["live", `Live (${counts.live})`],
+            ["upcoming", `Upcoming (${counts.upcoming})`],
+            ["off", `Off (${counts.off})`],
+          ]}
+          value={tab}
+          onChange={setTab}
         />
-      ) : (
-        <View className="gap-4">
-          {shown.map((p) => (
-            <PromoCard key={p.id} promo={p} onPress={() => setMenuFor(p)} onToggle={(on) => toggle(p, on)} />
-          ))}
-        </View>
-      )}
+
+        {shown.length === 0 ? (
+          <EmptyState
+            icon={EMPTY[tab].icon}
+            title={EMPTY[tab].title}
+            detail={EMPTY[tab].detail}
+            action={
+              tab === "off" ? undefined : (
+                <Button className="px-5" onPress={() => setTypeOpen(true)}>
+                  <Text>New offer</Text>
+                </Button>
+              )
+            }
+          />
+        ) : (
+          <View className="gap-3">
+            {shown.map((p) => (
+              <PromoCard key={p.id} promo={p} onPress={() => setMenuFor(p)} onToggle={(on) => toggle(p, on)} />
+            ))}
+          </View>
+        )}
+      </View>
 
       {/* One offer's menu, as on Deals */}
       <PickerSheet
@@ -160,7 +161,6 @@ export default function MemberPromotionsScreen({
         visible={typeOpen}
         onClose={() => setTypeOpen(false)}
         title="New member offer"
-        subtitle="What kind of offer is it?"
         options={KINDS.map((k) => ({ key: k, label: KIND[k].label, icon: KIND[k].icon, tone: "primary" as const }))}
         onSelect={(k) => {
           setTypeOpen(false);
@@ -168,13 +168,7 @@ export default function MemberPromotionsScreen({
           setTimeout(() => setEditor({ open: true, kind: k, initial: undefined }), 250);
         }}
       />
-      <PromoEditorSheet
-        visible={editor.open}
-        kind={editor.kind}
-        initial={editor.initial}
-        onClose={() => setEditor((e) => ({ ...e, open: false }))}
-        onSave={save}
-      />
+      <PromoEditorSheet visible={editor.open} kind={editor.kind} initial={editor.initial} onClose={() => setEditor((e) => ({ ...e, open: false }))} onSave={save} />
     </Screen>
   );
 }

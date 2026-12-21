@@ -9,7 +9,7 @@ import BusinessTabNavigator from "./BusinessTabNavigator";
 import InfluencerTabNavigator from "./InfluencerTabNavigator";
 import { switchTransition } from "./transitions";
 
-// Cream page, white cards/bars, blue accents (see packages/ui/theme.js).
+// Near-white page, white cards/bars, brand blue accents (see packages/ui/theme.js).
 const navTheme: Theme = {
   ...DefaultTheme,
   colors: {
@@ -18,7 +18,7 @@ const navTheme: Theme = {
     background: colors.background,
     card: colors.surface,
     text: colors.text,
-    border: colors.border,
+    border: colors.muted,
     notification: colors.coral,
   },
 };
@@ -36,9 +36,9 @@ export default function RootNavigator() {
 
   return (
     <>
-      {/* Signed in, every screen opens on a blue band, so the status bar is light. Signed-out
-          screens set their own where they differ (the welcome reel, the camera). */}
-      <StatusBar style={role ? "light" : "dark"} />
+      {/* Signed in, every screen opens on the plain page, so the status bar is dark. Signed-out
+          screens set their own where they differ (the gradient AuthShell, the welcome reel, the camera). */}
+      <StatusBar style="dark" />
       <NavigationContainer theme={navTheme}>
         {/* The role decides which single screen this stack holds. Swapping it (log in, log out)
             is a replace, so the whole tree cross-fades instead of snapping. */}

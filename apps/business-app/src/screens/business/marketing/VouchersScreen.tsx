@@ -1,20 +1,12 @@
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import { type GiftCardProduct, type Voucher } from "@sparkr/shared";
-import {
-  Button,
-  Chips,
-  money,
-  Screen,
-  Section,
-  Segmented,
-  StatGrid,
-  Text,
-  useHeaderButton,
-} from "@sparkr/ui/components/kit";
+import { Button, EmptyState, money, Screen, Section, StatGrid, Text, useHeaderButton } from "@sparkr/ui/components/kit";
+import { SlidingTabs } from "@sparkr/ui/components/SlidingTabs";
+import { PickerSheet } from "@sparkr/ui/components/Picker";
 import Field from "@sparkr/ui/components/Field";
 import { GIFT_CARD_HELP, GiftCardCarousel } from "../../../components/business/marketing/GiftCard";
-import { VOUCHER_FEE, VoucherEditorSheet } from "../../../components/business/marketing/VoucherSheets";
+import { confirmDeleteVoucher, VOUCHER_FEE, VoucherEditorSheet } from "../../../components/business/marketing/VoucherSheets";
 import { VOUCHER_HELP, VoucherTicket } from "../../../components/business/marketing/VoucherTicket";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { cn } from "@sparkr/ui/lib/utils";
@@ -24,7 +16,9 @@ import { useMarketing } from "../../../context/MarketingContext";
 // Feature 6: paid or free vouchers sold to anyone and redeemed in store by members, and gift cards customers
 // buy for friends (shared by link, QR or code). Money goes to the business via Stripe
 // Connect; Sparkr takes a default 5% commission. Vouchers and gift card amounts live in the
-// Marketing store, so a post can link to a voucher made here.
+// Marketing store, so a post can link to a voucher made here. The Vouchers / Gift cards
+// switch is pinned at the top, since it swaps the whole page; a voucher card's tap opens
+// its menu (edit, pause / resume, delete).
 
 // Preset gift card amounts, as pills, plus a custom entry: the Wallet's top-up shape.
 const AMOUNTS = [25, 50, 100, 200];
@@ -34,6 +28,7 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
   const [tab, setTab] = useState<"vouchers" | "giftcards">("vouchers");
   const { vouchers, setVouchers, giftCards, setGiftCards } = useMarketing();
   const [editor, setEditor] = useState<{ open: boolean; initial?: Voucher }>({ open: false });
+  const [menuFor, setMenuFor] = useState<Voucher | null>(null);
   // Either a preset is picked, or the user types their own amount.
   const [preset, setPreset] = useState<number | null>(AMOUNTS[1]);
   const [custom, setCustom] = useState("");
@@ -51,10 +46,11 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
   const gcSold = giftCards.reduce((n, g) => n + g.sold, 0);
   const gcClaimed = giftCards.reduce((n, g) => n + g.claimed, 0);
 
-  const toggle = (id: string) =>
-    setVouchers((list) =>
-      list.map((v) => (v.id === id ? { ...v, status: v.status === "active" ? "paused" : "active" } : v))
-    );
+  const toggle = (v: Voucher) => {
+    const pausing = v.status === "active";
+    setVouchers((list) => list.map((x) => (x.id === v.id ? { ...x, status: pausing ? "paused" : "active" } : x)));
+    toast.info(pausing ? "Voucher paused" : "Voucher back on sale", pausing ? `"${v.title}" is hidden until you resume it.` : `Customers can buy "${v.title}" again.`);
+  };
 
   const saveVoucher = (saved: Voucher) => {
     const editing = !!editor.initial;
@@ -97,8 +93,21 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
   };
 
   return (
-    <Screen scrollEnabled={!holding}>
-      {/* Stats for the tab that's showing, then the Vouchers / Gift cards switch. */}
+    <Screen
+      scrollEnabled={!holding}
+      bandContent={
+        <SlidingTabs
+          bleed
+          options={[
+            ["vouchers", "Vouchers"],
+            ["giftcards", "Gift cards"],
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      }
+    >
+      {/* Stats for the tab that's showing. */}
       <StatGrid
         items={
           tab === "vouchers"
@@ -117,25 +126,23 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
         }
       />
 
-      <Segmented
-        options={[
-          ["vouchers", "Vouchers"],
-          ["giftcards", "Gift cards"],
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
-
       {tab === "vouchers" ? (
-        <>
-          <Section title="Your vouchers" help={VOUCHER_HELP}>
-            <View className="gap-3">
-              {vouchers.map((v, i) => (
-                <VoucherTicket key={v.id} v={v} index={i} onToggle={() => toggle(v.id)} onEdit={() => setEditor({ open: true, initial: v })} />
-              ))}
-            </View>
-          </Section>
-        </>
+        <Section title="Your vouchers" help={VOUCHER_HELP}>
+          {vouchers.length ? (
+            vouchers.map((v, i) => <VoucherTicket key={v.id} v={v} onPress={() => setMenuFor(v)} last={i === vouchers.length - 1} />)
+          ) : (
+            <EmptyState
+              icon="pricetag-outline"
+              title="No vouchers yet"
+              detail="Sell a dinner voucher upfront, or offer a free one to claim."
+              action={
+                <Button className="px-5" onPress={() => setEditor({ open: true })}>
+                  <Text>New voucher</Text>
+                </Button>
+              }
+            />
+          )}
+        </Section>
       ) : (
         <>
           <Section title="Your gift cards" help={GIFT_CARD_HELP}>
@@ -185,13 +192,30 @@ export default function VouchersScreen({ navigation }: MarketingScreenProps<"Vou
         </>
       )}
 
-      <VoucherEditorSheet
-        visible={editor.open}
-        initial={editor.initial}
-        onClose={() => setEditor({ open: false })}
-        onSave={saveVoucher}
-        onDelete={deleteVoucher}
+      {/* One voucher's menu, as on Deals */}
+      <PickerSheet
+        visible={!!menuFor}
+        onClose={() => setMenuFor(null)}
+        title={menuFor?.title ?? "Voucher"}
+        options={[
+          { key: "edit", label: "Edit", icon: "create-outline" as const },
+          { key: "toggle", label: menuFor?.status === "active" ? "Pause" : "Resume", icon: (menuFor?.status === "active" ? "pause-circle-outline" : "play-circle-outline") as "pause-circle-outline" | "play-circle-outline" },
+          { key: "delete", label: "Delete", icon: "trash-outline" as const, destructive: true },
+        ]}
+        onSelect={(k) => {
+          const v = menuFor;
+          setMenuFor(null);
+          if (!v) return;
+          // Let the menu close before the next sheet or alert opens.
+          setTimeout(() => {
+            if (k === "edit") setEditor({ open: true, initial: v });
+            if (k === "toggle") toggle(v);
+            if (k === "delete") confirmDeleteVoucher(v, deleteVoucher);
+          }, 250);
+        }}
       />
+
+      <VoucherEditorSheet visible={editor.open} initial={editor.initial} onClose={() => setEditor({ open: false })} onSave={saveVoucher} onDelete={deleteVoucher} />
     </Screen>
   );
 }

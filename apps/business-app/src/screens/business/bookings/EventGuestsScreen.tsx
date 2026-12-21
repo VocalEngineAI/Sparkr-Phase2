@@ -1,19 +1,20 @@
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { Ticket } from "@sparkr/shared";
-import { Avatar, Badge, EmptyState, LinkButton, Screen, Segmented, Text, useHeaderButton } from "@sparkr/ui/components/kit";
+import { Avatar, Badge, EmptyState, LinkButton, Screen, Text, useHeaderButton } from "@sparkr/ui/components/kit";
+import { SlidingTabs } from "@sparkr/ui/components/SlidingTabs";
 import { Input } from "@sparkr/ui/components/ui/input";
 import { isClosed } from "../../../components/business/events/common";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { useBookings } from "../../../context/BookingsContext";
 import type { BookingsScreenProps } from "../../../navigation/businessTypes";
+import { Icon } from "@sparkr/ui/components/icons";
 
-// Everyone with a ticket to one event (slide 53): who has come in and who hasn't, with a
-// search and a filter, and a check-in by name for when a QR can't be scanned (the ticket is
-// marked used, same as at the door). The header opens the scanner. Read-only once the event
-// is over. Under the plain band like other list screens: no title, no totals.
+// Everyone with a ticket to one event (slide 53): who has come in and who hasn't, behind the
+// All / Not in yet / Checked in tabs with a search, and a check-in by name for when a QR
+// can't be scanned (the ticket is marked used, same as at the door). The header opens the
+// scanner. Read-only once the event is over.
 
 type Filter = "all" | "valid" | "used";
 
@@ -46,23 +47,24 @@ export default function EventGuestsScreen({ route, navigation }: BookingsScreenP
       },
     ]);
 
+  const tabs = [
+    ["all", `All (${guests.length})`],
+    ["valid", closed ? `Didn't come (${guests.length - used})` : `Not in yet (${guests.length - used})`],
+    ["used", `Checked in (${used})`],
+  ] as const;
+
   return (
-    <Screen>
-      <View className="gap-3">
-        <Input placeholder="Search by name or ticket code" value={query} onChangeText={setQuery} autoCorrect={false} />
-        <Segmented
-          options={[
-            ["all", `All (${guests.length})`],
-            ["valid", closed ? `Didn't come (${guests.length - used})` : `Not in yet (${guests.length - used})`],
-            ["used", `Checked in (${used})`],
-          ]}
-          value={filter}
-          onChange={setFilter}
-        />
+    <Screen bandContent={<SlidingTabs bleed options={tabs} value={filter} onChange={setFilter} />}>
+      {/* The search pill: the one place the plain ui Input is used. */}
+      <View>
+        <Input placeholder="Search by name or ticket code" value={query} onChangeText={setQuery} autoCorrect={false} className="rounded-full bg-muted border-0 pl-11" />
+        <View className="absolute left-4 top-0 bottom-0 justify-center" pointerEvents="none">
+          <Icon name="search" size={18} color={colors.text} />
+        </View>
       </View>
 
       {shown.length === 0 ? (
-        <EmptyState icon="people-outline" title={guests.length === 0 ? "No tickets sold yet" : "No one matches"} detail={guests.length === 0 ? "Buyers show up here with their ticket." : undefined} />
+        <EmptyState icon="people-outline" title={guests.length === 0 ? "No tickets sold yet" : "No one matches"} />
       ) : (
         <View>
           {shown.map((t, i) => (
@@ -75,7 +77,7 @@ export default function EventGuestsScreen({ route, navigation }: BookingsScreenP
                 </Text>
               </View>
               {t.status === "used" ? (
-                <Ionicons name="checkmark-circle" size={24} color={colors.green} accessibilityLabel="Checked in" />
+                <Icon name="checkmark-circle" size={24} color={colors.green} accessibilityLabel="Checked in" />
               ) : closed ? (
                 <Badge label="Didn't come" />
               ) : (

@@ -4,12 +4,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useEventListener } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { Ionicons } from "@expo/vector-icons";
 import { mockBusiness, type BusinessPost } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import { Avatar, Button, compact, Text } from "@sparkr/ui/components/kit";
 import { sampleReel } from "../../../lib/sampleMedia";
 import { layoutTransform } from "./MediaFrame";
+import { Icon, type IconName } from "@sparkr/ui/components/icons";
 
 // Full-screen reel player, Instagram style: one reel per screen, swipe up or down to move
 // between them, and when a reel ends the next one slides up and starts on its own (the last
@@ -116,7 +116,7 @@ export function ReelViewer({
                 </View>
               ) : (
                 <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.text, alignItems: "center", justifyContent: "center" }]}>
-                  <Ionicons name="play-circle" size={64} color="rgba(255,255,255,0.5)" />
+                  <Icon name="play-circle" size={64} color="rgba(255,255,255,0.5)" />
                 </View>
               )}
 
@@ -124,21 +124,21 @@ export function ReelViewer({
               <Pressable style={StyleSheet.absoluteFill} onPress={togglePause} accessibilityRole="button" accessibilityLabel={paused ? "Play" : "Pause"} />
               {i === index && paused ? (
                 <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}>
-                  <Ionicons name="play" size={72} color="rgba(255,255,255,0.85)" />
+                  <Icon name="play" size={72} color="rgba(255,255,255,0.85)" />
                 </View>
               ) : null}
 
               {/* Caption, bottom-left */}
               <View pointerEvents="none" style={{ position: "absolute", left: 16, right: 84, bottom: insets.bottom + 24 }}>
                 <View className="flex-row items-center gap-2.5 mb-3">
-                  <Avatar name={mockBusiness.name} size={34} />
+                  <Avatar name={mockBusiness.name} size={34} uri={mockBusiness.logo} />
                   <Text className="text-white font-bold text-[14px]">{mockBusiness.name}</Text>
                   {r.sponsoredDaysLeft ? <Text className="text-white/80 text-xs">· Sponsored</Text> : null}
                 </View>
                 <Text className="text-white text-sm leading-5">{r.caption}</Text>
                 {r.linkedVoucher ? (
                   <View className="flex-row items-center gap-1.5 mt-2 self-start rounded-full px-2.5 py-1" style={{ backgroundColor: "rgba(255,255,255,0.18)" }}>
-                    <Ionicons name="gift-outline" size={13} color={colors.white} />
+                    <Icon name="gift-outline" size={13} color={colors.white} />
                     <Text className="text-white text-xs font-semibold">{r.linkedVoucher}</Text>
                   </View>
                 ) : null}
@@ -157,14 +157,14 @@ export function ReelViewer({
         {/* Close, position, share and the menu, over everything */}
         <View style={{ position: "absolute", top: insets.top + 8, left: 8, right: 8, flexDirection: "row", alignItems: "center" }}>
           <Button variant="ghost" size="icon" className="w-11 h-11 active:bg-white/15" onPress={onClose} accessibilityLabel="Close">
-            <Ionicons name="close" size={28} color={colors.white} />
+            <Icon name="close" size={28} color={colors.white} />
           </Button>
           <Text className="text-white/85 text-xs font-semibold flex-1 text-center">
             {index + 1} / {reels.length}
           </Text>
           {onShare ? (
             <Button variant="ghost" size="icon" className="w-11 h-11 active:bg-white/15" onPress={() => onShare(current)} accessibilityLabel="Share reel">
-              <Ionicons name="share-outline" size={24} color={colors.white} />
+              <Icon name="share-outline" size={24} color={colors.white} />
             </Button>
           ) : null}
           {onMenu ? (
@@ -179,7 +179,7 @@ export function ReelViewer({
               }}
               accessibilityLabel="More options"
             >
-              <Ionicons name="ellipsis-horizontal" size={24} color={colors.white} />
+              <Icon name="ellipsis-horizontal" size={24} color={colors.white} />
             </Button>
           ) : null}
         </View>
@@ -189,10 +189,10 @@ export function ReelViewer({
   );
 }
 
-function Rail({ icon, value }: { icon: React.ComponentProps<typeof Ionicons>["name"]; value: number }) {
+function Rail({ icon, value }: { icon: IconName; value: number }) {
   return (
     <View style={{ alignItems: "center", gap: 3 }}>
-      <Ionicons name={icon} size={28} color={colors.white} />
+      <Icon name={icon} size={28} color={colors.white} />
       <Text className="text-white text-xs font-semibold">{compact(value)}</Text>
     </View>
   );

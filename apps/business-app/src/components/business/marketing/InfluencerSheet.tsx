@@ -1,15 +1,15 @@
 import React from "react";
 import { View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import type { InfluencerPlatform } from "@sparkr/shared";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { Avatar, Badge, Button, compact, PlatformIcon, platformLabel, Text } from "@sparkr/ui/components/kit";
+import { Icon } from "@sparkr/ui/components/icons";
 
 // An influencer's profile as the business sees it (slide 41): avatar, handle, where they
 // are, their accounts with follower counts, past Sparkr collaborations, and one action:
 // "Hire" for an applicant, "Invite" from the directory. Follower counts are self-reported
-// by the platform API; Sparkr doesn't verify them.
+// by the platform API; Sparkr doesn't verify them (the Terms page says so, not this sheet).
 
 export type InfluencerSummary = {
   handle: string;
@@ -57,7 +57,7 @@ export function InfluencerSheet({
               </Button>
             )}
             <Button className="px-6" onPress={onAction}>
-              <Ionicons name={action === "hire" ? "checkmark" : "paper-plane-outline"} size={16} color={colors.onPrimary} />
+              <Icon name={action === "hire" ? "checkmark" : "paper-plane-outline"} size={16} color={colors.onPrimary} />
               <Text>{action === "hire" ? "Hire" : "Invite to a campaign"}</Text>
             </Button>
           </>
@@ -67,7 +67,7 @@ export function InfluencerSheet({
       {i ? (
         <View className="pb-2">
           <View className="items-center">
-            <Avatar name={i.name} size={72} ring />
+            <Avatar name={i.name} size={72} solid />
             <Text className="text-xl font-bold mt-3">{i.handle}</Text>
             <Text className="text-sm text-textMuted mt-0.5">
               {i.name} · {i.location}
@@ -98,16 +98,12 @@ export function InfluencerSheet({
             <>
               <Text className="text-xs font-semibold text-textMuted mt-5 mb-1">APPLICATION</Text>
               <View className="flex-row items-center py-3">
-                <Ionicons name="megaphone-outline" size={18} color={colors.primaryDeep} />
+                <Icon name="megaphone-outline" size={18} color={colors.primaryDeep} />
                 <Text className="flex-1 ml-3 text-sm">{i.campaignTitle}</Text>
                 {i.partySize ? <Text className="text-sm text-textMuted">party of {i.partySize}</Text> : null}
               </View>
             </>
           ) : null}
-
-          <Text className="text-xs text-textMuted mt-4">
-            Follower counts come from each platform and aren't verified by Sparkr. Only verified influencers can apply or be invited.
-          </Text>
         </View>
       ) : (
         <View />

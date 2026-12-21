@@ -3,7 +3,7 @@ import { View } from "react-native";
 import type { BusinessEvent } from "@sparkr/shared";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import Field from "@sparkr/ui/components/Field";
-import { Button, money, Text } from "@sparkr/ui/components/kit";
+import { Button, money, Preset, PresetRow, Text } from "@sparkr/ui/components/kit";
 import { SPARKR_TICKET_FEE } from "./common";
 
 // Open a published event to influencers (slide 50): the business sets the commission it pays
@@ -80,13 +80,11 @@ export function InfluencerOfferSheet({
           onChangeText={setCommission}
           error={errors.commission}
         />
-        <View className="flex-row flex-wrap gap-2 -mt-1">
+        <PresetRow className="-mt-1">
           {suggestions.map((s) => (
-            <Button key={s} size="sm" variant={num === s ? "default" : "secondary"} onPress={() => setCommission(String(s))}>
-              <Text>{`${money(s)} · ${Math.round((s / price) * 100)}%`}</Text>
-            </Button>
+            <Preset key={s} label={`${money(s)} · ${Math.round((s / price) * 100)}%`} selected={num === s} onPress={() => setCommission(String(s))} />
           ))}
-        </View>
+        </PresetRow>
 
         {/* Per-ticket split, flat: price → Sparkr → influencer → yours. */}
         <View>
@@ -95,9 +93,6 @@ export function InfluencerOfferSheet({
           <Row label="Influencer commission" value={valid ? `– ${money(num, true)}` : "–"} muted />
           <Row label="You keep on a referred ticket" value={valid ? money(yoursBefore - num, true) : money(yoursBefore, true)} strong last />
         </View>
-        <Text className="text-xs text-textMuted">
-          Tickets sold without a code still leave you {money(yoursBefore, true)}. Commission is paid from your share after the event.
-        </Text>
       </View>
     </BottomSheet>
   );

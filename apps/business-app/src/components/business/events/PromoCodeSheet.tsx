@@ -102,7 +102,6 @@ export function PromoCodeSheet({
             autoCorrect={false}
             error={errors.code}
             editable={used === 0}
-            helper={used > 0 ? "The code has been used, so its spelling can't change." : undefined}
           />
 
           <Segmented
