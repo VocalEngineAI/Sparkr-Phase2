@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Share, View } from "react-native";
 import { colors } from "@sparkr/ui";
 import MapPreview from "@sparkr/ui/components/map/MapPreview";
-import { Button, EmptyState, Icon, ListCard, ListRow, money, OptionCard, Screen, Section, Text, useHeaderButton } from "@sparkr/ui/components/kit";
+import { Button, EmptyState, Icon, ListCard, ListRow, money, OptionCard, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import { CoverTop, COVER_SCREEN_STYLE, useCoverHeader } from "../../components/CoverTop";
 import { whenLabel } from "../../components/EventCards";
 import { TicketSheet } from "../../components/Sheets";
@@ -12,8 +12,9 @@ import { EVENT_KIND } from "../../lib/places";
 import { useAppNavigation, useParams } from "../../navigation/types";
 
 // An event page (docs/07): the event's photo with its name on the bottom-left corner (no host
-// logo), then the details as flat rows (when, where, price), the description, Get tickets
-// after all of that, and the map under the button. Tickets already held follow.
+// logo), then the details as flat rows (when, where, price), the description, Get tickets and
+// Share (in that order) after all of that, and the map under the buttons. Tickets already held
+// follow.
 
 export default function EventScreen() {
   const nav = useAppNavigation();
@@ -23,16 +24,6 @@ export default function EventScreen() {
   const e = eventOf(eventId);
   // Transparent header over the photo; solid with the event's name once it has scrolled away.
   const { coverHeight, onScroll } = useCoverHeader(nav, e?.title ?? "Event");
-  useHeaderButton(
-    nav,
-    e
-      ? {
-          label: "Share",
-          icon: "share-outline",
-          onPress: () => void Share.share({ message: `${e.title} · ${whenLabel(e)} at ${e.venue}. Tickets on Sparkr: https://sparkr.app/e/${e.id}` }),
-        }
-      : null,
-  );
 
   if (!e) return <EmptyState icon="ticket-outline" title="This event isn't available" />;
   const place = placeOf(e.placeId);
@@ -68,10 +59,20 @@ export default function EventScreen() {
           </ListCard>
 
           <Text className="text-[17px] font-bold mt-6">About this event</Text>
-          <Text className="text-sm leading-[22px] text-textMuted mt-2">{e.description}</Text>
+          <Text className="text-sm leading-[22px] text-text mt-2">{e.description}</Text>
 
           <Button size="lg" className="mt-6" disabled={over || soldOut} onPress={() => setBuying(true)}>
             <Text>{over ? "Ended" : soldOut ? "Sold out" : "Get tickets"}</Text>
+          </Button>
+
+          <Button
+            variant="outline"
+            size="lg"
+            className="mt-3"
+            onPress={() => void Share.share({ message: `${e.title} · ${whenLabel(e)} at ${e.venue}. Tickets on Sparkr: https://sparkr.app/e/${e.id}` })}
+          >
+            <Icon name="share-outline" size={18} color={colors.text} />
+            <Text>Share</Text>
           </Button>
 
           <View className="mt-5">

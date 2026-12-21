@@ -81,7 +81,7 @@ export default function WalletScreen() {
     <>
       {/* The same flat page as Discover, Events and Me: the pinned title, then titled sections. */}
       <Screen flat hub sticky title="Activity" overlap={false}>
-        <Section title="Bookings" action={<LinkButton label="View all" onPress={() => nav.navigate("Bookings")} />}>
+        <Section title="Bookings" tight action={<LinkButton label="View all" onPress={() => nav.navigate("Bookings")} />}>
           {waitlist.length || upcomingBookings.length ? (
             <>
               {/* Waitlist spots are happening now, so they come first, as rows. */}
