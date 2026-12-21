@@ -57,7 +57,7 @@ export function Reel({
   onOpenPlace: (id: string) => void;
   onOpenVoucher: (id: string) => void;
 }) {
-  const { placeOf, likedPosts, toggleLike, savedPosts, toggleSavePost, vouchersOnSale, isFollowing, toggleFollow } = useCustomer();
+  const { placeOf, likedPosts, toggleLike, savedPosts, toggleSavePost, vouchersOnSale } = useCustomer();
   const toast = useToast();
   // The tab bar overlays the reel, so its caption and actions sit above it.
   const bottomSpace = useContext(BottomSpaceContext);
@@ -75,7 +75,6 @@ export function Reel({
   const place = placeOf(post.placeId);
   const liked = likedPosts.includes(post.id);
   const saved = savedPosts.includes(post.id);
-  const following = isFollowing(place.id);
   const voucher = post.voucherId ? vouchersOnSale.find((v) => v.id === post.voucherId) : undefined;
 
   const player = useVideoPlayer(post.video ?? null, (p) => {
@@ -148,17 +147,6 @@ export function Reel({
             <Text className="font-bold text-[15px] text-white shrink" numberOfLines={1}>
               {place.name}
             </Text>
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 px-3 bg-transparent border-white/80 active:bg-white/15"
-            onPress={() => {
-              const on = toggleFollow(place.id);
-              toast.success(on ? `Following ${place.name}` : `Unfollowed ${place.name}`);
-            }}
-          >
-            <Text className="text-white text-xs font-bold">{following ? "Following" : "Follow"}</Text>
           </Button>
         </View>
         {post.sponsored ? (
