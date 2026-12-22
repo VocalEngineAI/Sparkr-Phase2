@@ -160,7 +160,7 @@ export default function DiscoverScreen() {
               )}
             </Section>
 
-            <Section title="Top visited" subtitle="Last 30 days" action={<LinkButton label="Leaderboard" onPress={() => nav.navigate("Leaderboard")} />}>
+            <Section title="Top visited" action={<LinkButton label="Leaderboard" onPress={() => nav.navigate("Leaderboard")} />}>
               {ranked.map((p) => (
                 <TopVisitedRow key={p.id} place={p} checkIns={checkInsOf(p.id).month} onPress={() => openPlace(p.id)} />
               ))}

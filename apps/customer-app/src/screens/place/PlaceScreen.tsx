@@ -206,8 +206,9 @@ export default function PlaceScreen() {
               overScrollMode="never"
               alwaysBounceHorizontal={false}
               showsHorizontalScrollIndicator={false}
-              style={{ marginHorizontal: -GUTTER, overflow: "visible" }}
-              contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 6, gap: 12 }}
+              // Room for the cards' shadows is padding, not overflow: "visible", which stops a row scrolling on web.
+              style={{ marginHorizontal: -GUTTER, marginTop: -6, marginBottom: -14 }}
+              contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 6, paddingBottom: 20, gap: 12 }}
             >
               {place.giftCardAmounts.map((a) => (
                 <Button

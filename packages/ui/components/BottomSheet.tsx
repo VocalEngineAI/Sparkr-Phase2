@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { Icon } from "./icons";
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "../theme";
 import { Button } from "./ui/button";
@@ -38,6 +38,11 @@ export function BottomSheet({
   contentClassName?: string;
 }) {
   const insets = useSafeAreaInsets();
+  // On Android the bottom inset grows to include the keyboard while it's open. The sheet already
+  // moves above the keyboard, so padding by that too would leave the form no height at all: use
+  // the smallest inset seen, which is the one without the keyboard.
+  const restingInset = useRef(insets.bottom);
+  restingInset.current = Math.min(restingInset.current, insets.bottom);
 
   // When the keyboard opens over a field low in the sheet (e.g. the caption under a big media
   // preview), the sheet shrinks but the list doesn't move, so the field ends up hidden behind
@@ -55,6 +60,8 @@ export function BottomSheet({
         sv.measureInWindow((_sx: number, sy: number, _sw: number, sh: number) => {
           input.measureInWindow((_x: number, y: number, _w: number, h: number) => {
             const pad = 16;
+            // No room to show the field: scrolling would only push it out of sight.
+            if (sh < h + pad) return;
             const below = y + h + pad - (sy + sh);
             const above = sy + pad - y;
             if (below > 0) sv.scrollTo({ y: offset.current + below, animated: true });
@@ -68,10 +75,11 @@ export function BottomSheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} className="flex-1 justify-end">
+      {/* "padding" on both: it only covers what the keyboard overlaps, wherever Android puts it. */}
+      <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end">
         {/* Backdrop: a plain Pressable on purpose — it's a scrim, not a button. */}
         <Pressable onPress={onClose} accessibilityLabel="Close" accessibilityRole="button" className="absolute inset-0 bg-text/40" />
-        <View className="bg-surface rounded-t-[28px] max-h-[92%]" style={{ paddingBottom: insets.bottom + 12 }}>
+        <View className="bg-surface rounded-t-[28px] max-h-[92%]" style={{ paddingBottom: restingInset.current + 12 }}>
           <View className="self-center w-9 h-1 rounded-full bg-border mt-2.5" />
           {header ?? (
             <View className={closeButton ? "flex-row items-center pl-5 pr-2.5 pt-3 pb-1" : "flex-row items-center px-5 pt-3 pb-1"}>

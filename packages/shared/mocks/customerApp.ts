@@ -377,9 +377,10 @@ export const mockPlaces: Place[] = [
 // --- Happy hours & deals -----------------------------------------------------
 
 // Tang Sushie's come from the business side (everything not ended); the rest are local.
-/** Today as "YYYY-MM-DD" in local time (for tonight-only sample deals). */
-function localDay() {
+/** Today, or `offset` days from it, as "YYYY-MM-DD" in local time (tonight-only deals, bookings). */
+function localDay(offset = 0) {
   const d = new Date();
+  d.setDate(d.getDate() + offset);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
@@ -905,17 +906,21 @@ export const mockGiftCardsOwned: GiftCard[] = [
   { id: "gc_r1", placeId: "pl_lotus_spa", amount: 100, code: "LOTUS-GIFT-4421", direction: "received", person: "Jordan Lee", message: "Happy birthday! Go relax 💆", date: "Dec 4", status: "pending" },
   { id: "gc_r2", placeId: "pl_bella_nails", amount: 40, code: "BELLA-GIFT-2093", direction: "received", person: "Priya Shah", message: "Treat yourself before the holidays ✨", date: "Dec 12", status: "pending" },
   { id: "gc_s2", placeId: "pl_nonnas", amount: 75, code: "NONNA-GIFT-7716", direction: "sent", person: "Sofia Martinez", contact: "sofia.m@example.com", message: "Happy housewarming! Pasta night on me 🍝", date: "Dec 9", status: "pending" },
-  { id: "gc_s1", placeId: TANG, amount: 50, code: "TANG-GIFT-1187", direction: "sent", person: "Alex Chen", contact: "(917) 555-0188", message: "Dinner's on me!", date: "Nov 21", status: "claimed" },
+  { id: "gc_s1", placeId: TANG, amount: 50, code: "TANG-GIFT-1187", direction: "sent", person: "Alex Chen", contact: "alex.c@example.com", message: "Dinner's on me!", date: "Nov 21", status: "claimed" },
   { id: "gc_r3", placeId: "pl_jade_garden", amount: 30, code: "JADE-GIFT-5502", direction: "received", person: "Marcus Webb", message: "For the soup dumplings 🥟", date: "Dec 2", status: "claimed" },
   { id: "gc_r4", placeId: "pl_serenity_spa", amount: 60, code: "SRN-GIFT-9814", direction: "received", person: "Ava Thompson", message: "Go unwind before the holidays", date: "Nov 10", status: "redeemed" },
   { id: "gc_s3", placeId: "pl_velvet_room", amount: 40, code: "VLVT-GIFT-3360", direction: "sent", person: "Diego Ramirez", contact: "diego.r@example.com", message: "Drinks on me this round!", date: "Nov 2", status: "redeemed" },
 ];
 
+/** Dated from today, so the demo always has some coming up and some past. */
 export const mockBookings: Booking[] = [
-  { id: "bk_1", placeId: TANG, date: "2026-12-18", time: "19:30", party: 4, status: "upcoming", pending: true, request: "Counter seats if possible", confirmation: "TS-R-5521" },
-  { id: "bk_2", placeId: "pl_lotus_spa", date: "2026-12-22", time: "14:00", party: 1, status: "upcoming", request: "Deep tissue, 60 min", confirmation: "LD-R-0907" },
-  { id: "bk_3", placeId: "pl_nonnas", date: "2026-11-28", time: "20:00", party: 2, status: "completed", confirmation: "NT-R-3310" },
-  { id: "bk_4", placeId: "pl_velvet_room", date: "2026-11-14", time: "21:00", party: 3, status: "cancelled", confirmation: "VR-R-1182" },
+  { id: "bk_1", placeId: TANG, date: localDay(2), time: "19:30", party: 4, status: "upcoming", pending: true, request: "Counter seats if possible", confirmation: "TS-R-5521" },
+  { id: "bk_2", placeId: "pl_lotus_spa", date: localDay(4), time: "14:00", party: 1, status: "upcoming", request: "Deep tissue, 60 min", confirmation: "LD-R-0907" },
+  { id: "bk_5", placeId: "pl_bella_nails", date: localDay(7), time: "11:30", party: 1, status: "upcoming", request: "Gel manicure", confirmation: "BN-R-2264" },
+  { id: "bk_6", placeId: "pl_nonnas", date: localDay(12), time: "20:00", party: 2, status: "upcoming", request: "Window table", confirmation: "NT-R-3398" },
+  { id: "bk_7", placeId: "pl_jade_garden", date: localDay(-9), time: "13:00", party: 3, status: "completed", confirmation: "JG-R-1450" },
+  { id: "bk_3", placeId: "pl_nonnas", date: localDay(-25), time: "20:00", party: 2, status: "completed", confirmation: "NT-R-3310" },
+  { id: "bk_4", placeId: "pl_velvet_room", date: localDay(-39), time: "21:00", party: 3, status: "cancelled", confirmation: "VR-R-1182" },
 ];
 
 const mayaTicket = mockTickets.find((t) => t.holder === maya.name);
@@ -1051,7 +1056,7 @@ export const mockCustomerNotifications: CustomerNotification[] = [
   { id: "n_3", kind: "ticket", title: "Omakase Night is tonight", detail: "Doors at 8 PM · your ticket is in Events", time: "5h ago", eventId: "evt_1", read: false },
   { id: "n_4", kind: "gift", title: "Jordan sent you a gift card", detail: "$100 at Lotus Day Spa", time: "Dec 4", placeId: "pl_lotus_spa", read: true },
   { id: "n_5", kind: "offer", title: "Free sake on Tuesdays", detail: "A members' offer at Tang Sushie", time: "Dec 2", placeId: TANG, read: true },
-  { id: "n_6", kind: "booking", title: "Table confirmed", detail: "Tang Sushie · Fri, Dec 18 at 7:30 PM, 4 guests", time: "Dec 1", placeId: TANG, read: true },
+  { id: "n_6", kind: "booking", title: "Table confirmed", detail: `Tang Sushie · ${new Date(localDay(2) + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} at 7:30 PM, 4 guests`, time: "Dec 1", placeId: TANG, read: true },
 ];
 
 // --- Chats ---------------------------------------------------------------------------------
