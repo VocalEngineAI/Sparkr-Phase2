@@ -97,7 +97,7 @@ export default function WelcomeScreen({ navigation }: Props) {
       <StatusBar style={isFocused ? "light" : "dark"} />
 
       {/* Edge to edge on any screen shape: the player's aspect-fill crops the reel to it. */}
-      <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} />
+      <VideoView player={player} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} playsInline />
 
       {/* Scrim behind the caption: solid ink at the bottom edge, easing off above the text. */}
       {panelHeight > 0 ? (

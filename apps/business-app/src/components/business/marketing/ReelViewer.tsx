@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useEventListener } from "expo";
@@ -50,6 +50,8 @@ export function ReelViewer({
 
   const player = useVideoPlayer(current ? sourceOf(current) : null, (p) => {
     p.loop = false;
+    // iPhone browsers block a clip with sound from starting on a swipe.
+    if (Platform.OS === "web") p.muted = true;
   });
 
   // Opening: jump to the tapped reel and start it.
@@ -66,11 +68,34 @@ export function ReelViewer({
   // Page change: swap the clip and play from the top.
   useEffect(() => {
     if (!visible || !current) return;
+    if (Platform.OS === "web") {
+      // `useVideoPlayer` already swaps the clip here; loading it twice in a browser cancels the
+      // play. Start it once the new page's video is in place.
+      setPaused(false);
+      const t = setTimeout(() => {
+        player.currentTime = 0;
+        player.play();
+      }, 150);
+      return () => clearTimeout(t);
+    }
     player.replace(sourceOf(current));
     player.currentTime = 0;
     player.play();
     setPaused(false);
   }, [visible, index]);
+
+  const settle = (y: number) => setIndex(Math.round(y / height));
+  // Browsers never send onMomentumScrollEnd, so there a pause in scrolling counts as the end.
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onWebScroll =
+    Platform.OS === "web"
+      ? (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+          const { y } = e.nativeEvent.contentOffset;
+          if (settleTimer.current) clearTimeout(settleTimer.current);
+          settleTimer.current = setTimeout(() => settle(y), 150);
+        }
+      : undefined;
+  useEffect(() => () => void (settleTimer.current && clearTimeout(settleTimer.current)), []);
 
   const goTo = (i: number) => {
     scrollRef.current?.scrollTo({ y: i * height, animated: true });
@@ -101,10 +126,9 @@ export function ReelViewer({
           pagingEnabled
           showsVerticalScrollIndicator={false}
           bounces={false}
-          onMomentumScrollEnd={(e) => {
-            const i = Math.round(e.nativeEvent.contentOffset.y / height);
-            if (i !== index) setIndex(i);
-          }}
+          onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.y)}
+          onScroll={onWebScroll}
+          scrollEventThrottle={16}
         >
           {reels.map((r, i) => (
             <View key={r.id} style={{ width, height }}>
@@ -112,7 +136,7 @@ export function ReelViewer({
               {i === index ? (
                 // The reel fills the screen with the framing chosen in Adjust applied.
                 <View style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}>
-                  <VideoView player={player} style={[StyleSheet.absoluteFill, layoutTransform(r.layout, width, height)]} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} />
+                  <VideoView player={player} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }, layoutTransform(r.layout, width, height)]} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} playsInline />
                 </View>
               ) : (
                 <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.text, alignItems: "center", justifyContent: "center" }]}>

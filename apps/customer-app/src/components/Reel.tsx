@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { Pressable, Share, View } from "react-native";
+import { Platform, Pressable, Share, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useVideoPlayer, VideoView } from "expo-video";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
@@ -79,6 +79,8 @@ export function Reel({
 
   const player = useVideoPlayer(post.video ?? null, (p) => {
     p.loop = true;
+    // iPhone browsers block a clip with sound from starting on a swipe.
+    if (Platform.OS === "web") p.muted = true;
   });
 
   // Only the reel on screen plays; scrolling away pauses it and rewinds, as on Instagram.
@@ -114,7 +116,7 @@ export function Reel({
   return (
     <View style={{ height, backgroundColor: colors.text }}>
       <Photo uri={post.image} fill />
-      {post.video ? <VideoView player={player} style={ABS} contentFit="cover" nativeControls={false} /> : null}
+      {post.video ? <VideoView player={player} style={[ABS, { width: "100%", height: "100%" }]} contentFit="cover" nativeControls={false} playsInline /> : null}
       <LinearGradient colors={TOP_FADE} style={[ABS, { bottom: undefined, height: 140 }]} pointerEvents="none" />
       <LinearGradient colors={BOTTOM_FADE} style={[ABS, { top: "45%" }]} pointerEvents="none" />
 

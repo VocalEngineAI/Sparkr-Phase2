@@ -57,7 +57,7 @@ export function MediaFrame({
   return (
     <View style={[{ aspectRatio: frameAspect, overflow: "hidden" }, style]} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {kind === "video" && player ? (
-        <VideoView player={player} style={[StyleSheet.absoluteFill, media]} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} />
+        <VideoView player={player} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }, media]} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} playsInline />
       ) : kind === "video" && clip ? (
         <ClipStill source={clip} style={media} />
       ) : kind === "photo" && (uri || image) ? (
@@ -92,5 +92,5 @@ export function ClipStill({ source, style }: { source: VideoSource; style?: Pick
   const player = useVideoPlayer(source, (p) => {
     p.muted = true;
   });
-  return <VideoView player={player} style={[StyleSheet.absoluteFill, style]} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} pointerEvents="none" />;
+  return <VideoView player={player} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }, style]} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} playsInline pointerEvents="none" />;
 }
