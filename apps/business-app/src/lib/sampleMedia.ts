@@ -7,7 +7,7 @@ import { mockBusinessPosts, type BusinessPost, type ScheduledSocialPost } from "
 // Posts made on the device carry their own `mediaUri` and never reach this.
 //
 // Photos are 1080px copies of `photos/` (the brand logos there are left out on purpose);
-// reels play straight from `videos/` (`splash1.mp4` is the splash animation, not a reel).
+// reels are 720px copies of the clips in `videos/`, small enough to stream on the web build.
 // Each kind cycles through its files in the order the posts are listed.
 
 const PHOTOS: ImageSourcePropType[] = [
@@ -22,10 +22,10 @@ const PHOTOS: ImageSourcePropType[] = [
 export const SAMPLE_PHOTOS = PHOTOS;
 
 const REELS: VideoSource[] = [
-  require("../../videos/8908335-hd_1080_1920_25fps.mp4"),
-  require("../../videos/13929685-uhd_2160_3840_24fps.mp4"),
-  require("../../videos/16310025_2160_3840_25fps.mp4"),
-  require("../../videos/7440200-uhd_2160_4096_25fps.mp4"),
+  require("../../assets/reels/reel-1.mp4"),
+  require("../../assets/reels/reel-2.mp4"),
+  require("../../assets/reels/reel-3.mp4"),
+  require("../../assets/reels/reel-4.mp4"),
 ];
 
 /** Position among the sample posts of its kind (-1 for posts made on the device). */

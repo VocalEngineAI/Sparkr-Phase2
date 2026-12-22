@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Place } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
 import { GUTTER, Text, type IconName } from "@sparkr/ui/components/kit";
-import { ABS, Photo } from "./Photo";
+import { Photo } from "./Photo";
 import { PlaceMark } from "./PlaceCards";
 import { CATEGORY } from "../lib/places";
 import type { useAppNavigation } from "../navigation/types";
@@ -84,11 +84,12 @@ export function CoverTop({
       <View style={{ height: coverHeight }}>
         <Photo uri={cover ?? place.cover} fill icon={coverIcon ?? CATEGORY[place.category].icon} />
         {/* Top fade so the white back arrow, header buttons and status bar read on any photo. */}
-        <LinearGradient colors={["rgba(22,48,74,0.6)", "rgba(22,48,74,0)"]} style={[ABS, { bottom: undefined, height: insets.top + 96 }]} />
+        <LinearGradient colors={["rgba(22,48,74,0.6)", "rgba(22,48,74,0)"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: insets.top + 96 }} />
         {!logo ? (
           <>
-            {/* Bottom fade so the title reads on any photo. */}
-            <LinearGradient colors={["rgba(22,48,74,0)", "rgba(22,48,74,0.85)"]} style={[ABS, { top: undefined, height: 150 }]} />
+            {/* Bottom fade so the title reads on any photo. Placed by hand, not `ABS` with
+                `top: undefined`: on web that leaves `top: 0` and the fade lands at the top. */}
+            <LinearGradient colors={["rgba(22,48,74,0)", "rgba(22,48,74,0.85)"]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 150 }} />
             <View className="absolute left-5 right-5" style={{ bottom: SHEET_RISE + 14 }}>
               <Text className="text-[26px] font-extrabold leading-[31px] text-white" numberOfLines={2}>
                 {title ?? place.name}

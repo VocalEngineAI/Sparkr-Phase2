@@ -500,8 +500,9 @@ type ScreenProps = ScrollViewProps & {
   sticky?: boolean;
 };
 
-/** Extra cream painted below a page so bottom overscroll never shows the blue scroll view. */
-export const OVERSCROLL = 600;
+/** Extra cream painted below a page so bottom overscroll never shows the blue scroll view. Off on
+ *  web, where browsers count it as page to scroll through and leave a blank screen at the end. */
+export const OVERSCROLL = Platform.OS === "web" ? 0 : 600;
 /**
  * Room to leave at the end of every scrolling page for a bar that overlays the screen's
  * bottom (the customer app's floating tab bar). Provided by the app around its navigator;

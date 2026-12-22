@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- The web build's page (Expo's default template plus what makes it installable as a PWA). -->
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#FDFCFA" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Sparkr Biz" />
+    <!-- Preview build: keep it out of search engines. -->
+    <meta name="robots" content="noindex" />
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      /* Screens scroll in their own ScrollViews; the page itself never does. */
+      body {
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+    <script>
+      // Video range support (see sw.js). A video that began loading before the worker took charge
+      // breaks if its later requests go through it, so restart each one, where it was, at the
+      // handover. A video that still fails gets one more try.
+      if ("serviceWorker" in navigator) {
+        var restart = function (v) {
+          if (!v.currentSrc) return;
+          var at = v.currentTime;
+          var playing = !v.paused || v.autoplay;
+          v.load();
+          if (at) v.currentTime = at;
+          if (playing) v.play().catch(function () {});
+        };
+        navigator.serviceWorker.addEventListener("controllerchange", function () {
+          document.querySelectorAll("video").forEach(restart);
+        });
+        document.addEventListener(
+          "error",
+          function (e) {
+            var v = e.target;
+            if (!(v instanceof HTMLVideoElement) || !navigator.serviceWorker.controller || v.dataset.retried === v.currentSrc) return;
+            v.dataset.retried = v.currentSrc;
+            restart(v);
+          },
+          true,
+        );
+        navigator.serviceWorker.register("/sw.js").catch(function () {});
+      }
+    </script>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+  </body>
+</html>
