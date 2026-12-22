@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import type { Memory, PlaceDeal } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
 import { GiftCardArt } from "@sparkr/ui/components/GiftCardArt";
@@ -38,18 +37,6 @@ const MEMORY_PEEK = 6;
 const MEMORY_GAP = 8;
 
 const scroller = { paddingHorizontal: GUTTER, paddingVertical: 6, gap: 12 };
-
-/** The space `Screen`'s flat band leaves under its title. */
-const BAND_TAIL = 28;
-
-/** A soft shadow along the bottom edge of the pinned title, edge to edge; the page scrolls under it. */
-function TitleShade() {
-  return (
-    <View pointerEvents="none" style={{ height: 0, marginHorizontal: -GUTTER }}>
-      <LinearGradient colors={["rgba(18,58,74,0.10)", "rgba(18,58,74,0)"]} style={{ position: "absolute", top: BAND_TAIL, left: 0, right: 0, height: 12 }} />
-    </View>
-  );
-}
 
 /** The one-line note a section shows while there's nothing current in it. */
 function Nothing({ children }: { children: string }) {
@@ -100,10 +87,11 @@ export default function WalletScreen() {
 
   return (
     <>
-      {/* The same flat page as Discover, Events and Me: the pinned title, then titled sections. */}
-      <Screen flat hub sticky title="Activity" overlap={false} bandContent={<TitleShade />}>
+      {/* No band: titled sections start right under the safe area, like the other hub tabs
+          minus their header content. */}
+      <Screen flat hub band={false}>
         <Section
-          title="Coming up"
+          title="Reservations"
           action={
             // 44px to tap; the negative margin keeps the header row its usual height.
             <Button variant="link" className="h-11 -my-2 px-0" onPress={() => nav.navigate("Bookings")} accessibilityLabel="View all bookings">

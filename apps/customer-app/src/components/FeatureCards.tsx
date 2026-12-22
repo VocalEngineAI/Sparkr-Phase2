@@ -17,19 +17,11 @@ type Feature = { key: string; title: string; detail: string; image: ImageSourceP
 const FEATURES: Feature[] = [
   {
     key: "cards",
-    title: "One card for every business",
+    title: "Get your member card",
     detail: "Join free in a tap; the card lives under Me.",
     image: require("../../assets/categories/member-cards.png"),
     tone: "primary",
     go: (nav) => nav.navigate("Me", { screen: "MeHub" }),
-  },
-  {
-    key: "deals",
-    title: "Deals you'll actually use",
-    detail: "Happy hours, promotions and coupons near you.",
-    image: require("../../assets/categories/hot-deals.png"),
-    tone: "warning",
-    go: (nav) => nav.navigate("Deals"),
   },
   {
     key: "gifts",
@@ -62,14 +54,6 @@ const FEATURES: Feature[] = [
     image: require("../../assets/categories/memories.png"),
     tone: "accent",
     go: (nav) => nav.navigate("MyMemories"),
-  },
-  {
-    key: "saved",
-    title: "Save deals for later",
-    detail: "Tap the bookmark; find them again under Activity.",
-    image: require("../../assets/categories/saved.png"),
-    tone: "warning",
-    go: (nav) => nav.navigate("Saved"),
   },
 ];
 

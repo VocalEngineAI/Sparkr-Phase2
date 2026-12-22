@@ -190,7 +190,7 @@ export default function PlaceScreen() {
         ) : null}
 
         {tab === "offers" && vouchers.length ? (
-          <Section id="offers" title="Vouchers">
+          <Section id="offers" title="Grab your vouchers">
             {/* The same coupons as on Activity and Hot Deals. */}
             {vouchers.map((v, i) => (
               <VoucherCard key={v.id} voucher={v} index={i} showPlace={false} last={i === vouchers.length - 1} onPress={() => setVoucher(v)} />
@@ -199,7 +199,7 @@ export default function PlaceScreen() {
         ) : null}
 
         {tab === "offers" && place.giftCardAmounts.length ? (
-          <Section id="gift-cards" title="Gift cards">
+          <Section id="gift-cards" title="Send a gift card">
             {/* One wrapped-present card per amount, as in the business app; tap to send that amount. */}
             <ScrollView
               horizontal

@@ -45,7 +45,7 @@ export function DateTile({ date, size = 44, tint }: { date: string; size?: numbe
 
 /** Carousel card: the photo, its date tile, and over the scrim the event's name with the
  * business behind it underneath, nothing more. */
-export function EventPoster({ e, onPress, width = 250, height = 190 }: { e: PlaceEvent; onPress: () => void; width?: number; height?: number }) {
+export function EventPoster({ e, onPress, width = 250, height = 150 }: { e: PlaceEvent; onPress: () => void; width?: number; height?: number }) {
   const { placeOf } = useCustomer();
   // Genuinely close to selling out, not just "popular": fewer than 20 tickets left.
   const low = e.ticketsLeft > 0 && e.ticketsLeft < 20;

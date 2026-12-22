@@ -1,19 +1,20 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { PlaceDeal } from "@sparkr/shared";
+import type { Place, PlaceDeal } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
-import { Button, EmptyState, GUTTER, Icon, LinkButton, OptionCard, Screen, Section, Text } from "@sparkr/ui/components/kit";
+import { Button, compact, EmptyState, GUTTER, Icon, LinkButton, OptionCard, Screen, Section, Text } from "@sparkr/ui/components/kit";
 import { AnnouncementBanner } from "../../components/AnnouncementBanner";
 import { CategoryNav } from "../../components/CategoryNav";
 import { DealPoster, DealSheet } from "../../components/DealCards";
 import { EventPoster } from "../../components/EventCards";
-import { CoinsSteps, FeatureCards } from "../../components/FeatureCards";
+import { FeatureCards } from "../../components/FeatureCards";
+import { Photo } from "../../components/Photo";
 import { MyPlaceCard } from "../../components/PlaceCards";
 import { SlidingTabs } from "../../components/SlidingTabs";
-import { RankRow } from "./LeaderboardScreen";
 import { useCustomer } from "../../context/CustomerContext";
 import { daysUntil } from "../../lib/format";
+import { CATEGORY, distanceMi, fmtMiles } from "../../lib/places";
 import { useAppNavigation } from "../../navigation/types";
 
 // Discover (Feature 17): every Sparkr business's deals, events and posts in one place. The
@@ -25,6 +26,32 @@ import { useAppNavigation } from "../../navigation/types";
 // Posts live in Reels.
 
 const scroller = { paddingHorizontal: GUTTER, paddingVertical: 6, gap: 12 };
+
+/** A simple, flat row for Discover's "Top visited" preview — no card, no rank number, no
+ * action — just the business and its check-ins (the full Leaderboard page keeps its own card
+ * look, ranking and tap-through). */
+function TopVisitedRow({ place, checkIns, onPress }: { place: Place; checkIns: number; onPress: () => void }) {
+  return (
+    <Button
+      variant="ghost"
+      className="h-auto flex-row items-center justify-start gap-0 px-0 py-3 rounded-none active:bg-muted"
+      android_ripple={{ color: "transparent" }}
+      onPress={onPress}
+      accessibilityLabel={`Open ${place.name}, ${checkIns} check-ins`}
+    >
+      <Photo uri={place.cover} icon={CATEGORY[place.category].icon} style={{ width: 56, height: 56, borderRadius: 10 }} />
+      <View className="flex-1 ml-3">
+        <Text className="font-bold text-[13px]" numberOfLines={1}>
+          {place.name}
+        </Text>
+        <View className="flex-row items-center justify-between mt-0.5">
+          <Text className="font-extrabold text-primaryDeep text-xs">{compact(checkIns)} check-ins</Text>
+          <Text className="text-xs font-semibold text-textMuted ml-2">{fmtMiles(distanceMi(place))}</Text>
+        </View>
+      </View>
+    </Button>
+  );
+}
 
 // No extra top padding: the pill starts where Events' pinned pill does (straight under the inset).
 const BAR_PAD_TOP = 0;
@@ -121,9 +148,6 @@ export default function DiscoverScreen() {
               </Section>
             ) : null}
 
-            {/* Coins in three steps, as the sample's standalone "easy steps" block, under Featured. */}
-            <CoinsSteps />
-
             <Section id="events" title="Events this week" action={<LinkButton label="All events" onPress={() => nav.navigate("Events", { screen: "EventsHub" })} />}>
               {thisWeek.length ? (
                 <ScrollView overScrollMode="never" alwaysBounceHorizontal={false} horizontal showsHorizontalScrollIndicator={false} className="-mx-5" contentContainerStyle={scroller}>
@@ -136,9 +160,9 @@ export default function DiscoverScreen() {
               )}
             </Section>
 
-            <Section title="Top visited" action={<LinkButton label="Leaderboard" onPress={() => nav.navigate("Leaderboard")} />}>
-              {ranked.map((p, i) => (
-                <RankRow key={p.id} place={p} rank={i + 1} checkIns={checkInsOf(p.id).month} onPress={() => openPlace(p.id)} last={i === ranked.length - 1} />
+            <Section title="Top visited" subtitle="Last 30 days" action={<LinkButton label="Leaderboard" onPress={() => nav.navigate("Leaderboard")} />}>
+              {ranked.map((p) => (
+                <TopVisitedRow key={p.id} place={p} checkIns={checkInsOf(p.id).month} onPress={() => openPlace(p.id)} />
               ))}
             </Section>
 
