@@ -16,9 +16,15 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
+      "name": "Sparkr Business",
+      "output": "single",
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
@@ -47,6 +53,12 @@
           "photosPermission": "Sparkr uses your photos for business posts and picture messages."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "6f9643b3-7abd-47de-acf8-c0c14b9d250c"
+      }
+    },
+    "owner": "testvocalengine"
   }
 }

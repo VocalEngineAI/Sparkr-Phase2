@@ -186,7 +186,7 @@ export function GiftCardSheet({ placeId, visible, onClose, onSent, amount: picke
       validate={() => {
         const e: Record<string, string> = {};
         if (!person.trim()) e.person = "Who is it for?";
-        if (!/^\S+@\S+\.\S+$/.test(contact.trim()) && contact.replace(/\D/g, "").length < 10) e.contact = "Enter their mobile number or email.";
+        if (!/^\S+@\S+\.\S+$/.test(contact.trim())) e.contact = "Enter a valid email address.";
         setErrors(e);
         return Object.keys(e).length === 0;
       }}
@@ -199,7 +199,7 @@ export function GiftCardSheet({ placeId, visible, onClose, onSent, amount: picke
     >
       <View>
         <Field label="Name" hint="Alex Chen" value={person} onChangeText={setPerson} autoCapitalize="words" error={errors.person} />
-        <Field label="Mobile or email" hint="(917) 555-0188" value={contact} onChangeText={setContact} autoCapitalize="none" error={errors.contact} />
+        <Field label="Email" hint="name@example.com" value={contact} onChangeText={setContact} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" error={errors.contact} />
         <Field label="Message" hint="Dinner's on me!" value={message} onChangeText={setMessage} maxLength={120} helper={`${message.length}/120`} />
       </View>
     </PaySheet>

@@ -146,8 +146,8 @@ export function GiftCardCarousel({
         decelerationRate="fast"
         snapToInterval={pageW + PAGE_GAP}
         snapToAlignment="start"
-        style={{ marginHorizontal: -GUTTER, overflow: "visible" }}
-        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 28, paddingBottom: 6, gap: PAGE_GAP }}
+        style={{ marginHorizontal: -GUTTER, marginBottom: -14 }}
+        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 28, paddingBottom: 20, gap: PAGE_GAP }}
         onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / (pageW + PAGE_GAP)))}
       >
         {cards.map((g) => (

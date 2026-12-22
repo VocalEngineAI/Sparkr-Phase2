@@ -16,7 +16,7 @@ import { layoutTransform } from "./MediaFrame";
 // one replays). Tap to pause and resume. One player is reused across pages; its
 // source is swapped as the active page changes.
 //
-// Sample reels play the bundled clips from `videos/` (lib/sampleMedia); the welcome reel is
+// Sample reels play the bundled clips from `assets/reels/` (lib/sampleMedia); the welcome reel is
 // only a last-resort stand-in for a reel with no media at all.
 
 const PLACEHOLDER = require("../../../../assets/welcome/welcome-reel.mp4");

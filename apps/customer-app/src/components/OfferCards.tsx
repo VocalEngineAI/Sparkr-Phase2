@@ -85,6 +85,11 @@ export function PromoGrid({
                   <Text className="text-[17px] font-extrabold text-white leading-[21px]" numberOfLines={3}>
                     {o.title}
                   </Text>
+                  {o.schedule ? (
+                    <Text className="text-[11px] font-semibold text-white mt-1" style={{ lineHeight: 15 }} numberOfLines={2}>
+                      {o.schedule}
+                    </Text>
+                  ) : null}
                 </View>
               </View>
             </Button>
