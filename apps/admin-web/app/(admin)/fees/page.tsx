@@ -65,7 +65,7 @@ export default function FeesPage() {
   };
 
   const messaging = prices.filter((p) => p.id.startsWith("pr_sms") || p.id === "pr_mms");
-  const placements = prices.filter((p) => p.id.startsWith("pr_post") || p.id === "pr_deal" || p.id === "pr_featured");
+  const placements = prices.filter((p) => p.id.startsWith("pr_post") || p.id === "pr_featured");
   const addons = prices.filter((p) => ["pr_onetab", "pr_ai", "pr_special", "pr_analytics"].includes(p.id));
 
   return (

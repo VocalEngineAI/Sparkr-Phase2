@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Alert, View } from "react-native";
-import { mockDeals, type Deal, type DealKind, type DealStatus } from "@sparkr/shared";
+import { mockDeals, mockSponsorPrices, type Deal, type DealKind, type DealStatus } from "@sparkr/shared";
 import { Button, EmptyState, money, Screen, Segmented, StatGrid, Text, useHeaderButton, type IconName } from "@sparkr/ui/components/kit";
 import { PickerSheet } from "@sparkr/ui/components/Picker";
 import { useToast } from "@sparkr/ui/components/Toast";
@@ -19,12 +19,6 @@ import { useWallet } from "../../../context/WalletContext";
 // counts, one coloured ticket card per deal with its switch, New in the header → type picker →
 // editor sheet. Tapping a card opens its menu: edit, sponsor a top spot, delete.
 // Screen state on sample data: statuses and countdowns derive from each deal's timing.
-
-const SPONSOR_PRICES = [
-  { days: 1, price: 5 },
-  { days: 3, price: 12 },
-  { days: 7, price: 25 },
-];
 
 const EMPTY: Record<DealStatus, { icon: IconName; title: string; detail: string }> = {
   live: { icon: "pricetags-outline", title: "No live deals yet", detail: "Create an offer and it shows on your profile, in discovery and on the map." },
@@ -103,7 +97,7 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
     const d = sponsoring;
     setSponsoring(null);
     if (!d) return;
-    const price = SPONSOR_PRICES.find((p) => p.days === days)?.price ?? 0;
+    const price = mockSponsorPrices.find((p) => p.days === days)?.price ?? 0;
     const span = `${days} ${days === 1 ? "day" : "days"}`;
     // Paid from the wallet (slide 46), confirmed like an SMS bundle; a short balance sends them to top up instead.
     if (price > balance) {
@@ -204,7 +198,7 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
         onClose={() => setSponsoring(null)}
         title="Sponsor a top spot"
         subtitle="Rotate into the top spots of discovery. Paid from your wallet."
-        options={SPONSOR_PRICES.map((p) => ({ key: String(p.days), label: `${p.days} ${p.days === 1 ? "day" : "days"} · ${money(p.price)}`, icon: "rocket-outline" as const, tone: "accent" as const }))}
+        options={mockSponsorPrices.map((p) => ({ key: String(p.days), label: `${p.days} ${p.days === 1 ? "day" : "days"} · ${money(p.price)}`, icon: "rocket-outline" as const, tone: "accent" as const }))}
         onSelect={(k) => sponsor(Number(k))}
       />
     </Screen>

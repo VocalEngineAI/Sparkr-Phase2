@@ -3,7 +3,7 @@ import { Alert, Share, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors } from "@sparkr/ui";
-import { mockBusiness, mockBusinessPosts, type BusinessPost } from "@sparkr/shared";
+import { mockBusiness, mockBusinessPosts, mockSponsorPrices, type BusinessPost } from "@sparkr/shared";
 import {
   Avatar,
   Button,
@@ -38,12 +38,6 @@ import { useWallet } from "../../../context/WalletContext";
 // full-screen player. The ⋯ menu on an open post holds Edit, Sponsor and Delete (share has
 // its own button in the stats row).
 
-const SPONSOR_PRICES = [
-  { days: 1, price: 5 },
-  { days: 3, price: 12 },
-  { days: 7, price: 25 },
-];
-
 /** Deep link a viewer opens in the customer app (or the store if they don't have it yet). */
 const postLink = (p: BusinessPost) => `https://sparkr.app/p/${mockBusiness.id}/${p.id}`;
 
@@ -69,7 +63,7 @@ export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts"
   const shown = tab === "reels" ? reels : photos;
 
   const applySponsor = (days: number) => {
-    const price = SPONSOR_PRICES.find((p) => p.days === days)?.price ?? 0;
+    const price = mockSponsorPrices.find((p) => p.days === days)?.price ?? 0;
     const id = sponsoring;
     const span = `${days} ${days === 1 ? "day" : "days"}`;
     setSponsoring(null);
@@ -182,7 +176,7 @@ export default function PostsScreen({ navigation }: MarketingScreenProps<"Posts"
         onClose={() => setSponsoring(null)}
         title="Sponsor this post"
         subtitle="Rotate into the top spots of the discovery feed. Paid from your wallet."
-        options={SPONSOR_PRICES.map((p) => ({
+        options={mockSponsorPrices.map((p) => ({
           key: String(p.days),
           label: `${p.days} ${p.days === 1 ? "day" : "days"} · $${p.price}`,
           icon: "rocket-outline" as const,

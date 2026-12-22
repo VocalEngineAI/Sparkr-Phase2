@@ -65,6 +65,11 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [influencerNotes, setInfluencerNotes] = useState<Record<string, string>>(() =>
     Object.fromEntries(mockInfluencerApplications.filter((a) => a.note).map((a) => [a.id, a.note as string]))
   );
+  // Seeded from mockCreator.accounts so admin starts in sync with what the influencer app's
+  // own eligibility check (apps/business-app's eligibility() in components/influencer/common.tsx)
+  // already reads and enforces — a campaign's Apply step is blocked until its platform is
+  // verified there. Like Feature Control above, flipping this switch only updates admin's own
+  // view until a real backend exists to push the change back into the influencer app.
   const [verifiedPlatforms, setVerifiedPlatforms] = useState<Record<string, string[]>>(() => ({
     creator: mockCreator.accounts.filter((a) => a.status === "verified").map((a) => a.platform),
     ...Object.fromEntries(mockInfluencerApplications.map((a) => [a.id, a.accounts.filter((x) => x.verified).map((x) => x.platform)])),

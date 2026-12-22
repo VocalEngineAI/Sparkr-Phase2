@@ -2,33 +2,27 @@
 
 import { useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
-import { mockAnnouncements, type Announcement, type AnnouncementAudience } from "@sparkr/shared";
+import { mockAnnouncements, type Announcement } from "@sparkr/shared";
 import { useAdmin } from "@/lib/admin-context";
 import { useQueryFlag } from "@/lib/query";
 import { fmtDate, todayIso } from "@/lib/format";
 import { EmptyState, Page } from "@/components/admin/Page";
 import { Card } from "@/components/ui/Card";
 import { StatTile } from "@/components/ui/StatTile";
-import { Badge, StatusBadge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { FieldLabel, Input, Textarea } from "@/components/ui/Field";
-import { ToggleChips } from "@/components/ui/Chips";
+import { Input, Textarea } from "@/components/ui/Field";
 import { Switch } from "@/components/ui/Switch";
 import { Menu } from "@/components/ui/Menu";
 import { Modal } from "@/components/ui/Modal";
 
-const AUDIENCES: { key: AnnouncementAudience; label: string }[] = [
-  { key: "business", label: "Business app" },
-  { key: "customer", label: "Customer app" },
-  { key: "influencer", label: "Influencer app" },
-];
-const AUDIENCE_SHORT: Record<AnnouncementAudience, string> = { business: "Business", customer: "Customer", influencer: "Influencer" };
-
 let nextId = mockAnnouncements.length + 1;
-const emptyDraft = () => ({ title: "", body: "", audiences: [] as AnnouncementAudience[], end: "", image: "" });
+const emptyDraft = () => ({ title: "", body: "", end: "", image: "" });
 
-// Feature 24: notices posted at the top of the business, customer or influencer dashboard.
-// Creating one is a sheet (the Create menu opens it too); the list shows what's live where.
+// Feature 24: notices posted at the top of a dashboard. Today that's only the customer
+// app's Discover screen (AnnouncementBanner) — business/influencer don't have one built yet,
+// so every announcement targets "customer" and the image here IS the banner photo shown
+// there, not a separate illustration.
 export default function AnnouncementsPage() {
   const { act } = useAdmin();
   const [items, setItems] = useState(mockAnnouncements);
@@ -43,7 +37,7 @@ export default function AnnouncementsPage() {
     setDraft(emptyDraft());
   };
 
-  const canPost = draft.title.trim() && draft.body.trim() && draft.audiences.length > 0;
+  const canPost = draft.title.trim() && draft.body.trim();
 
   const create = (e: FormEvent) => {
     e.preventDefault();
@@ -52,7 +46,7 @@ export default function AnnouncementsPage() {
       id: `an_${nextId++}`,
       title: draft.title.trim(),
       body: draft.body.trim(),
-      audiences: draft.audiences,
+      audiences: ["customer"],
       start: todayIso(),
       end: draft.end || undefined,
       active: true,
@@ -72,7 +66,7 @@ export default function AnnouncementsPage() {
     act("announcements", "Deleted announcement", a.title, "error");
   };
 
-  const liveFor = (aud: AnnouncementAudience) => items.filter((a) => a.active && a.audiences.includes(aud)).length;
+  const live = items.filter((a) => a.active);
 
   return (
     <Page
@@ -84,9 +78,9 @@ export default function AnnouncementsPage() {
       }
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {AUDIENCES.map((a) => (
-          <StatTile key={a.key} label={a.label} value={liveFor(a.key)} />
-        ))}
+        <StatTile label="Live on customer app" value={live.length} />
+        <StatTile label="With a banner photo" value={live.filter((a) => a.image).length} />
+        <StatTile label="Total" value={items.length} />
       </div>
 
       {items.length === 0 ? (
@@ -112,12 +106,7 @@ export default function AnnouncementsPage() {
                     <img src={a.image} alt="" className="h-14 w-14 shrink-0 rounded-tile object-cover" />
                   ) : null}
                   <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-base font-bold text-ink">{a.title}</p>
-                    {a.audiences.map((aud) => (
-                      <Badge key={aud} label={AUDIENCE_SHORT[aud]} tone="info" />
-                    ))}
-                  </div>
+                  <p className="text-base font-bold text-ink">{a.title}</p>
                   <p className="mt-1.5 text-[15px] leading-6 text-ink/85">{a.body}</p>
                   <p className="mt-2 text-xs text-slate">
                     {fmtDate(a.start)} – {a.end ? fmtDate(a.end) : "until taken down"}
@@ -153,12 +142,18 @@ export default function AnnouncementsPage() {
         <form id="announcement-form" onSubmit={create} className="flex flex-col gap-5">
           <Input label="Title" required value={draft.title} onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))} placeholder="e.g. New: Events & Tickets" autoFocus />
           <Textarea label="Message" required value={draft.body} onChange={(e) => setDraft((d) => ({ ...d, body: e.target.value }))} rows={3} placeholder="e.g. Sell tickets to your next event from Bookings" hint={`${draft.body.length}/160`} maxLength={160} />
-          <div>
-            <FieldLabel required>Show on</FieldLabel>
-            <ToggleChips items={AUDIENCES} values={draft.audiences} onToggle={(k) => setDraft((d) => ({ ...d, audiences: d.audiences.includes(k) ? d.audiences.filter((x) => x !== k) : [...d.audiences, k] }))} />
-          </div>
+          <Input
+            label="Banner photo URL"
+            value={draft.image}
+            onChange={(e) => setDraft((d) => ({ ...d, image: e.target.value }))}
+            placeholder="https://…"
+            hint="This is the photo shown in the customer app's banner carousel — without one it falls back to the default banner."
+          />
+          {draft.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={draft.image} alt="" className="h-28 w-full rounded-tile object-cover" />
+          ) : null}
           <Input label="Take down on" value={draft.end} onChange={(e) => setDraft((d) => ({ ...d, end: e.target.value }))} type="date" min={todayIso()} className="sm:w-64" />
-          <Input label="Image URL" value={draft.image} onChange={(e) => setDraft((d) => ({ ...d, image: e.target.value }))} placeholder="https://…" />
         </form>
       </Modal>
     </Page>

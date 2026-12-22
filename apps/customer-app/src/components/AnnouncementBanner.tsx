@@ -7,12 +7,13 @@ import { todayIso } from "../lib/format";
 
 // Sparkr's own announcements (Feature 24), at the top of Discover: the proposal's "announcement
 // carousel", posted from the admin panel. Shown only while something's actually live for
-// customers. For now the pictures are the client's own ready-made banner graphics (their words
-// baked in, Shein/Temu style) rather than admin's per-announcement photo + overlay text — plain
-// rounded cards, no text drawn over them, switching from one to the next on a timer with dots
-// marking which one is showing; a swipe moves it on its own.
+// customers. Each live announcement's own `image` (admin's Announcements page — "Banner photo
+// URL") is the slide shown; the two ready-made graphics are only a fallback for when nothing
+// live has a photo set, so the carousel never shows blank. Plain rounded cards, no text drawn
+// over them, switching from one to the next on a timer with dots marking which one is showing;
+// a swipe moves it on its own.
 
-const BANNERS = [require("../../assets/discover/win-free-rewards.jpg"), require("../../assets/discover/play-win-big.jpg")];
+const FALLBACK_BANNERS = [require("../../assets/discover/win-free-rewards.jpg"), require("../../assets/discover/play-win-big.jpg")];
 const BANNER_ASPECT = 1920 / 980;
 const HEIGHT_RATIO = 1 / BANNER_ASPECT;
 const INTERVAL_MS = 5000;
@@ -25,24 +26,28 @@ export function AnnouncementBanner() {
   const { width } = useWindowDimensions();
   const slide = width - GUTTER * 2;
   const height = Math.round(slide * HEIGHT_RATIO);
-  const live = useMemo(() => mockAnnouncements.some((a) => isLive(a, todayIso())), []);
+  const live = useMemo(() => mockAnnouncements.filter((a) => isLive(a, todayIso())), []);
+  const slides = useMemo(() => {
+    const photos = live.map((a) => a.image).filter((uri): uri is string => !!uri);
+    return photos.length ? photos.map((uri) => ({ uri })) : FALLBACK_BANNERS;
+  }, [live]);
 
   const scroll = useRef<ScrollViewInstance>(null);
   const [at, setAt] = useState(0);
   const paused = useRef(false);
 
   useEffect(() => {
-    if (!live || BANNERS.length < 2) return;
+    if (!live.length || slides.length < 2) return;
     const id = setInterval(() => {
       if (paused.current) return;
-      const next = (at + 1) % BANNERS.length;
+      const next = (at + 1) % slides.length;
       scroll.current?.scrollTo({ x: next * slide, animated: true });
       setAt(next);
     }, INTERVAL_MS);
     return () => clearInterval(id);
-  }, [live, at, slide]);
+  }, [live.length, slides.length, at, slide]);
 
-  if (!live) return null;
+  if (!live.length) return null;
   const onSettle = (e: NativeSyntheticEvent<NativeScrollEvent>) => setAt(Math.round(e.nativeEvent.contentOffset.x / slide));
 
   return (
@@ -60,14 +65,14 @@ export function AnnouncementBanner() {
           onScroll={onSettle}
           scrollEventThrottle={64}
         >
-          {BANNERS.map((source, i) => (
+          {slides.map((source, i) => (
             <Image key={i} source={source} style={{ width: slide, height }} resizeMode="cover" accessibilityLabel="Sparkr promotion" />
           ))}
         </ScrollView>
       </View>
-      {BANNERS.length > 1 ? (
+      {slides.length > 1 ? (
         <View className="mt-2.5">
-          <Dots count={BANNERS.length} index={at} />
+          <Dots count={slides.length} index={at} />
         </View>
       ) : null}
     </View>

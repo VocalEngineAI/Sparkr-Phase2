@@ -7,26 +7,14 @@ export const mockCoupons: Coupon[] = [
   { id: "cp_4", code: "SALONLAUNCH", kind: "percent", value: 50, businesses: ["Bella Nails & Lash", "Glow Nail Bar"], maxUses: 20, uses: 6, expires: "2027-02-28", status: "active" },
 ];
 
+// The announcement carousel only ships on the customer app's Discover screen today
+// (business/influencer dashboards don't render one yet), so every announcement targets
+// "customer" — admin's own Announcements page only offers that audience. Its `image` is
+// what actually shows: AnnouncementBanner in apps/customer-app renders each live one's photo
+// as a carousel slide (falling back to a default banner only when none of them has one).
 export const mockAnnouncements: Announcement[] = [
   {
     id: "an_1",
-    title: "Happy Hours & Deals is live",
-    body: "Businesses can now schedule flash deals and happy hour promotions — free to post.",
-    audiences: ["business"],
-    start: "2026-12-01",
-    active: true,
-  },
-  {
-    id: "an_2",
-    title: "Holiday hours reminder",
-    body: "Set your special hours for Christmas Eve and Christmas Day before the rush — customers see them on your profile.",
-    audiences: ["business"],
-    start: "2026-12-10",
-    end: "2026-12-26",
-    active: true,
-  },
-  {
-    id: "an_3",
     title: "New: Events & Tickets",
     body: "Discover local events from Sparkr businesses and buy tickets right in the app.",
     audiences: ["customer"],
@@ -35,25 +23,16 @@ export const mockAnnouncements: Announcement[] = [
     active: false,
   },
   {
-    id: "an_4",
-    title: "Get paid faster",
-    body: "Connect Stripe in More → Wallet so campaign payouts land within 72 hours of approval.",
-    audiences: ["influencer"],
-    start: "2026-12-05",
-    active: true,
-  },
-  {
-    id: "an_5",
+    id: "an_2",
     title: "Gift cards are here",
     body: "Send a Sparkr gift card to anyone — they claim it right in the app, no account needed to receive it.",
     audiences: ["customer"],
     start: "2026-12-10",
     active: true,
-    // A stock photo for now; admin sets the real one when posting (no upload pipeline yet).
     image: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=1200&h=700&q=70&auto=format&fit=crop",
   },
   {
-    id: "an_6",
+    id: "an_3",
     title: "Holiday deals, every day",
     body: "New happy hours and flash deals are dropping across the city through New Year's.",
     audiences: ["customer"],
@@ -180,13 +159,22 @@ export const mockPricing: PlatformPrice[] = [
   { id: "pr_post1", label: "Sponsored post · 1 day", audience: "business", amount: 6, unit: "per slot" },
   { id: "pr_post3", label: "Sponsored post · 3 days", audience: "business", amount: 15, unit: "per slot" },
   { id: "pr_post7", label: "Sponsored post · 7 days", audience: "business", amount: 30, unit: "per slot" },
-  { id: "pr_deal", label: "Sponsored happy hour or deal", audience: "business", amount: 10, unit: "per day" },
+  // Happy hours & deals are sponsored at the same 1/3/7-day rates as posts (same top-spot
+  // rotation, slide 46) — no separate "pr_deal" rate, so the two can't drift apart.
   { id: "pr_featured", label: "Featured campaign · 30 days", audience: "business", amount: 40, unit: "per campaign" },
   { id: "pr_onetab", label: "One-Tab landing page add-on", audience: "business", amount: 29, unit: "per month" },
   { id: "pr_ai", label: "AI review replies", audience: "business", amount: 12, unit: "per month" },
   { id: "pr_special", label: "Special reservation", audience: "business", amount: 0.25, unit: "per guest" },
   { id: "pr_analytics", label: "Advanced analytics", audience: "business", amount: 0, unit: "per month", tbd: true },
 ];
+
+/** The 1/3/7-day sponsored top-spot prices (posts and deals share these, per `pr_post1`/
+ *  `pr_post3`/`pr_post7` above) — business-app reads this instead of hardcoding its own
+ *  numbers, so admin's Fees & Pricing page is the one place that sets them. */
+export const mockSponsorPrices: { days: 1 | 3 | 7; price: number }[] = [1, 3, 7].map((days) => ({
+  days: days as 1 | 3 | 7,
+  price: mockPricing.find((p) => p.id === `pr_post${days}`)?.amount ?? 0,
+}));
 
 /** Last six months of Sparkr's own earnings, oldest first. */
 export const mockPlatformRevenue: RevenueMonth[] = [
