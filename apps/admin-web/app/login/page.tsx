@@ -4,9 +4,9 @@ import { useEffect, useState, type FormEvent, type InputHTMLAttributes, type Rea
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
-import { mockStaff } from "@sparkr/shared";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/cn";
+import { Modal } from "@/components/ui/Modal";
 
 /** "jordan.lee@sparkr.app" -> "Jordan Lee": a display name, since sign-in only asks for
  *  the email, not a name. */
@@ -41,7 +41,9 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [resetMessage, setResetMessage] = useState<{ text: string; tone: "success" | "error" } | null>(null);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [resetMessage, setResetMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (ready && admin) router.replace("/dashboard");
@@ -57,16 +59,23 @@ export default function LoginPage() {
     router.push("/dashboard");
   };
 
-  const forgotPassword = () => {
-    const trimmed = email.trim();
-    if (!/\S+@\S+\.\S+/.test(trimmed)) {
-      setResetMessage({ text: "Enter your email above first.", tone: "error" });
-      return;
-    }
-    const known = mockStaff.some((s) => s.email.toLowerCase() === trimmed.toLowerCase());
-    setResetMessage(
-      known ? { text: `Reset link sent to ${trimmed}.`, tone: "success" } : { text: "No account found with that email.", tone: "error" }
-    );
+  const openForgot = () => {
+    setForgotEmail(email.trim());
+    setResetMessage(null);
+    setForgotOpen(true);
+  };
+
+  const closeForgot = () => {
+    setForgotOpen(false);
+    setResetMessage(null);
+  };
+
+  const sendReset = (e: FormEvent) => {
+    e.preventDefault();
+    if (!/\S+@\S+\.\S+/.test(forgotEmail.trim())) return;
+    // Doesn't reveal whether the email actually matches a staff account — same message
+    // either way, so this can't be used to find out who has a Sparkr admin login.
+    setResetMessage("If an account exists for that email, a reset link has been sent.");
   };
 
   return (
@@ -117,10 +126,9 @@ export default function LoginPage() {
             />
           </div>
 
-          <button type="button" onClick={forgotPassword} className="-mt-2 self-end text-sm font-semibold text-deep-blue hover:text-deep-blue-dark">
+          <button type="button" onClick={openForgot} className="-mt-2 self-end text-sm font-semibold text-deep-blue hover:text-deep-blue-dark">
             Forgot password?
           </button>
-          {resetMessage ? <p className={cn("-mt-1 text-sm", resetMessage.tone === "success" ? "text-green" : "text-coral")}>{resetMessage.text}</p> : null}
         </div>
 
         <button
@@ -137,6 +145,44 @@ export default function LoginPage() {
       </form>
 
       <p className="text-center text-xs text-slate">© 2026 Sparkr Media, LLC. All rights reserved.</p>
+
+      <Modal
+        open={forgotOpen}
+        onClose={closeForgot}
+        title="Reset your password"
+        description={resetMessage ? undefined : "Enter your email and we'll send a reset link if it matches a Sparkr admin account."}
+        size="sm"
+        footer={
+          resetMessage ? (
+            <button type="button" onClick={closeForgot} className="inline-flex h-11 items-center justify-center rounded-full bg-deep-blue px-5 text-sm font-semibold text-white hover:bg-deep-blue-dark">
+              Done
+            </button>
+          ) : (
+            <>
+              <button type="button" onClick={closeForgot} className="inline-flex h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-ink hover:bg-fill">
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="forgot-password-form"
+                disabled={!/\S+@\S+\.\S+/.test(forgotEmail)}
+                className="inline-flex h-11 items-center justify-center rounded-full bg-deep-blue px-5 text-sm font-semibold text-white hover:bg-deep-blue-dark disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Send reset link
+              </button>
+            </>
+          )
+        }
+      >
+        {resetMessage ? (
+          <p className="text-sm text-green">{resetMessage}</p>
+        ) : (
+          <form id="forgot-password-form" onSubmit={sendReset}>
+            <p className="mb-1.5 text-sm font-bold text-ink">Email</p>
+            <BoxField icon={<Mail size={16} />} required value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} type="email" placeholder="jordan@sparkr.app" autoComplete="email" autoFocus />
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }

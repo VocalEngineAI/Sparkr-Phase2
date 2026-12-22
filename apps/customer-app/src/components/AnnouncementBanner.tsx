@@ -7,13 +7,22 @@ import { todayIso } from "../lib/format";
 
 // Sparkr's own announcements (Feature 24), at the top of Discover: the proposal's "announcement
 // carousel", posted from the admin panel. Shown only while something's actually live for
-// customers. Each live announcement's own `image` (admin's Announcements page — "Banner photo
-// URL") is the slide shown; the two ready-made graphics are only a fallback for when nothing
-// live has a photo set, so the carousel never shows blank. Plain rounded cards, no text drawn
-// over them, switching from one to the next on a timer with dots marking which one is showing;
-// a swipe moves it on its own.
+// customers. Each live announcement's own `image` is the slide shown — either one of the
+// bundled banner filenames (BANNER_IMAGES, resolved below; admin-web's Announcements page
+// shows the same two files from its own public/images/announcements) or, once real uploads
+// exist, a full photo URL. Nothing live with a photo set falls back to both bundled banners,
+// so the carousel never shows blank. Plain rounded cards, no text drawn over them, switching
+// from one to the next on a timer with dots marking which one is showing; a swipe moves it
+// on its own.
 
-const FALLBACK_BANNERS = [require("../../assets/discover/win-free-rewards.jpg"), require("../../assets/discover/play-win-big.jpg")];
+// Metro needs a static require() per file, so the bundled filenames admin can pick from are
+// mapped here by hand rather than built from BANNER_IMAGES.
+const BUNDLED_BANNERS: Record<string, number> = {
+  "win-free-rewards.jpg": require("../../assets/discover/win-free-rewards.jpg"),
+  "play-win-big.jpg": require("../../assets/discover/play-win-big.jpg"),
+};
+const FALLBACK_BANNERS = Object.values(BUNDLED_BANNERS);
+const bannerSource = (image: string) => BUNDLED_BANNERS[image] ?? { uri: image };
 const BANNER_ASPECT = 1920 / 980;
 const HEIGHT_RATIO = 1 / BANNER_ASPECT;
 const INTERVAL_MS = 5000;
@@ -28,8 +37,8 @@ export function AnnouncementBanner() {
   const height = Math.round(slide * HEIGHT_RATIO);
   const live = useMemo(() => mockAnnouncements.filter((a) => isLive(a, todayIso())), []);
   const slides = useMemo(() => {
-    const photos = live.map((a) => a.image).filter((uri): uri is string => !!uri);
-    return photos.length ? photos.map((uri) => ({ uri })) : FALLBACK_BANNERS;
+    const photos = live.map((a) => a.image).filter((image): image is string => !!image);
+    return photos.length ? photos.map(bannerSource) : FALLBACK_BANNERS;
   }, [live]);
 
   const scroll = useRef<ScrollViewInstance>(null);

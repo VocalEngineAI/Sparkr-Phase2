@@ -7,6 +7,12 @@ export const mockCoupons: Coupon[] = [
   { id: "cp_4", code: "SALONLAUNCH", kind: "percent", value: 50, businesses: ["Bella Nails & Lash", "Glow Nail Bar"], maxUses: 20, uses: 6, expires: "2027-02-28", status: "active" },
 ];
 
+// The two ready-made banner graphics (the client's own Shein/Temu-style art), bundled in
+// both apps so admin can actually show what the customer carousel shows: identical files
+// live at apps/customer-app/assets/discover/<filename> (loaded via require()) and
+// apps/admin-web/public/images/announcements/<filename> (loaded via its web path).
+export const BANNER_IMAGES = ["win-free-rewards.jpg", "play-win-big.jpg"] as const;
+
 // The announcement carousel only ships on the customer app's Discover screen today
 // (business/influencer dashboards don't render one yet), so every announcement targets
 // "customer" — admin's own Announcements page only offers that audience. Its `image` is
@@ -29,7 +35,7 @@ export const mockAnnouncements: Announcement[] = [
     audiences: ["customer"],
     start: "2026-12-10",
     active: true,
-    image: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=1200&h=700&q=70&auto=format&fit=crop",
+    image: "win-free-rewards.jpg",
   },
   {
     id: "an_3",
@@ -39,7 +45,7 @@ export const mockAnnouncements: Announcement[] = [
     start: "2026-12-15",
     end: "2027-01-02",
     active: true,
-    image: "https://images.unsplash.com/photo-1512909006721-3d6018887383?w=1200&h=700&q=70&auto=format&fit=crop",
+    image: "play-win-big.jpg",
   },
 ];
 

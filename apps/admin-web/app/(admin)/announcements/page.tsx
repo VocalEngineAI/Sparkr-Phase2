@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
-import { mockAnnouncements, type Announcement } from "@sparkr/shared";
+import { BANNER_IMAGES, mockAnnouncements, type Announcement } from "@sparkr/shared";
 import { useAdmin } from "@/lib/admin-context";
 import { useQueryFlag } from "@/lib/query";
 import { fmtDate, todayIso } from "@/lib/format";
@@ -11,49 +11,81 @@ import { Card } from "@/components/ui/Card";
 import { StatTile } from "@/components/ui/StatTile";
 import { StatusBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Input, Textarea } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Field";
 import { Switch } from "@/components/ui/Switch";
 import { Menu } from "@/components/ui/Menu";
 import { Modal } from "@/components/ui/Modal";
 
 let nextId = mockAnnouncements.length + 1;
-const emptyDraft = () => ({ title: "", body: "", end: "", image: "" });
+const emptyDraft = () => ({ end: "", image: "" });
+const isBundled = (image: string) => (BANNER_IMAGES as readonly string[]).includes(image);
+
+/** `BANNER_IMAGES` entries resolve to this app's own copy in public/images/announcements —
+ *  the same files apps/customer-app bundles for its carousel — so a non-bundled value is
+ *  read as a plain URL. */
+const bannerSrc = (image: string) => (isBundled(image) ? `/images/announcements/${image}` : image);
+
+/** A short label for the audit log only — the banner carries no text on either app, so
+ *  nothing here is customer-facing copy, just what Sparkr staff sees for "what did I post". */
+const labelFor = (image: string) =>
+  isBundled(image)
+    ? image
+        .replace(/\.[a-z]+$/, "")
+        .split("-")
+        .map((w) => w[0]!.toUpperCase() + w.slice(1))
+        .join(" ")
+    : image
+      ? "Custom banner"
+      : "Untitled banner";
 
 // Feature 24: notices posted at the top of a dashboard. Today that's only the customer
 // app's Discover screen (AnnouncementBanner) — business/influencer don't have one built yet,
-// so every announcement targets "customer" and the image here IS the banner photo shown
-// there, not a separate illustration.
+// so every announcement targets "customer". It's purely a photo: "plain rounded cards, no
+// text drawn over them" (AnnouncementBanner's own comment), so there's nothing here to write
+// — just which banner shows and for how long.
 export default function AnnouncementsPage() {
   const { act } = useAdmin();
   const [items, setItems] = useState(mockAnnouncements);
   const [draft, setDraft] = useState(emptyDraft());
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [open, setOpen] = useQueryFlag("new");
   const [creating, setCreating] = useState(false);
-  const isOpen = open || creating;
+  const isOpen = open || creating || !!editingId;
+  const editing = editingId ? items.find((a) => a.id === editingId) : null;
 
   const close = () => {
     setOpen();
     setCreating(false);
+    setEditingId(null);
     setDraft(emptyDraft());
   };
 
-  const canPost = draft.title.trim() && draft.body.trim();
+  const startCreate = () => {
+    setDraft(emptyDraft());
+    setCreating(true);
+  };
+  const startEdit = (a: Announcement) => {
+    setDraft({ end: a.end ?? "", image: a.image ?? "" });
+    setEditingId(a.id);
+  };
 
-  const create = (e: FormEvent) => {
+  const canPost = draft.image.trim().length > 0;
+
+  const save = (e: FormEvent) => {
     e.preventDefault();
     if (!canPost) return;
-    const item: Announcement = {
-      id: `an_${nextId++}`,
-      title: draft.title.trim(),
-      body: draft.body.trim(),
-      audiences: ["customer"],
-      start: todayIso(),
-      end: draft.end || undefined,
-      active: true,
-      image: draft.image.trim() || undefined,
-    };
-    setItems((list) => [item, ...list]);
-    act("announcements", "Posted announcement", item.title);
+    const image = draft.image.trim();
+    const end = draft.end || undefined;
+    const label = labelFor(image);
+
+    if (editing) {
+      setItems((list) => list.map((x) => (x.id === editing.id ? { ...x, title: label, image, end } : x)));
+      act("announcements", "Edited announcement", label);
+    } else {
+      const item: Announcement = { id: `an_${nextId++}`, title: label, body: "", audiences: ["customer"], start: todayIso(), end, active: true, image };
+      setItems((list) => [item, ...list]);
+      act("announcements", "Posted announcement", label);
+    }
     close();
   };
 
@@ -72,7 +104,7 @@ export default function AnnouncementsPage() {
     <Page
       title="Announcements"
       action={
-        <Button onClick={() => setCreating(true)}>
+        <Button onClick={startCreate}>
           <Plus size={16} /> New announcement
         </Button>
       }
@@ -87,7 +119,7 @@ export default function AnnouncementsPage() {
         <Card>
           <EmptyState
             action={
-              <Button variant="secondary" size="compact" onClick={() => setCreating(true)}>
+              <Button variant="secondary" size="compact" onClick={startCreate}>
                 <Plus size={16} /> New announcement
               </Button>
             }
@@ -99,24 +131,24 @@ export default function AnnouncementsPage() {
         <div className="flex flex-col gap-3">
           {items.map((a) => (
             <Card key={a.id} className={a.active ? undefined : "opacity-70"}>
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex min-w-0 gap-3">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-center gap-3">
                   {a.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={a.image} alt="" className="h-14 w-14 shrink-0 rounded-tile object-cover" />
-                  ) : null}
+                    <img src={bannerSrc(a.image)} alt="" className="h-16 w-24 shrink-0 rounded-tile object-cover" />
+                  ) : (
+                    <div className="flex h-16 w-24 shrink-0 items-center justify-center rounded-tile bg-fill text-xs text-slate">No photo</div>
+                  )}
                   <div className="min-w-0">
-                  <p className="text-base font-bold text-ink">{a.title}</p>
-                  <p className="mt-1.5 text-[15px] leading-6 text-ink/85">{a.body}</p>
-                  <p className="mt-2 text-xs text-slate">
-                    {fmtDate(a.start)} – {a.end ? fmtDate(a.end) : "until taken down"}
-                  </p>
+                    <p className="text-sm text-slate">
+                      {fmtDate(a.start)} – {a.end ? fmtDate(a.end) : "until taken down"}
+                    </p>
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
                   <StatusBadge label={a.active ? "Live" : "Off"} tone={a.active ? "success" : "neutral"} />
                   <Switch checked={a.active} onChange={() => toggleActive(a)} label={`${a.title} live`} />
-                  <Menu items={[{ label: "Delete", danger: true, onSelect: () => remove(a) }]} />
+                  <Menu items={[{ label: "Edit", onSelect: () => startEdit(a) }, { label: "Delete", danger: true, onSelect: () => remove(a) }]} />
                 </div>
               </div>
             </Card>
@@ -127,31 +159,30 @@ export default function AnnouncementsPage() {
       <Modal
         open={isOpen}
         onClose={close}
-        title="New announcement"
+        title={editing ? "Edit announcement" : "New announcement"}
         footer={
           <>
             <Button variant="ghost" onClick={close}>
               Cancel
             </Button>
             <Button type="submit" form="announcement-form" disabled={!canPost}>
-              Post
+              {editing ? "Save" : "Post"}
             </Button>
           </>
         }
       >
-        <form id="announcement-form" onSubmit={create} className="flex flex-col gap-5">
-          <Input label="Title" required value={draft.title} onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))} placeholder="e.g. New: Events & Tickets" autoFocus />
-          <Textarea label="Message" required value={draft.body} onChange={(e) => setDraft((d) => ({ ...d, body: e.target.value }))} rows={3} placeholder="e.g. Sell tickets to your next event from Bookings" hint={`${draft.body.length}/160`} maxLength={160} />
+        <form id="announcement-form" onSubmit={save} className="flex flex-col gap-5">
           <Input
             label="Banner photo URL"
             value={draft.image}
             onChange={(e) => setDraft((d) => ({ ...d, image: e.target.value }))}
             placeholder="https://…"
-            hint="This is the photo shown in the customer app's banner carousel — without one it falls back to the default banner."
+            hint="Shown as the banner in the customer app's carousel — without one it falls back to the default banner."
+            autoFocus
           />
           {draft.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={draft.image} alt="" className="h-28 w-full rounded-tile object-cover" />
+            <img src={bannerSrc(draft.image)} alt="" className="h-28 w-full rounded-tile object-cover" />
           ) : null}
           <Input label="Take down on" value={draft.end} onChange={(e) => setDraft((d) => ({ ...d, end: e.target.value }))} type="date" min={todayIso()} className="sm:w-64" />
         </form>

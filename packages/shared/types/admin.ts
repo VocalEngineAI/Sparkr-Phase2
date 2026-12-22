@@ -31,7 +31,10 @@ export type Announcement = {
   start: string;
   end?: string;
   active: boolean;
-  /** The banner photo admin sets when posting; a hosted stock photo until real uploads exist. */
+  /** The banner photo shown in the customer app's carousel: a full URL (admin's own upload,
+   *  once that exists), or one of the bundled banner filenames in BANNER_IMAGES
+   *  (apps/customer-app's AnnouncementBanner.tsx and admin-web's announcements page both
+   *  know how to resolve those). */
   image?: string;
 };
 
