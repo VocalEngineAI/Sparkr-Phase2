@@ -75,12 +75,12 @@ export function Sidebar({ isOpen, onClose }: Props) {
                       onClick={onClose}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] font-medium transition-colors",
+                        "flex min-h-10 items-start gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium leading-5 transition-colors",
                         active ? "bg-white/15 font-semibold text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
                       )}
                     >
-                      <Icon size={17} className={active ? "text-white" : "text-white/75"} />
-                      <span className="truncate">{item.label}</span>
+                      <Icon size={17} className={cn("mt-0.5 shrink-0", active ? "text-white" : "text-white/75")} />
+                      <span className="min-w-0 break-words">{item.label}</span>
                     </Link>
                   );
                 })}

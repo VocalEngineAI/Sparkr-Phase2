@@ -19,10 +19,20 @@ import { cn } from "@/lib/cn";
 
 type Tab = "stripe" | "payouts" | "wallets";
 
-// Same fixed demo values as the Businesses page, in mockPlaces order.
-const WALLET = [mockBusiness.walletBalance, 320, 0, 760, 95, 1240, 410, 0, 530];
-const STRIPE = [mockBusiness.payoutsConnected, true, false, true, true, true, false, true, false];
-const LAST_TOPUP = ["Nov 28 · $500", "Dec 2 · $250", "—", "Dec 10 · $1,000", "Nov 15 · $100", "Dec 14 · $500", "Nov 30 · $250", "—", "Dec 18 · $500"];
+// Same fixed demo values as the Businesses page, in mockPlaces order (the last 15 are the
+// businesses the influencer side's campaigns/promo events/payouts name).
+const WALLET = [
+  mockBusiness.walletBalance, 320, 0, 760, 95, 1240, 410, 0, 530,
+  180, 920, 60, 0, 310, 740, 1480, 0, 95, 0, 210, 0, 40, 0, 150,
+];
+const STRIPE = [
+  mockBusiness.payoutsConnected, true, false, true, true, true, false, true, false,
+  true, true, false, true, false, true, true, false, false, true, false, false, false, false, false,
+];
+const LAST_TOPUP = [
+  "Nov 28 · $500", "Dec 2 · $250", "—", "Dec 10 · $1,000", "Nov 15 · $100", "Dec 14 · $500", "Nov 30 · $250", "—", "Dec 18 · $500",
+  "Dec 1 · $200", "Nov 20 · $750", "—", "—", "Dec 5 · $150", "Nov 22 · $600", "Dec 12 · $1,200", "—", "—", "—", "Dec 8 · $200", "—", "—", "—", "Dec 16 · $150",
+];
 const INFLUENCER_STRIPE = [true, true, false, true, false];
 
 const PAYOUT: Record<string, { label: string; tone: Tone }> = {

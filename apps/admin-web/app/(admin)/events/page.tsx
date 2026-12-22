@@ -14,7 +14,7 @@ import { Tabs } from "@/components/ui/Tabs";
 import { SearchInput } from "@/components/ui/Field";
 import { Table, TActions, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
 import { Menu } from "@/components/ui/Menu";
-import { ConfirmModal } from "@/components/ui/Modal";
+import { ConfirmModal, MessageModal } from "@/components/ui/Modal";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 
 const TICKET_FEE = 0.1;
@@ -52,6 +52,7 @@ export default function EventsPage() {
   const [q, setQ] = useState("");
   const [cancelled, setCancelled] = useState<Record<string, boolean>>({});
   const [cancelling, setCancelling] = useState<Row | null>(null);
+  const [messaging, setMessaging] = useState<Row | null>(null);
 
   const statusOf = (r: Row): Status => (cancelled[r.id] ? "cancelled" : daysUntil(r.date) < 0 ? "past" : r.ticketsLeft === 0 ? "sold_out" : "on_sale");
 
@@ -152,7 +153,7 @@ export default function EventsPage() {
                       {s === "on_sale" || s === "sold_out" ? (
                         <Menu
                           items={[
-                            { label: "Message business", onSelect: () => act("content", "Messaged business about event", `${r.title} · ${r.business}`, "info") },
+                            { label: "Message business", onSelect: () => setMessaging(r) },
                             { label: "Cancel event", danger: true, onSelect: () => setCancelling(r) },
                           ]}
                         />
@@ -178,6 +179,13 @@ export default function EventsPage() {
         }
         confirmLabel="Cancel event"
         danger
+      />
+
+      <MessageModal
+        open={!!messaging}
+        onClose={() => setMessaging(null)}
+        to={messaging?.business ?? ""}
+        onSend={(message) => act("content", "Messaged business about event", `${messaging?.title} · ${messaging?.business} · “${message}”`, "info")}
       />
     </Page>
   );

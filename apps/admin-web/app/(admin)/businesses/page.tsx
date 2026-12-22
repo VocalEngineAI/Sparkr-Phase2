@@ -18,13 +18,28 @@ import { Menu } from "@/components/ui/Menu";
 import { Button } from "@/components/ui/Button";
 import { Drawer, DetailRow } from "@/components/ui/Drawer";
 import { Rows } from "@/components/ui/Card";
+import { MessageModal } from "@/components/ui/Modal";
 
 // Account-side facts the customer-facing Place record doesn't carry (wallet, Stripe, join
-// date). Tang Sushie's come from the business mocks; the other eight are fixed demo values
-// in mockPlaces order, so the list reads the same every time.
-const WALLET = [mockBusiness.walletBalance, 320, 0, 760, 95, 1240, 410, 0, 530];
-const STRIPE = [mockBusiness.payoutsConnected, true, false, true, true, true, false, true, false];
-const JOINED = ["Aug 2026", "Sep 2026", "Sep 2026", "Oct 2026", "Oct 2026", "Oct 2026", "Nov 2026", "Nov 2026", "Dec 2026"];
+// date). Tang Sushie's come from the business mocks; the rest are fixed demo values in
+// mockPlaces order, so the list reads the same every time. The last 15 are the businesses
+// that only exist because the influencer side's campaigns/promo events/payouts/disputes
+// name them (mocks/influencer.ts) — kept here so they also show up as real businesses.
+// Harbor Spa, Bistro 22, Taco Loco, Glow Nail Studio, Kopi Kopi, Noodle House, Smoke &
+// Barrel, Ramen Ichi, Luxe Lash & Nails, Matcha Lab, Seoul Bowl, Serenity Day Spa, Golden
+// Dumpling, Café Bloom, Pho Saigon — 15 values each, in that order.
+const WALLET = [
+  mockBusiness.walletBalance, 320, 0, 760, 95, 1240, 410, 0, 530,
+  180, 920, 60, 0, 310, 740, 1480, 0, 95, 0, 210, 0, 40, 0, 150,
+];
+const STRIPE = [
+  mockBusiness.payoutsConnected, true, false, true, true, true, false, true, false,
+  true, true, false, true, false, true, true, false, false, true, false, false, false, false, false,
+];
+const JOINED = [
+  "Aug 2026", "Sep 2026", "Sep 2026", "Oct 2026", "Oct 2026", "Oct 2026", "Nov 2026", "Nov 2026", "Dec 2026",
+  "Oct 2026", "Sep 2026", "Nov 2026", "Dec 2026", "Nov 2026", "Oct 2026", "Nov 2026", "Dec 2026", "Dec 2026", "Sep 2026", "Dec 2026", "Nov 2026", "Oct 2026", "Aug 2026", "Nov 2026",
+];
 
 type Row = Place & { wallet: number; stripe: boolean; joined: string; members: number };
 
@@ -43,6 +58,7 @@ export default function BusinessesPage() {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [messaging, setMessaging] = useState<Row | null>(null);
   useQueryValue("q", setQ);
 
   const rows = useMemo(() => {
@@ -134,7 +150,7 @@ export default function BusinessesPage() {
                       <Menu
                         items={[
                           { label: "View details", onSelect: () => setSelectedId(r.id) },
-                          { label: "Message owner", onSelect: () => act("people", "Messaged owner", r.name, "info") },
+                          { label: "Message owner", onSelect: () => setMessaging(r) },
                           { label: off ? "Reactivate" : "Suspend", onSelect: () => toggleSuspend(r), danger: !off },
                         ]}
                       />
@@ -156,7 +172,7 @@ export default function BusinessesPage() {
         footer={
           selected ? (
             <>
-              <Button variant="secondary" size="compact" onClick={() => act("people", "Messaged owner", selected.name, "info")}>
+              <Button variant="secondary" size="compact" onClick={() => setMessaging(selected)}>
                 Message owner
               </Button>
               <Button variant={suspended[selected.id] ? "success" : "softDanger"} size="compact" onClick={() => toggleSuspend(selected)}>
@@ -217,6 +233,13 @@ export default function BusinessesPage() {
           </>
         ) : null}
       </Drawer>
+
+      <MessageModal
+        open={!!messaging}
+        onClose={() => setMessaging(null)}
+        to={messaging?.name ?? ""}
+        onSend={(message) => act("people", "Messaged owner", `${messaging?.name} · “${message}”`, "info")}
+      />
     </Page>
   );
 }

@@ -7,7 +7,9 @@ export type TabItem<K extends string = string> = { key: K; label: string; count?
 /** Underlined page tabs (the customer app's SlidingTabs): a two-to-six-way split of one page. */
 export function Tabs<K extends string>({ items, value, onChange, className }: { items: TabItem<K>[]; value: K; onChange: (key: K) => void; className?: string }) {
   return (
-    <div role="tablist" className={cn("flex gap-1 overflow-x-auto border-b border-line", className)}>
+    // overflow-x-auto alone makes the browser force overflow-y to auto too (CSS spec), which
+    // can show a stray vertical scrollbar on this bar; overflow-y-hidden keeps it horizontal-only.
+    <div role="tablist" className={cn("flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line", className)}>
       {items.map((t) => {
         const active = t.key === value;
         return (

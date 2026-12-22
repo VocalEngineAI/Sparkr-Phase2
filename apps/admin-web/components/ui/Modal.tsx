@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { Textarea } from "@/components/ui/Field";
 
 type Props = {
   open: boolean;
@@ -103,6 +104,57 @@ export function ConfirmModal({
       }
     >
       <p className="text-[15px] leading-6 text-ink">{body}</p>
+    </Modal>
+  );
+}
+
+/** A compose box for the "Message …" actions: who it's going to, and the text to send —
+ *  not an instant no-input toast. */
+export function MessageModal({
+  open,
+  onClose,
+  to,
+  onSend,
+}: {
+  open: boolean;
+  onClose: () => void;
+  /** Who the message goes to, shown in the title ("Message Tang Sushie"). */
+  to: string;
+  onSend: (message: string) => void;
+}) {
+  const [message, setMessage] = useState("");
+
+  const close = () => {
+    onClose();
+    setMessage("");
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={close}
+      title={`Message ${to}`}
+      size="sm"
+      footer={
+        <>
+          <button type="button" onClick={close} className="inline-flex h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-ink hover:bg-fill">
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={!message.trim()}
+            onClick={() => {
+              onSend(message.trim());
+              close();
+            }}
+            className="inline-flex h-11 items-center justify-center rounded-full bg-deep-blue px-5 text-sm font-semibold text-white hover:bg-deep-blue-dark disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Send
+          </button>
+        </>
+      }
+    >
+      <Textarea label="Message" value={message} onChange={(e) => setMessage(e.target.value)} rows={4} placeholder="Type your message" autoFocus />
     </Modal>
   );
 }

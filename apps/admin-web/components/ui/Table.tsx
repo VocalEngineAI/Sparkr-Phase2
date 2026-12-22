@@ -28,7 +28,7 @@ const STICKY = "sticky left-0 z-10 bg-surface md:static";
 export function TH({ className, sticky, ...props }: ThHTMLAttributes<HTMLTableCellElement> & { sticky?: boolean }) {
   return (
     <th
-      className={cn("whitespace-nowrap border-b border-line bg-surface px-4 py-3 text-[11px] font-bold uppercase tracking-[0.12em] text-slate first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6", sticky && STICKY, sticky && "z-20", className)}
+      className={cn("whitespace-nowrap border-b border-line bg-surface px-4 py-3 text-[11px] font-bold uppercase tracking-[0.12em] text-ink first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6", sticky && STICKY, sticky && "z-20", className)}
       {...props}
     />
   );

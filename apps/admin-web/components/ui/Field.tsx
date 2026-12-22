@@ -1,5 +1,19 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
-import { ChevronDown } from "lucide-react";
+import {
+  Children,
+  isValidElement,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type InputHTMLAttributes,
+  type OptionHTMLAttributes,
+  type ReactElement,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
+import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 // The one text field, the same underline look as the mobile apps' Field: a small-caps label,
@@ -48,14 +62,77 @@ export function Input({ label, required, error, hint, suffix, prefix, className,
   );
 }
 
-export function Select({ label, required, error, hint, className, id, children, ...props }: Shared & Omit<SelectHTMLAttributes<HTMLSelectElement>, "className">) {
+// Sparkr's own listbox, not the browser's native dropdown (which can't be styled and looks
+// out of place next to the rest of the kit): a button showing the current value, and an
+// absolutely positioned option list drawn with the same surface/shadow as the "…" Menu.
+export function Select({ label, required, error, hint, className, id, children, value, onChange, disabled, ...props }: Shared & Omit<SelectHTMLAttributes<HTMLSelectElement>, "className">) {
   const auto = useId();
   const fieldId = id ?? auto;
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  const options = Children.toArray(children)
+    .filter((c): c is ReactElement<OptionHTMLAttributes<HTMLOptionElement>> => isValidElement(c))
+    .map((c) => ({ value: String(c.props.value ?? ""), label: c.props.children, disabled: c.props.disabled }));
+  const selected = options.find((o) => o.value === value) ?? options[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const choose = (v: string) => {
+    setOpen(false);
+    onChange?.({ target: { value: v } } as unknown as ChangeEvent<HTMLSelectElement>);
+  };
+
   return (
-    <Frame id={fieldId} {...{ label, required, error, hint, className }} trailing={<ChevronDown size={16} className="pointer-events-none -ml-6 shrink-0 text-slate" />}>
-      <select id={fieldId} required={required} aria-invalid={!!error} className={cn(CONTROL, "h-8 cursor-pointer appearance-none pr-6")} {...props}>
-        {children}
-      </select>
+    <Frame id={fieldId} {...{ label, required, error, hint, className }}>
+      <div ref={ref} className="relative w-full min-w-0">
+        <button
+          type="button"
+          id={fieldId}
+          disabled={disabled}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-invalid={!!error}
+          onClick={() => setOpen((o) => !o)}
+          className={cn(CONTROL, "flex h-8 w-full items-center justify-between gap-2 text-left")}
+        >
+          <span className="truncate">{selected?.label}</span>
+          <ChevronDown size={16} className={cn("shrink-0 text-slate transition-transform", open && "rotate-180")} />
+        </button>
+        {open ? (
+          <div role="listbox" className="absolute left-0 right-0 top-full z-40 mt-1.5 max-h-60 overflow-y-auto rounded-tile border border-line bg-surface p-1.5 shadow-float">
+            {options.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                role="option"
+                aria-selected={o.value === selected?.value}
+                disabled={o.disabled}
+                onClick={() => choose(o.value)}
+                className={cn(
+                  "flex h-9 w-full items-center justify-between gap-2 rounded-[10px] px-3 text-left text-sm font-medium transition-colors disabled:opacity-40",
+                  o.value === selected?.value ? "bg-deep-blue-tint text-deep-blue" : "text-ink hover:bg-fill"
+                )}
+              >
+                <span className="truncate">{o.label}</span>
+                {o.value === selected?.value ? <Check size={14} className="shrink-0" /> : null}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
     </Frame>
   );
 }

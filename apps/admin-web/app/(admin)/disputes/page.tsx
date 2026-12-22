@@ -11,7 +11,7 @@ import { StatTile } from "@/components/ui/StatTile";
 import { Badge, StatusBadge, type Tone } from "@/components/ui/Badge";
 import { Tabs } from "@/components/ui/Tabs";
 import { Button } from "@/components/ui/Button";
-import { ConfirmModal, Modal } from "@/components/ui/Modal";
+import { ConfirmModal, MessageModal, Modal } from "@/components/ui/Modal";
 import { Textarea } from "@/components/ui/Field";
 import { Table, TActions, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
 
@@ -40,6 +40,7 @@ export default function DisputesPage() {
   const [removed, setRemoved] = useState<Record<string, boolean>>({});
   const [paused, setPaused] = useState<Record<string, boolean>>({});
   const [removing, setRemoving] = useState<Removing>(null);
+  const [messaging, setMessaging] = useState<CreatorDispute | null>(null);
 
   const open = disputes.filter((d) => d.status !== "resolved");
   const posts = mockPlacePosts.filter((p) => !removed[p.id]);
@@ -111,7 +112,7 @@ export default function DisputesPage() {
                 </div>
                 {d.status !== "resolved" ? (
                   <div className="flex shrink-0 flex-wrap gap-2">
-                    <Button variant="secondary" size="compact" onClick={() => act("disputes", "Messaged both sides", `${d.campaignTitle} · ${d.business}`, "info")}>
+                    <Button variant="secondary" size="compact" onClick={() => setMessaging(d)}>
                       Message both sides
                     </Button>
                     {d.status === "open" ? (
@@ -318,6 +319,13 @@ export default function DisputesPage() {
         body={<>It disappears from the customer app straight away. {removing?.label}</>}
         confirmLabel="Remove"
         danger
+      />
+
+      <MessageModal
+        open={!!messaging}
+        onClose={() => setMessaging(null)}
+        to={messaging ? `${messaging.business} & ${messaging.campaignTitle}` : ""}
+        onSend={(message) => act("disputes", "Messaged both sides", `${messaging?.campaignTitle} · ${messaging?.business} · “${message}”`, "info")}
       />
     </Page>
   );
