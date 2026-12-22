@@ -35,14 +35,13 @@ export default function LoginScreen({ navigation, route }: Props) {
   return (
     <AuthShell
       title="Sign in"
-      subtitle={role === "business" ? "Business account" : "Influencer account"}
       onBack={() => navigation.goBack()}
       below={
         <>
           <OrDivider label="or continue with" className="mb-5" />
           <SocialRow />
           <View className="mt-7">
-            <FooterLink prompt="Don't have an account?" action="Sign up" onPress={() => navigation.navigate("CreateAccount", { role })} />
+            <FooterLink prompt="Don't have an account?" action="Sign up" onPress={() => navigation.navigate("ChooseRole", undefined, { pop: true })} />
           </View>
         </>
       }
