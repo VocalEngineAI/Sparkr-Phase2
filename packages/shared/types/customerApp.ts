@@ -131,6 +131,7 @@ export type PlacePost = {
   video?: string;
   time: string;
   likes: number;
+  reposts: number;
   /** Links straight to one of the business's vouchers. */
   voucherId?: string;
   sponsored?: boolean;

@@ -1,180 +1,265 @@
 import React, { useMemo, useRef, useState } from "react";
-import { FlatList, PanResponder, View } from "react-native";
+import { FlatList, Modal, Pressable, RefreshControl, useWindowDimensions, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useIsFocused } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { Easing, ReduceMotion, SlideInLeft, SlideInRight, SlideOutLeft, SlideOutRight } from "react-native-reanimated";
-import type { PlacePost, PlaceVoucher } from "@sparkr/shared";
+import type { Place, PlacePost, PlaceVoucher } from "@sparkr/shared";
 import { colors } from "@sparkr/ui";
-import { Button, EmptyState, Icon, Screen, Text } from "@sparkr/ui/components/kit";
-import { PostCard } from "../../components/PostCard";
+import { Button, EmptyState, GUTTER, Icon, Screen } from "@sparkr/ui/components/kit";
+import { Input } from "@sparkr/ui/components/ui/input";
+import { EmbeddedReel } from "../../components/EmbeddedReel";
+import { PostGridCard } from "../../components/PostGridCard";
 import { Reel } from "../../components/Reel";
 import { SlidingTabs } from "../../components/SlidingTabs";
 import { VoucherSheet } from "../../components/Sheets";
 import { useCustomer } from "../../context/CustomerContext";
+import { distanceMi } from "../../lib/places";
 import { useAppNavigation } from "../../navigation/types";
 
 // The Reels tab: every business's posts (Feature 8), split by the switch at the top.
-// Reels: the video posts, full screen like Instagram Reels. One fills the screen and plays
-// on a loop, a swipe up brings the next; tap to pause, double-tap to like (a heart pops). The
-// business and caption sit bottom-left, like / save / share run down the right edge, and a
-// reel that sells a voucher carries it as a button.
-// Posts: the photo posts as an ordinary scrolling feed of post cards.
-// No comments: Sparkr has none.
+// Reels: video posts play embedded in the feed, one card at a time, with their own transport
+// chrome (10s skip, scrubber); an expand button on each card opens the same clip full screen,
+// Instagram style, for anyone who wants that instead. Scrolling up moves to the next reel.
+// Posts: the photo posts as a two-column discover grid.
+// Both share one bar under the Reels/Posts switch: search, the Discover / Members / Nearby
+// filter and notifications — Discover is every business, Members only the ones the customer
+// has joined, Nearby sorts by distance; Discover also guarantees a sponsored card somewhere in
+// the first four. No comments: Sparkr has none.
 
 type Mode = "reels" | "posts";
+type PostFilter = "discover" | "members" | "nearby";
 
 const MODES = [
   ["reels", "Reels"],
   ["posts", "Posts"],
 ] as const;
 
+const FILTERS = [
+  ["discover", "Discover"],
+  ["members", "Members"],
+  ["nearby", "Nearby"],
+] as const;
+
 const EASE = Easing.inOut(Easing.cubic);
+const GRID_GAP = 14;
 
 /** Followed businesses first, sponsored next, then the rest, as posted. */
-export function feedOrder(posts: PlacePost[], following: string[]) {
+function feedOrder(posts: PlacePost[], following: string[]) {
   return [...posts].sort(
     (a, b) => Number(following.includes(b.placeId)) - Number(following.includes(a.placeId)) || Number(!!b.sponsored) - Number(!!a.sponsored)
   );
 }
 
+/** Discover / Members / Nearby, then (Discover only) a sponsored item somewhere in the first
+ * four — `slot` is picked once per mount/refresh by the caller so it doesn't reshuffle on
+ * every render. */
+function applyFilter(list: PlacePost[], filter: PostFilter, memberIds: Set<string>, placeOf: (id: string) => Place, slot: number) {
+  let base = list;
+  if (filter === "members") base = base.filter((p) => memberIds.has(p.placeId));
+  else if (filter === "nearby") base = [...base].sort((a, b) => distanceMi(placeOf(a.placeId)) - distanceMi(placeOf(b.placeId)));
+  if (filter !== "discover") return base;
+  const sponsoredIdx = base.findIndex((p) => p.sponsored);
+  if (sponsoredIdx < 0) return base;
+  const rest = base.filter((_, i) => i !== sponsoredIdx);
+  const at = Math.min(slot, rest.length);
+  return [...rest.slice(0, at), base[sponsoredIdx], ...rest.slice(at)];
+}
+
 export default function ReelsScreen() {
   const nav = useAppNavigation();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const focused = useIsFocused();
-  const { posts, following, vouchersOnSale } = useCustomer();
+  const { posts, following, memberships, placeOf, vouchersOnSale } = useCustomer();
   const [mode, setMode] = useState<Mode>("reels");
   // Which way the incoming mode should slide in from: 1 = Posts is to the right of Reels.
   const [dir, setDir] = useState<1 | -1>(1);
-  // Order is fixed when the tab opens, so following someone doesn't reshuffle the reel you're on.
-  const ordered = useMemo(() => feedOrder(posts, following), [posts]);
-  const reels = ordered.filter((p) => p.kind === "video" && p.video);
-  // The reel list ends on a "you're all caught up" slide, as Instagram's does.
-  const items: (PlacePost | "end")[] = [...reels, "end"];
-  const photos = ordered.filter((p) => p.kind === "photo");
-  const [height, setHeight] = useState(0);
-  const [index, setIndex] = useState(0);
-  // On the closing slide: it's light, so the tabs and status bar switch to their dark variants.
-  const atEnd = index === items.length - 1;
+  const [filter, setFilter] = useState<PostFilter>("discover");
+  const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [voucher, setVoucher] = useState<PlaceVoucher | null>(null);
+  const [fullscreen, setFullscreen] = useState<PlacePost | null>(null);
+  const [reelSlot] = useState(() => Math.floor(Math.random() * 4));
+  const [gridSlot] = useState(() => Math.floor(Math.random() * 4));
+  const [refreshing, setRefreshing] = useState(false);
+
+  const memberIds = useMemo(() => new Set(memberships.map((m) => m.placeId)), [memberships]);
+  // Order is fixed when the tab opens, so following someone doesn't reshuffle the reel you're on.
+  const ordered = useMemo(() => feedOrder(posts, following), [posts, following]);
+  const q = query.trim().toLowerCase();
+  const matches = (p: PlacePost) => !q || p.caption.toLowerCase().includes(q) || placeOf(p.placeId).name.toLowerCase().includes(q);
+
+  const reels = useMemo(
+    () => applyFilter(ordered.filter((p) => p.kind === "video" && p.video && matches(p)), filter, memberIds, placeOf, reelSlot),
+    [ordered, filter, memberIds, placeOf, reelSlot, q]
+  );
+  const photos = useMemo(
+    () => applyFilter(ordered.filter((p) => p.kind === "photo" && matches(p)), filter, memberIds, placeOf, gridSlot),
+    [ordered, filter, memberIds, placeOf, gridSlot, q]
+  );
+
+  const [activeReel, setActiveReel] = useState<string | null>(reels[0]?.id ?? null);
+  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: { key: string | null }[] }) => {
+    if (viewableItems.length && viewableItems[0].key) setActiveReel(viewableItems[0].key);
+  }).current;
+  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 55 }).current;
 
   const openPlace = (placeId: string) => nav.navigate("Place", { placeId });
   const openVoucher = (id: string) => setVoucher(vouchersOnSale.find((v) => v.id === id) ?? null);
   const switchMode = (m: Mode) => {
     setDir(m === "posts" ? 1 : -1);
     setMode(m);
-    setIndex(0); // the reel list remounts at the top
   };
-  // The Reels / Posts switch: the same underlined sliding tabs as Discover, centred; white
-  // over the video, ink on the Posts page.
-  const toggle = (onDark?: boolean) => (
-    <View className={onDark ? "px-5 flex-row items-center justify-center" : "flex-row items-center justify-center"}>
-      <View className="w-56">
-        <SlidingTabs options={MODES} value={mode} onChange={switchMode} onDark={onDark} />
+  const onRefresh = () => {
+    setRefreshing(true);
+    setTimeout(() => setRefreshing(false), 700);
+  };
+
+  // The Reels / Posts switch, then one bar shared by both: search, the Discover / Members /
+  // Nearby filter and notifications.
+  const header = (
+    <View>
+      <View className="flex-row items-center justify-center px-5 pt-1">
+        <View className="w-56">
+          <SlidingTabs options={MODES} value={mode} onChange={switchMode} />
+        </View>
       </View>
-      {/* Everything saved (deals and posts), from the corner. */}
-      <Button
-        variant="ghost"
-        size="icon"
-        className={onDark ? "absolute right-5 w-10 h-10 rounded-full active:bg-white/15" : "absolute right-0 w-10 h-10 rounded-full active:bg-muted"}
-        onPress={() => nav.navigate("SavedPosts")}
-        accessibilityLabel="Saved"
-      >
-        <Icon name="bookmark-outline" size={22} color={onDark ? colors.white : colors.text} />
-      </Button>
+      <View className="flex-row items-center gap-2 px-5 pt-2.5 pb-1">
+        <Button variant="ghost" size="icon" className="w-9 h-9 rounded-full active:bg-muted" onPress={() => setSearchOpen((o) => !o)} accessibilityLabel="Search">
+          <Icon name="search" size={20} color={colors.text} />
+        </Button>
+        <View className="flex-1">
+          <SlidingTabs options={FILTERS} value={filter} onChange={setFilter} />
+        </View>
+        <Button variant="ghost" size="icon" className="w-9 h-9 rounded-full active:bg-muted" onPress={() => nav.navigate("Notifications")} accessibilityLabel="Notifications">
+          <Icon name="notifications-outline" size={20} color={colors.text} />
+        </Button>
+        <Button variant="ghost" size="icon" className="w-9 h-9 rounded-full active:bg-muted" onPress={() => nav.navigate("SavedPosts")} accessibilityLabel="Saved">
+          <Icon name="bookmark-outline" size={20} color={colors.text} />
+        </Button>
+      </View>
+      {searchOpen ? (
+        <View className="px-5 pb-2.5">
+          <View className="flex-row items-center bg-muted rounded-full pl-4 pr-1" style={{ height: 42 }}>
+            <Icon name="search" size={16} color={colors.text} />
+            <Input
+              value={query}
+              onChangeText={setQuery}
+              placeholder={mode === "reels" ? "Search reels" : "Search posts"}
+              className="flex-1 h-9 px-2.5 py-0 bg-transparent border-transparent text-sm"
+              autoFocus
+              autoCorrect={false}
+              returnKeyType="search"
+              accessibilityLabel={mode === "reels" ? "Search reels" : "Search posts"}
+            />
+            {query ? (
+              <Button variant="ghost" size="icon" className="w-8 h-8 rounded-full" onPress={() => setQuery("")} accessibilityLabel="Clear search">
+                <Icon name="close-circle" size={16} color={colors.textMuted} />
+              </Button>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 
-  // A horizontal swipe anywhere switches modes too, same as tapping the toggle — left to
-  // Posts, right back to Reels. Only takes over from the vertical scroll/paging once a drag is
-  // clearly more sideways than up/down, so it doesn't eat normal scrolling or reel paging.
-  const modeRef = useRef(mode);
-  modeRef.current = mode;
-  const swipe = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 16 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-      onPanResponderRelease: (_, g) => {
-        if (g.dx <= -60 && modeRef.current === "reels") switchMode("posts");
-        else if (g.dx >= 60 && modeRef.current === "posts") switchMode("reels");
-      },
-    })
-  ).current;
+  const colWidth = (width - GUTTER * 2 - GRID_GAP) / 2;
 
   return (
-    <View className="flex-1" {...swipe.panHandlers}>
+    <View className="flex-1">
       <Animated.View
         key={mode}
         style={{ flex: 1 }}
         entering={(dir === 1 ? SlideInRight : SlideInLeft).duration(420).easing(EASE).reduceMotion(ReduceMotion.System)}
         exiting={(dir === 1 ? SlideOutLeft : SlideOutRight).duration(380).easing(EASE).reduceMotion(ReduceMotion.System)}
       >
-      {mode === "posts" ? (
-        <Screen flat hub sticky bandContent={toggle()} overlap={false}>
-          {photos.length ? (
-            <>
-              {/* Instagram-style feed: no cards; posts run edge to edge with a hairline between. */}
-              <View className="-mx-5">
-                {photos.map((p, i) => (
-                  <PostCard key={p.id} post={p} feed last={i === photos.length - 1} onOpenPlace={openPlace} onOpenVoucher={openVoucher} />
+        {mode === "posts" ? (
+          <Screen
+            flat
+            hub
+            sticky
+            bandContent={header}
+            overlap={false}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primaryDeep} />}
+          >
+            {photos.length ? (
+              <View className="flex-row flex-wrap" style={{ gap: GRID_GAP }}>
+                {photos.map((p) => (
+                  <PostGridCard key={p.id} post={p} width={colWidth} onPress={(id) => nav.navigate("Post", { postId: id })} onOpenPlace={openPlace} onOpenVoucher={openVoucher} />
                 ))}
               </View>
-              {/* The end of the feed, as Instagram marks it. */}
-              <View className="items-center py-6 gap-2">
-                <Icon name="checkmark-circle-outline" size={40} color={colors.primaryDeep} />
-                <Text className="text-base font-bold">You're all caught up</Text>
-                <Text className="text-sm text-textMuted text-center">You've seen every new post from Sparkr businesses.</Text>
-              </View>
-            </>
-          ) : (
-            <EmptyState icon="images-outline" title="No posts yet" />
-          )}
-        </Screen>
-      ) : (
-        <View className="flex-1" style={{ backgroundColor: colors.text }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
-          <StatusBar style={atEnd ? "dark" : "light"} />
-          {height ? (
-            <FlatList
-              data={items}
-              keyExtractor={(p) => (p === "end" ? "end" : p.id)}
-              renderItem={({ item, index: i }) =>
-                item === "end" ? (
-                  <View style={{ height, backgroundColor: colors.paper }} className="items-center justify-center px-8 gap-3">
-                    <Icon name="checkmark-circle-outline" size={56} color={colors.primaryDeep} />
-                    <Text className="text-xl font-bold text-text">You're all caught up</Text>
-                    <Text className="text-sm text-textMuted text-center">You've seen every new reel from Sparkr businesses.</Text>
+            ) : (
+              <EmptyState icon="images-outline" title="No posts match" detail={q ? `Nothing found for "${query.trim()}".` : "Nothing here yet from this filter."} />
+            )}
+          </Screen>
+        ) : (
+          <View className="flex-1" style={{ backgroundColor: colors.paper }}>
+            <StatusBar style="dark" />
+            <View style={{ paddingTop: insets.top }}>{header}</View>
+            {reels.length ? (
+              <FlatList
+                data={reels}
+                keyExtractor={(p) => p.id}
+                renderItem={({ item }) => (
+                  <View className="px-5 pb-5">
+                    <EmbeddedReel post={item} active={focused && activeReel === item.id} onOpenPlace={openPlace} onOpenVoucher={openVoucher} onExpand={() => setFullscreen(item)} />
                   </View>
-                ) : (
-                  <Reel post={item} height={height} active={focused && i === index} onOpenPlace={openPlace} onOpenVoucher={openVoucher} />
-                )
-              }
-              extraData={`${index}|${focused}`}
-              onScroll={(e) => {
-                const i = Math.round(e.nativeEvent.contentOffset.y / height);
-                if (i !== index) setIndex(i);
-              }}
-              scrollEventThrottle={16}
-              pagingEnabled
-              snapToInterval={height}
-              snapToAlignment="start"
-              decelerationRate="fast"
-              disableIntervalMomentum
-              getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
-              windowSize={3}
-              showsVerticalScrollIndicator={false}
-              overScrollMode="never"
-              bounces={false}
-            />
-          ) : null}
-          {/* Same top offset the Posts tab's band gives this toggle (`insets.top`, no extra
-              padding), so it doesn't visibly jump when switching modes. */}
-          <View className="absolute left-0 right-0" style={{ top: insets.top }} pointerEvents="box-none">
-            {toggle(!atEnd)}
+                )}
+                onViewableItemsChanged={onViewableItemsChanged}
+                viewabilityConfig={viewabilityConfig}
+                showsVerticalScrollIndicator={false}
+                overScrollMode="never"
+                contentContainerStyle={{ paddingTop: 8, paddingBottom: 40 }}
+              />
+            ) : (
+              <EmptyState icon="film-outline" title="No reels match" detail={q ? `Nothing found for "${query.trim()}".` : "Nothing here yet from this filter."} />
+            )}
           </View>
-        </View>
-      )}
+        )}
       </Animated.View>
 
       <VoucherSheet voucher={voucher} onClose={() => setVoucher(null)} onBought={(id) => nav.navigate("Voucher", { voucherId: id })} />
+
+      {fullscreen ? (
+        <Modal visible animationType="fade" statusBarTranslucent onRequestClose={() => setFullscreen(null)}>
+          <StatusBar style="light" />
+          <View style={{ flex: 1, backgroundColor: colors.text }}>
+            <FullscreenLayer post={fullscreen} active={focused} onOpenPlace={openPlace} onOpenVoucher={openVoucher} onClose={() => setFullscreen(null)} />
+          </View>
+        </Modal>
+      ) : null}
+    </View>
+  );
+}
+
+/** The existing full-screen Reel player, opened from an embedded card's expand button; a
+ * collapse button over it hands control back to the feed. */
+function FullscreenLayer({
+  post,
+  active,
+  onOpenPlace,
+  onOpenVoucher,
+  onClose,
+}: {
+  post: PlacePost;
+  active: boolean;
+  onOpenPlace: (id: string) => void;
+  onOpenVoucher: (id: string) => void;
+  onClose: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  return (
+    <View style={{ flex: 1 }}>
+      <Reel post={post} height={height} active={active} onOpenPlace={onOpenPlace} onOpenVoucher={onOpenVoucher} />
+      <Pressable
+        onPress={onClose}
+        accessibilityLabel="Collapse"
+        style={{ position: "absolute", top: insets.top + 8, left: 8, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.35)" }}
+      >
+        <Icon name="contract-outline" size={22} color={colors.white} />
+      </Pressable>
     </View>
   );
 }

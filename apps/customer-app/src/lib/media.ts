@@ -15,12 +15,19 @@ async function allowed(request: () => Promise<{ granted: boolean }>, what: strin
   return false;
 }
 
-export async function pickPhoto(options: { square?: boolean } = {}): Promise<string | null> {
+/** `square`: a profile photo. `portrait`: a 3:4 Memories photo. Neither: 4:3. */
+function aspectOf(options: { square?: boolean; portrait?: boolean }): [number, number] {
+  if (options.square) return [1, 1];
+  if (options.portrait) return [3, 4];
+  return [4, 3];
+}
+
+export async function pickPhoto(options: { square?: boolean; portrait?: boolean } = {}): Promise<string | null> {
   if (!(await allowed(ImagePicker.requestMediaLibraryPermissionsAsync, "Photos"))) return null;
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ["images"],
     allowsEditing: true,
-    aspect: options.square ? [1, 1] : [4, 3],
+    aspect: aspectOf(options),
     quality: 0.85,
   });
   return result.canceled ? null : (result.assets[0]?.uri ?? null);
@@ -38,11 +45,11 @@ export async function pickPhotos(limit = 5): Promise<string[]> {
   return result.canceled ? [] : result.assets.map((a) => a.uri);
 }
 
-export async function takePhoto(options: { square?: boolean } = {}): Promise<string | null> {
+export async function takePhoto(options: { square?: boolean; portrait?: boolean } = {}): Promise<string | null> {
   if (!(await allowed(ImagePicker.requestCameraPermissionsAsync, "Camera"))) return null;
   const result = await ImagePicker.launchCameraAsync({
     allowsEditing: true,
-    aspect: options.square ? [1, 1] : [4, 3],
+    aspect: aspectOf(options),
     quality: 0.85,
   });
   return result.canceled ? null : (result.assets[0]?.uri ?? null);

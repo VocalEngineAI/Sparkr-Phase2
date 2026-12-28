@@ -23,7 +23,7 @@ const BOTTOM_FADE = ["rgba(22,48,74,0)", "rgba(22,48,74,0.5)", "rgba(22,48,74,0.
 const DOUBLE_TAP_MS = 280;
 
 /** One icon down the right edge, with its count (if any) under it. */
-function SideAction({ icon, color = colors.white, label, count, onPress, pulse }: { icon: IconName; color?: string; label: string; count?: string; onPress: () => void; pulse?: number }) {
+export function SideAction({ icon, color = colors.white, label, count, onPress, pulse }: { icon: IconName; color?: string; label: string; count?: string; onPress: () => void; pulse?: number }) {
   // `pulse` counts likes landing: each one pops the icon once, the same pulse as a post's heart.
   const reduce = useReducedMotion();
   const scale = useSharedValue(1);

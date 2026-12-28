@@ -18,7 +18,7 @@ export function useAddMemory(placeId: string) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const add = async (source: "camera" | "library") => {
-    const uri = source === "camera" ? await takePhoto({ square: true }) : await pickPhoto({ square: true });
+    const uri = source === "camera" ? await takePhoto({ portrait: true }) : await pickPhoto({ portrait: true });
     if (!uri) return;
     addMemory(placeId, uri);
     toast.success("Added to the Memories wall", placeOf(placeId).name);
@@ -66,13 +66,13 @@ export function MemoryGrid({
       {tiles.map((m) => (
         <View key={m === "add" ? "add" : m.id} style={{ width: big ? "50%" : "33.333%", padding: big ? 6 : 4 }}>
           {m === "add" ? (
-            <Button variant="secondary" className={big ? "h-auto flex-col gap-1.5 rounded-[20px]" : "h-auto flex-col gap-1 rounded-2xl"} style={{ aspectRatio: 1 }} onPress={onAdd} accessibilityLabel="Add a memory">
+            <Button variant="secondary" className={big ? "h-auto flex-col gap-1.5 rounded-[20px]" : "h-auto flex-col gap-1 rounded-2xl"} style={{ aspectRatio: 3 / 4 }} onPress={onAdd} accessibilityLabel="Add a memory">
               <Icon name="camera-outline" size={big ? 30 : 24} color={colors.primaryDeep} />
               <Text className={big ? "text-sm" : "text-xs"}>Add yours</Text>
             </Button>
           ) : (
             <View>
-              <View style={{ aspectRatio: 1, borderRadius: big ? 20 : 16, overflow: "hidden" }}>
+              <View style={{ aspectRatio: 3 / 4, borderRadius: big ? 20 : 16, overflow: "hidden" }}>
                 {onOpen ? (
                   <Button
                     variant="ghost"
