@@ -195,7 +195,7 @@ export default function WalletScreen() {
                         accessibilityLabel={`${money(g.amount)} gift card for ${placeOf(g.placeId).name}, ${received ? `from ${g.person}, tap to claim` : `sent to ${g.person}, not claimed yet`}`}
                       >
                         <View style={{ width: 260 }}>
-                          <GiftCardArt amount={g.amount} name={placeOf(g.placeId).name} />
+                          <GiftCardArt amount={g.amount} name={placeOf(g.placeId).name} logoUri={placeOf(g.placeId).logo} />
                         </View>
                         {/* Who it's from or to, centred under the card. */}
                         <Text className="text-[13px] font-semibold text-text text-center" numberOfLines={1}>

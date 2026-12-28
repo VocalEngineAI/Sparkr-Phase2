@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Modal, Pressable, RefreshControl, useWindowDimensions, View } from "react-native";
+import React, { useMemo, useRef, useState } from "react";
+import { FlatList, Pressable, RefreshControl, useWindowDimensions, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useIsFocused } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -99,17 +99,12 @@ export default function ReelsScreen() {
     [ordered, filter, memberIds, placeOf, gridSlot, q]
   );
 
-  // One reel fills the page at a time, like the original full-screen feed — swiping up moves
-  // to the next, just in the embedded card rather than true device-edge video.
-  const [reelIndex, setReelIndex] = useState(0);
-  const [reelAreaHeight, setReelAreaHeight] = useState(0);
-  const reelList = useRef<FlatList<PlacePost>>(null);
-  // Changing the filter or search reshuffles the list under the reel on screen, so it jumps
-  // back to the top rather than landing on whatever now sits at the old scroll position.
-  useEffect(() => {
-    setReelIndex(0);
-    reelList.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [filter, q]);
+  const [activeReel, setActiveReel] = useState<string | null>(reels[0]?.id ?? null);
+  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: { key: string | null }[] }) => {
+    if (viewableItems.length && viewableItems[0].key) setActiveReel(viewableItems[0].key);
+  }).current;
+  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 55 }).current;
+  const [fullscreenHeight, setFullscreenHeight] = useState(0);
 
   const openPlace = (placeId: string) => nav.navigate("Place", { placeId });
   const openVoucher = (id: string) => setVoucher(vouchersOnSale.find((v) => v.id === id) ?? null);
@@ -203,88 +198,52 @@ export default function ReelsScreen() {
           <View className="flex-1" style={{ backgroundColor: colors.paper }}>
             <StatusBar style="dark" />
             <View style={{ paddingTop: insets.top }}>{header}</View>
-            {reels.length ? (
-              <View className="flex-1" onLayout={(e) => setReelAreaHeight(e.nativeEvent.layout.height)}>
-                {reelAreaHeight ? (
-                  <FlatList
-                    ref={reelList}
-                    data={reels}
-                    keyExtractor={(p) => p.id}
-                    renderItem={({ item }) => (
-                      <View style={{ height: reelAreaHeight }} className="px-5 py-3">
-                        <EmbeddedReel
-                          post={item}
-                          active={focused && !fullscreen && reels[reelIndex]?.id === item.id}
-                          onOpenPlace={openPlace}
-                          onOpenVoucher={openVoucher}
-                          onExpand={() => setFullscreen(item)}
-                        />
-                      </View>
-                    )}
-                    pagingEnabled
-                    snapToInterval={reelAreaHeight}
-                    decelerationRate="fast"
-                    disableIntervalMomentum
-                    getItemLayout={(_, i) => ({ length: reelAreaHeight, offset: reelAreaHeight * i, index: i })}
-                    onScroll={(e) => {
-                      const i = Math.round(e.nativeEvent.contentOffset.y / reelAreaHeight);
-                      if (i !== reelIndex) setReelIndex(i);
-                    }}
-                    scrollEventThrottle={16}
-                    showsVerticalScrollIndicator={false}
-                    overScrollMode="never"
-                    bounces={false}
-                  />
-                ) : null}
-              </View>
-            ) : (
-              <EmptyState icon="film-outline" title="No reels match" detail={q ? `Nothing found for "${query.trim()}".` : "Nothing here yet from this filter."} />
-            )}
+            {/* Expanding a reel fills just this area (between the bar above and the tab bar
+                below), never the bar or the tab bar themselves — not a device-covering modal. */}
+            <View className="flex-1" onLayout={(e) => setFullscreenHeight(e.nativeEvent.layout.height)}>
+              {reels.length ? (
+                <FlatList
+                  data={reels}
+                  keyExtractor={(p) => p.id}
+                  renderItem={({ item }) => (
+                    <View className="px-5 pb-5">
+                      <EmbeddedReel
+                        post={item}
+                        active={focused && !fullscreen && activeReel === item.id}
+                        onOpenPlace={openPlace}
+                        onOpenVoucher={openVoucher}
+                        onExpand={() => setFullscreen(item)}
+                      />
+                    </View>
+                  )}
+                  onViewableItemsChanged={onViewableItemsChanged}
+                  viewabilityConfig={viewabilityConfig}
+                  showsVerticalScrollIndicator={false}
+                  overScrollMode="never"
+                  contentContainerStyle={{ paddingTop: 8, paddingBottom: 40 }}
+                />
+              ) : (
+                <EmptyState icon="film-outline" title="No reels match" detail={q ? `Nothing found for "${query.trim()}".` : "Nothing here yet from this filter."} />
+              )}
+
+              {fullscreen && fullscreenHeight ? (
+                <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}>
+                  <Reel post={fullscreen} height={fullscreenHeight} active={focused} onOpenPlace={openPlace} onOpenVoucher={openVoucher} />
+                  <Pressable
+                    onPress={() => setFullscreen(null)}
+                    accessibilityLabel="Collapse"
+                    style={{ position: "absolute", top: 8, left: 8, width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.35)" }}
+                  >
+                    <Icon name="contract-outline" size={20} color={colors.white} />
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
           </View>
         )}
       </Animated.View>
 
       <VoucherSheet voucher={voucher} onClose={() => setVoucher(null)} onBought={(id) => nav.navigate("Voucher", { voucherId: id })} />
-
-      {fullscreen ? (
-        <Modal visible animationType="fade" statusBarTranslucent onRequestClose={() => setFullscreen(null)}>
-          <StatusBar style="light" />
-          <View style={{ flex: 1, backgroundColor: colors.text }}>
-            <FullscreenLayer post={fullscreen} active={focused} onOpenPlace={openPlace} onOpenVoucher={openVoucher} onClose={() => setFullscreen(null)} />
-          </View>
-        </Modal>
-      ) : null}
-    </View>
-  );
-}
-
-/** The existing full-screen Reel player, opened from an embedded card's expand button; a
- * collapse button over it hands control back to the feed. */
-function FullscreenLayer({
-  post,
-  active,
-  onOpenPlace,
-  onOpenVoucher,
-  onClose,
-}: {
-  post: PlacePost;
-  active: boolean;
-  onOpenPlace: (id: string) => void;
-  onOpenVoucher: (id: string) => void;
-  onClose: () => void;
-}) {
-  const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
-  return (
-    <View style={{ flex: 1 }}>
-      <Reel post={post} height={height} active={active} onOpenPlace={onOpenPlace} onOpenVoucher={onOpenVoucher} />
-      <Pressable
-        onPress={onClose}
-        accessibilityLabel="Collapse"
-        style={{ position: "absolute", top: insets.top + 8, left: 8, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.35)" }}
-      >
-        <Icon name="contract-outline" size={22} color={colors.white} />
-      </Pressable>
     </View>
   );
 }

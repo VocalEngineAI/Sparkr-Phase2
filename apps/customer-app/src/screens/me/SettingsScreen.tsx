@@ -8,17 +8,24 @@ import { useAuth } from "../../context/AuthContext";
 import { useCustomer } from "../../context/CustomerContext";
 import { AREAS, type Units } from "../../lib/places";
 
-// Settings: only the app's own preferences. The language (the proposal lists English, Spanish,
-// Chinese and Korean), the home area distances are measured from, how reels start, the units
-// on distances, which notifications to get, payment methods, and the about rows. Anything the
-// phone itself owns — notification and location permissions — isn't mirrored as a switch
-// here; one row opens the phone's settings for it. Deleting the account sits at the bottom.
+// Settings: only the app's own preferences. The language (English, Simplified Chinese,
+// Vietnamese, Spanish, Korean, Japanese, French, Italian, Hindi, Thai), the home area distances
+// are measured from, how reels start, the units on distances, which notifications to get,
+// payment methods, and the about rows. Anything the phone itself owns — notification and
+// location permissions — isn't mirrored as a switch here; one row opens the phone's settings
+// for it. Deleting the account sits at the bottom.
 
 const LANGUAGES: { key: CustomerLanguage; label: string }[] = [
   { key: "en", label: "English" },
+  { key: "zh", label: "简体中文" },
+  { key: "vi", label: "Tiếng Việt" },
   { key: "es", label: "Español" },
-  { key: "zh", label: "中文" },
   { key: "ko", label: "한국어" },
+  { key: "ja", label: "日本語" },
+  { key: "fr", label: "Français" },
+  { key: "it", label: "Italiano" },
+  { key: "hi", label: "हिन्दी" },
+  { key: "th", label: "ไทย" },
 ];
 
 const UNITS: { key: Units; label: string }[] = [

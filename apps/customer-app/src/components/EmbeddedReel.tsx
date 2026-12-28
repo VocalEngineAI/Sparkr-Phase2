@@ -13,11 +13,11 @@ import { SideAction } from "./Reel";
 import { placeLink } from "../lib/places";
 import { useCustomer } from "../context/CustomerContext";
 
-// One reel embedded in the Reels feed as a bounded card (not device-edge-to-edge full screen):
-// fills whatever page it's given, one reel per page, with visible transport chrome (10s
-// back/forward, play/pause, a scrubber), like / save / share down the right edge, the business +
-// caption + voucher below that, and an expand button that hands the same post to the true
-// full-screen player. Plays only while `active` (the page on screen).
+// One reel embedded in the Reels feed as a bounded card (not full screen): the clip in a 4:5
+// frame with visible transport chrome (10s back/forward, play/pause, a scrubber), like / save /
+// share down the right edge, the business + caption + voucher below that, and an expand button
+// that hands the same post to the full-screen player. Only the card nearest the middle of the
+// screen (`active`) plays; the rest sit paused on their cover frame.
 
 const TOP_FADE = ["rgba(22,48,74,0.5)", "rgba(22,48,74,0)"] as [string, string];
 const BOTTOM_FADE = ["rgba(22,48,74,0)", "rgba(22,48,74,0.55)", "rgba(22,48,74,0.95)"] as [string, string, string];
@@ -100,7 +100,7 @@ export function EmbeddedReel({
   const pct = duration ? Math.min(1, progress / duration) : 0;
 
   return (
-    <View className="flex-1 rounded-3xl overflow-hidden" style={{ backgroundColor: colors.text }}>
+    <View className="rounded-3xl overflow-hidden" style={{ aspectRatio: 4 / 5, backgroundColor: colors.text }}>
       <Photo uri={post.image} fill />
       {post.video ? <VideoView player={player} style={ABS} contentFit="cover" nativeControls={false} /> : null}
       <LinearGradient colors={TOP_FADE} style={[ABS, { bottom: undefined, height: 90 }]} pointerEvents="none" />

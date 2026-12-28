@@ -20,17 +20,11 @@ import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import Field from "@sparkr/ui/components/Field";
 import { PickerSheet } from "@sparkr/ui/components/Picker";
 import { useToast } from "@sparkr/ui/components/Toast";
+import { LANGUAGES } from "../../../lib/languages";
 
 // Account info, notifications, language (multi-language like One-Tab), and integrations:
 // Google Business Profile, Stripe Connect. Social accounts live on the Business Profile,
 // since they show on the customer-facing page.
-
-const LANGUAGES = [
-  ["en", "English"],
-  ["zh", "中文"],
-  ["es", "Español"],
-  ["ko", "한국어"],
-] as const;
 
 // The three editable account details; each opens the same one-field sheet.
 type AccountKey = "name" | "email" | "phone";

@@ -1,15 +1,15 @@
 import React, { useState } from "react";
-import { View } from "react-native";
+import { Image, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Ellipse, Path } from "react-native-svg";
 import { colors, radii, shadows } from "../theme";
 import { mix, money, Text } from "./kit";
 
 // A gift card drawn as a wrapped present: a peach-to-coral card with a darker coral ribbon
-// crossing it and a bow (SVG) where the ribbons meet, the business name top-left, the amount
-// top-right and "GIFT CARD" bottom-right. Shared so the business app (Vouchers & Gift Cards)
-// and the customer app (a business's page, Activity) show the same card. `tone="green"` wraps it
-// in the brand's green instead.
+// crossing it and a bow (SVG) where the ribbons meet, the business's logo (when it has added
+// one) and name top-left, the amount top-right and "GIFT CARD" bottom-right. Shared so the
+// business app (Vouchers & Gift Cards) and the customer app (a business's page, Activity) show
+// the same card. `tone="green"` wraps it in the brand's green instead.
 
 const RIBBON = 16;
 const RIBBON_X = 0.3; // vertical ribbon, fraction of the width
@@ -58,7 +58,7 @@ function Bow({ width, tone }: { width: number; tone: GiftCardTone }) {
   );
 }
 
-export function GiftCardArt({ amount, name, tone = "coral" }: { amount?: number; name: string; tone?: GiftCardTone }) {
+export function GiftCardArt({ amount, name, logoUri, tone = "coral" }: { amount?: number; name: string; logoUri?: string; tone?: GiftCardTone }) {
   const { washFrom, washTo, ribbon } = WRAP[tone];
   const [w, setW] = useState(0);
   const h = w / ASPECT;
@@ -87,8 +87,9 @@ export function GiftCardArt({ amount, name, tone = "coral" }: { amount?: number;
           </View>
         ) : null}
 
-        {/* Text */}
-        <View className="absolute top-4 left-5">
+        {/* Logo + name */}
+        <View className="absolute top-4 left-5 flex-row items-center gap-2">
+          {logoUri ? <Image source={{ uri: logoUri }} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: colors.white }} /> : null}
           <Text className="text-white/90 text-[11px] font-bold tracking-[2px]">{name.toUpperCase()}</Text>
         </View>
         {amount ? (

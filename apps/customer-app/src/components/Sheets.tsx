@@ -38,6 +38,7 @@ export function MemberCard({ membership }: { membership: Membership }) {
       qrValue={`sparkr:member:${membership.memberNo}`}
       // No birthday on the card: it is in the membership's Details instead.
       fields={{ name: true, birthday: false, coins: true, qr: true }}
+      logoUri={place.logo}
       color={place.cardColor}
     />
   );

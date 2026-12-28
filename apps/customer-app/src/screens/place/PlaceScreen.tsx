@@ -238,7 +238,7 @@ export default function PlaceScreen() {
                   accessibilityLabel={`Send a ${money(a)} gift card`}
                 >
                   <View style={{ width: 260 }}>
-                    <GiftCardArt amount={a} name={place.name} />
+                    <GiftCardArt amount={a} name={place.name} logoUri={place.logo} />
                   </View>
                 </Button>
               ))}

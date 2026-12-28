@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { Alert, View } from "react-native";
-import { Avatar, Badge, Card, FeatureCard, ListCard, ListRow, notYet, PlatformRow, Screen, Text, tileTone, type IconName } from "@sparkr/ui/components/kit";
+import { Avatar, Badge, Card, Chips, FeatureCard, ListCard, ListRow, notYet, PlatformRow, Screen, Section, Text, tileTone, type IconName } from "@sparkr/ui/components/kit";
 import { compactFollowers } from "../../components/influencer/common";
 import { useAuth } from "../../context/AuthContext";
 import { useInfluencer } from "../../context/InfluencerContext";
+import { LANGUAGES, type LanguageKey } from "../../lib/languages";
 import type { InfluencerMoreScreenProps, InfluencerMoreStackParamList } from "../../navigation/influencerTypes";
 
 // More: the creator's profile card over the band, then everything about the account —
@@ -15,6 +16,7 @@ export default function InfluencerMoreScreen({ navigation }: InfluencerMoreScree
   const { profile } = useInfluencer();
   const verified = profile.accounts.filter((a) => a.status === "verified");
   const reach = verified.reduce((n, a) => n + (a.followers ?? 0), 0);
+  const [lang, setLang] = useState<LanguageKey>("en");
 
   const items: { route: Exclude<keyof InfluencerMoreStackParamList, "MoreHub" | "EventDetail">; icon: IconName; title: string; description: string }[] = [
     { route: "Wallet", icon: "wallet", title: "Wallet & Payouts", description: "Paid and pending earnings, payouts to your bank." },
@@ -75,6 +77,10 @@ export default function InfluencerMoreScreen({ navigation }: InfluencerMoreScree
         ))}
         <FeatureCard icon="help-buoy" tone={tileTone(items.length)} title="Help & Support" description="FAQs, contact Sparkr and community guidelines." onPress={() => notYet("Help & Support")} last />
       </View>
+
+      <Section title="Language">
+        <Chips options={LANGUAGES} value={lang} onChange={setLang} />
+      </Section>
 
       <ListCard>
         <ListRow icon="log-out" title="Switch role / Log out" destructive chevron={false} onPress={logout} last />

@@ -41,7 +41,7 @@ export default function MyGiftCardsScreen() {
                     onPress={() => nav.navigate("GiftCard", { giftCardId: g.id })}
                     accessibilityLabel={`${g.amount} gift card for ${placeOf(g.placeId).name}, ${received ? `from ${g.person}, ${status}` : `sent to ${g.person}, ${status}`}`}
                   >
-                    <GiftCardArt amount={g.amount} name={placeOf(g.placeId).name} />
+                    <GiftCardArt amount={g.amount} name={placeOf(g.placeId).name} logoUri={placeOf(g.placeId).logo} />
                     <Text className="text-[13px] font-semibold text-text text-center" numberOfLines={1}>
                       {received ? `From ${g.person}` : `To ${g.person}`}
                       <Text className="text-[13px] font-normal text-textMuted"> · {status}</Text>

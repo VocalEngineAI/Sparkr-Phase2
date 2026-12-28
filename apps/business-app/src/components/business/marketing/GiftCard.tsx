@@ -7,6 +7,7 @@ import { GiftCardArt } from "@sparkr/ui/components/GiftCardArt";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { Dots, GUTTER, money, Text } from "@sparkr/ui/components/kit";
 import type { HelpItem } from "@sparkr/ui/components/Help";
+import { useCustomers } from "../../../context/CustomersContext";
 
 // The business's gift cards, drawn by the shared `GiftCardArt` (the wrapped present, also on
 // the customer app). `GiftCardCarousel` pages through every amount on sale; holding a card
@@ -130,6 +131,7 @@ export function GiftCardCarousel({
   onHoldChange?: (holding: boolean) => void;
 }) {
   const { width } = useWindowDimensions();
+  const { card } = useCustomers();
   const pageW = width - GUTTER * 2;
   const [index, setIndex] = useState(0);
   const [holding, setHolding] = useState(false);
@@ -159,7 +161,7 @@ export function GiftCardCarousel({
                 onHoldChange?.(h);
               }}
             >
-              <GiftCardArt amount={g.amount} name={mockBusiness.name} />
+              <GiftCardArt amount={g.amount} name={mockBusiness.name} logoUri={card.logoUri} />
             </HoldToPull>
             <Text className="text-xs text-textMuted text-center mt-3">
               {g.sold ? `${g.sold} sold · ${g.claimed} claimed · ${money(g.revenue)}` : "On sale · none sold yet"}

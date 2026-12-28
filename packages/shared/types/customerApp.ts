@@ -289,7 +289,7 @@ export type Memory = {
   date: string;
 };
 
-export type CustomerLanguage = "en" | "es" | "zh" | "ko";
+export type CustomerLanguage = "en" | "zh" | "vi" | "es" | "ko" | "ja" | "fr" | "it" | "hi" | "th";
 
 /** The one Sparkr account (Feature 17); reused for every one-tap membership. */
 export type CustomerProfile = {
