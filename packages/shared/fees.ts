@@ -4,8 +4,8 @@
 
 export function sparkrFeePct(amount: number) {
   if (amount < 100) return 10;
-  if (amount <= 300) return 15;
-  return 20;
+  if (amount <= 300) return 12;
+  return 15;
 }
 
 /** Splits a wallet payment into Sparkr's fee and the influencer's share. */

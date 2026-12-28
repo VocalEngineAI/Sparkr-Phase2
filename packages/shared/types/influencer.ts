@@ -46,6 +46,8 @@ export type CreatorCampaign = {
   endDate: string;
   /** Last day of the campaign ("YYYY-MM-DD"), for sorting and the calendar. */
   endsIso: string;
+  /** When the business posted the campaign ("YYYY-MM-DD"), for the admin panel's Newest sort. */
+  createdIso: string;
   /** Optional offer the influencer's followers can claim with their code. */
   followerOffer?: string;
   /** Paid placement at the top of Discover (up to 30 days). */

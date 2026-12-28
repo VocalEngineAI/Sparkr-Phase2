@@ -397,7 +397,7 @@ function PayoutSheet({ payout, onClose }: { payout: CreatorPayout | null; onClos
 // What the ⓘ next to "On the way" explains (docs/05, docs/08).
 const PAYOUT_HELP: { title: string; text: string }[] = [
   { title: "Paid within 72 hours", text: "When the business approves your post, they pay from their Sparkr wallet within 72 hours and it lands here as available." },
-  { title: "Sparkr's fee comes off first", text: "10% on campaigns under $100, 15% from $100 to $300, and 20% above that. Event commissions and barter campaigns have no fee." },
+  { title: "Sparkr's fee comes off first", text: "10% on campaigns under $100, 12% from $100 to $300, and 15% above that. Event commissions and barter campaigns have no fee." },
   { title: "Cash out any time", text: "Send any amount from $10 to your bank through Stripe. It's free and arrives in 1–2 business days." },
 ];
 

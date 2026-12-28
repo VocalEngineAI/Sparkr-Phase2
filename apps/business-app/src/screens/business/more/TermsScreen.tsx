@@ -16,7 +16,7 @@ const TERMS: TermsSection[] = [
       "Posts are due 10 days after the visit unless you agree otherwise.",
       "Barter campaigns have no Sparkr fee and complete on approval, with nothing to pay.",
       "Paid campaigns are paid from your wallet within 72 hours of approving a post.",
-      "Sparkr's fee on paid campaigns is 10% under $100, 15% from $100 to $300, and 20% above that.",
+      "Sparkr's fee on paid campaigns is 10% under $100, 12% from $100 to $300, and 15% above that.",
       "Cancelling or rescheduling a campaign is always free.",
     ],
   },

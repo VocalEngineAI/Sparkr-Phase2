@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Alert, View } from "react-native";
-import { mockDeals, mockSponsorPrices, type Deal, type DealKind, type DealStatus } from "@sparkr/shared";
+import { mockDealSponsorPrices, mockDeals, type Deal, type DealKind, type DealStatus } from "@sparkr/shared";
 import { Button, EmptyState, money, Screen, Segmented, StatGrid, Text, useHeaderButton, type IconName } from "@sparkr/ui/components/kit";
 import { PickerSheet } from "@sparkr/ui/components/Picker";
 import { useToast } from "@sparkr/ui/components/Toast";
@@ -92,12 +92,12 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
     ]);
 
   // Sponsored top spots (slide 46): rotate among paying businesses for 1, 3 or 7 days, paid
-  // from the wallet. Same prices as sponsored posts.
+  // from the wallet, at the "Sponsored deal" rate (its own tier, separate from posts').
   const sponsor = (days: number) => {
     const d = sponsoring;
     setSponsoring(null);
     if (!d) return;
-    const price = mockSponsorPrices.find((p) => p.days === days)?.price ?? 0;
+    const price = mockDealSponsorPrices.find((p) => p.days === days)?.price ?? 0;
     const span = `${days} ${days === 1 ? "day" : "days"}`;
     // Paid from the wallet (slide 46), confirmed like an SMS bundle; a short balance sends them to top up instead.
     if (price > balance) {
@@ -198,7 +198,7 @@ export default function DealsScreen({ navigation }: MarketingScreenProps<"Deals"
         onClose={() => setSponsoring(null)}
         title="Sponsor a top spot"
         subtitle="Rotate into the top spots of discovery. Paid from your wallet."
-        options={mockSponsorPrices.map((p) => ({ key: String(p.days), label: `${p.days} ${p.days === 1 ? "day" : "days"} · ${money(p.price)}`, icon: "rocket-outline" as const, tone: "accent" as const }))}
+        options={mockDealSponsorPrices.map((p) => ({ key: String(p.days), label: `${p.days} ${p.days === 1 ? "day" : "days"} · ${money(p.price)}`, icon: "rocket-outline" as const, tone: "accent" as const }))}
         onSelect={(k) => sponsor(Number(k))}
       />
     </Screen>

@@ -12,6 +12,7 @@ import { Badge, StatusBadge, type Tone } from "@/components/ui/Badge";
 import { Tabs } from "@/components/ui/Tabs";
 import { Button } from "@/components/ui/Button";
 import { ConfirmModal, MessageModal, Modal } from "@/components/ui/Modal";
+import { MediaModal, type Media } from "@/components/ui/MediaModal";
 import { Textarea } from "@/components/ui/Field";
 import { Table, TActions, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
 
@@ -41,6 +42,8 @@ export default function DisputesPage() {
   const [paused, setPaused] = useState<Record<string, boolean>>({});
   const [removing, setRemoving] = useState<Removing>(null);
   const [messaging, setMessaging] = useState<CreatorDispute | null>(null);
+  const [dealMedia, setDealMedia] = useState<Record<string, Media>>({});
+  const [editingDealMedia, setEditingDealMedia] = useState<(typeof mockPlaceDeals)[number] | null>(null);
 
   const open = disputes.filter((d) => d.status !== "resolved");
   const posts = mockPlacePosts.filter((p) => !removed[p.id]);
@@ -66,6 +69,10 @@ export default function DisputesPage() {
     if (!removing) return;
     setRemoved((m) => ({ ...m, [removing.id]: true }));
     act("content", removing.kind === "post" ? "Removed post" : "Removed photo", removing.label, "error");
+  };
+  const saveDealMedia = (d: (typeof mockPlaceDeals)[number], m: Media) => {
+    setDealMedia((map) => ({ ...map, [d.id]: m }));
+    act("content", "Updated deal media", `${placeName(d.placeId)} · ${d.title}`, "info");
   };
 
   return (
@@ -234,9 +241,12 @@ export default function DisputesPage() {
                   <TR key={d.id}>
                     <TD sticky>
                       <div className="flex items-center gap-3">
-                        <img src={d.image} alt="" className="h-11 w-11 shrink-0 rounded-[10px] object-cover" />
+                        <img src={dealMedia[d.id]?.coverUrl || d.image} alt="" className="h-11 w-11 shrink-0 rounded-[10px] object-cover" />
                         <div className="min-w-0">
-                          <p className="truncate font-semibold">{d.title}</p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate font-semibold">{d.title}</p>
+                            {dealMedia[d.id]?.logoUrl || dealMedia[d.id]?.coverUrl ? <Badge label="Media edited" tone="info" /> : null}
+                          </div>
                           <p className="truncate text-xs text-slate">{d.highlight}</p>
                         </div>
                       </div>
@@ -250,6 +260,9 @@ export default function DisputesPage() {
                       <StatusBadge label={off ? "Paused" : d.liveNow ? "Live now" : "Scheduled"} tone={off ? "warning" : d.liveNow ? "success" : "neutral"} />
                     </TD>
                     <TActions>
+                      <Button size="sm" variant="secondary" onClick={() => setEditingDealMedia(d)}>
+                        Edit media
+                      </Button>
                       <Button size="sm" variant={off ? "secondary" : "softDanger"} onClick={() => togglePause(d.id, `${placeName(d.placeId)} · ${d.title}`)}>
                         {off ? "Resume" : "Pause"}
                       </Button>
@@ -326,6 +339,14 @@ export default function DisputesPage() {
         onClose={() => setMessaging(null)}
         to={messaging ? `${messaging.business} & ${messaging.campaignTitle}` : ""}
         onSend={(message) => act("disputes", "Messaged both sides", `${messaging?.campaignTitle} · ${messaging?.business} · “${message}”`, "info")}
+      />
+
+      <MediaModal
+        open={!!editingDealMedia}
+        onClose={() => setEditingDealMedia(null)}
+        title={editingDealMedia ? `${placeName(editingDealMedia.placeId)} · ${editingDealMedia.title}` : ""}
+        value={editingDealMedia ? (dealMedia[editingDealMedia.id] ?? {}) : {}}
+        onSave={(m) => editingDealMedia && saveDealMedia(editingDealMedia, m)}
       />
     </Page>
   );

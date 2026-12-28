@@ -165,22 +165,31 @@ export const mockPricing: PlatformPrice[] = [
   { id: "pr_post1", label: "Sponsored post · 1 day", audience: "business", amount: 6, unit: "per slot" },
   { id: "pr_post3", label: "Sponsored post · 3 days", audience: "business", amount: 15, unit: "per slot" },
   { id: "pr_post7", label: "Sponsored post · 7 days", audience: "business", amount: 30, unit: "per slot" },
-  // Happy hours & deals are sponsored at the same 1/3/7-day rates as posts (same top-spot
-  // rotation, slide 46) — no separate "pr_deal" rate, so the two can't drift apart.
-  { id: "pr_featured", label: "Featured campaign · 30 days", audience: "business", amount: 40, unit: "per campaign" },
-  { id: "pr_onetab", label: "One-Tab landing page add-on", audience: "business", amount: 29, unit: "per month" },
+  // Sponsored deals: happy hours, deals, promotions, vouchers & coupons all buy the same
+  // top-spot rotation (slide 46), priced on its own 1/3/7-day tier, independent of posts'.
+  { id: "pr_deal1", label: "Sponsored deal · 1 day", audience: "business", amount: 6, unit: "per slot" },
+  { id: "pr_deal3", label: "Sponsored deal · 3 days", audience: "business", amount: 15, unit: "per slot" },
+  { id: "pr_deal7", label: "Sponsored deal · 7 days", audience: "business", amount: 30, unit: "per slot" },
+  // Featured campaigns, same 1/3/7-day tier as the sponsored spots above.
+  { id: "pr_featured1", label: "Featured campaign · 1 day", audience: "business", amount: 6, unit: "per campaign" },
+  { id: "pr_featured3", label: "Featured campaign · 3 days", audience: "business", amount: 15, unit: "per campaign" },
+  { id: "pr_featured7", label: "Featured campaign · 7 days", audience: "business", amount: 30, unit: "per campaign" },
+  { id: "pr_onetab", label: "One-Tab landing page", audience: "business", amount: 29, unit: "per month" },
   { id: "pr_ai", label: "AI review replies", audience: "business", amount: 12, unit: "per month" },
   { id: "pr_special", label: "Special reservation", audience: "business", amount: 0.25, unit: "per guest" },
   { id: "pr_analytics", label: "Advanced analytics", audience: "business", amount: 0, unit: "per month", tbd: true },
 ];
 
-/** The 1/3/7-day sponsored top-spot prices (posts and deals share these, per `pr_post1`/
- *  `pr_post3`/`pr_post7` above) — business-app reads this instead of hardcoding its own
- *  numbers, so admin's Fees & Pricing page is the one place that sets them. */
-export const mockSponsorPrices: { days: 1 | 3 | 7; price: number }[] = [1, 3, 7].map((days) => ({
-  days: days as 1 | 3 | 7,
-  price: mockPricing.find((p) => p.id === `pr_post${days}`)?.amount ?? 0,
-}));
+/** `pr_post{days}` / `pr_deal{days}` / `pr_featured{days}`'s 1/3/7-day prices — business-app
+ *  reads these instead of hardcoding its own numbers, so admin's Fees & Pricing page is the
+ *  one place that sets them. */
+function tierPrices(prefix: "pr_post" | "pr_deal" | "pr_featured"): { days: 1 | 3 | 7; price: number }[] {
+  return [1, 3, 7].map((days) => ({ days: days as 1 | 3 | 7, price: mockPricing.find((p) => p.id === `${prefix}${days}`)?.amount ?? 0 }));
+}
+export const mockSponsorPrices = tierPrices("pr_post");
+/** Happy hours, deals, promotions, vouchers & coupons all sponsor at these rates. */
+export const mockDealSponsorPrices = tierPrices("pr_deal");
+export const mockFeaturedCampaignPrices = tierPrices("pr_featured");
 
 /** Last six months of Sparkr's own earnings, oldest first. */
 export const mockPlatformRevenue: RevenueMonth[] = [

@@ -40,6 +40,7 @@ import {
   type JumpLink,
   HubStats,
 } from "@sparkr/ui/components/kit";
+import { AnnouncementBanner } from "../../components/AnnouncementBanner";
 import { useWallet } from "../../context/WalletContext";
 import { cn } from "@sparkr/ui/lib/utils";
 import { useToast } from "@sparkr/ui/components/Toast";
@@ -105,6 +106,8 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       hero={<BalanceCard onTopUp={() => go.wallet(navigation)} />}
     >
       <OverviewCard />
+
+      <AnnouncementBanner audience="business" />
 
       {actions.length > 0 ? (
         <Section id="attention" title="Needs your attention">

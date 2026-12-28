@@ -10,24 +10,27 @@ import { StatTile } from "@/components/ui/StatTile";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { PillInput } from "@/components/ui/Field";
+import { cn } from "@/lib/cn";
 
 // Feature 26 + docs/08: Sparkr's cut of each kind of sale, and the price of every paid
-// feature. The voucher / gift-card rate is the one fee the proposal calls adjustable; the
-// ticket fee and campaign tiers are fixed by the proposal (packages/shared/fees.ts). Prices
-// are admin-set and still being finalised with the client, so every one of them is editable.
-const FIXED_FEES = [
-  { label: "Event tickets", rate: "10%" },
-  { label: "Paid campaigns under $100", rate: "10%" },
-  { label: "Paid campaigns $100 – $300", rate: "15%" },
-  { label: "Paid campaigns over $300", rate: "20%" },
-  { label: "Barter campaigns", rate: "Free" },
+// feature. Barter campaigns are the one fee that's always free — every other rate here is
+// admin-set and still being finalised with the client, so every one of them is editable.
+const FIXED_FEES = [{ label: "Barter campaigns", rate: "Free" }];
+
+/** Defaults match packages/shared/fees.ts' `sparkrFeePct` — editing here is an admin-side
+ *  display of the policy, same as every other price on this page. */
+type CampaignTier = { id: string; label: string; pct: number };
+const DEFAULT_CAMPAIGN_TIERS: CampaignTier[] = [
+  { id: "under100", label: "Paid campaigns under $100", pct: 10 },
+  { id: "100to300", label: "Paid campaigns $100 – $300", pct: 12 },
+  { id: "over300", label: "Paid campaigns over $300", pct: 15 },
 ];
 
-function PriceRow({ price, onSave }: { price: PlatformPrice; onSave: (amount: number) => void }) {
+function PriceRow({ price, onSave, compact }: { price: PlatformPrice; onSave: (amount: number) => void; compact?: boolean }) {
   const [value, setValue] = useState(String(price.amount));
   const dirty = Number(value) !== price.amount;
   return (
-    <div className="flex items-center justify-between gap-4 py-3.5">
+    <div className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2", compact ? "py-2.5" : "py-3.5")}>
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
           {price.label}
@@ -47,11 +50,31 @@ function PriceRow({ price, onSave }: { price: PlatformPrice; onSave: (amount: nu
   );
 }
 
+function FeeTierRow({ tier, onSave, compact }: { tier: { label: string; pct: number }; onSave: (pct: number) => void; compact?: boolean }) {
+  const [value, setValue] = useState(String(tier.pct));
+  const dirty = Number(value) !== tier.pct;
+  return (
+    <div className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2", compact ? "py-2.5" : "py-3.5")}>
+      <p className="min-w-0 text-sm font-semibold text-ink">{tier.label}</p>
+      <div className="flex shrink-0 items-center gap-2">
+        <PillInput type="number" min={0} max={100} value={value} onChange={(e) => setValue(e.target.value)} suffix="%" aria-label={`${tier.label} fee`} />
+        {dirty ? (
+          <Button size="sm" onClick={() => onSave(Math.max(0, Math.min(100, Number(value))))}>
+            Save
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export default function FeesPage() {
   const { act } = useAdmin();
   const [voucherFee, setVoucherFee] = useState(5);
   const [voucherDraft, setVoucherDraft] = useState("5");
+  const [ticketFee, setTicketFee] = useState(10);
   const [prices, setPrices] = useState(mockPricing);
+  const [campaignTiers, setCampaignTiers] = useState(DEFAULT_CAMPAIGN_TIERS);
 
   const savePrice = (p: PlatformPrice, amount: number) => {
     setPrices((list) => list.map((x) => (x.id === p.id ? { ...x, amount, tbd: false } : x)));
@@ -63,17 +86,27 @@ export default function FeesPage() {
     setVoucherDraft(String(n));
     act("fees", "Changed fee", `Vouchers & gift cards · ${n}%`);
   };
+  const saveTicketFee = (pct: number) => {
+    setTicketFee(pct);
+    act("fees", "Changed fee", `Event tickets · ${pct}%`);
+  };
+  const saveCampaignTier = (tier: CampaignTier, pct: number) => {
+    setCampaignTiers((list) => list.map((t) => (t.id === tier.id ? { ...t, pct } : t)));
+    act("fees", "Changed fee", `${tier.label} · ${pct}%`);
+  };
 
   const messaging = prices.filter((p) => p.id.startsWith("pr_sms") || p.id === "pr_mms");
-  const placements = prices.filter((p) => p.id.startsWith("pr_post") || p.id === "pr_featured");
+  const sponsoredPosts = prices.filter((p) => p.id.startsWith("pr_post"));
+  const sponsoredDeals = prices.filter((p) => p.id.startsWith("pr_deal"));
+  const featured = prices.filter((p) => p.id.startsWith("pr_featured"));
   const addons = prices.filter((p) => ["pr_onetab", "pr_ai", "pr_special", "pr_analytics"].includes(p.id));
 
   return (
     <Page title="Fees & Pricing">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile label="Vouchers & gift cards" value={`${voucherFee}%`} tone="brand" />
-        <StatTile label="Event tickets" value="10%" />
-        <StatTile label="Paid campaigns" value="10 – 20%" />
+        <StatTile label="Event tickets" value={`${ticketFee}%`} />
+        <StatTile label="Paid campaigns" value={`${Math.min(...campaignTiers.map((t) => t.pct))} – ${Math.max(...campaignTiers.map((t) => t.pct))}%`} />
         <StatTile label="Prices to finalise" value={prices.filter((p) => p.tbd).length} tone={prices.some((p) => p.tbd) ? "gold" : "white"} />
       </div>
 
@@ -93,6 +126,10 @@ export default function FeesPage() {
                 ) : null}
               </div>
             </div>
+            <FeeTierRow tier={{ label: "Event tickets", pct: ticketFee }} onSave={saveTicketFee} />
+            {campaignTiers.map((t) => (
+              <FeeTierRow key={t.id} tier={t} onSave={(pct) => saveCampaignTier(t, pct)} />
+            ))}
             {FIXED_FEES.map((f) => (
               <div key={f.label} className="flex items-center justify-between gap-4 py-3.5">
                 <div>
@@ -105,30 +142,48 @@ export default function FeesPage() {
         </Card>
       </Section>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Section label="SMS & picture messages">
-          <Card flush className="px-5 sm:px-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <Section label="Sponsored posts">
+          <Card flush className="px-4 sm:px-5">
             <Rows>
-              {messaging.map((p) => (
-                <PriceRow key={p.id} price={p} onSave={(n) => savePrice(p, n)} />
+              {sponsoredPosts.map((p) => (
+                <PriceRow key={p.id} price={p} onSave={(n) => savePrice(p, n)} compact />
               ))}
             </Rows>
           </Card>
         </Section>
-        <Section label="Featured & sponsored spots">
-          <Card flush className="px-5 sm:px-6">
+        <Section label="Sponsored deals">
+          <Card flush className="px-4 sm:px-5">
             <Rows>
-              {placements.map((p) => (
-                <PriceRow key={p.id} price={p} onSave={(n) => savePrice(p, n)} />
+              {sponsoredDeals.map((p) => (
+                <PriceRow key={p.id} price={p} onSave={(n) => savePrice(p, n)} compact />
+              ))}
+            </Rows>
+          </Card>
+        </Section>
+        <Section label="Featured campaigns">
+          <Card flush className="px-4 sm:px-5">
+            <Rows>
+              {featured.map((p) => (
+                <PriceRow key={p.id} price={p} onSave={(n) => savePrice(p, n)} compact />
+              ))}
+            </Rows>
+          </Card>
+        </Section>
+        <Section label="SMS & picture messages">
+          <Card flush className="px-4 sm:px-5">
+            <Rows>
+              {messaging.map((p) => (
+                <PriceRow key={p.id} price={p} onSave={(n) => savePrice(p, n)} compact />
               ))}
             </Rows>
           </Card>
         </Section>
         <Section label="Add-ons">
-          <Card flush className="px-5 sm:px-6">
+          <Card flush className="px-4 sm:px-5">
             <Rows>
               {addons.map((p) => (
-                <PriceRow key={p.id} price={p} onSave={(n) => savePrice(p, n)} />
+                <PriceRow key={p.id} price={p} onSave={(n) => savePrice(p, n)} compact />
               ))}
             </Rows>
           </Card>

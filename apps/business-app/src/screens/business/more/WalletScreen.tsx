@@ -256,7 +256,7 @@ export default function WalletScreen({ navigation }: MoreScreenProps<"Wallet">) 
 // What the ⓘ next to "Due now" explains: the rules behind these payments (docs/03, docs/08).
 const DUES_HELP: HelpItem[] = [
   { title: "Paid within 72 hours", text: "Once you approve an influencer's post, the campaign is paid from your wallet within 72 hours. Reminders keep coming until it is, and repeat offenders can be disabled." },
-  { title: "Sparkr's fee comes out of it", text: "The influencer keeps the rest: 10% on campaigns under $100, 15% from $100 to $300, and 20% above that. Barter campaigns are free." },
+  { title: "Sparkr's fee comes out of it", text: "The influencer keeps the rest: 10% on campaigns under $100, 12% from $100 to $300, and 15% above that. Barter campaigns are free." },
   { title: "Top up before it's due", text: "If your balance won't cover a payment, the Pay button waits until you top up. Cancelling a campaign is always free — but a paid post can't be unpaid." },
 ];
 

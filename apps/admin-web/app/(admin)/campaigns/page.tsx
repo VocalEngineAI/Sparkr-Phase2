@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { ArrowUpDown, Search } from "lucide-react";
 import { mockCreatorCampaigns, splitPayout, type CreatorCampaign } from "@sparkr/shared";
 import { useAdmin } from "@/lib/admin-context";
 import { useQueryValue } from "@/lib/query";
@@ -16,10 +16,21 @@ import { Table, TActions, TBody, TD, TH, THead, TR } from "@/components/ui/Table
 import { Menu } from "@/components/ui/Menu";
 import { Button } from "@/components/ui/Button";
 import { ConfirmModal } from "@/components/ui/Modal";
+import { MediaModal, type Media } from "@/components/ui/MediaModal";
 import { Drawer, DetailRow } from "@/components/ui/Drawer";
 
 type Filter = "all" | "paid" | "barter" | "featured";
 type Status = "live" | "paused" | "ended" | "removed";
+type Sort = "default" | "newest" | "oldest" | "ending_soon" | "highest_pay" | "most_filled";
+
+const SORT_LABEL: Record<Sort, string> = {
+  default: "Default",
+  newest: "Newest first",
+  oldest: "Oldest first",
+  ending_soon: "Ending soonest",
+  highest_pay: "Highest pay",
+  most_filled: "Most filled",
+};
 
 const STATUS: Record<Status, { label: string; tone: Tone }> = {
   live: { label: "Live", tone: "success" },
@@ -44,21 +55,38 @@ export default function CampaignsPage() {
   const { act } = useAdmin();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [sort, setSort] = useState<Sort>("default");
   const [paused, setPaused] = useState<Record<string, boolean>>({});
   const [removed, setRemoved] = useState<Record<string, boolean>>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [removing, setRemoving] = useState<CreatorCampaign | null>(null);
+  const [media, setMedia] = useState<Record<string, Media>>({});
+  const [editingMedia, setEditingMedia] = useState<CreatorCampaign | null>(null);
   useQueryValue("q", setQ);
 
   const statusOf = (c: CreatorCampaign): Status => (removed[c.id] ? "removed" : paused[c.id] ? "paused" : daysUntil(c.endsIso) < 0 ? "ended" : "live");
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return mockCreatorCampaigns.filter((c) => {
+    const matches = mockCreatorCampaigns.filter((c) => {
       const inFilter = filter === "all" || (filter === "featured" ? !!c.featured : c.type === filter);
       return inFilter && (!needle || `${c.title} ${c.business} ${c.category} ${c.neighborhood}`.toLowerCase().includes(needle));
     });
-  }, [q, filter]);
+    switch (sort) {
+      case "newest":
+        return [...matches].sort((a, b) => b.createdIso.localeCompare(a.createdIso));
+      case "oldest":
+        return [...matches].sort((a, b) => a.createdIso.localeCompare(b.createdIso));
+      case "ending_soon":
+        return [...matches].sort((a, b) => a.endsIso.localeCompare(b.endsIso));
+      case "highest_pay":
+        return [...matches].sort((a, b) => (b.payment ?? 0) - (a.payment ?? 0));
+      case "most_filled":
+        return [...matches].sort((a, b) => (b.slotsTotal - b.slotsLeft) / b.slotsTotal - (a.slotsTotal - a.slotsLeft) / a.slotsTotal);
+      default:
+        return matches;
+    }
+  }, [q, filter, sort]);
 
   const selected = mockCreatorCampaigns.find((c) => c.id === selectedId) ?? null;
   const live = mockCreatorCampaigns.filter((c) => statusOf(c) === "live");
@@ -75,6 +103,10 @@ export default function CampaignsPage() {
     setRemoved((m) => ({ ...m, [removing.id]: true }));
     act("content", "Removed campaign", `${removing.title} · ${removing.business}`, "error");
     if (selectedId === removing.id) setSelectedId(null);
+  };
+  const saveMedia = (c: CreatorCampaign, m: Media) => {
+    setMedia((map) => ({ ...map, [c.id]: m }));
+    act("content", "Updated campaign media", `${c.title} · ${c.business}`, "info");
   };
 
   return (
@@ -98,7 +130,26 @@ export default function CampaignsPage() {
           onChange={setFilter}
           className="min-w-0 sm:flex-1"
         />
-        <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search campaigns or businesses" icon={<Search size={16} />} className="sm:w-80" />
+        <div className="flex gap-3">
+          <Menu
+            align="left"
+            label="Sort"
+            trigger={
+              <button
+                type="button"
+                className="flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-fill"
+              >
+                <ArrowUpDown size={15} className="text-slate" />
+                Sort: {SORT_LABEL[sort]}
+              </button>
+            }
+            items={(Object.keys(SORT_LABEL) as Sort[]).map((k) => ({
+              label: sort === k ? `✓ ${SORT_LABEL[k]}` : SORT_LABEL[k],
+              onSelect: () => setSort(k),
+            }))}
+          />
+          <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search campaigns or businesses" icon={<Search size={16} />} className="sm:w-80" />
+        </div>
       </div>
 
       <Card flush>
@@ -154,6 +205,7 @@ export default function CampaignsPage() {
                         <Menu
                           items={[
                             { label: "View details", onSelect: () => setSelectedId(c.id) },
+                            { label: "Edit media", onSelect: () => setEditingMedia(c) },
                             ...(s !== "ended" ? [{ label: paused[c.id] ? "Resume" : "Pause", onSelect: () => togglePause(c) }] : []),
                             { label: "Remove", danger: true, onSelect: () => setRemoving(c) },
                           ]}
@@ -176,6 +228,9 @@ export default function CampaignsPage() {
         footer={
           selected && statusOf(selected) !== "removed" ? (
             <>
+              <Button variant="secondary" size="compact" onClick={() => setEditingMedia(selected)}>
+                Edit media
+              </Button>
               {statusOf(selected) !== "ended" ? (
                 <Button variant="secondary" size="compact" onClick={() => togglePause(selected)}>
                   {paused[selected.id] ? "Resume" : "Pause"}
@@ -191,6 +246,15 @@ export default function CampaignsPage() {
         {selected ? (
           <>
             <p className="text-[15px] leading-6 text-ink/85">{selected.description}</p>
+            {media[selected.id]?.logoUrl || media[selected.id]?.coverUrl ? (
+              <>
+                <p className="mb-1 mt-6 text-[11px] font-bold uppercase tracking-[0.14em] text-slate">Business media (admin override)</p>
+                <Rows>
+                  {media[selected.id]?.logoUrl ? <DetailRow label="Logo" value={media[selected.id]!.logoUrl!} /> : null}
+                  {media[selected.id]?.coverUrl ? <DetailRow label="Cover" value={media[selected.id]!.coverUrl!} /> : null}
+                </Rows>
+              </>
+            ) : null}
             <p className="mb-1 mt-6 text-[11px] font-bold uppercase tracking-[0.14em] text-slate">Offer</p>
             <Rows>
               <DetailRow label="Type" value={selected.type === "paid" ? `Paid · ${money(selected.payment ?? 0)} per influencer` : "Barter"} />
@@ -222,6 +286,14 @@ export default function CampaignsPage() {
         body={<>Influencers can no longer see or apply to “{removing?.title}”. Hired influencers keep their bookings.</>}
         confirmLabel="Remove"
         danger
+      />
+
+      <MediaModal
+        open={!!editingMedia}
+        onClose={() => setEditingMedia(null)}
+        title={editingMedia ? `${editingMedia.business} · ${editingMedia.title}` : ""}
+        value={editingMedia ? (media[editingMedia.id] ?? {}) : {}}
+        onSave={(m) => editingMedia && saveMedia(editingMedia, m)}
       />
     </Page>
   );

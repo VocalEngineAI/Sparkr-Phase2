@@ -18,6 +18,7 @@ import { Table, TActions, TBody, TD, TH, THead, TR } from "@/components/ui/Table
 import { Menu } from "@/components/ui/Menu";
 import { Button } from "@/components/ui/Button";
 import { Drawer, DetailRow } from "@/components/ui/Drawer";
+import { MessageModal } from "@/components/ui/Modal";
 
 type Account = { platform: string; handle?: string; followers: number };
 type Row = {
@@ -89,6 +90,7 @@ export default function InfluencersPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
+  const [messaging, setMessaging] = useState<Row | null>(null);
   useQueryValue("q", setQ);
 
   const statusOf = (r: Row): Status => (suspended[r.id] ? "suspended" : (influencerApprovals[r.id] ?? "approved"));
@@ -219,6 +221,7 @@ export default function InfluencersPage() {
                       <Menu
                         items={[
                           { label: "View profile", onSelect: () => setSelectedId(r.id) },
+                          { label: "Message", onSelect: () => setMessaging(r) },
                           ...(s === "pending"
                             ? [
                                 {
@@ -249,10 +252,17 @@ export default function InfluencersPage() {
         sub={selected ? `${selected.handle} · ${selected.title}` : undefined}
         lead={selected ? <Avatar name={selected.name} size="lg" tone="brand" /> : undefined}
         footer={
-          selected && statusOf(selected) !== "pending" ? (
-            <Button variant={suspended[selected.id] ? "success" : "softDanger"} size="compact" onClick={() => toggleSuspend(selected)}>
-              {suspended[selected.id] ? "Reactivate" : "Suspend"}
-            </Button>
+          selected ? (
+            <>
+              <Button variant="secondary" size="compact" onClick={() => setMessaging(selected)}>
+                Message
+              </Button>
+              {statusOf(selected) !== "pending" ? (
+                <Button variant={suspended[selected.id] ? "success" : "softDanger"} size="compact" onClick={() => toggleSuspend(selected)}>
+                  {suspended[selected.id] ? "Reactivate" : "Suspend"}
+                </Button>
+              ) : null}
+            </>
           ) : undefined
         }
       >
@@ -346,6 +356,13 @@ export default function InfluencersPage() {
           </>
         ) : null}
       </Drawer>
+
+      <MessageModal
+        open={!!messaging}
+        onClose={() => setMessaging(null)}
+        to={messaging?.name ?? ""}
+        onSend={(message) => act("people", "Messaged influencer", `${messaging?.name} · "${message}"`, "info")}
+      />
     </Page>
   );
 }
