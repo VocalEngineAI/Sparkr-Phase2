@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { ScrollView, View } from "react-native";
-import type { PlacePost, PlaceDeal, PlaceOffer, PlaceVoucher, SocialPlatform } from "@sparkr/shared";
+import { Alert, ScrollView, View } from "react-native";
+import type { Memory, PlaceDeal, PlaceOffer, PlaceVoucher, SocialPlatform } from "@sparkr/shared";
 import { colors, shadows } from "@sparkr/ui";
 import MapPreview from "@sparkr/ui/components/map/MapPreview";
-import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { GiftCardArt } from "@sparkr/ui/components/GiftCardArt";
 import { SocialLogo } from "@sparkr/ui/components/SocialLogo";
 import {
@@ -26,10 +25,10 @@ import { DealSheet, OfferSheet, VoucherCard } from "../../components/DealCards";
 import { DealBanners, PromoGrid } from "../../components/OfferCards";
 import { EventRow } from "../../components/EventCards";
 import { MemoryGrid, useAddMemory } from "../../components/Memories";
+import { PhotoViewer } from "../../components/PhotoViewer";
 import { CoverTop, COVER_SCREEN_STYLE, useCoverHeader } from "../../components/CoverTop";
 import { DetailRows } from "../../components/DetailRows";
 import { ActionTile, ProfileTabs, type ProfileTab } from "../../components/ProfileTabs";
-import { PostCard } from "../../components/PostCard";
 import { PostCarousel } from "../../components/PostCarousel";
 import { ReservePanel } from "../../components/ReservePanel";
 import { ScratchPopup } from "../../components/ScratchCard";
@@ -69,9 +68,10 @@ export default function PlaceScreen() {
   const [offer, setOffer] = useState<PlaceOffer | null>(null);
   const [voucher, setVoucher] = useState<PlaceVoucher | null>(null);
   const [giftAmount, setGiftAmount] = useState<number | undefined>();
-  const [post, setPost] = useState<PlacePost | null>(null);
   const [tab, setTab] = useState<Tab>("offers");
   const memory = useAddMemory(placeId);
+  /** The memory open big in the viewer, same as Activity. */
+  const [viewingMemory, setViewingMemory] = useState<Memory | null>(null);
 
   // Transparent header over the cover; solid with the name once the cover has scrolled away.
   const { coverHeight, onScroll } = useCoverHeader(nav, place.name);
@@ -130,6 +130,21 @@ export default function PlaceScreen() {
     if (!c.checkIn(placeId)) return;
     toast.success(`Checked in at ${place.name}`, `You've been ${(c.myCheckIns[placeId] ?? 0) + 1} times`);
   };
+
+  // Taking a photo off the wall, the same confirmation as My Memories and Activity.
+  const removeMemory = (m: Memory) =>
+    Alert.alert("Remove this photo?", "It comes off the wall for everyone.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: () => {
+          c.removeMemory(m.id);
+          setViewingMemory((v) => (v?.id === m.id ? null : v));
+          toast.info("Photo removed");
+        },
+      },
+    ]);
 
   const socials = Object.entries(place.socials) as [SocialPlatform, string][];
 
@@ -252,14 +267,14 @@ export default function PlaceScreen() {
         ) : null}
 
         {tab === "memories" ? (
-          <Section id="memories" title="Shared by guests" action={memories.length > 5 ? <LinkButton label="See all" onPress={() => nav.navigate("Memories", { placeId })} /> : undefined}>
-            <MemoryGrid memories={memories.slice(0, 5)} onAdd={memory.open} columns={2} />
+          <Section id="memories" title="Shared by guests" action={<LinkButton label="View all" onPress={() => nav.navigate("Memories", { placeId })} />}>
+            <MemoryGrid memories={memories.slice(0, 5)} onAdd={memory.open} onOpen={setViewingMemory} onRemove={removeMemory} />
           </Section>
         ) : null}
 
         {tab === "memories" && posts.length ? (
           <Section title={`From ${place.name}`}>
-            <PostCarousel posts={posts} onOpen={setPost} />
+            <PostCarousel posts={posts} onOpen={(p) => nav.navigate("Post", { postId: p.id })} />
           </Section>
         ) : null}
 
@@ -320,19 +335,14 @@ export default function PlaceScreen() {
       <DealSheet deal={deal} onClose={closeDeal} />
       <ScratchPopup key={scratch?.id} deal={scratch} placeName={place.name} onClose={nextScratch} onOpen={setDeal} />
       <VoucherSheet voucher={voucher} onClose={() => setVoucher(null)} onBought={(id) => nav.navigate("Voucher", { voucherId: id })} />
-      <BottomSheet visible={!!post} onClose={() => setPost(null)} title="Post">
-        {post ? (
-          <PostCard
-            post={post}
-            onOpenPlace={() => {}}
-            onOpenVoucher={(id) => {
-              setPost(null);
-              setVoucher(c.vouchersOnSale.find((v) => v.id === id) ?? null);
-            }}
-          />
-        ) : null}
-      </BottomSheet>
       {memory.sheet}
+      <PhotoViewer
+        uri={viewingMemory?.uri}
+        caption={viewingMemory ? (viewingMemory.mine ? "You" : viewingMemory.by) : undefined}
+        detail={viewingMemory?.date}
+        onClose={() => setViewingMemory(null)}
+        onRemove={viewingMemory?.mine ? () => removeMemory(viewingMemory) : undefined}
+      />
     </>
   );
 }

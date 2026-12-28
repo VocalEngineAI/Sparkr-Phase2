@@ -53,7 +53,8 @@ export function MemoryGrid({
   /** Tapping a photo (e.g. to open it big in the `PhotoViewer`). */
   onOpen?: (m: Memory) => void;
   showPlace?: (placeId: string) => string;
-  /** Squares per row: 3 on the full walls, 2 (bigger squares) on a business profile. */
+  /** Tiles per row — 3 everywhere by default, so every Memories grid (full wall, business
+   *  profile preview, Activity, My Memories) reads at the same size. */
   columns?: 2 | 3;
   /** Bare photos with the date in small grey type under each, instead of the name-and-date
    *  strip over the picture (My Memories, where the business is already the heading). */

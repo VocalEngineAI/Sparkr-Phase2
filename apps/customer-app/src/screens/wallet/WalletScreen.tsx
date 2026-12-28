@@ -88,7 +88,7 @@ export default function WalletScreen() {
   const { vouchers: savedVouchers, open: openVoucher, sheets: voucherSheets } = useSavedVouchers();
   const mine = memories.filter((m) => m.mine);
 
-  // Only the customer's own photos, as a grid of bare square tiles three to a row
+  // Only the customer's own photos, as a grid of bare 3:4 tiles three to a row
   // (nothing written under them, no sideways swiping; the first six, View all for the
   // rest). A tap opens the picture big in the viewer, with where and when, and Remove;
   // the ✕ on the tile takes the photo off without opening it.
@@ -99,7 +99,7 @@ export default function WalletScreen() {
           <Button
             variant="ghost"
             className="h-auto p-0 rounded-2xl active:bg-transparent active:opacity-80"
-            style={{ aspectRatio: 1 }}
+            style={{ aspectRatio: 3 / 4 }}
             onPress={() => setViewing(m)}
             accessibilityLabel={`Your photo at ${placeOf(m.placeId).name}, ${m.date}`}
             accessibilityHint="Opens the photo"

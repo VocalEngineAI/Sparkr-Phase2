@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Modal, Pressable, RefreshControl, useWindowDimensions, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useIsFocused } from "@react-navigation/native";
@@ -99,11 +99,17 @@ export default function ReelsScreen() {
     [ordered, filter, memberIds, placeOf, gridSlot, q]
   );
 
-  const [activeReel, setActiveReel] = useState<string | null>(reels[0]?.id ?? null);
-  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: { key: string | null }[] }) => {
-    if (viewableItems.length && viewableItems[0].key) setActiveReel(viewableItems[0].key);
-  }).current;
-  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 55 }).current;
+  // One reel fills the page at a time, like the original full-screen feed — swiping up moves
+  // to the next, just in the embedded card rather than true device-edge video.
+  const [reelIndex, setReelIndex] = useState(0);
+  const [reelAreaHeight, setReelAreaHeight] = useState(0);
+  const reelList = useRef<FlatList<PlacePost>>(null);
+  // Changing the filter or search reshuffles the list under the reel on screen, so it jumps
+  // back to the top rather than landing on whatever now sits at the old scroll position.
+  useEffect(() => {
+    setReelIndex(0);
+    reelList.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [filter, q]);
 
   const openPlace = (placeId: string) => nav.navigate("Place", { placeId });
   const openVoucher = (id: string) => setVoucher(vouchersOnSale.find((v) => v.id === id) ?? null);
@@ -198,20 +204,39 @@ export default function ReelsScreen() {
             <StatusBar style="dark" />
             <View style={{ paddingTop: insets.top }}>{header}</View>
             {reels.length ? (
-              <FlatList
-                data={reels}
-                keyExtractor={(p) => p.id}
-                renderItem={({ item }) => (
-                  <View className="px-5 pb-5">
-                    <EmbeddedReel post={item} active={focused && activeReel === item.id} onOpenPlace={openPlace} onOpenVoucher={openVoucher} onExpand={() => setFullscreen(item)} />
-                  </View>
-                )}
-                onViewableItemsChanged={onViewableItemsChanged}
-                viewabilityConfig={viewabilityConfig}
-                showsVerticalScrollIndicator={false}
-                overScrollMode="never"
-                contentContainerStyle={{ paddingTop: 8, paddingBottom: 40 }}
-              />
+              <View className="flex-1" onLayout={(e) => setReelAreaHeight(e.nativeEvent.layout.height)}>
+                {reelAreaHeight ? (
+                  <FlatList
+                    ref={reelList}
+                    data={reels}
+                    keyExtractor={(p) => p.id}
+                    renderItem={({ item }) => (
+                      <View style={{ height: reelAreaHeight }} className="px-5 py-3">
+                        <EmbeddedReel
+                          post={item}
+                          active={focused && !fullscreen && reels[reelIndex]?.id === item.id}
+                          onOpenPlace={openPlace}
+                          onOpenVoucher={openVoucher}
+                          onExpand={() => setFullscreen(item)}
+                        />
+                      </View>
+                    )}
+                    pagingEnabled
+                    snapToInterval={reelAreaHeight}
+                    decelerationRate="fast"
+                    disableIntervalMomentum
+                    getItemLayout={(_, i) => ({ length: reelAreaHeight, offset: reelAreaHeight * i, index: i })}
+                    onScroll={(e) => {
+                      const i = Math.round(e.nativeEvent.contentOffset.y / reelAreaHeight);
+                      if (i !== reelIndex) setReelIndex(i);
+                    }}
+                    scrollEventThrottle={16}
+                    showsVerticalScrollIndicator={false}
+                    overScrollMode="never"
+                    bounces={false}
+                  />
+                ) : null}
+              </View>
             ) : (
               <EmptyState icon="film-outline" title="No reels match" detail={q ? `Nothing found for "${query.trim()}".` : "Nothing here yet from this filter."} />
             )}
