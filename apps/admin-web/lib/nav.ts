@@ -5,8 +5,10 @@ import {
   Building2,
   CalendarDays,
   ClipboardCheck,
+  FileText,
   LayoutDashboard,
   Megaphone,
+  MessagesSquare,
   Receipt,
   ScrollText,
   SlidersHorizontal,
@@ -59,6 +61,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/events", label: "Events & Tickets", icon: Ticket, blurb: "Events on sale, tickets sold and Sparkr's 10%.", keywords: ["tickets", "events"] },
       { href: "/featured", label: "Featured Marketing", icon: Sparkles, blurb: "Featured campaigns and sponsored spots in each carousel.", keywords: ["sponsored", "carousel", "top spot"] },
       { href: "/announcements", label: "Announcements", icon: CalendarDays, blurb: "Notices at the top of each dashboard.", keywords: ["banner", "notice"] },
+      { href: "/messages", label: "Messages", icon: MessagesSquare, blurb: "Every message Sparkr has sent to a business or influencer.", keywords: ["dm", "sent", "reminder", "contact"] },
     ],
   },
   {
@@ -75,6 +78,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/features", label: "Feature Control", icon: SlidersHorizontal, blurb: "Switch any feature on or off across the apps.", keywords: ["flags", "toggles"] },
       { href: "/staff", label: "Staff & Roles", icon: UserRound, blurb: "Who is on the Sparkr team and what they can do.", keywords: ["team", "roles", "invite", "access"] },
+      { href: "/documentation", label: "Documentation", icon: FileText, blurb: "Terms & Conditions, Help & Support per app, and the Privacy Policy.", keywords: ["legal", "terms", "privacy", "policy", "help", "support", "faq"] },
       { href: "/audit", label: "Audit Log", icon: ScrollText, blurb: "Every admin action, who did it and when.", keywords: ["history", "log"] },
     ],
   },

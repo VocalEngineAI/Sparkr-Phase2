@@ -54,7 +54,7 @@ const ROWS: Row[] = mockPlaces.map((p, i) => ({
 type Filter = "all" | BusinessCategory;
 
 export default function BusinessesPage() {
-  const { suspended, setSuspended, act } = useAdmin();
+  const { suspended, setSuspended, act, sendMessage } = useAdmin();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -128,16 +128,13 @@ export default function BusinessesPage() {
                     <TD sticky>
                       <div className="flex items-center gap-3">
                         <Avatar name={r.name} src={r.logo} square />
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold">{r.name}</p>
-                          <p className="truncate text-xs text-slate">{r.tagline}</p>
-                        </div>
+                        <p className="min-w-0 truncate font-semibold">{r.name}</p>
                       </div>
                     </TD>
                     <TD>
                       <Badge label={CATEGORY_LABEL[r.category]} tone="info" />
                     </TD>
-                    <TD className="text-slate">{r.neighborhood}</TD>
+                    <TD>{r.neighborhood}</TD>
                     <TD className="text-right font-semibold">{count(r.members)}</TD>
                     <TD>
                       <StatusBadge label={r.stripe ? "Connected" : "Not connected"} tone={r.stripe ? "success" : "neutral"} />
@@ -238,7 +235,10 @@ export default function BusinessesPage() {
         open={!!messaging}
         onClose={() => setMessaging(null)}
         to={messaging?.name ?? ""}
-        onSend={(message) => act("people", "Messaged owner", `${messaging?.name} · “${message}”`, "info")}
+        onSend={(message) => {
+          if (messaging) sendMessage("business", messaging.name, message);
+          act("people", "Messaged owner", `${messaging?.name} · “${message}”`, "info");
+        }}
       />
     </Page>
   );

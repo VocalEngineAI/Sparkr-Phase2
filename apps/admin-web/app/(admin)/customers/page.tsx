@@ -102,8 +102,8 @@ export default function CustomersPage() {
                         </div>
                       </div>
                     </TD>
-                    <TD className="whitespace-nowrap text-slate">{c.phone}</TD>
-                    <TD className="whitespace-nowrap text-slate">{c.joined}</TD>
+                    <TD className="whitespace-nowrap">{c.phone}</TD>
+                    <TD className="whitespace-nowrap">{c.joined}</TD>
                     <TD className="text-right font-semibold">{c.visits}</TD>
                     <TD className="text-right font-semibold">{count(c.coins)}</TD>
                     <TD>

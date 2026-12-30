@@ -58,7 +58,20 @@ export function Section({ label, aside, children, className }: { label: ReactNod
 }
 
 /** A figure with its label under it, for a card's numbers row. */
-export function Metric({ label, value, tone = "ink", className }: { label: string; value: ReactNode; tone?: "ink" | "white" | "primary" | "coral" | "green" | "gold"; className?: string }) {
+export function Metric({
+  label,
+  value,
+  tone = "ink",
+  className,
+  labelClassName,
+}: {
+  label: string;
+  value: ReactNode;
+  tone?: "ink" | "white" | "primary" | "coral" | "green" | "gold";
+  className?: string;
+  /** Override the label's default colour (grey, or white/75 on a brand tone). */
+  labelClassName?: string;
+}) {
   const color = {
     ink: "text-ink",
     white: "text-white",
@@ -70,7 +83,7 @@ export function Metric({ label, value, tone = "ink", className }: { label: strin
   return (
     <div className={cn("min-w-0", className)}>
       <p className={cn("text-xl font-bold leading-7 tracking-tight", color)}>{value}</p>
-      <p className={cn("mt-0.5 text-xs", tone === "white" ? "text-white/75" : "text-slate")}>{label}</p>
+      <p className={cn("mt-0.5 text-xs", labelClassName ?? (tone === "white" ? "text-white/75" : "text-slate"))}>{label}</p>
     </div>
   );
 }

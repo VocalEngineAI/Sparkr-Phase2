@@ -47,7 +47,7 @@ function fmtTime(hhmm: string) {
 // business, how many tickets have gone, and Sparkr's 10% of each sale. Cancelling here
 // is the moderation action; refunds stay between the business and its customers.
 export default function EventsPage() {
-  const { act } = useAdmin();
+  const { act, sendMessage } = useAdmin();
   const [tab, setTab] = useState<Tab>("upcoming");
   const [q, setQ] = useState("");
   const [cancelled, setCancelled] = useState<Record<string, boolean>>({});
@@ -132,7 +132,7 @@ export default function EventsPage() {
                         </div>
                       </div>
                     </TD>
-                    <TD className="whitespace-nowrap text-slate">
+                    <TD className="whitespace-nowrap">
                       {fmtDate(r.date, false)} · {fmtTime(r.startTime)}
                     </TD>
                     <TD>
@@ -185,7 +185,10 @@ export default function EventsPage() {
         open={!!messaging}
         onClose={() => setMessaging(null)}
         to={messaging?.business ?? ""}
-        onSend={(message) => act("content", "Messaged business about event", `${messaging?.title} · ${messaging?.business} · “${message}”`, "info")}
+        onSend={(message) => {
+          if (messaging) sendMessage("business", messaging.business, message);
+          act("content", "Messaged business about event", `${messaging?.title} · ${messaging?.business} · “${message}”`, "info");
+        }}
       />
     </Page>
   );

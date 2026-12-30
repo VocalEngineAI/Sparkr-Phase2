@@ -22,10 +22,10 @@ export function ProgressBar({ value, tone = "primary", onBrand = false, classNam
 }
 
 /** A horizontal bar row for a simple breakdown chart: label, bar, figure. */
-export function BarRow({ label, value, max, display, tone = "primary" }: { label: string; value: number; max: number; display: string; tone?: Props["tone"] }) {
+export function BarRow({ label, value, max, display, tone = "primary", labelClassName }: { label: string; value: number; max: number; display: string; tone?: Props["tone"]; labelClassName?: string }) {
   return (
     <div className="flex items-center gap-3 py-2">
-      <span className="w-28 shrink-0 truncate text-sm text-slate">{label}</span>
+      <span className={cn("w-28 shrink-0 truncate text-sm", labelClassName ?? "text-slate")}>{label}</span>
       <ProgressBar value={max ? value / max : 0} tone={tone} className="h-2.5" />
       <span className="w-20 shrink-0 text-right text-sm font-semibold text-ink">{display}</span>
     </div>

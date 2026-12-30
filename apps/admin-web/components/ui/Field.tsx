@@ -3,6 +3,7 @@ import {
   isValidElement,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -13,6 +14,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -69,24 +71,43 @@ export function Select({ label, required, error, hint, className, id, children, 
   const auto = useId();
   const fieldId = id ?? auto;
   const [open, setOpen] = useState(false);
+  const [rect, setRect] = useState<{ left: number; top: number; width: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const options = Children.toArray(children)
     .filter((c): c is ReactElement<OptionHTMLAttributes<HTMLOptionElement>> => isValidElement(c))
     .map((c) => ({ value: String(c.props.value ?? ""), label: c.props.children, disabled: c.props.disabled }));
   const selected = options.find((o) => o.value === value) ?? options[0];
 
+  // The list is portalled to <body> and positioned with fixed coords (instead of being
+  // absolutely positioned inside this field) so it can't be clipped by a Modal/Drawer's own
+  // overflow-y-auto scroller, and always opens downward from the button.
+  const place = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (r) setRect({ left: r.left, top: r.bottom, width: r.width });
+  };
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    place();
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+      if (!ref.current?.contains(e.target as Node) && !listRef.current?.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
     return () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
     };
   }, [open]);
 
@@ -111,27 +132,35 @@ export function Select({ label, required, error, hint, className, id, children, 
           <span className="truncate">{selected?.label}</span>
           <ChevronDown size={16} className={cn("shrink-0 text-slate transition-transform", open && "rotate-180")} />
         </button>
-        {open ? (
-          <div role="listbox" className="absolute left-0 right-0 top-full z-40 mt-1.5 max-h-60 overflow-y-auto rounded-tile border border-line bg-surface p-1.5 shadow-float">
-            {options.map((o) => (
-              <button
-                key={o.value}
-                type="button"
-                role="option"
-                aria-selected={o.value === selected?.value}
-                disabled={o.disabled}
-                onClick={() => choose(o.value)}
-                className={cn(
-                  "flex h-9 w-full items-center justify-between gap-2 rounded-[10px] px-3 text-left text-sm font-medium transition-colors disabled:opacity-40",
-                  o.value === selected?.value ? "bg-deep-blue-tint text-deep-blue" : "text-ink hover:bg-fill"
-                )}
+        {open && rect
+          ? createPortal(
+              <div
+                ref={listRef}
+                role="listbox"
+                style={{ position: "fixed", left: rect.left, top: rect.top, width: rect.width }}
+                className="z-[70] mt-1.5 max-h-60 overflow-y-auto rounded-tile border border-line bg-surface p-1.5 shadow-float"
               >
-                <span className="truncate">{o.label}</span>
-                {o.value === selected?.value ? <Check size={14} className="shrink-0" /> : null}
-              </button>
-            ))}
-          </div>
-        ) : null}
+                {options.map((o) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    role="option"
+                    aria-selected={o.value === selected?.value}
+                    disabled={o.disabled}
+                    onClick={() => choose(o.value)}
+                    className={cn(
+                      "flex h-9 w-full items-center justify-between gap-2 rounded-[10px] px-3 text-left text-sm font-medium transition-colors disabled:opacity-40",
+                      o.value === selected?.value ? "bg-deep-blue-tint text-deep-blue" : "text-ink hover:bg-fill"
+                    )}
+                  >
+                    <span className="truncate">{o.label}</span>
+                    {o.value === selected?.value ? <Check size={14} className="shrink-0" /> : null}
+                  </button>
+                ))}
+              </div>,
+              document.body
+            )
+          : null}
       </div>
     </Frame>
   );

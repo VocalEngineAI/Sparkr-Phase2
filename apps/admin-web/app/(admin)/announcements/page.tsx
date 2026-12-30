@@ -166,7 +166,7 @@ export default function AnnouncementsPage() {
                   )}
                   <div className="min-w-0">
                     <Badge label={AUDIENCE_LABEL[a.audiences[0] ?? "customer"]} tone="info" />
-                    <p className="mt-1.5 text-sm text-slate">
+                    <p className="mt-1.5 text-sm text-ink">
                       {fmtDate(a.start)} – {a.end ? fmtDate(a.end) : "until taken down"}
                     </p>
                   </div>

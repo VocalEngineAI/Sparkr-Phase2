@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { mockPricing, mockTopUpPackages, type PlatformPrice } from "@sparkr/shared";
+import { mockPricing, type PlatformPrice } from "@sparkr/shared";
 import { useAdmin } from "@/lib/admin-context";
 import { money } from "@/lib/format";
 import { Page } from "@/components/admin/Page";
@@ -142,7 +142,25 @@ export default function FeesPage() {
         </Card>
       </Section>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Section label="SMS & picture messages">
+          <Card flush className="px-4 sm:px-5">
+            <Rows>
+              {messaging.map((p) => (
+                <PriceRow key={p.id} price={p} onSave={(n) => savePrice(p, n)} compact />
+              ))}
+            </Rows>
+          </Card>
+        </Section>
+        <Section label="Add-ons">
+          <Card flush className="px-4 sm:px-5">
+            <Rows>
+              {addons.map((p) => (
+                <PriceRow key={p.id} price={p} onSave={(n) => savePrice(p, n)} compact />
+              ))}
+            </Rows>
+          </Card>
+        </Section>
         <Section label="Sponsored posts">
           <Card flush className="px-4 sm:px-5">
             <Rows>
@@ -170,38 +188,7 @@ export default function FeesPage() {
             </Rows>
           </Card>
         </Section>
-        <Section label="SMS & picture messages">
-          <Card flush className="px-4 sm:px-5">
-            <Rows>
-              {messaging.map((p) => (
-                <PriceRow key={p.id} price={p} onSave={(n) => savePrice(p, n)} compact />
-              ))}
-            </Rows>
-          </Card>
-        </Section>
-        <Section label="Add-ons">
-          <Card flush className="px-4 sm:px-5">
-            <Rows>
-              {addons.map((p) => (
-                <PriceRow key={p.id} price={p} onSave={(n) => savePrice(p, n)} compact />
-              ))}
-            </Rows>
-          </Card>
-        </Section>
       </div>
-
-      <Section label="Customer wallet top-up packages">
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {mockTopUpPackages.map((t) => (
-            <Card key={t.id} tone="tint" className="items-start">
-              <p className="text-2xl font-bold tracking-tight text-ink">{money(t.pay)}</p>
-              <p className="mt-1 text-sm text-slate">
-                + <span className="font-semibold text-green">{money(t.bonus)}</span> bonus credit
-              </p>
-            </Card>
-          ))}
-        </div>
-      </Section>
     </Page>
   );
 }

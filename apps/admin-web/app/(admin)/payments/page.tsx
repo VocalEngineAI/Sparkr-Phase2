@@ -45,14 +45,17 @@ const PAYOUT: Record<string, { label: string; tone: Tone }> = {
 // Feature 26's money plumbing: who has Stripe Connect, what influencers have been paid,
 // and what businesses hold in their prepaid wallets. Sparkr never holds customer funds.
 export default function PaymentsPage() {
-  const { dues, removeDue, act } = useAdmin();
+  const { dues, removeDue, act, sendMessage } = useAdmin();
   const [tab, setTab] = useState<Tab>("stripe");
   const [confirm, setConfirm] = useState<{ due: WalletDue; action: "disable" | "ban" } | null>(null);
   const [credit, setCredit] = useState<{ id: string; name: string } | null>(null);
   const [creditAmount, setCreditAmount] = useState("");
   const [credits, setCredits] = useState<Record<string, number>>({});
 
-  const remind = (d: WalletDue) => act("payments", "Sent payment reminder", `${d.campaign} · ${d.handle}`, "info");
+  const remind = (d: WalletDue) => {
+    sendMessage("business", mockBusiness.name, `Reminder: your ${d.campaign} campaign payout to ${d.handle} (${money(d.amount)}) is due.`);
+    act("payments", "Sent payment reminder", `${d.campaign} · ${d.handle}`, "info");
+  };
   const confirmAction = () => {
     if (!confirm) return;
     removeDue(confirm.due.id);
@@ -216,7 +219,7 @@ export default function PaymentsPage() {
                   <TD>
                     <StatusBadge label={PAYOUT[p.status].label} tone={PAYOUT[p.status].tone} />
                   </TD>
-                  <TD className="whitespace-nowrap text-slate">
+                  <TD className="whitespace-nowrap">
                     {p.date}
                     {p.time ? ` · ${p.time}` : ""}
                   </TD>
@@ -252,7 +255,7 @@ export default function PaymentsPage() {
                     </div>
                   </TD>
                   <TD className={cn("text-right font-semibold", b.wallet === 0 && "text-coral")}>{money(b.wallet)}</TD>
-                  <TD className="whitespace-nowrap text-slate">{b.lastTopUp}</TD>
+                  <TD className="whitespace-nowrap">{b.lastTopUp}</TD>
                   <TD>
                     <StatusBadge label={b.stripe ? "Connected" : "Not connected"} tone={b.stripe ? "success" : "neutral"} />
                   </TD>

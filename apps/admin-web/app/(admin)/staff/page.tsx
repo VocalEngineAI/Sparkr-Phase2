@@ -109,7 +109,7 @@ export default function StaffPage() {
                 <TD>
                   <Badge label={ROLES.find((r) => r.key === m.role)?.label ?? m.role} tone={ROLE_TONE[m.role]} />
                 </TD>
-                <TD className="whitespace-nowrap text-slate">{m.lastActive}</TD>
+                <TD className="whitespace-nowrap">{m.lastActive}</TD>
                 <TD>
                   <StatusBadge label={m.status === "active" ? "Active" : "Invited"} tone={m.status === "active" ? "success" : "warning"} />
                 </TD>
@@ -136,7 +136,7 @@ export default function StaffPage() {
                 <div className="w-28 shrink-0">
                   <Badge label={r.label} tone={ROLE_TONE[r.key]} />
                 </div>
-                <p className="text-sm text-ink/85">{r.can}</p>
+                <p className="text-sm text-ink">{r.can}</p>
               </div>
             ))}
           </Rows>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Plus } from "lucide-react";
+import { Copy, Plus, Search } from "lucide-react";
 import { mockCoupons, mockPlaces, type Coupon } from "@sparkr/shared";
 import { useAdmin } from "@/lib/admin-context";
 import { useQueryFlag } from "@/lib/query";
@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { StatTile } from "@/components/ui/StatTile";
 import { StatusBadge, type Tone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { FieldLabel, Input, Select } from "@/components/ui/Field";
+import { FieldLabel, Input, Select, SearchInput } from "@/components/ui/Field";
 import { Chips, ToggleChips } from "@/components/ui/Chips";
 import { Tabs } from "@/components/ui/Tabs";
 import { Menu } from "@/components/ui/Menu";
@@ -38,6 +38,7 @@ export default function CouponsPage() {
   const { act } = useAdmin();
   const [coupons, setCoupons] = useState(mockCoupons);
   const [filter, setFilter] = useState<Filter>("all");
+  const [q, setQ] = useState("");
   const [draft, setDraft] = useState(emptyDraft());
   const [open, setOpen] = useQueryFlag("new");
   const [creating, setCreating] = useState(false);
@@ -89,7 +90,13 @@ export default function CouponsPage() {
 
   const active = coupons.filter((c) => c.status === "active");
   const redemptions = coupons.reduce((s, c) => s + c.uses, 0);
-  const rows = coupons.filter((c) => filter === "all" || (filter === "active" ? c.status === "active" : c.status !== "active"));
+  const rows = coupons.filter((c) => {
+    const needle = q.trim().toLowerCase();
+    return (
+      (filter === "all" || (filter === "active" ? c.status === "active" : c.status !== "active")) &&
+      (!needle || c.code.toLowerCase().includes(needle) || (c.businesses !== "all" && c.businesses.some((b) => b.toLowerCase().includes(needle))))
+    );
+  });
 
   return (
     <Page
@@ -106,15 +113,19 @@ export default function CouponsPage() {
         <StatTile label="Expiring soon" value={active.filter((c) => c.expires <= "2027-01-31").length} />
       </div>
 
-      <Tabs<Filter>
-        items={[
-          { key: "all", label: "All", count: coupons.length },
-          { key: "active", label: "Active", count: active.length },
-          { key: "ended", label: "Expired, used up & disabled", count: coupons.length - active.length },
-        ]}
-        value={filter}
-        onChange={setFilter}
-      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <Tabs<Filter>
+          items={[
+            { key: "all", label: "All", count: coupons.length },
+            { key: "active", label: "Active", count: active.length },
+            { key: "ended", label: "Expired, used up & disabled", count: coupons.length - active.length },
+          ]}
+          value={filter}
+          onChange={setFilter}
+          className="min-w-0 sm:flex-1"
+        />
+        <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search code or business" icon={<Search size={16} />} className="sm:w-72" />
+      </div>
 
       <Card flush>
         {rows.length === 0 ? (
@@ -144,22 +155,26 @@ export default function CouponsPage() {
               {rows.map((c) => (
                 <TR key={c.id}>
                   <TD sticky>
-                    <span className="rounded-full bg-fill px-3 py-1 font-mono text-[13px] font-bold tracking-wide text-deep-blue">{c.code}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded-full bg-fill px-3 py-1 font-mono text-[13px] font-bold tracking-wide text-deep-blue">{c.code}</span>
+                      <button type="button" onClick={() => copy(c)} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate hover:bg-fill hover:text-ink" aria-label={`Copy ${c.code}`}>
+                        <Copy size={14} />
+                      </button>
+                    </div>
                   </TD>
                   <TD className="font-semibold">{c.kind === "percent" ? `${c.value}% off` : `${money(c.value)} off`}</TD>
-                  <TD className="max-w-xs truncate text-slate">{c.businesses === "all" ? "Every business" : c.businesses.join(", ")}</TD>
-                  <TD className="text-slate">
+                  <TD className="max-w-xs truncate">{c.businesses === "all" ? "Every business" : c.businesses.join(", ")}</TD>
+                  <TD>
                     {c.uses}
                     {c.maxUses ? ` / ${c.maxUses}` : " · uncapped"}
                   </TD>
-                  <TD className="whitespace-nowrap text-slate">{fmtDate(c.expires)}</TD>
+                  <TD className="whitespace-nowrap">{fmtDate(c.expires)}</TD>
                   <TD>
                     <StatusBadge label={STATUS[c.status].label} tone={STATUS[c.status].tone} />
                   </TD>
                   <TActions>
                     <Menu
                       items={[
-                        { label: "Copy code", onSelect: () => copy(c) },
                         ...(c.status === "active" ? [{ label: "Disable", onSelect: () => disable(c) }] : c.status === "disabled" ? [{ label: "Re-enable", onSelect: () => enable(c) }] : []),
                         { label: "Delete", danger: true, onSelect: () => remove(c) },
                       ]}

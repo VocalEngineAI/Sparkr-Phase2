@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { mockCustomers, mockInfluencerApplications, mockInfluencerDirectory, mockPlaceEvents, mockPlaces, mockPlatformRevenue, type RevenueMonth } from "@sparkr/shared";
 import { useAdmin, useAttention } from "@/lib/admin-context";
-import { count, daysUntil, fmtDate, money } from "@/lib/format";
+import { AREA_LABEL, count, daysUntil, fmtDate, money } from "@/lib/format";
 import { Page } from "@/components/admin/Page";
 import { Card, CardHeader, Rows, Section } from "@/components/ui/Card";
 import { StatTile } from "@/components/ui/StatTile";
+import { Avatar } from "@/components/ui/Avatar";
 import { Badge, type Tone } from "@/components/ui/Badge";
 import { BarRow } from "@/components/ui/ProgressBar";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
@@ -87,10 +88,10 @@ export default function DashboardPage() {
         </Card>
 
         <Card className="lg:col-span-2">
-          <CardHeader title={`Revenue by stream · ${thisMonth.month}`} sub={`${money(total(thisMonth))} to Sparkr`} aside={<Link href="/reports?from=overview" className="text-sm font-semibold text-deep-blue hover:underline">Reports</Link>} />
-          <div className="-my-2">
+          <CardHeader title={`Revenue by stream · ${thisMonth.month}`} sub={<span className="text-ink">{money(total(thisMonth))} to Sparkr</span>} aside={<Link href="/reports?from=overview" className="text-sm font-semibold text-deep-blue hover:underline">Reports</Link>} />
+          <div className="mt-2 -mb-2">
             {STREAMS.map((s) => (
-              <BarRow key={s.key} label={s.label} value={thisMonth[s.key]} max={maxStream} display={money(thisMonth[s.key])} tone={s.tone} />
+              <BarRow key={s.key} label={s.label} value={thisMonth[s.key]} max={maxStream} display={money(thisMonth[s.key])} tone={s.tone} labelClassName="text-ink" />
             ))}
           </div>
         </Card>
@@ -110,6 +111,7 @@ export default function DashboardPage() {
               <TR>
                 <TH sticky>Action</TH>
                 <TH>On</TH>
+                <TH>Area</TH>
                 <TH>By</TH>
                 <TH>When</TH>
               </TR>
@@ -120,9 +122,17 @@ export default function DashboardPage() {
                   <TD sticky className="font-semibold">
                     {a.action}
                   </TD>
-                  <TD className="text-slate">{a.target}</TD>
-                  <TD className="text-slate">{a.by}</TD>
-                  <TD className="whitespace-nowrap text-slate">
+                  <TD className="max-w-sm truncate">{a.target}</TD>
+                  <TD>
+                    <Badge label={AREA_LABEL[a.area].label} tone={AREA_LABEL[a.area].tone} />
+                  </TD>
+                  <TD>
+                    <div className="flex items-center gap-2">
+                      <Avatar name={a.by} size="sm" />
+                      <span className="whitespace-nowrap">{a.by}</span>
+                    </div>
+                  </TD>
+                  <TD className="whitespace-nowrap">
                     {fmtDate(a.date, false)} · {a.time}
                   </TD>
                 </TR>

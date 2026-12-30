@@ -24,6 +24,19 @@ import { nowTime, todayIso } from "@/lib/format";
 export type Approval = "pending" | "approved" | "rejected";
 export type OneTabStatus = "pending" | "approved" | "rejected" | "live";
 
+export type MessageAudience = "business" | "influencer";
+/** One message Sparkr staff sent out, so it shows up in the Messages page no matter which
+ *  page's "Message …" button sent it. */
+export type SentMessage = {
+  id: string;
+  audience: MessageAudience;
+  to: string;
+  body: string;
+  by: string;
+  date: string;
+  time: string;
+};
+
 type AdminContextValue = {
   audit: AuditEntry[];
   /** Records an admin action in the audit log and confirms it with a toast in one go. */
@@ -47,11 +60,17 @@ type AdminContextValue = {
 
   dues: WalletDue[];
   removeDue: (id: string) => void;
+
+  messages: SentMessage[];
+  /** Records a message in the Messages log — every "Message …" button across the panel
+   *  calls this alongside its own `act()` so there's one place to see everything sent out. */
+  sendMessage: (audience: MessageAudience, to: string, body: string) => void;
 };
 
 const AdminContext = createContext<AdminContextValue | undefined>(undefined);
 
 let nextAuditId = 1000;
+let nextMessageId = 1000;
 
 export function AdminProvider({ children }: { children: ReactNode }) {
   const { admin } = useAuth();
@@ -78,6 +97,18 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [suspended, setSuspendedMap] = useState<Record<string, boolean>>({ pl_glow_nail_bar: true });
   const [disputes, setDisputes] = useState<CreatorDispute[]>(mockCreatorDisputes);
   const [dues, setDues] = useState<WalletDue[]>(mockWalletDues);
+  const [messages, setMessages] = useState<SentMessage[]>(() => [
+    { id: "msg_1", audience: "business", to: "Kenny Moy · Tang Sushie", body: "Reminder: your Omakase Night campaign payout to Sam Nakamura is due in 24 hours.", by: "Jordan Lee", date: "2026-12-19", time: "3:40 PM" },
+    { id: "msg_2", audience: "influencer", to: "Sam Nakamura", body: "Your profile has been approved — welcome to Sparkr!", by: "Jordan Lee", date: "2026-12-18", time: "11:02 AM" },
+    { id: "msg_3", audience: "business", to: "Bella Nails & Lash", body: "Your One-Tab page request is in review, we'll follow up within 5 business days.", by: "Marco Silva", date: "2026-12-17", time: "9:15 AM" },
+  ]);
+
+  const sendMessage = useCallback<AdminContextValue["sendMessage"]>(
+    (audience, to, body) => {
+      setMessages((list) => [{ id: `msg_${nextMessageId++}`, audience, to, body, by: admin?.name ?? "Sparkr admin", date: todayIso(), time: nowTime() }, ...list]);
+    },
+    [admin?.name]
+  );
 
   const act = useCallback<AdminContextValue["act"]>(
     (area, action, target, tone = "success") => {
@@ -111,8 +142,10 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       updateDispute: (id, patch) => setDisputes((list) => list.map((d) => (d.id === id ? { ...d, ...patch } : d))),
       dues,
       removeDue: (id) => setDues((list) => list.filter((d) => d.id !== id)),
+      messages,
+      sendMessage,
     }),
-    [audit, act, influencerApprovals, influencerNotes, verifiedPlatforms, oneTabApprovals, suspended, disputes, dues]
+    [audit, act, influencerApprovals, influencerNotes, verifiedPlatforms, oneTabApprovals, suspended, disputes, dues, messages, sendMessage]
   );
 
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;

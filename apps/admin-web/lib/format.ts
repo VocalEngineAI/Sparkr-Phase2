@@ -1,4 +1,6 @@
 // Small display helpers shared by every admin page.
+import type { Tone } from "@/components/ui/Badge";
+import type { AuditArea } from "@sparkr/shared";
 
 export function money(n: number, opts: { cents?: boolean } = {}) {
   const cents = opts.cents ?? !Number.isInteger(n);
@@ -71,4 +73,19 @@ export const CATEGORY_LABEL: Record<string, string> = {
   restaurant: "Restaurant",
   nail_salon: "Nail salon",
   spa: "Spa",
+};
+
+/** The audit log's area badges — shared by the Audit Log page and Overview's Recent activity. */
+export const AREA_LABEL: Record<AuditArea, { label: string; tone: Tone }> = {
+  approvals: { label: "Approvals", tone: "warning" },
+  disputes: { label: "Disputes", tone: "danger" },
+  content: { label: "Moderation", tone: "danger" },
+  people: { label: "People", tone: "info" },
+  payments: { label: "Payments", tone: "gold" },
+  fees: { label: "Fees", tone: "gold" },
+  coupons: { label: "Coupons", tone: "success" },
+  featured: { label: "Featured", tone: "success" },
+  announcements: { label: "Announcements", tone: "info" },
+  features: { label: "Features", tone: "neutral" },
+  staff: { label: "Staff", tone: "neutral" },
 };

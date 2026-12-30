@@ -192,11 +192,11 @@ export default function CampaignsPage() {
                       )}
                     </TD>
                     <TD>{split ? <Badge label={`${split.pct}% · ${money(split.fee)}`} tone="gold" /> : <Badge label="Free" tone="neutral" />}</TD>
-                    <TD className="text-slate">{c.platforms.map((p) => PLATFORM_LABEL[p]).join(", ")}</TD>
+                    <TD>{c.platforms.map((p) => PLATFORM_LABEL[p]).join(", ")}</TD>
                     <TD className="whitespace-nowrap font-semibold text-ink">
                       {filled} / {c.slotsTotal}
                     </TD>
-                    <TD className="whitespace-nowrap text-slate">{c.endDate}</TD>
+                    <TD className="whitespace-nowrap">{c.endDate}</TD>
                     <TD>
                       <StatusBadge label={STATUS[s].label} tone={STATUS[s].tone} sub={c.featured && s === "live" ? "Featured" : undefined} />
                     </TD>

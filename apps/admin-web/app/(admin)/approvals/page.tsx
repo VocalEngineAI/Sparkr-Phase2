@@ -8,25 +8,15 @@ import { EmptyState, Page } from "@/components/admin/Page";
 import { Card, Rows, Section } from "@/components/ui/Card";
 import { StatTile } from "@/components/ui/StatTile";
 import { Avatar } from "@/components/ui/Avatar";
-import { Badge, StatusBadge, type Tone } from "@/components/ui/Badge";
+import { StatusBadge, type Tone } from "@/components/ui/Badge";
 import { Tabs } from "@/components/ui/Tabs";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Textarea } from "@/components/ui/Field";
+import { PlatformLogo } from "@/components/ui/PlatformLogo";
 
 type Tab = "pending" | "done";
 type Rejecting = { kind: "influencer" | "onetab"; id: string; name: string } | null;
-
-/** Five business days after an ISO date, shown as the review deadline (slide 23). */
-function dueBy(iso: string) {
-  const d = new Date(iso);
-  let added = 0;
-  while (added < 5) {
-    d.setDate(d.getDate() + 1);
-    if (d.getDay() !== 0 && d.getDay() !== 6) added += 1;
-  }
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
 
 const ONE_TAB_TONE: Record<string, { label: string; tone: Tone }> = {
   pending: { label: "Pending", tone: "warning" },
@@ -117,13 +107,16 @@ export default function ApprovalsPage() {
                             <p className="text-sm text-slate">
                               {a.title} · {a.city}, {a.region}
                             </p>
-                            <div className="mt-2 flex flex-wrap gap-1.5">
+                            <div className="mt-2 flex flex-wrap items-center gap-3">
                               {a.accounts.map((x) => (
-                                <Badge key={x.platform} label={`${PLATFORM_LABEL[x.platform]} · ${compact(x.followers)}`} tone="info" />
+                                <span key={x.platform} className="flex items-center gap-1.5" title={PLATFORM_LABEL[x.platform]}>
+                                  <PlatformLogo platform={x.platform} />
+                                  <span className="text-xs font-semibold text-ink">{compact(x.followers)}</span>
+                                </span>
                               ))}
                             </div>
                             <p className="mt-2 text-xs text-slate">
-                              Applied {fmtDate(a.submitted)} · reply by {dueBy(a.submitted)}
+                              Applied {fmtDate(a.submitted)}
                             </p>
                           </div>
                         </div>
@@ -155,7 +148,7 @@ export default function ApprovalsPage() {
                             <p className="text-sm font-medium text-deep-blue">{r.requestedUrl}</p>
                             <p className="mt-1 text-sm text-slate">{r.summary}</p>
                             <p className="mt-2 text-xs text-slate">
-                              {r.nfcTags} NFC tags to mail · requested {fmtDate(r.submitted)} · reply by {dueBy(r.submitted)}
+                              {r.nfcTags} NFC tags to mail · requested {fmtDate(r.submitted)}
                             </p>
                           </div>
                         </div>
@@ -175,53 +168,72 @@ export default function ApprovalsPage() {
             ) : null}
           </>
         )
-      ) : (
-        <Card flush>
-          <Rows className="px-5 sm:px-6">
-            {doneInfluencers.map((a) => {
-              const s = influencerApprovals[a.id];
-              return (
-                <div key={a.id} className="flex items-center gap-3 py-3.5">
-                  <Avatar name={a.name} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-ink">
-                      {a.name} <span className="font-normal text-slate">{a.handle}</span>
-                    </p>
-                    <p className="truncate text-xs text-slate">Influencer profile{influencerNotes[a.id] ? ` · ${influencerNotes[a.id]}` : ""}</p>
-                  </div>
-                  <StatusBadge label={s === "approved" ? "Approved" : "Sent back"} tone={s === "approved" ? "success" : "danger"} />
-                  {s === "rejected" ? (
-                    <Button size="sm" variant="secondary" onClick={() => approveInfluencer(a.id, a.name, a.handle)}>
-                      Approve
-                    </Button>
-                  ) : null}
-                </div>
-              );
-            })}
-            {doneOneTab.map((r) => {
-              const s = oneTabApprovals[r.id];
-              return (
-                <div key={r.id} className="flex items-center gap-3 py-3.5">
-                  <Avatar name={r.business} src={logoFor(r.placeId)} square />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-ink">{r.business}</p>
-                    <p className="truncate text-xs text-slate">One-Tab page · {r.requestedUrl}</p>
-                  </div>
-                  <StatusBadge label={ONE_TAB_TONE[s].label} tone={ONE_TAB_TONE[s].tone} />
-                  {s === "approved" ? (
-                    <Button size="sm" onClick={() => markLive(r.id, r.business)}>
-                      Mark live
-                    </Button>
-                  ) : s === "rejected" ? (
-                    <Button size="sm" variant="secondary" onClick={() => approveOneTab(r.id, r.business)}>
-                      Approve
-                    </Button>
-                  ) : null}
-                </div>
-              );
-            })}
-          </Rows>
+      ) : doneInfluencers.length + doneOneTab.length === 0 ? (
+        <Card>
+          <EmptyState>Nothing decided yet.</EmptyState>
         </Card>
+      ) : (
+        <>
+          {doneInfluencers.length ? (
+            <Section label="Influencer profiles">
+              <Card flush>
+                <Rows className="px-5 sm:px-6">
+                  {doneInfluencers.map((a) => {
+                    const s = influencerApprovals[a.id];
+                    return (
+                      <div key={a.id} className="flex items-center gap-3 py-3.5">
+                        <Avatar name={a.name} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-ink">
+                            {a.name} <span className="font-normal text-slate">{a.handle}</span>
+                          </p>
+                          <p className="truncate text-xs text-slate">Influencer profile{influencerNotes[a.id] ? ` · ${influencerNotes[a.id]}` : ""}</p>
+                        </div>
+                        <StatusBadge label={s === "approved" ? "Approved" : "Sent back"} tone={s === "approved" ? "success" : "danger"} />
+                        {s === "rejected" ? (
+                          <Button size="sm" variant="secondary" onClick={() => approveInfluencer(a.id, a.name, a.handle)}>
+                            Approve
+                          </Button>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </Rows>
+              </Card>
+            </Section>
+          ) : null}
+
+          {doneOneTab.length ? (
+            <Section label="One-Tab pages">
+              <Card flush>
+                <Rows className="px-5 sm:px-6">
+                  {doneOneTab.map((r) => {
+                    const s = oneTabApprovals[r.id];
+                    return (
+                      <div key={r.id} className="flex items-center gap-3 py-3.5">
+                        <Avatar name={r.business} src={logoFor(r.placeId)} square />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-ink">{r.business}</p>
+                          <p className="truncate text-xs text-slate">One-Tab page · {r.requestedUrl}</p>
+                        </div>
+                        <StatusBadge label={ONE_TAB_TONE[s].label} tone={ONE_TAB_TONE[s].tone} />
+                        {s === "approved" ? (
+                          <Button size="sm" onClick={() => markLive(r.id, r.business)}>
+                            Mark live
+                          </Button>
+                        ) : s === "rejected" ? (
+                          <Button size="sm" variant="secondary" onClick={() => approveOneTab(r.id, r.business)}>
+                            Approve
+                          </Button>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </Rows>
+              </Card>
+            </Section>
+          ) : null}
+        </>
       )}
 
       <Modal

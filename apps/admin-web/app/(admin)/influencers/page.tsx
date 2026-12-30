@@ -10,7 +10,7 @@ import { EmptyState, Page } from "@/components/admin/Page";
 import { Card, Rows } from "@/components/ui/Card";
 import { StatTile } from "@/components/ui/StatTile";
 import { Avatar } from "@/components/ui/Avatar";
-import { Badge, StatusBadge, type Tone } from "@/components/ui/Badge";
+import { StatusBadge, type Tone } from "@/components/ui/Badge";
 import { Tabs } from "@/components/ui/Tabs";
 import { SearchInput, Textarea } from "@/components/ui/Field";
 import { Switch } from "@/components/ui/Switch";
@@ -19,6 +19,8 @@ import { Menu } from "@/components/ui/Menu";
 import { Button } from "@/components/ui/Button";
 import { Drawer, DetailRow } from "@/components/ui/Drawer";
 import { MessageModal } from "@/components/ui/Modal";
+import { PlatformLogo } from "@/components/ui/PlatformLogo";
+import { cn } from "@/lib/cn";
 
 type Account = { platform: string; handle?: string; followers: number };
 type Row = {
@@ -84,7 +86,7 @@ const STATUS: Record<Status, { label: string; tone: Tone }> = {
 type Tab = "all" | "pending" | "approved" | "flagged";
 
 export default function InfluencersPage() {
-  const { influencerApprovals, influencerNotes, setInfluencerApproval, verifiedPlatforms, setPlatformVerified, suspended, setSuspended, act } = useAdmin();
+  const { influencerApprovals, influencerNotes, setInfluencerApproval, verifiedPlatforms, setPlatformVerified, suspended, setSuspended, act, sendMessage } = useAdmin();
   const [q, setQ] = useState("");
   const [tab, setTab] = useState<Tab>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -201,13 +203,19 @@ export default function InfluencersPage() {
                       </div>
                     </TD>
                     <TD>
-                      <div className="flex flex-wrap gap-1.5">
-                        {r.accounts.map((a) => (
-                          <Badge key={a.platform} label={`${PLATFORM_LABEL[a.platform]} ${compact(a.followers)}`} tone={verified.includes(a.platform) ? "info" : "neutral"} />
-                        ))}
+                      <div className="flex flex-wrap items-center gap-3">
+                        {r.accounts.map((a) => {
+                          const on = verified.includes(a.platform);
+                          return (
+                            <span key={a.platform} className="flex items-center gap-1.5" title={PLATFORM_LABEL[a.platform]}>
+                              <PlatformLogo platform={a.platform} off={!on} />
+                              <span className={cn("text-xs font-semibold", on ? "text-ink" : "text-slate")}>{compact(a.followers)}</span>
+                            </span>
+                          );
+                        })}
                       </div>
                     </TD>
-                    <TD className="text-slate">{r.location}</TD>
+                    <TD>{r.location}</TD>
                     <TD className="text-right font-semibold">{r.collabs}</TD>
                     <TD>
                       <StatusBadge label={STATUS[s].label} tone={STATUS[s].tone} sub={s === "pending" && r.submitted ? `since ${fmtDate(r.submitted, false)}` : undefined} />
@@ -361,7 +369,10 @@ export default function InfluencersPage() {
         open={!!messaging}
         onClose={() => setMessaging(null)}
         to={messaging?.name ?? ""}
-        onSend={(message) => act("people", "Messaged influencer", `${messaging?.name} · "${message}"`, "info")}
+        onSend={(message) => {
+          if (messaging) sendMessage("influencer", messaging.name, message);
+          act("people", "Messaged influencer", `${messaging?.name} · "${message}"`, "info");
+        }}
       />
     </Page>
   );
