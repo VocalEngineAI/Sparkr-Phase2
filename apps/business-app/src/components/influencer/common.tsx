@@ -5,6 +5,7 @@ import { colors } from "@sparkr/ui";
 import { PLATFORM_DELIVERABLES, type CreatorCampaign, type CreatorCategory, type CreatorProfile, type CreatorStage, type GeoPoint } from "@sparkr/shared";
 import { Badge, Button, IconTile, money, OptionCard, PlatformRow, Text, type IconName, type Tone } from "@sparkr/ui/components/kit";
 import { formatMinutes } from "@sparkr/ui/components/DateTimeSheets";
+import { CampaignCoverMedia } from "../CampaignCoverMedia";
 
 // Building blocks for the influencer screens, on top of the business kit so both roles share
 // one visual language: campaign cards, the pipeline stages, eligibility and date helpers.
@@ -149,7 +150,7 @@ export function eligibility(c: CreatorCampaign, profile: CreatorProfile): { ok: 
 // ---------------------------------------------------------------------------
 
 /**
- * One campaign as a tappable white card: category tile, business and title, what it pays,
+ * One campaign as a tappable white card: the business's cover photo or video, category tile, business and title, what it pays,
  * platforms and a status line. `showStage` adds the pipeline stage badge.
  */
 export function CampaignCard({
@@ -175,6 +176,7 @@ export function CampaignCard({
   const stage = c.stage ? stageMeta(c.stage) : null;
   return (
     <OptionCard column onPress={onPress} className={className}>
+      <CampaignCoverMedia cover={c.cover} className="mb-3.5" />
       <View className="flex-row items-start">
         <View className="mr-3">
           <IconTile icon={cat.icon} tone={cat.tone} size={46} />

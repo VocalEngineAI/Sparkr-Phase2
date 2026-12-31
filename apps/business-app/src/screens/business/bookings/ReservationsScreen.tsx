@@ -342,6 +342,7 @@ function ReservationCard({
           <View className="flex-row items-start justify-between">
             <View className="flex-row flex-wrap items-center gap-1.5">
               <Text className="font-bold">{r.guestName}</Text>
+              {r.special ? <Badge label="Special" tone="accent" /> : null}
               {r.vip ? (
                 <View className="flex-row items-center gap-0.5">
                   <Ionicons name="star" size={13} color={colors.gold} style={{ marginTop: -2 }} />

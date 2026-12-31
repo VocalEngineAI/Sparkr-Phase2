@@ -25,6 +25,7 @@ import {
 } from "@sparkr/ui/components/kit";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { CATEGORY, compactFollowers, DELIVERABLE_ITEMS, daysUntil, missingProof, dayLabel, eligibility, milesBetween, milesLabel, payLabel, relDays, stageMeta, visitLabel } from "../../components/influencer/common";
+import { CampaignCoverMedia } from "../../components/CampaignCoverMedia";
 import { ApplySheet, BookVisitSheet, DisputeSheet, ProofSheet } from "../../components/influencer/sheets";
 import { netPay, useInfluencer } from "../../context/InfluencerContext";
 import { cn } from "@sparkr/ui/lib/utils";
@@ -117,6 +118,7 @@ export default function CampaignDetailScreen({ navigation: nav, route }: Props) 
       ]}
       hero={
         <Card>
+          <CampaignCoverMedia cover={c.cover} play className="mb-4" />
           <View className="flex-row items-start">
             <View className="mr-3">
               <IconTile icon={cat.icon} tone={cat.tone} size={52} />

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
 import { colors } from "@sparkr/ui";
 import { mockBusiness, mockSocialAccounts, mockSocialPosts, type ScheduledSocialPost, type SocialAccount, type SocialPlatform } from "@sparkr/shared";
-import { bandGradient, Button, HeaderBand, HeaderPillButton, OVERSCROLL, Page, platformIconName, platformLabel, Segmented, Text, EmptyState } from "@sparkr/ui/components/kit";
+import { bandGradient, Button, HeaderBand, HeaderPillButton, OVERSCROLL, Page, PlatformIcon, platformIconName, platformLabel, Segmented, Text, EmptyState } from "@sparkr/ui/components/kit";
 import { G, GButton, GIconButton, GNotice, GText, Reveal } from "../../../components/business/google";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { ContentPlanner, SocialPostCard, type ComposePrefill } from "../../../components/business/marketing/ContentPlanner";
@@ -354,6 +354,7 @@ export default function SocialScreen({ navigation }: MarketingScreenProps<"Socia
           key: a.platform,
           label: a.connected ? `${platformLabel(a.platform)} · ${a.handle ?? "connected"}${defaults.includes(a.platform) ? " · default" : ""}` : `${platformLabel(a.platform)} · not connected`,
           icon: platformIconName(a.platform),
+          leading: platformIconName(a.platform) ? undefined : <PlatformIcon platform={a.platform} size={40} />,
           tone: a.connected ? ("primary" as const) : ("neutral" as const),
         }))}
         onSelect={(k) => {

@@ -9,7 +9,7 @@
 | Event tickets | 10% of all ticket sales |
 | Sponsored business posts | 1/3/7-day paid rotation slots (posting itself is free) |
 | Sponsored happy hours & deals | Paid featured placement (posting itself is free) |
-| Special reservations | $0.25 per guest |
+| Special reservations | Free, no fee (client change; the proposal had $0.25 per guest) |
 | Google management & reviews | Part of paid feature set |
 | Social media management | Part of paid feature set |
 | Sparkr One-Tab page add-on | Paid add-on |

@@ -209,7 +209,7 @@ export function GiftCardSheet({ placeId, visible, onClose, onSent, amount: picke
 // --- Reservations ---------------------------------------------------------------------------------
 
 /** Book a table or appointment (Feature 16): free unless the business takes a deposit for the
- *  party size, or the guest picks a $0.25-per-guest special reservation. */
+ *  party size. A special reservation is free too: a switch plus the note the guest leaves. */
 export function ReserveSheet({
   placeId,
   visible,
@@ -255,10 +255,8 @@ export function ReserveSheet({
   }, [visible, firstOpen]);
 
   const deposit = place.deposit && party >= place.deposit.fromParty ? (place.deposit.mode === "per_person" ? place.deposit.amount * party : place.deposit.amount) : 0;
-  const specialFee = special ? 0.25 * party : 0;
   const lines: PayLine[] = [
     ...(deposit ? [{ label: place.deposit!.mode === "per_person" ? `Deposit · ${money(place.deposit!.amount)} × ${party}` : "Deposit", value: deposit }] : []),
-    ...(special ? [{ label: `Special reservation · $0.25 × ${party}`, value: specialFee }] : []),
   ];
 
   return (
@@ -269,16 +267,16 @@ export function ReserveSheet({
         title={restaurant ? "Book a table" : "Book an appointment"}
         subtitle={place.name}
         lines={lines}
-        total={deposit + specialFee}
+        total={deposit}
         freeLabel="Confirm booking"
-        payLabel={`Pay ${money(deposit + specialFee, true)} & book`}
+        payLabel={`Pay ${money(deposit, true)} & book`}
         validate={() => {
           if (!time) setError("Pick a time.");
           return !!time;
         }}
         onPay={() => {
           if (!time) return;
-          const id = reserve({ placeId, date, time, party, request: request.trim() || undefined, deposit: deposit + specialFee || undefined, special: special || undefined });
+          const id = reserve({ placeId, date, time, party, request: request.trim() || undefined, deposit: deposit || undefined, special: special || undefined });
           onClose();
           toast.success("Booking confirmed", `${dayLabel(date)} at ${clock(time)}`);
           onBooked(id);
@@ -327,8 +325,8 @@ export function ReserveSheet({
           </>
         )}
         <View>
-          <Field label={restaurant ? "Special requests" : "Service and notes"} hint={restaurant ? "Counter seats, a birthday, allergies" : "Deep tissue, 60 min"} value={request} onChangeText={setRequest} maxLength={140} />
-          {place.specialReservations ? <SwitchRow title="Special reservation" description="$0.25 per guest" value={special} onValueChange={setSpecial} last /> : null}
+          {place.specialReservations ? <SwitchRow title="Special reservation" value={special} onValueChange={setSpecial} last /> : null}
+          <Field label={special ? "Note for your special reservation" : restaurant ? "Special requests" : "Service and notes"} hint={special ? "e.g. Anniversary, window table please" : restaurant ? "Counter seats, a birthday, allergies" : "Deep tissue, 60 min"} value={request} onChangeText={setRequest} maxLength={140} />
         </View>
       </PaySheet>
       <DatePickerSheet

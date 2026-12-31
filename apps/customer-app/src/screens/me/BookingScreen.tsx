@@ -47,7 +47,7 @@ export default function BookingScreen() {
     ["Time", clock(b.time)],
     ["Party", `${b.party} ${b.party === 1 ? "guest" : "guests"}`],
     ...(b.deposit ? ([["Deposit paid", money(b.deposit, true)]] as [string, string][]) : []),
-    ...(b.request ? ([["Request", b.request]] as [string, string][]) : []),
+    ...(b.request ? ([[b.special ? "Special note" : "Request", b.request]] as [string, string][]) : []),
     ["Confirmation", b.confirmation],
   ];
 

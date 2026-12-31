@@ -146,7 +146,8 @@ first run — only do that if asked.
 - **UI kit:** `@sparkr/ui/components/kit` — build screens from it:
   shells `Screen` (props `hub`, `title`, `hero`, `bandContent`, `overlap`, and `jumpLinks` —
   the row of section chips under the band; each `Section` with a matching `id` is a scroll
-  target, as on the Google screen), `HeaderBand`, `Page`, `Section`; surfaces `Card` (tones white / tint / primary / accent / warning — use it rather
+  target, as on the Google screen; each icon is a solid glyph in a tinted disc, coloured by
+  meaning through `JUMP_ICON_COLOR` in the kit, so give a new link's icon a row there), `HeaderBand`, `Page`, `Section`; surfaces `Card` (tones white / tint / primary / accent / warning — use it rather
   than hand-writing `bg-surface rounded-card`), `OptionCard` (the one tappable/selectable white
   card: pickers, FAQ rows, platform toggles, post cards; `selected` draws the brand ring,
   `column` stacks, `pad` retunes padding) with `CheckCircle` for its trailing tick,
@@ -217,8 +218,11 @@ first run — only do that if asked.
   sheet `subtitle` saying what the thing does, no `helper` / `Note` lines explaining a field,
   no descriptions on type choices. Keep only labels, `e.g.` hints, inline errors, live counts
   ("12/160", "3 sold so far") and money breakdowns (fee, you receive).
+- **Campaigns → Scheduled visits** lists hired influencers' booked visits by day
+  (`mockInfluencerVisits`), a plain list with no calendar grid, by request; a row opens the chat.
 - **Marketing create/edit flows are built**: the campaign builder (`CampaignSheet`, pass
-  `campaignId` to edit), vouchers / gift cards, posts, social posts, SMS scheduling,
+  `campaignId` to edit; its optional `cover` photo / video is drawn on both roles' cards and the
+  influencer's campaign page by `components/CampaignCoverMedia.tsx`, 16:9, playing only on the page), vouchers / gift cards, posts, social posts, SMS scheduling,
   influencer profiles and change requests are all sheets in `components/business/marketing/`.
   `context/MarketingContext.tsx` (mounted round the Marketing stack) holds what more than one
   screen reads: `campaigns` (+ add / update / remove) and `vouchers` / `giftCards` (Vouchers &
@@ -284,7 +288,8 @@ first run — only do that if asked.
   `Coin` (loyalty visuals; every member gets one standard brand-teal card), `GiftCardArt` (the
   wrapped-present gift card, used by the business app's Vouchers & Gift Cards and the customer
   app's business page), `SocialLogo` (a platform's real app tile: Instagram gradient, TikTok,
-  Facebook, YouTube, RedNote's 小红书 tile; the customer app's Follow row),
+  Facebook, YouTube, RedNote's 小红书 tile; the customer app's Follow row), `RedNoteIcon` (that tile as an SVG,
+  which `PlatformIcon` and `SocialLogo` draw for RedNote; Ionicons has no RedNote logo),
   `map/MapPreview` (keyless Google Maps embed + "Open in Maps").
 - **Scrollers never glow.** Every `ScrollView` / `FlatList` sets `overScrollMode="never"` (the
   Android edge glow is painted in the system accent colour and reads as a stray blue wash over

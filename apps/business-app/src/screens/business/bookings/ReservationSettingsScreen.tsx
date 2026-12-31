@@ -24,7 +24,7 @@ const NO_SHOW_HELP: HelpItem[] = [
 
 // Feature 16 setup: capacity (tables, seats, slot length), waitlist on/off, deposits
 // (party-size threshold, fixed or per person), cancellation deadline/penalty, no-show
-// penalty, special reservations ($0.25).
+// penalty, special reservations (free, with a note from the guest).
 
 function Stepper({
   label,
@@ -129,7 +129,7 @@ export default function ReservationSettingsScreen() {
         <ListCard>
           <SwitchRow
             title="Offer special reservations"
-            description="Guests pay you $0.25 for a special reservation"
+            description="Guests can mark a booking as special and leave you a note"
             value={s.specialReservations}
             onValueChange={set("specialReservations")}
             last

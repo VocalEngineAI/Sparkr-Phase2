@@ -16,6 +16,8 @@ export type PickerOption<K extends string> = {
   label: string;
   description?: string;
   icon?: IconName;
+  /** Custom leading element (about 40px) instead of `icon`, e.g. a brand logo. */
+  leading?: React.ReactNode;
   tone?: Tone;
   /** Coral label, for "Disconnect" / "Delete" in an action menu. */
   destructive?: boolean;
@@ -66,7 +68,9 @@ export function PickerSheet<K extends string>({
               accessibilityRole={multi ? "checkbox" : "radio"}
               accessibilityState={{ selected, checked: selected }}
             >
-              {o.icon ? (
+              {o.leading ? (
+                <View className="mr-3">{o.leading}</View>
+              ) : o.icon ? (
                 <View className="mr-3">
                   <IconTile icon={o.icon} tone={o.destructive ? "warning" : (o.tone ?? "primary")} size={40} />
                 </View>

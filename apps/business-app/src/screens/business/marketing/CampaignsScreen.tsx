@@ -3,11 +3,13 @@ import { Alert, View } from "react-native";
 import {
   mockApplicants,
   mockInfluencerDirectory,
+  mockInfluencerVisits,
   mockPostReviews,
   type Campaign,
   type CampaignApplicant,
   type InfluencerPlatform,
   type InfluencerProfile,
+  type InfluencerVisit,
 } from "@sparkr/shared";
 import {
   Actions,
@@ -32,15 +34,17 @@ import {
   tileTone,
   useHeaderButton,
 } from "@sparkr/ui/components/kit";
+import { formatMinutes, isoDate } from "@sparkr/ui/components/DateTimeSheets";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { InfluencerSheet, type InfluencerSummary } from "../../../components/business/marketing/InfluencerSheet";
 import { MessageSheet } from "../../../components/business/marketing/MessageSheet";
 import { PickerSheet } from "@sparkr/ui/components/Picker";
 import { useMarketing } from "../../../context/MarketingContext";
 import type { MarketingScreenProps } from "../../../navigation/businessTypes";
+import { CampaignCoverMedia } from "../../../components/CampaignCoverMedia";
 import { CampaignSheet } from "../../../components/business/marketing/CampaignSheet";
 
-// Feature 1: create campaigns, review applications, hire influencers, review live posts.
+// Feature 1: create campaigns, see booked visits, review applications, hire influencers, review live posts.
 // Campaigns live in MarketingContext so the builder screen can add and edit them; posts to
 // review, applicants and the directory are screen state on sample data.
 
@@ -144,7 +148,7 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
       : { handle: p.i.handle, name: p.i.name, location: p.i.location, category: p.i.category, pastCollabs: p.i.pastCollabs, accounts: p.i.accounts };
 
   return (
-    <Screen jumpLinks={[{ key: "reviews", label: "Posts to review", icon: "checkmark-done-outline" }, { key: "applicants", label: "Applicants", icon: "people-outline" }, { key: "find", label: "Find influencers", icon: "search-outline" }]}>
+    <Screen jumpLinks={[{ key: "visits", label: "Visits", icon: "calendar-outline" }, { key: "reviews", label: "Posts to review", icon: "checkmark-done-outline" }, { key: "applicants", label: "Applicants", icon: "people-outline" }, { key: "find", label: "Find influencers", icon: "search-outline" }]}>
       <View>
         <Segmented
           options={[
@@ -175,6 +179,8 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
           )}
         </View>
       </View>
+
+      <ScheduledVisits onOpen={(v) => navigation.navigate("InfluencerChat", { threadId: v.threadId })} />
 
       <Section id="reviews" title="Posts to review">
         {reviews.length === 0 ? (
@@ -309,11 +315,61 @@ export default function CampaignsScreen({ navigation }: MarketingScreenProps<"Ca
   );
 }
 
+/** "Today", "Tomorrow" or "Sunday, January 3". */
+function visitDay(iso: string) {
+  const d = new Date();
+  if (iso === isoDate(d)) return "Today";
+  d.setDate(d.getDate() + 1);
+  if (iso === isoDate(d)) return "Tomorrow";
+  const [y, m, day] = iso.split("-").map(Number);
+  return new Date(y, m - 1, day).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+}
+
+/** Who's coming and when: booked influencer visits from today on, listed by day (a plain
+ *  list by request, no calendar grid). Tapping one opens the chat with that influencer. */
+function ScheduledVisits({ onOpen }: { onOpen: (v: InfluencerVisit) => void }) {
+  const today = isoDate(new Date());
+  const visits = mockInfluencerVisits.filter((v) => v.iso >= today).sort((a, b) => a.iso.localeCompare(b.iso) || a.minutes - b.minutes);
+  const days = [...new Set(visits.map((v) => v.iso))];
+  return (
+    <Section id="visits" title="Scheduled visits">
+      {days.length === 0 ? (
+        <EmptyState icon="calendar-outline" title="No visits booked" detail="When a hired influencer books a visit, it shows here." />
+      ) : (
+        <View className="gap-4">
+          {days.map((iso) => {
+            const list = visits.filter((v) => v.iso === iso);
+            return (
+              <View key={iso}>
+                <Text className="text-sm font-semibold text-textMuted mb-2">{visitDay(iso)}</Text>
+                <ListCard>
+                  {list.map((v, i) => (
+                    <ListRow
+                      key={v.id}
+                      tile={<Avatar name={v.name} size={40} tone={tileTone(i)} />}
+                      title={v.handle}
+                      subtitle={`${v.campaignTitle} · party of ${v.guests}`}
+                      right={<Text className="text-sm font-semibold">{formatMinutes(v.minutes)}</Text>}
+                      onPress={() => onOpen(v)}
+                      last={i === list.length - 1}
+                    />
+                  ))}
+                </ListCard>
+              </View>
+            );
+          })}
+        </View>
+      )}
+    </Section>
+  );
+}
+
 /** One campaign. Tappable (the card rule): it opens the campaign's menu — publish, edit, delete. */
 function CampaignCard({ c, onPress }: { c: Campaign; onPress: () => void }) {
   const open = c.slotsTotal - c.slotsFilled;
   return (
     <OptionCard column onPress={onPress} accessibilityLabel={`${c.title}, ${c.status}, ${c.slotsFilled} of ${c.slotsTotal} slots hired`}>
+      <CampaignCoverMedia cover={c.cover} className="mb-3.5" />
       <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1">
           <Text className="font-bold text-base">{c.title}</Text>
@@ -346,7 +402,9 @@ function CampaignCard({ c, onPress }: { c: Campaign; onPress: () => void }) {
           {money(c.creditOffered)} dining credit
           {c.paymentPerInfluencer ? ` + ${money(c.paymentPerInfluencer)} per influencer` : ""}
         </Text>
-        <Text className="text-xs text-textMuted">Visits {c.visitHours}</Text>
+        <Text className="text-xs text-textMuted">
+          Visits {c.visitHours} · party size {c.partySize === 1 ? "1" : `up to ${c.partySize}`}
+        </Text>
         {c.followerOffer ? <Text className="text-xs text-textMuted">Follower offer: {c.followerOffer}</Text> : null}
       </View>
 

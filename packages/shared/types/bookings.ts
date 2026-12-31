@@ -18,7 +18,7 @@ export type Reservation = {
   note?: string;
   /** "app" = booked in Sparkr; "phone" = entered manually by staff. */
   source: "app" | "phone";
-  /** $0.25 special reservation (slide 31). */
+  /** Special reservation: free, the guest's message is in `note` (client dropped slide 31's $0.25 fee). */
   special?: boolean;
 };
 

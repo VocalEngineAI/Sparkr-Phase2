@@ -1,19 +1,23 @@
 import React, { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
-import { mockBranches, type Campaign, type InfluencerPlatform } from "@sparkr/shared";
+import { mockBranches, type Campaign, type CampaignCover, type InfluencerPlatform } from "@sparkr/shared";
 import { BottomSheet } from "@sparkr/ui/components/BottomSheet";
 import { DatePickerSheet, formatDate, formatMinutes, isoDate, TimePickerSheet } from "@sparkr/ui/components/DateTimeSheets";
+import { Icon } from "@sparkr/ui/components/icons";
+import { colors } from "@sparkr/ui";
 import Field from "@sparkr/ui/components/Field";
 import { SelectField } from "@sparkr/ui/components/Picker";
 import { Button, Card, compact, DayPicker, FieldGroup, money, OptionCard, PlatformIcon, platformLabel, Preset, PresetRow, Segmented, Text } from "@sparkr/ui/components/kit";
 import { useToast } from "@sparkr/ui/components/Toast";
 import { useMarketing } from "../../../context/MarketingContext";
+import { pickMedia } from "../../../lib/media";
+import { CampaignCoverMedia } from "../../CampaignCoverMedia";
 import { cn } from "@sparkr/ui/lib/utils";
 import { ANY_HOURS, formatTimeRange, formatVisitHours, parseVisitHours, type VisitWindow } from "./visitHours";
 
 // Feature 1: the campaign builder (slides 36–40), as a sheet like the rest of the app's
-// create/edit flows. Paid or barter, dining credit (+ cash per influencer when paid),
-// platforms with their fixed deliverables, slots, start date and length, visit hours,
+// create/edit flows. Cover photo or video (what influencers see first), paid or barter, dining credit (+ cash per influencer when paid),
+// platforms with their fixed deliverables, slots, party size, start date and length, visit hours,
 // optional follower offer, minimum followers, branch.
 // Save as a private draft or publish so influencers can apply. Pass `campaignId` to edit.
 
@@ -27,7 +31,10 @@ export const DELIVERABLES: Record<InfluencerPlatform, string> = {
   rednote: "1 post or video",
 };
 
-const SLOTS = ["3", "5", "10", "15"] as const;
+/** Quick slot counts under the slots field; any other number is typed in. */
+const SLOTS = [3, 5, 10, 15] as const;
+/** People per visit, the influencer included. */
+const PARTY_SIZES = [1, 2, 3, 4] as const;
 /** Quick lengths under the date fields; any other length is picked on the Ends calendar. */
 const LENGTHS = [
   [3, "3 days"],
@@ -80,7 +87,7 @@ export function sparkrFeePct(type: Campaign["type"], payment?: number) {
   return payment < 100 ? 10 : payment <= 300 ? 15 : 20;
 }
 
-type Errors = Partial<Record<"title" | "credit" | "payment" | "platforms" | "visitHours", string>>;
+type Errors = Partial<Record<"title" | "credit" | "payment" | "platforms" | "slots" | "visitHours", string>>;
 
 export function CampaignSheet({ visible, campaignId, onClose }: { visible: boolean; campaignId?: string; onClose: () => void }) {
   const { campaigns, addCampaign, updateCampaign } = useMarketing();
@@ -96,7 +103,9 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
   const [credit, setCredit] = useState("");
   const [payment, setPayment] = useState("");
   const [platforms, setPlatforms] = useState<InfluencerPlatform[]>(["instagram"]);
-  const [slots, setSlots] = useState<string>("5");
+  const [slots, setSlots] = useState("5");
+  const [partySize, setPartySize] = useState(2);
+  const [cover, setCover] = useState<CampaignCover | undefined>();
   // Both "YYYY-MM-DD"; saved as "Dec 10" labels like the rest of the campaign data.
   const [start, setStart] = useState(today);
   const [end, setEnd] = useState(() => addDays(today, 29));
@@ -118,6 +127,8 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
     setPayment(editing?.paymentPerInfluencer ? String(editing.paymentPerInfluencer) : "");
     setPlatforms(editing?.platforms ?? ["instagram"]);
     setSlots(editing ? String(editing.slotsTotal) : "5");
+    setPartySize(editing?.partySize ?? 2);
+    setCover(editing?.cover);
     // Stored labels have no year: read the start in this year, and an end that falls before
     // it as next year's.
     const year = new Date().getFullYear();
@@ -149,6 +160,11 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
     setStart(iso);
   };
 
+  const pickCover = async () => {
+    const picked = await pickMedia({ video: true });
+    if (picked) setCover({ kind: picked.kind, uri: picked.uri });
+  };
+
   const togglePlatform = (p: InfluencerPlatform) => setPlatforms((list) => (list.includes(p) ? list.filter((x) => x !== p) : [...list, p]));
 
   const validate = () => {
@@ -157,6 +173,8 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
     if (!(creditNum > 0)) e.credit = "Enter the dining or promo credit each influencer receives";
     if (type === "paid" && !(paymentNum > 0)) e.payment = "Enter the payment per influencer, or switch to barter";
     if (platforms.length === 0) e.platforms = "Pick at least one platform";
+    if (!(slotsNum > 0)) e.slots = "Enter how many influencers you want";
+    else if (editing && slotsNum < editing.slotsFilled) e.slots = `${editing.slotsFilled} already hired, so it can't be lower than that`;
     if (!anyHours && visit.days.length === 0) e.visitHours = "Pick at least one day influencers can visit";
     else if (!anyHours && visit.to <= visit.from) e.visitHours = "The visit window has to end after it starts";
     setErrors(e);
@@ -166,11 +184,13 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
   const save = (status: Campaign["status"]) => {
     const data: Omit<Campaign, "id"> = {
       title: title.trim(),
+      cover,
       type,
       status,
       platforms: PLATFORMS.filter((p) => platforms.includes(p)),
       slotsFilled: editing?.slotsFilled ?? 0,
       slotsTotal: slotsNum,
+      partySize,
       creditOffered: creditNum,
       paymentPerInfluencer: type === "paid" ? paymentNum : undefined,
       startDate: shortLabel(start),
@@ -196,7 +216,7 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
     Alert.alert(
       "Publish campaign?",
       [
-        `${slotsNum} slots on ${platforms.map(platformLabel).join(", ")}.`,
+        `${slotsNum} ${slotsNum === 1 ? "slot" : "slots"} on ${platforms.map(platformLabel).join(", ")}. Party size ${partySize === 1 ? "1" : `up to ${partySize}`}.`,
         type === "paid"
           ? `Each influencer gets ${money(creditNum)} credit + ${money(paymentNum)}. Sparkr's ${feePct}% fee (${money(fee)}) comes out of the ${money(cashBudget)} you pay from your wallet within 72 hours of approving each post.`
           : `Each influencer gets ${money(creditNum)} credit. No Sparkr fee on barter campaigns.`,
@@ -245,6 +265,28 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
       }
     >
       <View className="gap-6 pb-2">
+        <Block title="Cover photo or video" subtitle="optional">
+          {cover ? (
+            <CampaignCoverMedia cover={cover} play>
+              <View className="absolute bottom-3 right-3 flex-row gap-2">
+                <Button variant="outline" size="sm" className="h-8 px-3 border-0" onPress={() => setCover(undefined)}>
+                  <Icon name="trash-outline" size={14} color={colors.text} />
+                  <Text className="text-xs">Remove</Text>
+                </Button>
+                <Button variant="outline" size="sm" className="h-8 px-3 border-0" onPress={pickCover}>
+                  <Icon name="camera-outline" size={14} color={colors.text} />
+                  <Text className="text-xs">Change</Text>
+                </Button>
+              </View>
+            </CampaignCoverMedia>
+          ) : (
+            <OptionCard column flat pad="py-7" className="items-center bg-muted" onPress={pickCover} accessibilityLabel="Add a cover photo or video">
+              <Icon name="images-outline" size={26} color={colors.primaryDeep} />
+              <Text className="text-sm font-semibold text-primaryDeep mt-2">Add a photo or video</Text>
+            </OptionCard>
+          )}
+        </Block>
+
         <Block title="Campaign">
           <View className="gap-4">
             <Field label="Title" hint="e.g. Winter Roll Launch" value={title} onChangeText={setTitle} error={errors.title} />
@@ -336,12 +378,28 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
         </Block>
 
         <Block title="Slots">
-          <PresetRow>
+          <Field
+            label="Number of slots"
+            hint="e.g. 8"
+            keyboardType="number-pad"
+            value={slots}
+            onChangeText={(t) => setSlots(t.replace(/[^0-9]/g, "").replace(/^0+/, "").slice(0, 3))}
+            error={errors.slots}
+          />
+          <PresetRow className="mt-3">
             {SLOTS.map((n) => (
-              <Preset key={n} label={`${n} slots`} selected={slots === n} onPress={() => setSlots(n)} />
+              <Preset key={n} label={`${n} slots`} selected={slotsNum === n} onPress={() => setSlots(String(n))} />
             ))}
           </PresetRow>
           <Text className="text-xs text-textMuted mt-3">Applications close automatically once every slot is filled.</Text>
+        </Block>
+
+        <Block title="Party size" subtitle="including the influencer">
+          <PresetRow>
+            {PARTY_SIZES.map((n) => (
+              <Preset key={n} label={n === 1 ? "1 person" : `${n} people`} selected={partySize === n} onPress={() => setPartySize(n)} />
+            ))}
+          </PresetRow>
         </Block>
 
         <Block title="Dates" subtitle={days === 1 ? "1 day" : `${days} days`}>
@@ -421,7 +479,7 @@ export function CampaignSheet({ visible, campaignId, onClose }: { visible: boole
             {type === "paid" ? (
               <>
                 <View className="flex-row justify-between mt-1">
-                  <Text className="text-sm text-textMuted">Cash budget ({slotsNum} slots)</Text>
+                  <Text className="text-sm text-textMuted">Cash budget ({slotsNum} {slotsNum === 1 ? "slot" : "slots"})</Text>
                   <Text className="text-sm">{money(cashBudget)}</Text>
                 </View>
                 <View className="flex-row justify-between mt-1">

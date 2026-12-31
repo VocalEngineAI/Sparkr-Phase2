@@ -8,14 +8,26 @@ export type SocialPlatform = InfluencerPlatform | "facebook";
 
 // --- Feature 1: Influencer campaigns ---------------------------------------
 
+/** A campaign's cover: a file the business picked (`uri`), or bundled sample media (`mediaId`). */
+export type CampaignCover = {
+  kind: "photo" | "video";
+  uri?: string;
+  /** Id in the app's sample media library, for mock campaigns whose clip ships with the app. */
+  mediaId?: string;
+};
+
 export type Campaign = {
   id: string;
   title: string;
+  /** Shown at the top of the campaign in the influencer app. */
+  cover?: CampaignCover;
   type: "paid" | "barter";
   status: "active" | "draft" | "completed";
   platforms: InfluencerPlatform[];
   slotsFilled: number;
   slotsTotal: number;
+  /** Most people each influencer can bring to the visit, themselves included. */
+  partySize: number;
   /** Dining/promo credit each influencer receives. */
   creditOffered: number;
   /** Paid campaigns only: cash per influencer on top of the credit. */
@@ -59,6 +71,22 @@ export type HiredInfluencer = {
   campaignTitle: string;
   handle: string;
   name: string;
+};
+
+/** A visit a hired influencer has booked with the business. */
+export type InfluencerVisit = {
+  id: string;
+  /** Their chat (`InfluencerThread.id`). */
+  threadId: string;
+  handle: string;
+  name: string;
+  campaignTitle: string;
+  /** "YYYY-MM-DD". */
+  iso: string;
+  /** Minutes since midnight. */
+  minutes: number;
+  /** Party size, the influencer included. */
+  guests: number;
 };
 
 export type InfluencerMessage = { id: string; from: "me" | "influencer"; text: string; at: string };

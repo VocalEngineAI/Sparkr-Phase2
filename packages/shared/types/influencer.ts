@@ -2,7 +2,7 @@
 // home & discovery, campaign management, live posts & links) and event promotion
 // (docs/05-influencer-app-features.md, docs/07-events-and-tickets.md).
 
-import type { InfluencerPlatform } from "./marketing";
+import type { CampaignCover, InfluencerPlatform } from "./marketing";
 
 /** What kind of place a campaign is for (Sparkr serves restaurants, nail salons and spas). */
 export type CreatorCategory = "Restaurant" | "Cafe" | "Bar" | "Nail salon" | "Spa";
@@ -27,6 +27,8 @@ export type CreatorCampaign = {
   /** Where the business is; distances are measured from wherever the creator searches. */
   location: GeoPoint;
   title: string;
+  /** The cover photo or video the business added. */
+  cover?: CampaignCover;
   description: string;
   type: "paid" | "barter";
   /** Cash per influencer on paid campaigns, before Sparkr's fee. */

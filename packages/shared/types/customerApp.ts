@@ -49,7 +49,7 @@ export type Place = {
   waitlist: boolean;
   /** Deposit rule, when the business takes deposits on bigger bookings. */
   deposit?: { fromParty: number; mode: "per_person" | "per_booking"; amount: number; cancelHours: number };
-  /** $0.25-per-guest "special reservation" offered (Feature 16). */
+  /** Free "special reservation" with a note offered (Feature 16). */
   specialReservations?: boolean;
   /** The colour of this business's member card. */
   cardColor: "teal" | "coral" | "green" | "ink";

@@ -184,7 +184,6 @@ export const mockPricing: PlatformPrice[] = [
   { id: "pr_featured", label: "Featured campaign · 30 days", audience: "business", amount: 40, unit: "per campaign" },
   { id: "pr_onetab", label: "One-Tab landing page add-on", audience: "business", amount: 29, unit: "per month" },
   { id: "pr_ai", label: "AI review replies", audience: "business", amount: 12, unit: "per month" },
-  { id: "pr_special", label: "Special reservation", audience: "business", amount: 0.25, unit: "per guest" },
   { id: "pr_analytics", label: "Advanced analytics", audience: "business", amount: 0, unit: "per month", tbd: true },
 ];
 

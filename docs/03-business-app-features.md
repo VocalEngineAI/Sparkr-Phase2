@@ -11,7 +11,9 @@ what it does, how it works, and what's explicitly **not included**.
 
 **Setup**
 - Dates & platforms: start today or later, set end date, pick one or more of Instagram, TikTok, RedNote, YouTube
-- Slots & budget: one campaign has many influencer slots (e.g. 5 or 10) + a budget; closes once all slots fill
+- Cover (optional): a photo or video shown on the campaign in the influencer app
+- Slots & budget: one campaign has many influencer slots (a preset or any number typed in) + a budget; closes once all slots fill
+- Party size: 1, 2, 3 or 4 people per visit, the influencer included
 - Visit availability: business sets hours influencers can visit (most campaigns are in person)
 - Offer for followers (optional): e.g. a secret menu item followers can claim
 - Title, description, branch: business writes title/description manually; chains pick a branch
@@ -230,7 +232,7 @@ track redemptions and promotion revenue.
 - Business sets bookable times/tables per slot; any Sparkr user books a free slot with no approval, gets confirmation
 - Digital waitlist, optional per business
 - Simple capacity setup (tables, seats, capacity, time slots — like OpenTable but simpler)
-- Free to use; customers pay the business **$0.25 only** if a "special reservation" is made
+- Free to use. A business can offer "special reservations": the customer marks the booking as special and enters a note, **at no charge** (client change; the proposal had $0.25 per guest)
 - Business-initiated chat: no acceptance needed, but business can message guest if something changes (e.g. overbooking)
 - Schedule view + manual phone-booking entry; cancel reservations
 - **Not included**: automatic refunds/deposits applied to the bill, floor-plan/table-map designer, OpenTable sync

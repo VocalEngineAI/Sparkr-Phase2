@@ -12,7 +12,7 @@ import { useToast } from "@sparkr/ui/components/Toast";
 type Props = NativeStackScreenProps<AuthStackParamList, "VerifyEmail">;
 
 const CODE_LENGTH = 4;
-const RESEND_SECONDS = 30;
+const RESEND_SECONDS = 60;
 
 export default function VerifyEmailScreen({ navigation, route }: Props) {
   const toast = useToast();
@@ -59,7 +59,7 @@ export default function VerifyEmailScreen({ navigation, route }: Props) {
       <CodeBoxes length={CODE_LENGTH} value={code} />
       <View className="items-center mt-6">
         {secondsLeft > 0 ? (
-          <Text className="text-sm text-textMuted">Resend code in 0:{String(secondsLeft).padStart(2, "0")}</Text>
+          <Text className="text-sm text-textMuted">Resend code in {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}</Text>
         ) : (
           <LinkButton label="Resend code" onPress={resend} bold />
         )}

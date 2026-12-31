@@ -13,8 +13,8 @@ import { addDays, clock, relDay, todayIso } from "../lib/format";
 import { slotsFor } from "../lib/places";
 
 // The business profile's Reservations tab: the whole booking is on the page (a day on the
-// calendar, then a time from the picker (within opening hours) beside the party size, special requests, the special-reservation switch and what
-// there is to pay), and Confirm books it. Only paying a deposit or fee opens a sheet, the mock
+// calendar, then a time from the picker (within opening hours) beside the party size, the free special-reservation switch, a note for the business and what
+// there is to pay), and Confirm books it. Only paying a deposit opens a sheet, the mock
 // checkout every purchase goes through. Your next booking sits under the Confirm button, the
 // waitlist follows for a walk-in tonight, and the chat with the business is the last card.
 
@@ -61,12 +61,10 @@ export function ReservePanel({
   const lastMessage = c.chatWith(place.id).slice(-1)[0];
   const dep = place.deposit;
   const deposit = dep && party >= dep.fromParty ? (dep.mode === "per_person" ? dep.amount * party : dep.amount) : 0;
-  const specialFee = special ? 0.25 * party : 0;
   const lines: PayLine[] = [
     ...(deposit ? [{ label: dep!.mode === "per_person" ? `Deposit · ${money(dep!.amount)} × ${party}` : "Deposit", value: deposit }] : []),
-    ...(special ? [{ label: `Special reservation · $0.25 × ${party}`, value: specialFee }] : []),
   ];
-  const total = deposit + specialFee;
+  const total = deposit;
   const book = () => {
     if (!time) return;
     const id = c.reserve({ placeId: place.id, date, time, party, request: request.trim() || undefined, deposit: total || undefined, special: special || undefined });
@@ -167,14 +165,14 @@ export function ReservePanel({
             onSelect={(m) => setTime(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`)}
           />
           <View>
+            {place.specialReservations ? <SwitchRow title="Special reservation" value={special} onValueChange={setSpecial} last /> : null}
             <Field
-              label={restaurant ? "Special requests" : "Service and notes"}
-              hint={restaurant ? "Counter seats, a birthday, allergies" : "Deep tissue, 60 min"}
+              label={special ? "Note for your special reservation" : restaurant ? "Special requests" : "Service and notes"}
+              hint={special ? "e.g. Anniversary, window table please" : restaurant ? "Counter seats, a birthday, allergies" : "Deep tissue, 60 min"}
               value={request}
               onChangeText={setRequest}
               maxLength={140}
             />
-            {place.specialReservations ? <SwitchRow title="Special reservation" description="$0.25 per guest" value={special} onValueChange={setSpecial} last /> : null}
           </View>
           {/* What there is to pay, before the button that pays it. */}
           {lines.length ? (

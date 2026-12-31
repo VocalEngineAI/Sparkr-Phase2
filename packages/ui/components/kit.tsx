@@ -29,6 +29,7 @@ import { Button } from "./ui/button";
 import { Text } from "./ui/text";
 import { cn } from "../lib/utils";
 import { HelpButton, type HelpItem } from "./Help";
+import { RedNoteIcon } from "./RedNoteIcon";
 
 export type { IconName } from "./icons";
 import type { IconName } from "./icons";
@@ -423,9 +424,74 @@ type JumpRegistry = {
 };
 const JumpContext = React.createContext<JumpRegistry | null>(null);
 
+// Jump-link icons are coloured by what they mean, so a section keeps its colour on every page
+// (and when a neighbour is hidden): coral = needs you / places, gold = offers and highlights,
+// green = money and results, blue = dates and people, teal = everything else.
+const JUMP_COLORS = {
+  coral: { fg: colors.coral, bg: colors.coralTint },
+  gold: { fg: colors.gold, bg: colors.goldTint },
+  green: { fg: colors.green, bg: colors.greenTint },
+  blue: { fg: colors.deepBlue, bg: mix(colors.deepBlue, colors.white, 0.87) },
+  teal: { fg: colors.teal, bg: colors.tealTint },
+};
+
+/** Icon name (without `-outline`) → its colour; anything not listed is teal. */
+const JUMP_ICON_COLOR: Record<string, keyof typeof JUMP_COLORS> = {
+  "alert-circle": "coral",
+  alarm: "coral",
+  "close-circle": "coral",
+  bug: "coral",
+  flame: "coral",
+  gift: "coral",
+  images: "coral",
+  location: "coral",
+  flash: "gold",
+  sparkles: "gold",
+  star: "gold",
+  pricetag: "gold",
+  pricetags: "gold",
+  notifications: "gold",
+  "color-palette": "gold",
+  "help-circle": "gold",
+  film: "gold",
+  search: "gold",
+  "share-social": "gold",
+  storefront: "gold",
+  business: "gold",
+  "stats-chart": "green",
+  "checkmark-circle": "green",
+  "checkmark-done": "green",
+  "arrow-up-circle": "green",
+  card: "green",
+  wallet: "green",
+  call: "green",
+  "extension-puzzle": "green",
+  calendar: "blue",
+  person: "blue",
+  "person-add": "blue",
+  "information-circle": "blue",
+  megaphone: "blue",
+  book: "blue",
+  create: "blue",
+  "swap-vertical": "blue",
+  "shield-checkmark": "blue",
+  ribbon: "blue",
+};
+
+/** A jump link's icon: the solid glyph in a small tinted disc (white once the chip is picked). */
+function JumpIcon({ icon, on }: { icon: IconName; on: boolean }) {
+  const base = icon.replace(/-outline$/, "");
+  const c = JUMP_COLORS[JUMP_ICON_COLOR[base] ?? "teal"];
+  return (
+    <View className="items-center justify-center rounded-full" style={{ width: 26, height: 26, backgroundColor: on ? colors.white : c.bg }}>
+      <Icon name={base as IconName} size={15} color={c.fg} />
+    </View>
+  );
+}
+
 /**
- * Section chips (jump links), as on the Google screen: white pills on the page, filled
- * primaryDeep once you're in that section. `Screen` renders them from `jumpLinks`; screens
+ * Section chips (jump links), as on the Google screen: white pills on the page, each icon in
+ * its own colour (`JUMP_ICON_COLOR`), filled primaryDeep once you're in that section. `Screen` renders them from `jumpLinks`; screens
  * that own their ScrollView can place them by hand.
  */
 export function JumpChips({
@@ -454,18 +520,16 @@ export function JumpChips({
         return (
           <Button
             key={l.key}
-            variant="ghost"
-            className={
-              on
-                ? "h-9 rounded-full px-4 py-0 gap-1.5 bg-primaryDeep active:bg-primaryDark"
-                : muted
-                  ? "h-9 rounded-full px-4 py-0 gap-1.5 bg-border active:bg-primaryTint"
-                  : "h-9 rounded-full px-4 py-0 gap-1.5 bg-surface active:bg-muted"
-            }
+            variant={on ? "default" : "ghost"}
+            className={cn(
+              "rounded-full py-0",
+              l.icon ? "h-10 pl-[7px] pr-4 gap-2" : "h-9 px-4 gap-1.5",
+              on ? "bg-primaryDeep active:bg-primaryDark" : muted ? "bg-border active:bg-primaryTint" : "bg-surface active:bg-muted"
+            )}
             onPress={() => onPress(l.key)}
             accessibilityState={{ selected: on }}
           >
-            {l.icon ? <Icon name={l.icon} size={18} color={on ? colors.white : muted ? colors.text : colors.textMuted} /> : null}
+            {l.icon ? <JumpIcon icon={l.icon} on={on} /> : null}
             <Text className={on ? "text-sm font-semibold text-white" : "text-sm font-semibold text-text"}>{l.label}</Text>
           </Button>
         );
@@ -1411,27 +1475,31 @@ export function HubStats({ items }: { items: { label: string; value: string; ico
 // Social platforms
 // ---------------------------------------------------------------------------
 
-// Ionicons has brand glyphs for every platform except RedNote (Xiaohongshu), which uses a
-// generic "book" glyph in RedNote red.
-const PLATFORM: Record<SocialPlatform, { label: string; icon: IconName; color: string }> = {
+// Ionicons has brand glyphs for every platform except RedNote (Xiaohongshu), which has no
+// `icon` here and is drawn by `RedNoteIcon`.
+const PLATFORM: Record<SocialPlatform, { label: string; icon?: IconName; color: string }> = {
   instagram: { label: "Instagram", icon: "logo-instagram", color: "#E4405F" },
   facebook: { label: "Facebook", icon: "logo-facebook", color: "#0866FF" },
   tiktok: { label: "TikTok", icon: "logo-tiktok", color: "#000000" },
   youtube: { label: "YouTube", icon: "logo-youtube", color: "#FF0000" },
-  rednote: { label: "RedNote", icon: "book", color: "#FF2442" },
+  rednote: { label: "RedNote", color: "#FF2442" },
 };
 
 export function platformLabel(p: SocialPlatform) {
   return PLATFORM[p].label;
 }
 
-/** The platform's Ionicons glyph, for places that take an icon name (e.g. `PickerSheet`). */
-export function platformIconName(p: SocialPlatform): IconName {
+/**
+ * The platform's Ionicons glyph, for places that take an icon name (e.g. `PickerSheet`).
+ * Undefined for RedNote: pass a `PlatformIcon` there instead (`PickerSheet`'s `leading`).
+ */
+export function platformIconName(p: SocialPlatform): IconName | undefined {
   return PLATFORM[p].icon;
 }
 
 export function PlatformIcon({ platform, size = 16 }: { platform: SocialPlatform; size?: number }) {
   const p = PLATFORM[platform];
+  if (!p.icon) return <RedNoteIcon size={size} />;
   return <Ionicons name={p.icon} size={size} color={p.color} accessibilityLabel={p.label} />;
 }
 

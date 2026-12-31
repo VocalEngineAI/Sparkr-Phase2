@@ -104,8 +104,8 @@ export default function FillProfileScreen({ navigation, route }: Props) {
         <IconField
           value={nickname}
           onChangeText={setNickname}
-          placeholder="Nickname"
-          hint="What should we call you?"
+          placeholder={isBusiness ? "Owner/manager’s name" : "Nickname"}
+          hint={isBusiness ? "e.g. Kenny Moy" : "What should we call you?"}
           autoCapitalize="words"
         />
         <IconField

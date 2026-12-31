@@ -13,6 +13,7 @@ import type {
   InfluencerPerformance,
   InfluencerProfile,
   InfluencerThread,
+  InfluencerVisit,
   OfferPerformance,
   PerformanceHighlight,
   ScheduledSocialPost,
@@ -28,11 +29,13 @@ export const mockCampaigns: Campaign[] = [
   {
     id: "cmp_1",
     title: "Winter Roll Launch",
+    cover: { kind: "photo", uri: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=900&h=506&q=70&auto=format&fit=crop" },
     type: "paid",
     status: "active",
     platforms: ["instagram", "tiktok"],
     slotsFilled: 3,
     slotsTotal: 5,
+    partySize: 2,
     creditOffered: 120,
     paymentPerInfluencer: 150,
     startDate: "Nov 20",
@@ -46,11 +49,13 @@ export const mockCampaigns: Campaign[] = [
   {
     id: "cmp_2",
     title: "Omakase Night",
+    cover: { kind: "photo", uri: "https://images.unsplash.com/photo-1617196034796-73dfa7b1fd56?w=900&h=506&q=70&auto=format&fit=crop" },
     type: "barter",
     status: "active",
     platforms: ["instagram", "youtube", "rednote"],
     slotsFilled: 4,
     slotsTotal: 4,
+    partySize: 2,
     creditOffered: 180,
     startDate: "Nov 10",
     endDate: "Dec 5",
@@ -62,11 +67,13 @@ export const mockCampaigns: Campaign[] = [
   {
     id: "cmp_3",
     title: "Lunar New Year Menu",
+    cover: { kind: "photo", uri: "https://images.unsplash.com/photo-1553621042-f6e147245754?w=900&h=506&q=70&auto=format&fit=crop" },
     type: "paid",
     status: "draft",
     platforms: ["instagram", "tiktok", "rednote"],
     slotsFilled: 0,
     slotsTotal: 10,
+    partySize: 4,
     creditOffered: 100,
     paymentPerInfluencer: 200,
     startDate: "Jan 20",
@@ -85,6 +92,7 @@ export const mockCampaigns: Campaign[] = [
     platforms: ["instagram"],
     slotsFilled: 6,
     slotsTotal: 6,
+    partySize: 2,
     creditOffered: 90,
     startDate: "Jul 1",
     endDate: "Aug 31",
@@ -223,7 +231,22 @@ export const mockHiredInfluencers: HiredInfluencer[] = [
   { id: "hi_2", campaignTitle: "Winter Roll Launch", handle: "@ramenandrolls", name: "Priya Desai" },
   { id: "hi_3", campaignTitle: "Omakase Night", handle: "@eats.with.lina", name: "Lina Park" },
   { id: "hi_4", campaignTitle: "Omakase Night", handle: "@nycbites", name: "Marco Reyes" },
+  { id: "hi_6", campaignTitle: "Omakase Night", handle: "@sakesamurai", name: "Ken Ito" },
   { id: "hi_5", campaignTitle: "Summer Sake Patio", handle: "@nycbites", name: "Marco Reyes" },
+];
+
+/** The next given weekday (0 = Sunday) from today, today included, as "YYYY-MM-DD". */
+function nextWeekday(day: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + ((day - d.getDay() + 7) % 7));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Booked visits still ahead; days and times match the chats below and each campaign's visit hours. */
+export const mockInfluencerVisits: InfluencerVisit[] = [
+  { id: "iv_1", threadId: "th_2", handle: "@ramenandrolls", name: "Priya Desai", campaignTitle: "Winter Roll Launch", iso: nextWeekday(4), minutes: 18 * 60, guests: 2 },
+  { id: "iv_2", threadId: "th_6", handle: "@sakesamurai", name: "Ken Ito", campaignTitle: "Omakase Night", iso: nextWeekday(0), minutes: 18 * 60, guests: 1 },
+  { id: "iv_3", threadId: "th_4", handle: "@nycbites", name: "Marco Reyes", campaignTitle: "Omakase Night", iso: nextWeekday(0), minutes: 19 * 60, guests: 2 },
 ];
 
 /** One thread per hired influencer, newest message last. */
@@ -272,6 +295,17 @@ export const mockInfluencerThreads: InfluencerThread[] = [
     messages: [
       { id: "m1", from: "influencer", text: "Locked in Sunday 7 PM for the tasting, bringing a +1.", at: "Nov 30" },
       { id: "m2", from: "me", text: "Great, we'll have a seat ready at the counter.", at: "Nov 30" },
+    ],
+  },
+  {
+    id: "th_6",
+    handle: "@sakesamurai",
+    name: "Ken Ito",
+    campaignTitle: "Omakase Night",
+    unread: 0,
+    messages: [
+      { id: "m1", from: "influencer", text: "Booked Sunday at 6 PM, just me. Happy to film the sake pairing too.", at: "Nov 30" },
+      { id: "m2", from: "me", text: "Wonderful, see you at the counter.", at: "Nov 30" },
     ],
   },
   {
